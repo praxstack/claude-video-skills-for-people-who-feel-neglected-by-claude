@@ -1,0 +1,22 @@
+[
+ ["r1","explainer-video","Make me a narrated explainer video for LeetCode 787, Cheapest Flights Within K Stops."],
+ ["r2","explainer-video","I need an MP4 that teaches binary search, with a voiceover and animation."],
+ ["r3","explainer-video","Can you create a short animated video explaining how the TCP three-way handshake works, with narration?"],
+ ["t1","manim-video","Use Manim to make a narrated video explaining Dijkstra's algorithm."],
+ ["t2","remotion-video","Build a narrated explainer video about prefix sums as a Remotion project and render the MP4."],
+ ["t3","handdrawn-js-video","Make a hand-drawn, paper-cut style explainer video with voiceover for the two pointers technique."],
+ ["t4","threejs-video","I want a 3D toy-diorama style video made with three.js, narrated, explaining breadth-first search."],
+ ["t5","motion-canvas-video","Animate an explainer about heaps with Motion Canvas and give me a voiced MP4."],
+ ["t6","gsap-video","Create a GSAP-animated narrated explainer video of the sliding window technique."],
+ ["t7","hyperframes-video","Use HyperFrames to render a narrated explainer video about tries."],
+ ["t8","revideo-video","Make a Revideo explainer video with voice for union-find."],
+ ["t9","theatrejs-video","Make a narrated explainer video for quicksort animated with Theatre.js."],
+ ["n1","none","Explain Cheapest Flights Within K Stops to me step by step, in text."],
+ ["n2","none","Write a tiny Manim scene that draws a circle. I only want the Python code, no video."],
+ ["n3","none","Convert input.mp4 to a GIF with ffmpeg; what command should I use?"],
+ ["n4","none","Make a slide deck about Dijkstra's algorithm."],
+ ["n5","none","Fix the bug in my React component where a GSAP modal animation stutters on open."],
+ ["n6","none","Summarize the plot of the movie Inception in five sentences."],
+ ["n7","none","Draw an SVG diagram of the TCP handshake."],
+ ["n8","none","What is the time complexity of Bellman-Ford?"]
+]

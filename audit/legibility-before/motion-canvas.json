@@ -1,0 +1,4276 @@
+{
+ "checked_at": 1791348778.225057,
+ "newest_still": 1791347387.7272818,
+ "images": 14,
+ "fails": 108,
+ "rules": {
+  "min_px": 26,
+  "min_contrast": 4.5,
+  "large_px": 32,
+  "min_contrast_large": 3.0
+ },
+ "report": [
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0000.4-i1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1108,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787 \u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 5.94,
+     "box": [
+      624,
+      294,
+      1289,
+      326
+     ],
+     "text": "LEETCODE787\u00b7GRAPHS\u00b7MEDIUM",
+     "fail": []
+    },
+    {
+     "px": 125.2,
+     "contrast": 16.34,
+     "box": [
+      482,
+      363,
+      1444,
+      509
+     ],
+     "text": "CheapestFlights",
+     "fail": []
+    },
+    {
+     "px": 125.2,
+     "contrast": 16.39,
+     "box": [
+      539,
+      490,
+      1389,
+      641
+     ],
+     "text": "WithinKStops",
+     "fail": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 17.74,
+     "box": [
+      649,
+      983,
+      1269,
+      1029
+     ],
+     "text": "Cheapest Flights Within K Stops.",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1108,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787 \u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0003.6-p1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.35,
+     "box": [
+      141,
+      46,
+      386,
+      77
+     ],
+     "text": "THEPROBLEM",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.29,
+     "box": [
+      370,
+      127,
+      632,
+      156
+     ],
+     "text": "INPUT:EXAMPLE1",
+     "fail": [
+      "21 px < 26"
+     ]
+    },
+    {
+     "px": 30.3,
+     "contrast": 13.7,
+     "box": [
+      368,
+      161,
+      1548,
+      205
+     ],
+     "text": "flights =[[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]]",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 14.39,
+     "box": [
+      764,
+      210,
+      905,
+      247
+     ],
+     "text": "dst = 3",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 14.97,
+     "box": [
+      548,
+      208,
+      687,
+      248
+     ],
+     "text": "src = 0",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 6.32,
+     "box": [
+      370,
+      210,
+      468,
+      247
+     ],
+     "text": "n=4",
+     "fail": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 17.71,
+     "box": [
+      596,
+      981,
+      1321,
+      1030
+     ],
+     "text": "4 cities. Each flight is [from, to, price].",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.35,
+     "box": [
+      141,
+      46,
+      386,
+      77
+     ],
+     "text": "THEPROBLEM",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.29,
+     "box": [
+      370,
+      127,
+      632,
+      156
+     ],
+     "text": "INPUT:EXAMPLE1",
+     "fail": [
+      "21 px < 26"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0006.8-p2.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.25,
+     "box": [
+      146,
+      46,
+      385,
+      77
+     ],
+     "text": "THE PROBLEM",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.28,
+     "box": [
+      370,
+      127,
+      632,
+      156
+     ],
+     "text": "INPUT:EXAMPLE1",
+     "fail": [
+      "21 px < 26"
+     ]
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.85,
+     "box": [
+      368,
+      161,
+      1547,
+      204
+     ],
+     "text": "flights =[[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]]",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 5.89,
+     "box": [
+      765,
+      210,
+      903,
+      247
+     ],
+     "text": "dst =3",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 15.93,
+     "box": [
+      367,
+      208,
+      471,
+      249
+     ],
+     "text": "n=4",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.7,
+     "box": [
+      548,
+      208,
+      687,
+      249
+     ],
+     "text": "src = 0",
+     "fail": []
+    },
+    {
+     "px": 24.8,
+     "contrast": 15.5,
+     "box": [
+      757,
+      472,
+      816,
+      508
+     ],
+     "text": "100",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 17.9,
+     "contrast": 5.64,
+     "box": [
+      627,
+      513,
+      675,
+      542
+     ],
+     "text": "src",
+     "fail": [
+      "18 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 4.56,
+     "box": [
+      1233,
+      510,
+      1284,
+      542
+     ],
+     "text": "dst",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 14.63,
+     "box": [
+      892,
+      593,
+      954,
+      631
+     ],
+     "text": "100",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 42.6,
+     "contrast": 17.71,
+     "box": [
+      669,
+      983,
+      1248,
+      1026
+     ],
+     "text": "Start at src = O, end at dst = 3.",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.25,
+     "box": [
+      146,
+      46,
+      385,
+      77
+     ],
+     "text": "THE PROBLEM",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.28,
+     "box": [
+      370,
+      127,
+      632,
+      156
+     ],
+     "text": "INPUT:EXAMPLE1",
+     "fail": [
+      "21 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 15.5,
+     "box": [
+      757,
+      472,
+      816,
+      508
+     ],
+     "text": "100",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 17.9,
+     "contrast": 5.64,
+     "box": [
+      627,
+      513,
+      675,
+      542
+     ],
+     "text": "src",
+     "fail": [
+      "18 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 4.56,
+     "box": [
+      1233,
+      510,
+      1284,
+      542
+     ],
+     "text": "dst",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 14.63,
+     "box": [
+      892,
+      593,
+      954,
+      631
+     ],
+     "text": "100",
+     "fail": [
+      "25 px < 26"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0009.6-p3.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.26,
+     "box": [
+      146,
+      46,
+      386,
+      77
+     ],
+     "text": "THE PROBLEM",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.28,
+     "box": [
+      370,
+      127,
+      632,
+      156
+     ],
+     "text": "INPUT:EXAMPLE1",
+     "fail": [
+      "21 px < 26"
+     ]
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.85,
+     "box": [
+      368,
+      161,
+      1548,
+      204
+     ],
+     "text": "flights =[[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]]",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 5.89,
+     "box": [
+      765,
+      210,
+      902,
+      247
+     ],
+     "text": "dst =3",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 15.93,
+     "box": [
+      367,
+      208,
+      471,
+      249
+     ],
+     "text": "n=4",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.72,
+     "box": [
+      548,
+      208,
+      687,
+      249
+     ],
+     "text": "src = 0",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 11.97,
+     "box": [
+      979,
+      210,
+      1083,
+      247
+     ],
+     "text": "k=1",
+     "fail": []
+    },
+    {
+     "px": 22.0,
+     "contrast": 6.95,
+     "box": [
+      921,
+      323,
+      989,
+      362
+     ],
+     "text": "stop",
+     "fail": [
+      "22 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 15.39,
+     "box": [
+      1095,
+      476,
+      1152,
+      512
+     ],
+     "text": "600",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 17.9,
+     "contrast": 5.63,
+     "box": [
+      630,
+      517,
+      677,
+      546
+     ],
+     "text": "src",
+     "fail": [
+      "18 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 4.46,
+     "box": [
+      1232,
+      514,
+      1284,
+      546
+     ],
+     "text": "dst",
+     "fail": [
+      "23 px < 26",
+      "contrast 4.46:1 < 4.5"
+     ]
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.47,
+     "box": [
+      191,
+      590,
+      408,
+      633
+     ],
+     "text": "atmost1stop",
+     "fail": []
+    },
+    {
+     "px": 24.8,
+     "contrast": 15.36,
+     "box": [
+      894,
+      597,
+      954,
+      632
+     ],
+     "text": "100",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 15.19,
+     "box": [
+      757,
+      712,
+      819,
+      755
+     ],
+     "text": "100",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 15.4,
+     "box": [
+      1095,
+      717,
+      1152,
+      752
+     ],
+     "text": "200",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 39.9,
+     "contrast": 17.71,
+     "box": [
+      627,
+      979,
+      1289,
+      1033
+     ],
+     "text": "k = 1: at most one stop on the way.",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.26,
+     "box": [
+      146,
+      46,
+      386,
+      77
+     ],
+     "text": "THE PROBLEM",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.28,
+     "box": [
+      370,
+      127,
+      632,
+      156
+     ],
+     "text": "INPUT:EXAMPLE1",
+     "fail": [
+      "21 px < 26"
+     ]
+    },
+    {
+     "px": 22.0,
+     "contrast": 6.95,
+     "box": [
+      921,
+      323,
+      989,
+      362
+     ],
+     "text": "stop",
+     "fail": [
+      "22 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 15.39,
+     "box": [
+      1095,
+      476,
+      1152,
+      512
+     ],
+     "text": "600",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 17.9,
+     "contrast": 5.63,
+     "box": [
+      630,
+      517,
+      677,
+      546
+     ],
+     "text": "src",
+     "fail": [
+      "18 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 4.46,
+     "box": [
+      1232,
+      514,
+      1284,
+      546
+     ],
+     "text": "dst",
+     "fail": [
+      "23 px < 26",
+      "contrast 4.46:1 < 4.5"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 15.36,
+     "box": [
+      894,
+      597,
+      954,
+      632
+     ],
+     "text": "100",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 15.19,
+     "box": [
+      757,
+      712,
+      819,
+      755
+     ],
+     "text": "100",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 15.4,
+     "box": [
+      1095,
+      717,
+      1152,
+      752
+     ],
+     "text": "200",
+     "fail": [
+      "25 px < 26"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0012.6-p4.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.35,
+     "box": [
+      151,
+      47,
+      385,
+      75
+     ],
+     "text": "THEPROBLEM",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787 \u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.28,
+     "box": [
+      370,
+      127,
+      632,
+      156
+     ],
+     "text": "INPUT:EXAMPLE1",
+     "fail": [
+      "21 px < 26"
+     ]
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.85,
+     "box": [
+      368,
+      161,
+      1548,
+      204
+     ],
+     "text": "flights =[[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]]",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 5.89,
+     "box": [
+      765,
+      210,
+      903,
+      247
+     ],
+     "text": "dst =3",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 15.93,
+     "box": [
+      367,
+      208,
+      471,
+      249
+     ],
+     "text": "n=4",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.71,
+     "box": [
+      548,
+      208,
+      687,
+      248
+     ],
+     "text": "src = 0",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 12.02,
+     "box": [
+      979,
+      210,
+      1083,
+      247
+     ],
+     "text": "k=1",
+     "fail": []
+    },
+    {
+     "px": 23.4,
+     "contrast": 6.75,
+     "box": [
+      893,
+      313,
+      961,
+      347
+     ],
+     "text": "stop",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 15.12,
+     "box": [
+      718,
+      469,
+      782,
+      508
+     ],
+     "text": "100",
+     "fail": []
+    },
+    {
+     "px": 26.1,
+     "contrast": 15.17,
+     "box": [
+      1075,
+      469,
+      1136,
+      508
+     ],
+     "text": "600",
+     "fail": []
+    },
+    {
+     "px": 19.3,
+     "contrast": 5.71,
+     "box": [
+      584,
+      514,
+      633,
+      543
+     ],
+     "text": "src",
+     "fail": [
+      "19 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 4.55,
+     "box": [
+      1222,
+      510,
+      1274,
+      543
+     ],
+     "text": "dst",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.28,
+     "box": [
+      1580,
+      567,
+      1658,
+      598
+     ],
+     "text": "COST",
+     "fail": [
+      "21 px < 26"
+     ]
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.45,
+     "box": [
+      190,
+      590,
+      408,
+      633
+     ],
+     "text": "atmost1stop",
+     "fail": []
+    },
+    {
+     "px": 26.1,
+     "contrast": 13.88,
+     "box": [
+      862,
+      594,
+      926,
+      636
+     ],
+     "text": "100",
+     "fail": []
+    },
+    {
+     "px": 26.1,
+     "contrast": 15.03,
+     "box": [
+      718,
+      724,
+      782,
+      763
+     ],
+     "text": "100",
+     "fail": []
+    },
+    {
+     "px": 26.1,
+     "contrast": 15.22,
+     "box": [
+      1073,
+      724,
+      1135,
+      763
+     ],
+     "text": "200",
+     "fail": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.42,
+     "box": [
+      1512,
+      721,
+      1728,
+      760
+     ],
+     "text": "answer = 700",
+     "fail": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 17.73,
+     "box": [
+      439,
+      982,
+      1479,
+      1029
+     ],
+     "text": "0 \u2192 1 -\u2192 3 costs 700 with one stop. The answer is 700.",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.35,
+     "box": [
+      151,
+      47,
+      385,
+      75
+     ],
+     "text": "THEPROBLEM",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787 \u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.28,
+     "box": [
+      370,
+      127,
+      632,
+      156
+     ],
+     "text": "INPUT:EXAMPLE1",
+     "fail": [
+      "21 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 6.75,
+     "box": [
+      893,
+      313,
+      961,
+      347
+     ],
+     "text": "stop",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 19.3,
+     "contrast": 5.71,
+     "box": [
+      584,
+      514,
+      633,
+      543
+     ],
+     "text": "src",
+     "fail": [
+      "19 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 4.55,
+     "box": [
+      1222,
+      510,
+      1274,
+      543
+     ],
+     "text": "dst",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.28,
+     "box": [
+      1580,
+      567,
+      1658,
+      598
+     ],
+     "text": "COST",
+     "fail": [
+      "21 px < 26"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0018.8-b1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.29,
+     "box": [
+      155,
+      46,
+      382,
+      77
+     ],
+     "text": "BRUTE FORCE",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787 \u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.23,
+     "box": [
+      1295,
+      179,
+      1482,
+      207
+     ],
+     "text": "ROUTES TRIED",
+     "fail": [
+      "21 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 4.18,
+     "box": [
+      260,
+      473,
+      309,
+      502
+     ],
+     "text": "100",
+     "fail": [
+      "21 px < 26",
+      "contrast 4.18:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.42,
+     "box": [
+      531,
+      472,
+      583,
+      504
+     ],
+     "text": "600",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.42:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 2.49,
+     "box": [
+      370,
+      570,
+      420,
+      602
+     ],
+     "text": "100",
+     "fail": [
+      "21 px < 26",
+      "contrast 2.49:1 < 4.5"
+     ]
+    },
+    {
+     "px": 123.8,
+     "contrast": 4.81,
+     "box": [
+      1103,
+      604,
+      1682,
+      765
+     ],
+     "text": "EXPONENTIAL!",
+     "fail": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 17.72,
+     "box": [
+      531,
+      984,
+      1388,
+      1028
+     ],
+     "text": "Brute forcetries every route: O(n^(k+1)) time.",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.29,
+     "box": [
+      155,
+      46,
+      382,
+      77
+     ],
+     "text": "BRUTE FORCE",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787 \u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 7.23,
+     "box": [
+      1295,
+      179,
+      1482,
+      207
+     ],
+     "text": "ROUTES TRIED",
+     "fail": [
+      "21 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 4.18,
+     "box": [
+      260,
+      473,
+      309,
+      502
+     ],
+     "text": "100",
+     "fail": [
+      "21 px < 26",
+      "contrast 4.18:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.42,
+     "box": [
+      531,
+      472,
+      583,
+      504
+     ],
+     "text": "600",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.42:1 < 4.5"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 2.49,
+     "box": [
+      370,
+      570,
+      420,
+      602
+     ],
+     "text": "100",
+     "fail": [
+      "21 px < 26",
+      "contrast 2.49:1 < 4.5"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0023.2-q1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.29,
+     "box": [
+      153,
+      45,
+      331,
+      77
+     ],
+     "text": "INTUITION",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 5.42,
+     "box": [
+      1007,
+      276,
+      1203,
+      309
+     ],
+     "text": "QUESTION 1",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 19.3,
+     "contrast": 7.06,
+     "box": [
+      428,
+      315,
+      485,
+      345
+     ],
+     "text": "stop",
+     "fail": [
+      "19 px < 26"
+     ]
+    },
+    {
+     "px": 46.8,
+     "contrast": 14.9,
+     "box": [
+      1004,
+      327,
+      1635,
+      380
+     ],
+     "text": "Whatissimplertocountthan",
+     "fail": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 15.08,
+     "box": [
+      1000,
+      382,
+      1164,
+      444
+     ],
+     "text": "stops?",
+     "fail": []
+    },
+    {
+     "px": 23.4,
+     "contrast": 11.19,
+     "box": [
+      275,
+      452,
+      332,
+      488
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 15.15,
+     "box": [
+      584,
+      452,
+      639,
+      487
+     ],
+     "text": "600",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 12.74,
+     "box": [
+      400,
+      563,
+      456,
+      598
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 11.0,
+     "box": [
+      274,
+      670,
+      332,
+      708
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 39.9,
+     "contrast": 17.74,
+     "box": [
+      519,
+      981,
+      1401,
+      1030
+     ],
+     "text": "Question: what is simpler to count than stops?",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.29,
+     "box": [
+      153,
+      45,
+      331,
+      77
+     ],
+     "text": "INTUITION",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 5.42,
+     "box": [
+      1007,
+      276,
+      1203,
+      309
+     ],
+     "text": "QUESTION 1",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 19.3,
+     "contrast": 7.06,
+     "box": [
+      428,
+      315,
+      485,
+      345
+     ],
+     "text": "stop",
+     "fail": [
+      "19 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 11.19,
+     "box": [
+      275,
+      452,
+      332,
+      488
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 15.15,
+     "box": [
+      584,
+      452,
+      639,
+      487
+     ],
+     "text": "600",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 12.74,
+     "box": [
+      400,
+      563,
+      456,
+      598
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 11.0,
+     "box": [
+      274,
+      670,
+      332,
+      708
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0028.1-a1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.26,
+     "box": [
+      153,
+      45,
+      331,
+      77
+     ],
+     "text": "INTUITION",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 5.43,
+     "box": [
+      1007,
+      253,
+      1202,
+      285
+     ],
+     "text": "QUESTION1",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 46.8,
+     "contrast": 14.74,
+     "box": [
+      1004,
+      302,
+      1634,
+      356
+     ],
+     "text": "Whatissimplertocountthan",
+     "fail": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 15.12,
+     "box": [
+      1001,
+      358,
+      1164,
+      420
+     ],
+     "text": "stops?",
+     "fail": []
+    },
+    {
+     "px": 23.4,
+     "contrast": 6.15,
+     "box": [
+      202,
+      384,
+      288,
+      418
+     ],
+     "text": "flight1",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 6.76,
+     "box": [
+      642,
+      382,
+      732,
+      416
+     ],
+     "text": "flight2",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 38.5,
+     "contrast": 11.3,
+     "box": [
+      1005,
+      438,
+      1459,
+      486
+     ],
+     "text": "Flights:atmostk+1=2",
+     "fail": []
+    },
+    {
+     "px": 23.4,
+     "contrast": 11.6,
+     "box": [
+      286,
+      452,
+      342,
+      486
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 14.7,
+     "box": [
+      593,
+      452,
+      648,
+      487
+     ],
+     "text": "600",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 11.56,
+     "box": [
+      285,
+      668,
+      343,
+      706
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 42.6,
+     "contrast": 17.71,
+     "box": [
+      677,
+      981,
+      1241,
+      1031
+     ],
+     "text": "Flights: at most k + 1 of them.",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.26,
+     "box": [
+      153,
+      45,
+      331,
+      77
+     ],
+     "text": "INTUITION",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 5.43,
+     "box": [
+      1007,
+      253,
+      1202,
+      285
+     ],
+     "text": "QUESTION1",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 6.15,
+     "box": [
+      202,
+      384,
+      288,
+      418
+     ],
+     "text": "flight1",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 6.76,
+     "box": [
+      642,
+      382,
+      732,
+      416
+     ],
+     "text": "flight2",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 11.6,
+     "box": [
+      286,
+      452,
+      342,
+      486
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 14.7,
+     "box": [
+      593,
+      452,
+      648,
+      487
+     ],
+     "text": "600",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 11.56,
+     "box": [
+      285,
+      668,
+      343,
+      706
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0030.6-q2.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.29,
+     "box": [
+      153,
+      45,
+      331,
+      77
+     ],
+     "text": "INTUITION",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.6,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.6:1 < 4.5"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 5.42,
+     "box": [
+      1007,
+      276,
+      1208,
+      309
+     ],
+     "text": "QUESTION2",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 48.1,
+     "contrast": 14.91,
+     "box": [
+      1005,
+      327,
+      1588,
+      381
+     ],
+     "text": "Whyreadtheold rowwhile",
+     "fail": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 15.29,
+     "box": [
+      1004,
+      384,
+      1415,
+      441
+     ],
+     "text": "writinganewone?",
+     "fail": []
+    },
+    {
+     "px": 23.4,
+     "contrast": 15.45,
+     "box": [
+      588,
+      458,
+      640,
+      490
+     ],
+     "text": "600",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 12.3,
+     "box": [
+      404,
+      566,
+      459,
+      602
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.68,
+     "box": [
+      1141,
+      661,
+      1203,
+      701
+     ],
+     "text": "city",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.68:1 < 4.5"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 10.61,
+     "box": [
+      279,
+      676,
+      334,
+      712
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 14.03,
+     "box": [
+      586,
+      676,
+      641,
+      712
+     ],
+     "text": "200",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 41.3,
+     "contrast": 17.71,
+     "box": [
+      423,
+      981,
+      1498,
+      1029
+     ],
+     "text": "Question: why read the old row while writing a new one?",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.29,
+     "box": [
+      153,
+      45,
+      331,
+      77
+     ],
+     "text": "INTUITION",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.6,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.6:1 < 4.5"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 5.42,
+     "box": [
+      1007,
+      276,
+      1208,
+      309
+     ],
+     "text": "QUESTION2",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 15.45,
+     "box": [
+      588,
+      458,
+      640,
+      490
+     ],
+     "text": "600",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 12.3,
+     "box": [
+      404,
+      566,
+      459,
+      602
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.68,
+     "box": [
+      1141,
+      661,
+      1203,
+      701
+     ],
+     "text": "city",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.68:1 < 4.5"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 10.61,
+     "box": [
+      279,
+      676,
+      334,
+      712
+     ],
+     "text": "100",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 14.03,
+     "box": [
+      586,
+      676,
+      641,
+      712
+     ],
+     "text": "200",
+     "fail": [
+      "23 px < 26"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0035.9-a2.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.29,
+     "box": [
+      153,
+      45,
+      331,
+      77
+     ],
+     "text": "INTUITION",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 61.9,
+     "contrast": 11.93,
+     "box": [
+      150,
+      206,
+      376,
+      280
+     ],
+     "text": "+1FLIGHT",
+     "fail": []
+    },
+    {
+     "px": 24.8,
+     "contrast": 5.39,
+     "box": [
+      1007,
+      229,
+      1209,
+      261
+     ],
+     "text": "QUESTION 2",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 48.1,
+     "contrast": 14.75,
+     "box": [
+      1006,
+      280,
+      1587,
+      332
+     ],
+     "text": "Why read the old row while",
+     "fail": []
+    },
+    {
+     "px": 38.5,
+     "contrast": 12.04,
+     "box": [
+      424,
+      302,
+      488,
+      338
+     ],
+     "text": "100",
+     "fail": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 14.91,
+     "box": [
+      1003,
+      336,
+      1415,
+      392
+     ],
+     "text": "writing a new one?",
+     "fail": []
+    },
+    {
+     "px": 38.5,
+     "contrast": 1.78,
+     "box": [
+      1006,
+      415,
+      1697,
+      461
+     ],
+     "text": "Read old,writenew:oneround=one",
+     "fail": [
+      "contrast 1.78:1 < 3.0"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 15.0,
+     "box": [
+      585,
+      449,
+      638,
+      484
+     ],
+     "text": "600",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 39.9,
+     "contrast": 1.78,
+     "box": [
+      1004,
+      465,
+      1216,
+      510
+     ],
+     "text": "more flight",
+     "fail": [
+      "contrast 1.78:1 < 3.0"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.68,
+     "box": [
+      1142,
+      662,
+      1202,
+      700
+     ],
+     "text": "city",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.68:1 < 4.5"
+     ]
+    },
+    {
+     "px": 30.3,
+     "contrast": 10.43,
+     "box": [
+      1376,
+      797,
+      1445,
+      837
+     ],
+     "text": "100",
+     "fail": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 17.74,
+     "box": [
+      603,
+      983,
+      1313,
+      1030
+     ],
+     "text": "So one round adds exactlyoneflight.",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.29,
+     "box": [
+      153,
+      45,
+      331,
+      77
+     ],
+     "text": "INTUITION",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 5.39,
+     "box": [
+      1007,
+      229,
+      1209,
+      261
+     ],
+     "text": "QUESTION 2",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 38.5,
+     "contrast": 1.78,
+     "box": [
+      1006,
+      415,
+      1697,
+      461
+     ],
+     "text": "Read old,writenew:oneround=one",
+     "fail": [
+      "contrast 1.78:1 < 3.0"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 15.0,
+     "box": [
+      585,
+      449,
+      638,
+      484
+     ],
+     "text": "600",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 39.9,
+     "contrast": 1.78,
+     "box": [
+      1004,
+      465,
+      1216,
+      510
+     ],
+     "text": "more flight",
+     "fail": [
+      "contrast 1.78:1 < 3.0"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.68,
+     "box": [
+      1142,
+      662,
+      1202,
+      700
+     ],
+     "text": "city",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.68:1 < 4.5"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0039.6-x1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.41,
+     "box": [
+      152,
+      45,
+      453,
+      77
+     ],
+     "text": "EVERY APPROACH",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 38.5,
+     "contrast": 14.6,
+     "box": [
+      292,
+      453,
+      574,
+      499
+     ],
+     "text": "Brute-forceDFS",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 5.71,
+     "box": [
+      1151,
+      477,
+      1398,
+      513
+     ],
+     "text": "time 0(n^(k+1))",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 13.53,
+     "box": [
+      1435,
+      475,
+      1607,
+      517
+     ],
+     "text": "space o(k)",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 6.9,
+     "box": [
+      292,
+      503,
+      666,
+      540
+     ],
+     "text": "every route, up to k + 1flights",
+     "fail": []
+    },
+    {
+     "px": 38.5,
+     "contrast": 14.0,
+     "box": [
+      299,
+      595,
+      522,
+      638
+     ],
+     "text": "DFS+ memo",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 9.41,
+     "box": [
+      1187,
+      615,
+      1371,
+      654
+     ],
+     "text": "time o(k\u00b7E)",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 12.92,
+     "box": [
+      1408,
+      615,
+      1611,
+      656
+     ],
+     "text": "space o(n\u00b7k)",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 6.55,
+     "box": [
+      297,
+      642,
+      665,
+      679
+     ],
+     "text": "state (city,flights used)once",
+     "fail": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 17.71,
+     "box": [
+      711,
+      981,
+      1208,
+      1028
+     ],
+     "text": "DFS + memo: O(kE) time.",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.41,
+     "box": [
+      152,
+      45,
+      453,
+      77
+     ],
+     "text": "EVERY APPROACH",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0043.1-x2.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.4,
+     "box": [
+      152,
+      46,
+      453,
+      77
+     ],
+     "text": "EVERY APPROACH",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    },
+    {
+     "px": 38.5,
+     "contrast": 14.6,
+     "box": [
+      292,
+      453,
+      574,
+      499
+     ],
+     "text": "Brute-forceDFS",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 5.71,
+     "box": [
+      1152,
+      477,
+      1399,
+      513
+     ],
+     "text": "time 0(n^\uff08(k+1))",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 13.53,
+     "box": [
+      1435,
+      475,
+      1607,
+      517
+     ],
+     "text": "space o(k)",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 6.9,
+     "box": [
+      292,
+      503,
+      666,
+      540
+     ],
+     "text": "everyroute,uptok +1flights",
+     "fail": []
+    },
+    {
+     "px": 38.5,
+     "contrast": 14.67,
+     "box": [
+      293,
+      595,
+      516,
+      639
+     ],
+     "text": "DFS+memo",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 9.86,
+     "box": [
+      1181,
+      613,
+      1369,
+      655
+     ],
+     "text": "time o(k\u00b7E)",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 13.57,
+     "box": [
+      1403,
+      615,
+      1606,
+      657
+     ],
+     "text": "space o(n\u00b7k)",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 6.83,
+     "box": [
+      292,
+      642,
+      660,
+      679
+     ],
+     "text": "state (city,flights used) once",
+     "fail": []
+    },
+    {
+     "px": 37.1,
+     "contrast": 14.58,
+     "box": [
+      295,
+      739,
+      740,
+      775
+     ],
+     "text": "Bellman-Ford,k+1rounds",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 9.88,
+     "box": [
+      1214,
+      756,
+      1401,
+      795
+     ],
+     "text": "time 0(k\u00b7E)",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 13.51,
+     "box": [
+      1435,
+      755,
+      1608,
+      797
+     ],
+     "text": "space o(n)",
+     "fail": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 6.84,
+     "box": [
+      292,
+      785,
+      784,
+      817
+     ],
+     "text": "rowi+1fromrowi:read old, writenew",
+     "fail": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 17.71,
+     "box": [
+      465,
+      980,
+      1454,
+      1030
+     ],
+     "text": "Bellman-Ford, k + 1 rounds: O(k\u00b7E) time, O(n) space.",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.4,
+     "box": [
+      152,
+      46,
+      453,
+      77
+     ],
+     "text": "EVERY APPROACH",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.61,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.61:1 < 4.5"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0049.7-c1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.32,
+     "box": [
+      94,
+      42,
+      460,
+      80
+     ],
+     "text": "05 C++ AND DRY RUN",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.6,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.6:1 < 4.5"
+     ]
+    },
+    {
+     "px": 22.0,
+     "contrast": 6.41,
+     "box": [
+      511,
+      175,
+      681,
+      210
+     ],
+     "text": "solution.cpp",
+     "fail": [
+      "22 px < 26"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.23,
+     "box": [
+      125,
+      237,
+      1033,
+      275
+     ],
+     "text": "int findCheapestPrice(int n,vector<vector<int>>& flights,",
+     "fail": [
+      "contrast 3.23:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.34,
+     "box": [
+      469,
+      271,
+      890,
+      306
+     ],
+     "text": "int src, int dst, int k) ",
+     "fail": [
+      "contrast 3.34:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.41,
+     "box": [
+      186,
+      299,
+      510,
+      337
+     ],
+     "text": "const int INF = 1e9;",
+     "fail": [
+      "contrast 3.41:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 2.66,
+     "box": [
+      188,
+      334,
+      585,
+      369
+     ],
+     "text": "vector<int> dist(n,INF);",
+     "fail": [
+      "contrast 2.66:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.59,
+     "box": [
+      189,
+      363,
+      418,
+      398
+     ],
+     "text": "dist[src] = 0;",
+     "fail": [
+      "contrast 3.59:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.52,
+     "box": [
+      188,
+      394,
+      851,
+      431
+     ],
+     "text": "for (int round = o; round <= k ++round) 4",
+     "fail": [
+      "contrast 3.52:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.16,
+     "box": [
+      251,
+      429,
+      639,
+      458
+     ],
+     "text": "vector<int> next = dist;",
+     "fail": [
+      "contrast 3.16:1 < 4.5"
+     ]
+    },
+    {
+     "px": 9.6,
+     "contrast": 2.16,
+     "box": [
+      748,
+      431,
+      1013,
+      457
+     ],
+     "text": "read old,write",
+     "fail": [
+      "10 px < 26",
+      "contrast 2.16:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 12.63,
+     "box": [
+      251,
+      457,
+      656,
+      491
+     ],
+     "text": "for (auto& f : flights) ",
+     "fail": []
+    },
+    {
+     "px": 26.1,
+     "contrast": 12.46,
+     "box": [
+      312,
+      486,
+      838,
+      524
+     ],
+     "text": "int u = f[0], v = f[1], w = f[2];",
+     "fail": []
+    },
+    {
+     "px": 26.1,
+     "contrast": 12.58,
+     "box": [
+      314,
+      519,
+      1006,
+      554
+     ],
+     "text": "if (dist[u] != INF && dist[u] + w < next[v])",
+     "fail": []
+    },
+    {
+     "px": 26.1,
+     "contrast": 12.82,
+     "box": [
+      371,
+      547,
+      728,
+      590
+     ],
+     "text": "next[v] = dist[u] + w;",
+     "fail": []
+    },
+    {
+     "px": 22.0,
+     "contrast": 3.66,
+     "box": [
+      1273,
+      593,
+      1333,
+      624
+     ],
+     "text": "dist",
+     "fail": [
+      "22 px < 26",
+      "contrast 3.66:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.37,
+     "box": [
+      250,
+      609,
+      444,
+      649
+     ],
+     "text": "dist =next;",
+     "fail": [
+      "contrast 3.37:1 < 4.5"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 7.58,
+     "box": [
+      1248,
+      645,
+      1333,
+      684
+     ],
+     "text": "start",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.57,
+     "box": [
+      188,
+      676,
+      834,
+      711
+     ],
+     "text": "return dist[dst] == INF ? -1 : dist[dstl;",
+     "fail": [
+      "contrast 3.57:1 < 4.5"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 7.59,
+     "box": [
+      1218,
+      720,
+      1332,
+      757
+     ],
+     "text": "round 0",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 30.3,
+     "contrast": 14.84,
+     "box": [
+      1484,
+      720,
+      1552,
+      759
+     ],
+     "text": "100",
+     "fail": []
+    },
+    {
+     "px": 24.8,
+     "contrast": 7.65,
+     "box": [
+      1218,
+      794,
+      1332,
+      831
+     ],
+     "text": "round 1",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 30.3,
+     "contrast": 14.82,
+     "box": [
+      1483,
+      793,
+      1552,
+      833
+     ],
+     "text": "100",
+     "fail": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 17.65,
+     "box": [
+      410,
+      979,
+      1506,
+      1031
+     ],
+     "text": "Dry run: [0, , , ] \u2192 [0, 100, , ] \u2192 [0, 100, 200, 700].",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.32,
+     "box": [
+      94,
+      42,
+      460,
+      80
+     ],
+     "text": "05 C++ AND DRY RUN",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.6,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.6:1 < 4.5"
+     ]
+    },
+    {
+     "px": 22.0,
+     "contrast": 6.41,
+     "box": [
+      511,
+      175,
+      681,
+      210
+     ],
+     "text": "solution.cpp",
+     "fail": [
+      "22 px < 26"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.23,
+     "box": [
+      125,
+      237,
+      1033,
+      275
+     ],
+     "text": "int findCheapestPrice(int n,vector<vector<int>>& flights,",
+     "fail": [
+      "contrast 3.23:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.34,
+     "box": [
+      469,
+      271,
+      890,
+      306
+     ],
+     "text": "int src, int dst, int k) ",
+     "fail": [
+      "contrast 3.34:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.41,
+     "box": [
+      186,
+      299,
+      510,
+      337
+     ],
+     "text": "const int INF = 1e9;",
+     "fail": [
+      "contrast 3.41:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 2.66,
+     "box": [
+      188,
+      334,
+      585,
+      369
+     ],
+     "text": "vector<int> dist(n,INF);",
+     "fail": [
+      "contrast 2.66:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.59,
+     "box": [
+      189,
+      363,
+      418,
+      398
+     ],
+     "text": "dist[src] = 0;",
+     "fail": [
+      "contrast 3.59:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.52,
+     "box": [
+      188,
+      394,
+      851,
+      431
+     ],
+     "text": "for (int round = o; round <= k ++round) 4",
+     "fail": [
+      "contrast 3.52:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.16,
+     "box": [
+      251,
+      429,
+      639,
+      458
+     ],
+     "text": "vector<int> next = dist;",
+     "fail": [
+      "contrast 3.16:1 < 4.5"
+     ]
+    },
+    {
+     "px": 9.6,
+     "contrast": 2.16,
+     "box": [
+      748,
+      431,
+      1013,
+      457
+     ],
+     "text": "read old,write",
+     "fail": [
+      "10 px < 26",
+      "contrast 2.16:1 < 4.5"
+     ]
+    },
+    {
+     "px": 22.0,
+     "contrast": 3.66,
+     "box": [
+      1273,
+      593,
+      1333,
+      624
+     ],
+     "text": "dist",
+     "fail": [
+      "22 px < 26",
+      "contrast 3.66:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.37,
+     "box": [
+      250,
+      609,
+      444,
+      649
+     ],
+     "text": "dist =next;",
+     "fail": [
+      "contrast 3.37:1 < 4.5"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 7.58,
+     "box": [
+      1248,
+      645,
+      1333,
+      684
+     ],
+     "text": "start",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.57,
+     "box": [
+      188,
+      676,
+      834,
+      711
+     ],
+     "text": "return dist[dst] == INF ? -1 : dist[dstl;",
+     "fail": [
+      "contrast 3.57:1 < 4.5"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 7.59,
+     "box": [
+      1218,
+      720,
+      1332,
+      757
+     ],
+     "text": "round 0",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 7.65,
+     "box": [
+      1218,
+      794,
+      1332,
+      831
+     ],
+     "text": "round 1",
+     "fail": [
+      "25 px < 26"
+     ]
+    }
+   ]
+  },
+  {
+   "image": "/home/claude/work/runs/motion-canvas/stills/0056.7-o1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 24.8,
+     "contrast": 17.29,
+     "box": [
+      93,
+      40,
+      461,
+      81
+     ],
+     "text": "05 C++ AND DRY RUN",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.6,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.6:1 < 4.5"
+     ]
+    },
+    {
+     "px": 22.0,
+     "contrast": 6.41,
+     "box": [
+      511,
+      175,
+      681,
+      210
+     ],
+     "text": "solution.cpp",
+     "fail": [
+      "22 px < 26"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.23,
+     "box": [
+      125,
+      237,
+      1033,
+      275
+     ],
+     "text": "int findCheapestPrice(int n,vector<vector<int>>& flights,",
+     "fail": [
+      "contrast 3.23:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.34,
+     "box": [
+      469,
+      271,
+      890,
+      306
+     ],
+     "text": "int src, int dst,int k) ",
+     "fail": [
+      "contrast 3.34:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.41,
+     "box": [
+      186,
+      299,
+      509,
+      337
+     ],
+     "text": "const int INF = 1e9;",
+     "fail": [
+      "contrast 3.41:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 2.66,
+     "box": [
+      188,
+      334,
+      585,
+      369
+     ],
+     "text": "vector<int> dist(n,INF);",
+     "fail": [
+      "contrast 2.66:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.59,
+     "box": [
+      189,
+      366,
+      417,
+      398
+     ],
+     "text": "dist[src] = 0;",
+     "fail": [
+      "contrast 3.59:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.2,
+     "box": [
+      189,
+      395,
+      592,
+      428
+     ],
+     "text": "for (int round = o:round",
+     "fail": [
+      "contrast 3.2:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.25,
+     "box": [
+      595,
+      397,
+      820,
+      426
+     ],
+     "text": "<=k;++round)",
+     "fail": [
+      "contrast 3.25:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 12.08,
+     "box": [
+      251,
+      427,
+      632,
+      461
+     ],
+     "text": "vector<int> next = dist;",
+     "fail": []
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.35,
+     "box": [
+      700,
+      428,
+      1056,
+      460
+     ],
+     "text": "//read old, write new",
+     "fail": [
+      "contrast 3.35:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.53,
+     "box": [
+      255,
+      463,
+      437,
+      488
+     ],
+     "text": "forCauto&",
+     "fail": [
+      "contrast 3.53:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.59,
+     "box": [
+      484,
+      463,
+      605,
+      488
+     ],
+     "text": "flights",
+     "fail": [
+      "contrast 3.59:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.38,
+     "box": [
+      315,
+      491,
+      526,
+      520
+     ],
+     "text": "int u =flo,",
+     "fail": [
+      "contrast 3.38:1 < 4.5"
+     ]
+    },
+    {
+     "px": 33.0,
+     "contrast": 3.54,
+     "box": [
+      643,
+      490,
+      837,
+      522
+     ],
+     "text": ", w = f[2];",
+     "fail": []
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.55,
+     "box": [
+      314,
+      519,
+      1006,
+      555
+     ],
+     "text": "if (dist[u] != INF && dist[u] + w < next[v])",
+     "fail": [
+      "contrast 3.55:1 < 4.5"
+     ]
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.29,
+     "box": [
+      1356,
+      511,
+      1632,
+      544
+     ],
+     "text": "k + 1 = 2 rounds",
+     "fail": []
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.58,
+     "box": [
+      373,
+      549,
+      667,
+      586
+     ],
+     "text": "next[v] = dist[u]",
+     "fail": [
+      "contrast 3.58:1 < 4.5"
+     ]
+    },
+    {
+     "px": 22.0,
+     "contrast": 3.72,
+     "box": [
+      1273,
+      593,
+      1333,
+      624
+     ],
+     "text": "dist",
+     "fail": [
+      "22 px < 26",
+      "contrast 3.72:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.67,
+     "box": [
+      250,
+      609,
+      445,
+      649
+     ],
+     "text": "dist = next;",
+     "fail": [
+      "contrast 3.67:1 < 4.5"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 7.6,
+     "box": [
+      1248,
+      648,
+      1333,
+      682
+     ],
+     "text": "start",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.52,
+     "box": [
+      188,
+      675,
+      642,
+      710
+     ],
+     "text": "return dist[dst] == INF ? -1",
+     "fail": [
+      "contrast 3.52:1 < 4.5"
+     ]
+    },
+    {
+     "px": 55.0,
+     "contrast": 12.14,
+     "box": [
+      719,
+      697,
+      964,
+      764
+     ],
+     "text": "COPY FIRST!",
+     "fail": []
+    },
+    {
+     "px": 24.8,
+     "contrast": 7.58,
+     "box": [
+      1218,
+      720,
+      1333,
+      757
+     ],
+     "text": "round ",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 30.3,
+     "contrast": 14.83,
+     "box": [
+      1485,
+      720,
+      1552,
+      759
+     ],
+     "text": "100",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 14.82,
+     "box": [
+      1483,
+      793,
+      1552,
+      833
+     ],
+     "text": "100",
+     "fail": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 14.78,
+     "box": [
+      1600,
+      793,
+      1669,
+      833
+     ],
+     "text": "200",
+     "fail": []
+    },
+    {
+     "px": 24.8,
+     "contrast": 7.58,
+     "box": [
+      1218,
+      795,
+      1332,
+      831
+     ],
+     "text": "round 1",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.56,
+     "box": [
+      1716,
+      794,
+      1785,
+      833
+     ],
+     "text": "700",
+     "fail": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 17.74,
+     "box": [
+      496,
+      986,
+      1419,
+      1027
+     ],
+     "text": "k stops -\u2192 k + 1rounds.Copy before you update.",
+     "fail": []
+    }
+   ],
+   "fails": [
+    {
+     "px": 24.8,
+     "contrast": 17.29,
+     "box": [
+      93,
+      40,
+      461,
+      81
+     ],
+     "text": "05 C++ AND DRY RUN",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 20.6,
+     "contrast": 3.6,
+     "box": [
+      1107,
+      49,
+      1824,
+      74
+     ],
+     "text": "LEETCODE 787\u00b7CHEAPEST FLIGHTS WITHIN K STOPS",
+     "fail": [
+      "21 px < 26",
+      "contrast 3.6:1 < 4.5"
+     ]
+    },
+    {
+     "px": 22.0,
+     "contrast": 6.41,
+     "box": [
+      511,
+      175,
+      681,
+      210
+     ],
+     "text": "solution.cpp",
+     "fail": [
+      "22 px < 26"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.23,
+     "box": [
+      125,
+      237,
+      1033,
+      275
+     ],
+     "text": "int findCheapestPrice(int n,vector<vector<int>>& flights,",
+     "fail": [
+      "contrast 3.23:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.34,
+     "box": [
+      469,
+      271,
+      890,
+      306
+     ],
+     "text": "int src, int dst,int k) ",
+     "fail": [
+      "contrast 3.34:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.41,
+     "box": [
+      186,
+      299,
+      509,
+      337
+     ],
+     "text": "const int INF = 1e9;",
+     "fail": [
+      "contrast 3.41:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 2.66,
+     "box": [
+      188,
+      334,
+      585,
+      369
+     ],
+     "text": "vector<int> dist(n,INF);",
+     "fail": [
+      "contrast 2.66:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.59,
+     "box": [
+      189,
+      366,
+      417,
+      398
+     ],
+     "text": "dist[src] = 0;",
+     "fail": [
+      "contrast 3.59:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.2,
+     "box": [
+      189,
+      395,
+      592,
+      428
+     ],
+     "text": "for (int round = o:round",
+     "fail": [
+      "contrast 3.2:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.25,
+     "box": [
+      595,
+      397,
+      820,
+      426
+     ],
+     "text": "<=k;++round)",
+     "fail": [
+      "contrast 3.25:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.35,
+     "box": [
+      700,
+      428,
+      1056,
+      460
+     ],
+     "text": "//read old, write new",
+     "fail": [
+      "contrast 3.35:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.53,
+     "box": [
+      255,
+      463,
+      437,
+      488
+     ],
+     "text": "forCauto&",
+     "fail": [
+      "contrast 3.53:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.59,
+     "box": [
+      484,
+      463,
+      605,
+      488
+     ],
+     "text": "flights",
+     "fail": [
+      "contrast 3.59:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.38,
+     "box": [
+      315,
+      491,
+      526,
+      520
+     ],
+     "text": "int u =flo,",
+     "fail": [
+      "contrast 3.38:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.55,
+     "box": [
+      314,
+      519,
+      1006,
+      555
+     ],
+     "text": "if (dist[u] != INF && dist[u] + w < next[v])",
+     "fail": [
+      "contrast 3.55:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.58,
+     "box": [
+      373,
+      549,
+      667,
+      586
+     ],
+     "text": "next[v] = dist[u]",
+     "fail": [
+      "contrast 3.58:1 < 4.5"
+     ]
+    },
+    {
+     "px": 22.0,
+     "contrast": 3.72,
+     "box": [
+      1273,
+      593,
+      1333,
+      624
+     ],
+     "text": "dist",
+     "fail": [
+      "22 px < 26",
+      "contrast 3.72:1 < 4.5"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.67,
+     "box": [
+      250,
+      609,
+      445,
+      649
+     ],
+     "text": "dist = next;",
+     "fail": [
+      "contrast 3.67:1 < 4.5"
+     ]
+    },
+    {
+     "px": 23.4,
+     "contrast": 7.6,
+     "box": [
+      1248,
+      648,
+      1333,
+      682
+     ],
+     "text": "start",
+     "fail": [
+      "23 px < 26"
+     ]
+    },
+    {
+     "px": 26.1,
+     "contrast": 3.52,
+     "box": [
+      188,
+      675,
+      642,
+      710
+     ],
+     "text": "return dist[dst] == INF ? -1",
+     "fail": [
+      "contrast 3.52:1 < 4.5"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 7.58,
+     "box": [
+      1218,
+      720,
+      1333,
+      757
+     ],
+     "text": "round ",
+     "fail": [
+      "25 px < 26"
+     ]
+    },
+    {
+     "px": 24.8,
+     "contrast": 7.58,
+     "box": [
+      1218,
+      795,
+      1332,
+      831
+     ],
+     "text": "round 1",
+     "fail": [
+      "25 px < 26"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+<html><body style="margin:0;background:#0b0f17;width:1920px;height:1080px;font-family:'JetBrains Mono',monospace">
+<div id=c style="position:absolute;left:40px;top:20px"></div>
+<script>
+const sizes=[12,14,16,18,20,22,24,26,28,32,36,44];
+const cols=[['#ffffff',null],['#9aa4b2',null],['#5b6472',null],['#3a414d',null]];
+let y=0, html='';
+for(const s of sizes){ let x=0;
+  for(const [c] of cols){ html+=`<div style="position:absolute;left:${x}px;top:${y}px;font-size:${s}px;color:${c};letter-spacing:0.12em;white-space:nowrap">LC 787 CHEAPEST FLIGHTS ${s}</div>`; x+=460;}
+  y+=Math.max(40,s*1.9);}
+document.getElementById('c').innerHTML=html;
+</script></body></html>
