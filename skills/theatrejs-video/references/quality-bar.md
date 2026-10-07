@@ -91,10 +91,11 @@ Pick one in the brief's Style section and give its tokens (colours, fonts, textu
 | Hand-drawn | Visible seams in paper texture tiles | Draw tile strokes wrapped (at ±tile size) |
 | Revideo, Theatre.js, hand-drawn | Film grain re-randomized every frame made files 4 to 7x larger (13 to 66 Mbit/s) and slowed encoding, with no visible gain | Keep grain static, or change it every 3 to 4 frames; hold backdrops still between camera moves |
 | Remotion, Theatre.js | A "700!" burst in Bangers read "100!" | Check display-font digits; numbers in Inter or JetBrains Mono |
+| GSAP (LC 739 test) | Bangers has capitals only, so an "O(n)!" burst read "O(N)!" | Keep case-sensitive text (variable names, O(n)) out of all-caps display fonts |
 
 ## The review pass (what to look at before attesting)
 
-The visuals and QA attestations are a promise that a person looked. Open every still (Read the PNG) and check:
+The visuals and QA attestations are a promise that a person looked. Open every still (Read the image, PNG or JPEG) and check:
 
 1. Is the subject on screen and readable? Is anything cut off, overlapping, or under the caption band?
 2. Does the frame show what the line at that moment is saying?

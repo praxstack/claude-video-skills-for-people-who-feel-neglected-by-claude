@@ -322,11 +322,12 @@
       el, val,
       show: (t) => K.to(el, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'back.out(1.8)' }, t),
       hide: (t) => K.to(el, { autoAlpha: 0, y: 16, duration: 0.3, ease: 'power2.in' }, t),
-      to: (t, v, d = 0.5) => {
+      // pulse: false for fast counters (a pulse lasts 0.4 s; closer updates overlap and gsap_check flags them)
+      to: (t, v, d = 0.5, mo = {}) => {
         if (t < last) throw new Error('meter.to: call in time order');
         last = t + d;
         K.count(val, t, v, d);
-        K.pulse(el, t + d * 0.6, 1.12, 0.4);
+        if (mo.pulse !== false) K.pulse(el, t + d * 0.6, 1.12, 0.4);
       },
     };
   };

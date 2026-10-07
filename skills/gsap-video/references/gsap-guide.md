@@ -48,12 +48,17 @@ Node 18+ (tested on 22).
 | `kit/graph.js` | `K.graph`: persistent directed weighted graph, token, routes, fires, flags, badges | no |
 | `kit/panels.js` | decoder, code panel, table, ladder, meter | no |
 | `kit/cards.js` | title, chapter slab, question card, callout, stamp, note, result card, trees | no |
+| `kit/array.js` | `K.barRow`/`K.tempRow` array subject, `K.stackCol` stack, `K.channel`, `K.heat` | no |
+| `kit/<new>.js` | a subject the kit lacks (grid, tree, list): yours, loaded after `kit/array.js` | yes: new file |
 | `tools/vendor.mjs` | copies GSAP + fonts into `vendor/` | no |
 
 Layers, back to front: background canvas (`.bgc`, half resolution, drawn per frame), `svg#scene` with
 `g#cam > g#world` (the camera transform; world layers `back, panels, edges, trails, nodes, labels, tokens, fx`),
 `#ui` (screen-space panels), `#fx`, `#cards` (title, chapter slabs), `#hud` (lower third + progress), `#caps`.
 World space moves with the camera; everything in `#ui`/`#cards` is screen space (1920x1080 pixels).
+"no" in the Edit column means the file works as is and other films rely on it: to change one, copy the
+component into a new file under a new name. New components go in new files (add the `<script>` tag in
+`index.html` and the classes in `styles.css`).
 
 Page contract (what `capture.mjs` needs): `window.READY` resolves after `document.fonts.load(...)`, the build
 and `K.finalize()`; `window.TOTAL = TIMING.total`; `window.renderFrame(t)` = `K.tl.seek(t, false)` +
@@ -122,18 +127,44 @@ All return times or handles; positions are pixels (world or screen as noted).
   `.cell(id, col)` -> screen rect, `.hide(t)`.
 - `K.ladder({x, y, w, title, rungs: [{name, time, space, cost: 0..1, note}]})`: `.show(t)`, `.rung(i, t)`,
   `.focus(i, t)`, `.pick(i, t, label)`, `.hide(t)`.
-- `K.meter({x | right, y, label, value, color})`: `.show(t)`, `.to(t, value, d)`, `.hide(t)`.
+- `K.meter({x | right, y, label, value, color})`: `.show(t)`, `.to(t, value, d, {pulse})`, `.hide(t)`. Each
+  `.to` pulses the box for 0.4 s; for a counter that ticks faster than that, pass `{pulse: false}` or drive
+  `meter.val` through `K.channel` (below).
 
 **Cards** (`kit/cards.js`, screen space)
 - `K.titleCard({kicker, title: 'Line\nLine', sub}, tIn, tOut)`; `K.chapterCards({skip, opts})` (a slab per chapter
   in the pause before it, then the lower third); `K.chapterCard(n, t, {name, color})`.
-- `K.question(L.q1, {n, x, cy=498, w=800, size=64})`: words light up as spoken, ring counts the think seconds.
-- `K.callout('700!', t, {x, y} | {at: worldPt}, color, rot, size, hold)`: comic burst; `K.stamp(text, t, {...})`.
+- `K.question(L.q1, {n, x, cy=498, w=800, size=64, text, banner})`: words light up as spoken, ring counts the
+  think seconds. `banner: true` with `{x: 96, w: 1728, cy: 258, size: 46}` makes a full-width top banner with the
+  ring on the right, so a wide subject (an array row) stays visible under it.
+- `K.callout('700!', t, {x, y | at: worldPt, dx, dy, color, rot, size, hold})`: comic burst (one options
+  object); `K.stamp(text, t, {x, y | at, color, rot, size, hold})`.
   Both add an entry to `K.moments`, so `gsap_check` audits the frame where they are at full size. Digits in a
   burst are set in Inter Black: Bangers' 7 reads as a 1 ("700!" looked like "100!").
 - `K.note(text, t, {x, y, w, size, color, until})`; `K.resultCard({x, y, w, kicker, big, color, lines}, t, tOut)`.
 - `K.tree({x, y, w, h, root, r(d), color, heat})`, `K.fanTree({branching, depth, rootLabel, heat: ['amber','accent','rose']})`,
   `K.dfsTree(G, src, depth)`: `.grow(t, per)` -> time each level lands, `.mark(path, t)`, `.hide(t)`.
+
+**Array and stack** (`kit/array.js`, world space)
+- `const R = K.barRow({x0, stride, base, values, lo, hi, titles: {index, answer}, unit, barW})`: value bars
+  (height and heat colour from the value between `lo` and `hi`), an index row and an answer row.
+  `K.tempRow({...})` is the same row drawn as thermometers (titles day/answer, unit °).
+- `R.showTubes(t)`, `R.fill(i, t, v)`, `R.setAll(t, values, {lo, hi, cells})` (morph to another example; extra
+  bars fade), `R.showIdx(t)`, `R.showCells(t)`, `R.answer(i, v, t, {color})`, `R.clearAnswers(t)`,
+  `R.cols(t, ids, alpha)` (fade columns a panel would cover), `R.flash(i, t, color)`, `R.tint`, `R.idxColor`.
+- `R.arc(j, i, t, {color, label, until})` an arc from j to i with a pill label; `R.clearArcs(t)`;
+  `R.tag(i, text, t, {color, until, solid})`; `const M = R.marker('accent', 'today')` then `M.to(i, t)`,
+  `M.show(t, i)`, `M.hide(t)` (a highlight column that slides between bars: pointers i, j, lo, hi).
+- `R.labelPt(i)`, `R.cellPt(i)`, `R.rect(i0, i1, {top: 'arcs'|'tags'|'labels', bottom: 'cells'|'idx'})` -> world
+  rect for `K.cam.to`.
+- `const S = K.stackCol({R, x, w, top, bottom, title, topText, colorOf, chipText: (i, v) => [left, right]})`:
+  `S.show(t)`, `S.push(i, v, t)` (a chip lifts off bar i into the next slot), `S.flashTop(t, color)`,
+  `S.pop(t, i, {value, write})` -> `{j, land}` (the top chip flies to answer cell j and writes `value`, default
+  `i - j`), `S.clear(t)`, `S.fade(t, a)`, `S.rect()`, `S.depth()`.
+- `const ch = K.channel(el)`: `ch.to(t, vars, d)` / `ch.set(t, vars)` collect many updates of one property set
+  and emit them in time order at finalize, each cut short where the next begins, so fast counters and repeated
+  colour changes never trip the overlap check. One channel per property group of an element.
+- `K.heat(f)`: cyan (0) to cream to amber to accent (1), for colouring values.
 
 **Utilities** (`kit/core.js`): `K.svg(tag, attrs, parent)`, `K.html(tag, cls, inner, parent, style)`, `K.fmt('O(n^(k+1))')`
 (real superscripts), `K.textW(text, font)`, `K.fit(text, font, maxW, max)`, `K.col('mint')`, `K.rng(seed)`,
@@ -184,6 +215,20 @@ pair each focus with the table write and edge fire it causes, at the same phrase
 Camera: build named views once (`G.bbox()` plus a screen box), then `K.cam.to(t, rect, {box})` per scene; push in
 on the moment of truth (`K.cam.push(t, G.pos('3'), 1.3)`); pull out for the outro. Never overlap two camera moves.
 
+Monotonic stack (next greater element, daily temperatures, stock span):
+
+```js
+const R = K.barRow({ x0: 330, stride: 130, base: 680, values: A, lo: 60, hi: 80 });
+const S = K.stackCol({ R, x: 1330, w: 250, top: 400, bottom: 700, colorOf: (v) => K.heat((v - 60) / 20) });
+const today = R.marker('accent', 'i');
+let t = L.d1.voiceAt;
+A.forEach((v, i) => {                                  // one beat per element, keyed to the dry-run lines
+  today.to(i, t);
+  while (S.depth() && S.topChip().v < v) { S.flashTop(t + 0.2); const { land } = S.pop(t + 0.5, i); t = land; }
+  t = S.push(i, v, t + 0.3) + 0.2;
+});
+```
+
 Chapter lighting is automatic (`K.autoMoods()`); change hues in `tokens.moods`.
 
 ## 6. Rendering
@@ -198,6 +243,7 @@ node $S/capture.mjs --page source/index.html --prime 0.25 --bench 3             
 node $S/capture.mjs --page source/index.html --out build/silent.mp4 --prime 0.25 --workers 4 --max-minutes 100 > build/render.log 2>&1
 ```
 
+- Bursts and stamps: `gsap_check` prints their full-size times as a comma list; pass it to `--stills`.
 - Segments of 20 s go to `build/segments/` with `manifest.json`; re-running skips finished segments; exit 3 =
   budget reached, run again. A change to any file in `source/` restarts all segments. Only finished segments
   survive a kill (a container restart killed this skill's smoke render before any 20 s segment was done, and
@@ -232,6 +278,12 @@ node $S/capture.mjs --page source/index.html --out build/silent.mp4 --prime 0.25
 | The MP4 is huge (30+ Mbit/s) | something high-frequency changes every frame (animated grain, noise, sparkle) | keep textures still; the template's grain is fixed to the screen (37 -> 5 Mbit/s measured) |
 | Text in the caption band | content placed below y = 900 | keep the subject in `K.SAFE` (96 px margins, bottom 900) |
 | Fonts 404 / blank page | `npm run vendor` not run | run it; `gsap_check` lists failed requests |
+| Overlap warning between a size tween and a colour tween on one SVG element | the fight detector keys on element + property, and `attr: {...}` counts as one property | tween geometry through `attr`, colour through `fill`/`stroke` (CSS), or use one `K.channel` per property group |
+| Overlap warnings on a fast counter | `meter.to` pulses for 0.4 s each time | `meter.to(t, v, d, {pulse: false})`, or `K.channel(meter.val)` |
+| A dashed stroke will not draw on | DrawSVG sets `stroke-dasharray` itself, replacing the dash pattern | fade dashed strokes in (or draw a solid stroke, then swap) |
+| A full-frame decorative SVG in `#ui` is flagged off the safe area and overlapping everything | `gsap_check` measures each top-level screen element's box | trim the SVG to its content, or mark it `data-qa="skip"` if it is decoration |
+| The question card hides a wide subject | the default card is 800 px wide at mid-height | `K.question(L.q1, {n: 1, banner: true, x: 96, w: 1728, cy: 258, size: 46})` |
+| A burst in Bangers shows `O(n)` as `O(N)` | Bangers has capitals only | keep case-sensitive text (variables, O(n)) out of bursts: put it in a note or the caption |
 
 ## 8. Laptop differences
 

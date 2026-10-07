@@ -32,6 +32,8 @@ once the reasoning makes them feel inevitable.
 | 5 | C++ **code** and **dry** run | 20 to 25% | Final C++ (compiled and run during the brief), revealed in chunks synced to the lines that explain them, current line highlighted. Then a dry run on example 1 with the state table updating cell by cell. End on a one-line recap of the key insight and complexity. |
 
 Total 4 to 8 minutes for a medium problem (`init` sets min 2, max 8; a warning, not a block, outside it).
+When the person asks for a length, set it in the state so the checks follow it:
+`vstate.py set min_minutes=3 max_minutes=4`.
 When the person asks for "short", keep all five parts and shorten each; never drop the problem decoding.
 
 ## Visualization rules per part

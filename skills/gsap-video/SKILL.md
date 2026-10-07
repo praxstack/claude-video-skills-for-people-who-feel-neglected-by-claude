@@ -50,7 +50,10 @@ New project (keep it on local disk, not a synced folder, while rendering):
 ```bash
 mkdir -p <project> && cd <project>
 python3 $S/vstate.py init --tool gsap --slug <short-name> --format dsa-5part   # or --format general
+python3 $S/vstate.py set min_minutes=3 max_minutes=4    # only if the person asked for a length (default 2 to 8)
 ```
+
+`init` uses the current folder as the project; every later command takes `--project <project>` or runs there.
 
 After an interruption (crash, context reset, the 2-hour job cap), run `status` and continue from the phase it
 names. Finished work is never redone unless its inputs changed; the gates detect that by hash.
@@ -93,10 +96,17 @@ visuals gate checks your scene code reads the current one.
 Write the film in `source/scenes.js`; the demo there implements `examples/mini` line by line and is the
 pattern to copy. Keep the kit (`source/kit/`) and change the look in `source/tokens.js`. The guide
 (`references/gsap-guide.md`) has the kit catalogue and recipes (decode an input, trace a route, reject a route,
-think countdown, DP row update, code walkthrough, camera moves).
+think countdown, DP row update, code walkthrough, camera moves, monotonic stack).
 
 1. Plan on paper first: for every line id, what changes on screen and where the camera looks. One persistent
-   subject (usually `K.graph`) stays in the world for the whole film; panels come and go around it.
+   subject stays in the world for the whole film; panels come and go around it. The kit has two subjects:
+   `K.graph` (graphs, routes) and `K.barRow` + `K.stackCol` (arrays, monotonic stacks, two pointers). For any
+   other shape (grid, tree, linked list, intervals), write a new component in `source/kit/<name>.js` in the
+   same style (world-space SVG in `K.layer.*`, every change a `K.to` at a line time, `K.channel` for values
+   that change often), load it with a `<script>` tag after `kit/array.js`, and add its classes to
+   `styles.css`. Budget for this: the LC 739 test film's array subject was about 350 lines, the most work in
+   the film. Lay the subject out for the busiest chapter first (it must share the frame with the ladder or
+   the code panel), then check the others.
 2. Place every tween at a line time: `L.<id>.voiceAt`, `.at('phrase')`, `.p(0.5)`, `.vEnd`, `.end`. Use the
    kit (`K.to/K.fromTo/K.set`, never raw `gsap.to`), so tween fights are detected.
 3. Preview while you work (optional): from the project folder run
@@ -119,8 +129,10 @@ node $S/capture.mjs --page source/index.html --prime 0.25 --stills chapters --ti
 node $S/capture.mjs --page source/index.html --prime 0.25 --stills lines --timing timing.json --stills-dir stills
 ```
 
-   Add exact times for every burst and busy moment: `--stills 41.2,47.8 --stills-dir stills` (line stills
-   are taken 65% into each line and can miss a burst that lives for one second).
+   Add exact times for every burst and busy moment: `gsap_check` prints the burst and stamp times as a ready
+   list (`bursts/stamps at full size (for capture.mjs --stills): 34.33,37.60,...`); pass it as
+   `--stills 34.33,37.60,... --stills-dir stills` (line stills are taken 65% into each line and can miss a
+   burst that lives for one second).
 
 Then open every still (Read the images). Check each against `references/quality-bar.md` ("The review pass"): text
 inside the safe area, nothing overlapping or cut off, code glyphs correct, the frame shows what its line says,

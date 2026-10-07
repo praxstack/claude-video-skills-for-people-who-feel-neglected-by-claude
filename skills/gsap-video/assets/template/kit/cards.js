@@ -73,6 +73,7 @@
     text = text.charAt(0).toUpperCase() + text.slice(1);
     const x = o.x ?? K.SAFE.l, cy = o.cy ?? 498, w = o.w ?? 800;   // cy: vertical centre of the card
     const el = K.html('div', 'qcard', '', K.ui, { left: `${x}px`, top: `${cy}px`, width: `${w}px` });
+    if (o.banner) el.classList.add('banner');   // wide top banner, think ring on the right: keeps a wide subject visible
     K.html('div', 'kicker', `Question${o.n ? ' ' + o.n : ''}`, el);
     const q = K.html('div', 'qtext', '', el, { fontSize: `${o.size ?? 64}px` });
     const words = [];

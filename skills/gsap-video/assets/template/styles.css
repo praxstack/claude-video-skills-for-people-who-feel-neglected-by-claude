@@ -154,3 +154,40 @@ sup { font-size: 0.62em; vertical-align: 0.62em; line-height: 0; }
 #err { position: fixed; left: 40px; top: 40px; right: 40px; padding: 24px; background: #3A0D14; color: #FFD7DD; font: 22px/1.4 'JetBrains Mono', monospace; white-space: pre-wrap; z-index: 20; border-radius: 12px; }
 .code-body { overflow: hidden; }
 .code-scroll { position: absolute; left: 0; right: 0; top: 0; }
+
+/* ---------------------------------------------------------------- array row + stack (kit/array.js) */
+.row-title { font-family: var(--font-ui); font-weight: 750; font-size: 28px; letter-spacing: 0.12em; text-transform: uppercase; fill: var(--dim); }
+.tube { fill: rgba(255,255,255,0.035); stroke: rgba(242,237,228,0.34); stroke-width: 2.5; }
+.tick { stroke: rgba(242,237,228,0.30); stroke-width: 2; stroke-linecap: round; }
+.bulb-glass { fill: #17171D; stroke: rgba(242,237,228,0.40); stroke-width: 2.5; }
+.shine { fill: none; stroke: rgba(255,255,255,0.55); stroke-width: 3; stroke-linecap: round; }
+.shine-bar { fill: rgba(255,255,255,0.10); }
+.bar-label { font-weight: 700; font-size: 38px; fill: var(--ink); }
+.bar-idx { font-weight: 600; font-size: 32px; fill: var(--dim); }
+.acell { fill: var(--bg2); stroke: rgba(242,237,228,0.16); stroke-width: 2; }
+.acell-text { font-weight: 700; font-size: 36px; }
+.arc-glow { fill: none; stroke-width: 14; stroke-opacity: 0.22; stroke-linecap: round; }
+.arc-core { fill: none; stroke-width: 4.5; stroke-linecap: round; }
+.arc-label { font-weight: 700; font-size: 28px; }
+.tag-text { font-weight: 700; font-size: 26px; }
+.marker-text { font-family: var(--font-ui); font-weight: 800; font-size: 26px; letter-spacing: 0.06em; fill: var(--black); }
+.stack-fill { fill: rgba(92,200,255,0.05); }
+.stack-tube { fill: none; stroke: rgba(242,237,228,0.55); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.stack-side { font-family: var(--font-ui); font-weight: 700; font-size: 26px; fill: var(--dim); }
+.chip-big { font-weight: 700; font-size: 32px; fill: var(--black); }
+.chip-big .chip-day { font-weight: 600; font-size: 28px; }
+
+/* question card as a top banner (text left, think ring right), so the whole row stays visible under it */
+.qcard.banner { padding: 24px 46px 26px; }
+.qcard.banner .kicker { margin-bottom: 8px; }
+.qcard.banner .qtext { padding-right: 220px; }
+.qcard.banner .qtimer { position: absolute; right: 40px; top: 50%; margin-top: -46px; }
+
+/* one-line dry-run log panel: K.html('div', 'log', ...) with .kicker and a .log-body of .log-line rows */
+.log { background: rgba(14,14,19,0.94); border: 1.5px solid rgba(242,237,228,0.13); border-radius: 18px; padding: 14px 26px 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+.log .kicker { margin-bottom: 6px; height: 30px; }
+.log-body { position: relative; height: 46px; }
+.log-line { position: absolute; left: 0; top: 0; white-space: pre; font-size: 34px; font-weight: 600; color: var(--ink); }
+.log-line b { color: var(--amber); font-weight: 700; }
+.log-line i { font-style: normal; color: var(--mint); font-weight: 700; }
+.log-line u { text-decoration: none; color: var(--cyan); font-weight: 700; }

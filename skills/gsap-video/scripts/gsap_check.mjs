@@ -8,6 +8,9 @@
 //             comic burst and stamp (K.moments):
 //             text off-frame, text outside the 96 px safe area, text in the caption band, world text the
 //             camera shrinks below 18 px, panels or labels overlapping each other.
+//           Also prints every burst/stamp time (K.moments) as a ready --stills list, since bursts last ~1 s and
+//           line stills usually miss them. A decorative screen-space element that is meant to span the frame
+//           (a full-frame SVG, a mascot layer) can opt out of the layout audit with data-qa="skip".
 // Usage: node gsap_check.mjs --page source/index.html [--at lines|chapters|12.5,40] [--quiet]
 import http from 'node:http';
 import fs from 'node:fs';
@@ -97,7 +100,7 @@ if (info) {
       // screen-space components: each direct child of #ui / #cards / #hud is one block; captions separately
       for (const id of ['ui', 'cards', 'hud']) for (const el of document.getElementById(id).children) {
         if (vis(el) < 0.35 || !el.textContent.trim()) continue;
-        if (el.matches('svg.tree')) continue;
+        if (el.matches('svg.tree, [data-qa="skip"]')) continue;
         if (el.matches('.chap')) continue; // the chapter slab is full-height on purpose
         const r = el.getBoundingClientRect();
         if (r.width < 2) continue;
@@ -147,6 +150,7 @@ if (!QUIET || errors.length) {
   console.log(`page: ${PAGE}`);
   if (info) console.log(`TOTAL ${info.total.toFixed(2)} s, timeline ${info.dur.toFixed(2)} s, timing hash ${info.hash}`);
 }
+if (info && info.moments.length) console.log(`bursts/stamps at full size (for capture.mjs --stills): ${info.moments.map((m) => m.t.toFixed(2)).join(',')}`);
 for (const e of errors) console.log(`  XX ${e}`);
 for (const w of uniq) console.log(`  !! ${w}`);
 console.log(errors.length ? `FAILED: ${errors.length} errors, ${uniq.length} warnings` : `ok: ${uniq.length} warnings (look at each; fix what is real)`);
