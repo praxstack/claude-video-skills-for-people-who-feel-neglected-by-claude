@@ -201,7 +201,7 @@ a {{ color: var(--fixed); }}
 <h2>What is still below the bar</h2>
 <p>These are the defects left after the audit, each with what it would take. The decision is yours.</p>
 <ul>{lis(D["still_open"])}</ul>
-<div class="ask"><b>Fix now or in a new session?</b> Reply with the item numbers to fix in this thread; anything else stays listed in the repo's audit notes.</div>
+<div class="ask"><b>Fix now or in a new session?</b> Reply naming the items to fix in this thread; anything not named stays listed in the repo's audit notes.</div>
 
 <h2>What I did not verify</h2>
 <ul>{lis(D["not_verified"])}</ul>

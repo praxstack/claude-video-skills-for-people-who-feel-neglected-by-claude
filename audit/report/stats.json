@@ -1,0 +1,470 @@
+{
+ "gsap": {
+  "before": {
+   "fails": 47,
+   "images": 14,
+   "texts": 190,
+   "near": 0,
+   "smallest_px": 17.9,
+   "lowest_contrast_small": 1.92,
+   "lowest_contrast": 1.92,
+   "checked_at": 1791348648.818539,
+   "worst_still": "0049.7-c1.jpg",
+   "worst_fails": 15
+  },
+  "after": {
+   "fails": 0,
+   "images": 20,
+   "texts": 297,
+   "near": 0,
+   "smallest_px": 27.5,
+   "lowest_contrast_small": 5.42,
+   "lowest_contrast": 4.79,
+   "checked_at": 1791352663.8085055,
+   "worst_still": "0000.4-i1.jpg",
+   "worst_fails": 0
+  },
+  "gates": [
+   {
+    "brief": "done",
+    "script": "done",
+    "voice": "done",
+    "visuals": "done",
+    "render": "done",
+    "mix": "done",
+    "qa": "done",
+    "deliver": "done"
+   },
+   {
+    "script": [
+     "estimated length 1.0 min (about \u00b110%) is outside 2.0-8.0 min"
+    ],
+    "qa": [
+     "qa: length: 1.04 min (target 2.0-8.0)"
+    ]
+   }
+  ],
+  "qa": {
+   "format": [
+    true,
+    "h264/yuv420p 1920x1080@30.00 audio aac 48000 Hz"
+   ],
+   "duration": 62.233333,
+   "loudness": [
+    true,
+    "integrated -16.1 LUFS, true peak -1.4 dBTP (target -16 LUFS; peak must be <= -0.5, mix aims for -1.5)"
+   ],
+   "voice-sync": [
+    true,
+    "14/14 lines found at their time"
+   ],
+   "black": [
+    true,
+    "0 black stretches > 1 s"
+   ],
+   "static": [
+    true,
+    "0 shots frozen > 8 s (keep something moving: a drift, a highlight, a pulse)"
+   ],
+   "flicker": [
+    true,
+    "0 single-frame flashes"
+   ],
+   "length": [
+    false,
+    "1.04 min (target 2.0-8.0)"
+   ],
+   "pass": true,
+   "at": "2026-10-07T06:04:59.359401+00:00"
+  },
+  "mp4": [
+   "/home/claude/work/runs/gsap/deliver/lc787-mini-gsap.mp4"
+  ]
+ },
+ "manim": {
+  "before": {
+   "fails": 44,
+   "images": 14,
+   "texts": 131,
+   "near": 0,
+   "smallest_px": 15.5,
+   "lowest_contrast_small": 1.81,
+   "lowest_contrast": 1.81,
+   "checked_at": 1791348784.654679,
+   "worst_still": "00049.7-c1.jpg",
+   "worst_fails": 15
+  },
+  "after": {
+   "fails": 0,
+   "images": 20,
+   "texts": 240,
+   "near": 0,
+   "smallest_px": 28.9,
+   "lowest_contrast_small": 6.08,
+   "lowest_contrast": 6.08,
+   "checked_at": 1791351845.4172618,
+   "worst_still": "00000.4-i1.jpg",
+   "worst_fails": 0
+  },
+  "gates": [
+   {
+    "brief": "done",
+    "script": "done",
+    "voice": "done",
+    "visuals": "todo",
+    "render": "todo",
+    "mix": "todo",
+    "qa": "todo",
+    "deliver": "todo"
+   },
+   {
+    "script": [
+     "estimated length 1.0 min (about \u00b110%) is outside 2.0-8.0 min"
+    ]
+   }
+  ],
+  "qa": null,
+  "mp4": []
+ },
+ "hyperframes": {
+  "before": {
+   "fails": 80,
+   "images": 14,
+   "texts": 178,
+   "near": 0,
+   "smallest_px": 12.4,
+   "lowest_contrast_small": 1.61,
+   "lowest_contrast": 1.61,
+   "checked_at": 1791348671.835173,
+   "worst_still": "0049.7-c1.png",
+   "worst_fails": 17
+  },
+  "after": {
+   "fails": 0,
+   "images": 24,
+   "texts": 311,
+   "near": 0,
+   "smallest_px": 27.5,
+   "lowest_contrast_small": 4.7,
+   "lowest_contrast": 4.25,
+   "checked_at": 1791352607.7464225,
+   "worst_still": "0000.4-i1.png",
+   "worst_fails": 0
+  },
+  "gates": [
+   {
+    "brief": "done",
+    "script": "done",
+    "voice": "done",
+    "visuals": "done",
+    "render": "todo",
+    "mix": "todo",
+    "qa": "todo",
+    "deliver": "todo"
+   },
+   {
+    "script": [
+     "estimated length 1.0 min (about \u00b110%) is outside 2.0-8.0 min"
+    ]
+   }
+  ],
+  "qa": null,
+  "mp4": []
+ },
+ "remotion": {
+  "before": {
+   "fails": 39,
+   "images": 14,
+   "texts": 202,
+   "near": 0,
+   "smallest_px": 19.3,
+   "lowest_contrast_small": 2.25,
+   "lowest_contrast": 2.25,
+   "checked_at": 1791348700.481848,
+   "worst_still": "0043.1-x2.png",
+   "worst_fails": 8
+  },
+  "after": {
+   "fails": 0,
+   "images": 21,
+   "texts": 309,
+   "near": 0,
+   "smallest_px": 27.5,
+   "lowest_contrast_small": 5.0,
+   "lowest_contrast": 4.09,
+   "checked_at": 1791352065.2983682,
+   "worst_still": "0000.4-i1.png",
+   "worst_fails": 0
+  },
+  "gates": [
+   {
+    "brief": "done",
+    "script": "done",
+    "voice": "done",
+    "visuals": "done",
+    "render": "todo",
+    "mix": "todo",
+    "qa": "todo",
+    "deliver": "todo"
+   },
+   {
+    "script": [
+     "estimated length 1.0 min (about \u00b110%) is outside 2.0-8.0 min"
+    ]
+   }
+  ],
+  "qa": null,
+  "mp4": []
+ },
+ "theatrejs": {
+  "before": {
+   "fails": 41,
+   "images": 20,
+   "texts": 272,
+   "near": 0,
+   "smallest_px": 17.9,
+   "lowest_contrast_small": 3.8,
+   "lowest_contrast": 1.9,
+   "checked_at": 1791348754.4725604,
+   "worst_still": "ch5-c-and-dry-run.jpg",
+   "worst_fails": 7
+  },
+  "after": {
+   "fails": 0,
+   "images": 20,
+   "texts": 287,
+   "near": 0,
+   "smallest_px": 26.1,
+   "lowest_contrast_small": 7.17,
+   "lowest_contrast": 4.71,
+   "checked_at": 1791352834.110736,
+   "worst_still": "0000.4-i1.jpg",
+   "worst_fails": 0
+  },
+  "gates": [
+   {
+    "brief": "done",
+    "script": "done",
+    "voice": "done",
+    "visuals": "done",
+    "render": "todo",
+    "mix": "todo",
+    "qa": "todo",
+    "deliver": "todo"
+   },
+   {
+    "script": [
+     "estimated length 1.0 min (about \u00b110%) is outside 2.0-8.0 min"
+    ]
+   }
+  ],
+  "qa": null,
+  "mp4": []
+ },
+ "threejs": {
+  "before": {
+   "fails": 14,
+   "images": 14,
+   "texts": 199,
+   "near": 0,
+   "smallest_px": 19.3,
+   "lowest_contrast_small": 1.63,
+   "lowest_contrast": 1.63,
+   "checked_at": 1791348801.6193204,
+   "worst_still": "0039.6-x1.jpg",
+   "worst_fails": 3
+  },
+  "after": {
+   "fails": 0,
+   "images": 28,
+   "texts": 425,
+   "near": 0,
+   "smallest_px": 30.3,
+   "lowest_contrast_small": 7.7,
+   "lowest_contrast": 3.28,
+   "checked_at": 1791353418.5704696,
+   "worst_still": "0000.4-i1.jpg",
+   "worst_fails": 0
+  },
+  "gates": [
+   {
+    "brief": "done",
+    "script": "done",
+    "voice": "done",
+    "visuals": "todo",
+    "render": "todo",
+    "mix": "todo",
+    "qa": "todo",
+    "deliver": "todo"
+   },
+   {
+    "script": [
+     "estimated length 1.0 min (about \u00b110%) is outside 2.0-8.0 min"
+    ]
+   }
+  ],
+  "qa": null,
+  "mp4": []
+ },
+ "revideo": {
+  "before": {
+   "fails": 29,
+   "images": 14,
+   "texts": 168,
+   "near": 0,
+   "smallest_px": 17.9,
+   "lowest_contrast_small": 2.15,
+   "lowest_contrast": 2.15,
+   "checked_at": 1791348728.8584108,
+   "worst_still": "0049.7-c1.png",
+   "worst_fails": 15
+  },
+  "after": {
+   "fails": 0,
+   "images": 20,
+   "texts": 249,
+   "near": 0,
+   "smallest_px": 30.3,
+   "lowest_contrast_small": 6.29,
+   "lowest_contrast": 5.65,
+   "checked_at": 1791353485.6424587,
+   "worst_still": "0000.4-i1.png",
+   "worst_fails": 0
+  },
+  "gates": [
+   {
+    "brief": "done",
+    "script": "done",
+    "voice": "done",
+    "visuals": "todo",
+    "render": "todo",
+    "mix": "todo",
+    "qa": "todo",
+    "deliver": "todo"
+   },
+   {
+    "script": [
+     "estimated length 1.0 min (about \u00b110%) is outside 2.0-8.0 min"
+    ]
+   }
+  ],
+  "qa": null,
+  "mp4": []
+ },
+ "motion-canvas": {
+  "before": {
+   "fails": 108,
+   "images": 14,
+   "texts": 198,
+   "near": 0,
+   "smallest_px": 9.6,
+   "lowest_contrast_small": 2.16,
+   "lowest_contrast": 1.78,
+   "checked_at": 1791348778.225057,
+   "worst_still": "0056.7-o1.jpg",
+   "worst_fails": 22
+  },
+  "after": {
+   "fails": 0,
+   "images": 22,
+   "texts": 347,
+   "near": 0,
+   "smallest_px": 26.1,
+   "lowest_contrast_small": 5.4,
+   "lowest_contrast": 3.9,
+   "checked_at": 1791353179.0257266,
+   "worst_still": "0000.4-i1.jpg",
+   "worst_fails": 0
+  },
+  "gates": [
+   {
+    "brief": "done",
+    "script": "done",
+    "voice": "done",
+    "visuals": "todo",
+    "render": "todo",
+    "mix": "todo",
+    "qa": "todo",
+    "deliver": "todo"
+   },
+   {
+    "script": [
+     "estimated length 1.0 min (about \u00b110%) is outside 2.0-8.0 min"
+    ]
+   }
+  ],
+  "qa": null,
+  "mp4": []
+ },
+ "handdrawn": {
+  "before": {
+   "fails": 89,
+   "images": 14,
+   "texts": 172,
+   "near": 0,
+   "smallest_px": 20.6,
+   "lowest_contrast_small": 1.89,
+   "lowest_contrast": 1.29,
+   "checked_at": 1791348619.826546,
+   "worst_still": "0049.7-c1.jpg",
+   "worst_fails": 21
+  },
+  "after": null,
+  "gates": [
+   {
+    "brief": "done",
+    "script": "done",
+    "voice": "done",
+    "visuals": "stale",
+    "render": "stale",
+    "mix": "stale",
+    "qa": "stale",
+    "deliver": "stale"
+   },
+   {
+    "script": [
+     "estimated length 1.0 min (about \u00b110%) is outside 2.0-8.0 min"
+    ],
+    "qa": [
+     "qa: length: 1.04 min (target 2.0-8.0)"
+    ]
+   }
+  ],
+  "qa": {
+   "format": [
+    true,
+    "h264/yuv420p 1920x1080@30.00 audio aac 48000 Hz"
+   ],
+   "duration": 62.233333,
+   "loudness": [
+    true,
+    "integrated -16.1 LUFS, true peak -1.4 dBTP (target -16 LUFS; peak must be <= -0.5, mix aims for -1.5)"
+   ],
+   "voice-sync": [
+    true,
+    "14/14 lines found at their time"
+   ],
+   "black": [
+    true,
+    "0 black stretches > 1 s"
+   ],
+   "static": [
+    true,
+    "0 shots frozen > 8 s (keep something moving: a drift, a highlight, a pulse)"
+   ],
+   "flicker": [
+    true,
+    "0 single-frame flashes"
+   ],
+   "length": [
+    false,
+    "1.04 min (target 2.0-8.0)"
+   ],
+   "pass": true,
+   "at": "2026-10-07T04:24:58.743587+00:00"
+  },
+  "mp4": [
+   "/home/claude/work/runs/handdrawn/deliver/lc787-mini-handdrawn.mp4"
+  ]
+ }
+}
