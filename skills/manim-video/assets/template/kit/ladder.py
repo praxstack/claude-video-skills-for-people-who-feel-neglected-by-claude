@@ -11,7 +11,7 @@ from manim import (DOWN, LEFT, RIGHT, UP, FadeIn, GrowFromEdge, Line, ManimColor
                    interpolate_color, rate_functions)
 
 from .fx import conceal, glow, unconceal
-from .style import BG, CORAL, DIM, INK, MINT, MUTED, PANEL, AMBER, Z
+from .style import BG, CORAL, DIM, INK, MINT, MUTED, PANEL, AMBER, SIZE, Z
 from .text import H, Rich, T
 
 
@@ -37,7 +37,7 @@ class Ladder(VGroup):
             bar.align_to(track, LEFT).match_y(track)
             t = Rich(tc, size, INK, "BOLD")
             t.move_to([track.get_right()[0] + 0.3 + self.TIME_W / 2, y, 0])
-            s = Rich(sc, 30, MUTED, "BOLD") if sc else VGroup()
+            s = Rich(sc, SIZE["small"], MUTED, "BOLD") if sc else VGroup()
             if sc:
                 s.move_to([track.get_right()[0] + 0.3 + self.TIME_W + 0.3 + s.width / 2, y, 0])
             rung = VGroup(nm, track, bar, t, s)
@@ -52,8 +52,8 @@ class Ladder(VGroup):
         if headers:
             x_t = self.rungs[0].track.get_right()[0] + 0.3 + self.TIME_W / 2
             top = rail_h - gap - rung_h / 2 + 0.42
-            ht = T(headers[0], 26, MUTED, "BOLD").move_to([x_t, top, 0])
-            hs = T(headers[1], 26, MUTED, "BOLD").move_to([x_t + self.TIME_W / 2 + 0.3, top, 0])
+            ht = T(headers[0], SIZE["small"], MUTED, "BOLD").move_to([x_t, top, 0])
+            hs = T(headers[1], SIZE["small"], MUTED, "BOLD").move_to([x_t + self.TIME_W / 2 + 0.3, top, 0])
             hs.align_to([x_t + self.TIME_W / 2 + 0.3, 0, 0], LEFT)
             self.heads = VGroup(ht, hs)
             self.add(self.heads)
@@ -85,7 +85,7 @@ class Ladder(VGroup):
         box = RoundedRectangle(corner_radius=0.2, width=r.width + 0.5, height=r.height + 0.36, stroke_color=MINT,
                                stroke_width=3, fill_opacity=0).move_to(r)
         gl = glow(box, MINT, width=3, layers=(8, 18), opacities=(0.28, 0.1))
-        tag = T(label, 26, BG, "BOLD")
+        tag = T(label, SIZE["small"], BG, "BOLD")
         pill = RoundedRectangle(corner_radius=0.16, width=tag.width + 0.4, height=tag.height + 0.24, stroke_width=0,
                                 fill_color=MINT, fill_opacity=1)
         badge = VGroup(pill, tag.move_to(pill)).next_to(box, UP, buff=-0.18).align_to(box, LEFT).shift(RIGHT * 0.3)

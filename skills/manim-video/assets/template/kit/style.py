@@ -17,8 +17,8 @@ BG_DEEP = "#060912"
 PANEL = "#131B34"       # cards, cells, code background
 PANEL_HI = "#1B2546"    # raised card / active cell
 INK = "#EEF1F8"         # main text
-MUTED = "#8E98BA"       # secondary text, labels
-DIM = "#3A4672"         # inactive strokes, grid
+MUTED = "#9DA7C8"       # secondary text, labels: 7.1:1 on PANEL, 8:1 on BG (quality bar: text >= 4.5:1)
+DIM = "#3A4672"         # inactive strokes, grid, never text (2:1)
 EDGE = "#56638F"        # graph edges at rest
 AMBER = "#FFB547"       # warm accent: the thing being looked at, prices, the answer
 CYAN = "#3DD9C9"        # cool accent: valid, start, reads
@@ -44,11 +44,16 @@ SIZE = dict(
     headline=72,     # chapter names, question text upper bound
     question=50,
     body=44,
-    label=34,        # node numbers, row labels
+    label=36,        # node numbers, row labels
     caption=42,
-    code=30,
-    small=28,        # the floor: nothing smaller than 26 px
+    code=30,         # quality bar: code 30-36 px
+    small=32,        # the kit's floor for tags, chips, headers (START, INPUT, TIME, weights)
 )
+# The quality bar says nothing under 26 px. The kit's floor is 32 px because legibility.py measures the cap height,
+# and on a 480p draft still a 26-28 px label reads 1-3 px low; lowercase-only words ("new", "row") read at their
+# x-height (75% of the size), so small labels are set in capitals. MIN_TEXT is what WGraph.fit_labels() keeps
+# weights and node numbers at when the graph is posed small (pose(), settle()).
+MIN_TEXT = 32
 
 
 def px(n):

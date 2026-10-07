@@ -41,7 +41,7 @@ function cssVars() {
   const r = document.documentElement.style;
   const set = (k, v) => r.setProperty(k, v);
   set('--f-ui', FONT.ui); set('--f-mono', FONT.mono); set('--f-comic', FONT.comic);
-  set('--ink', C.ink); set('--ink-soft', C.inkSoft); set('--ink-faint', C.inkFaint); set('--panel', C.panel); set('--panel-line', C.panelLine);
+  set('--ink', C.ink); set('--ink-soft', C.inkSoft); set('--ink-faint', C.inkFaint); set('--comment', C.comment); set('--panel', C.panel); set('--panel-line', C.panelLine);
   set('--outline', C.outline); set('--hot', C.hot); set('--good', C.good); set('--bad', C.bad); set('--cool', C.cool); set('--gold', C.gold); set('--token', C.token);
 }
 

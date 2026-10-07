@@ -128,6 +128,9 @@ class FilmScene(MovingCameraScene):
             frac = 1.0 if ta <= 0 else min(1.0, tau / ta)
             a.rate_func = (lambda f, k: (lambda x: f(x * k)))(a.rate_func, frac)
             a.run_time = tau
+            # no clean-up after a cut play: it would remove a half-faded FadeOut and swap a half-done
+            # ReplacementTransform for its finished target, so the still would not show what the video shows
+            a.clean_up_from_scene = lambda scene: None
         super().play(*anims)
         raise _Stop()
 
@@ -199,6 +202,12 @@ class FilmScene(MovingCameraScene):
             n = 1
         self.play(*anims, run_time=max(1, n - 0.5) / self.fps, **kw)     # exactly n frames
 
+    def split(self, t, n, least=0.3):
+        """Run time for each of n back-to-back plays that should all be done by film time t, counted in whole
+        frames (n plays of left/n seconds each round up to a frame apiece and land late, worst in a 15 fps draft)."""
+        k = int(max(0.0, self.left(t)) * self.fps / max(1, n))
+        return max(least, (max(1, k) - 0.5) / self.fps)
+
     def play_at(self, t, *anims, run_time=0.6, **kw):
         """Wait until t, then play (run_time is motion length, the placement in time comes from t)."""
         self.until(t)
@@ -252,6 +261,7 @@ class FilmScene(MovingCameraScene):
     def _build_captions(self):
         """One caption per line in the segment, shown from its voice start to its end, cross-faded."""
         caps = []
+        self._cap_from = {}            # line id -> earliest film time its caption may start (hold_caption)
         y = -FH / 2 + CAPTION_BAND / 2 + px(4)
         for ln in self.lines:
             parts = balanced_two(ln.cap, 78)
@@ -269,6 +279,7 @@ class FilmScene(MovingCameraScene):
                 m.z_index = Z["caption"]
             caps.append((ln, g, pill, txt))
         self._caps = caps
+        last = self.lines[-1]
         track = VGroup(*[g for _, g, _, _ in caps])
         for _, g, _, _ in caps:
             g._s, g._alpha = 1.0, None
@@ -282,7 +293,9 @@ class FilmScene(MovingCameraScene):
             fr = self.camera.frame
             sc = fr.width / FW
             for ln, g, pill, txt in caps:
-                a0, a1 = ln.voiceAt - 0.12, ln.end - 0.06
+                a0, a1 = max(ln.voiceAt - 0.12, self._cap_from.get(ln.id, -1.0)), ln.end - 0.06
+                if ln is last:
+                    a1 = min(a1, self.t1 - 0.2)    # fully faded before the cut (it used to vanish at 80% in one frame)
                 a = 0.0
                 if a0 <= t <= a1 + 0.16:
                     a = min(1.0, (t - a0) / 0.18) if t < a0 + 0.18 else 1.0
@@ -307,6 +320,11 @@ class FilmScene(MovingCameraScene):
         self.captions = track
         self.add(track)
         upd(track, 0)
+
+    def hold_caption(self, line_id, t):
+        """Keep line_id's caption back until film time t (the chapter card does this for the chapter's first
+        line, so its caption appears as the card leaves, never underneath it)."""
+        self._cap_from[line_id] = t
 
     # ------------------------------------------------------------------ cards (see cards.py for the builders)
     def chapter_card(self, n=None, title=None, also=()):

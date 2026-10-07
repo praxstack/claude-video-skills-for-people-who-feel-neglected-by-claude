@@ -13,15 +13,19 @@
 Layout comes from data: pass `pos` (scene units) or let auto_layout() place the nodes (circle or force layout).
 Every method returns animations; unpack them into self.play(...), never wrap them in AnimationGroup on a
 sub-mobject (that re-adds it on top: the z-order jump seen in the first Manim film).
+
+Labels keep their size: move or shrink the graph with g.place() (instant), g.pose() or g.settle() (animations),
+which keep every weight and node number at least MIN_TEXT px on screen (style.py) and re-seat each weight pill
+just clear of its edge. A plain g.scale() shrinks the labels with the graph (a 0.5x graph had 15 px weights).
 """
 import numpy as np
 from manim import (DOWN, LEFT, PI, RIGHT, TAU, UP, Arrow, Circle, Create, CurvedArrow, FadeIn, FadeOut,
                    GrowArrow, GrowFromCenter, LaggedStart, Line, MoveToTarget, Polygon, RoundedRectangle, ShowPassingFlash,
-                   TracedPath, Transform, UpdateFromAlphaFunc, VGroup, Wiggle, angle_of_vector, normalize,
-                   rate_functions)
+                   TracedPath, Transform, UpdateFromAlphaFunc, VectorizedPoint, VGroup, Wiggle, angle_of_vector,
+                   normalize, rate_functions)
 
 from .fx import conceal, disc_shadow, glow, halo, ripple, unconceal
-from .style import (AMBER, BG_DEEP, CORAL, CYAN, DIM, EDGE, INK, MUTED, PANEL, PANEL_HI, Z)
+from .style import (AMBER, BG_DEEP, CORAL, CYAN, DIM, EDGE, INK, MIN_TEXT, MUTED, PANEL, PANEL_HI, SIZE, Z)
 from .text import H, Mono, T
 
 
@@ -44,15 +48,21 @@ def auto_layout(nodes, edges, width=7.0, height=4.4, kind="auto", seed=3):
 
 
 class WGraph(VGroup):
-    def __init__(self, nodes, edges, pos=None, radius=0.46, bend=None, label_side=None, weight_size=30,
-                 node_size=36, node_color=PANEL_HI, ring_color=INK, edge_color=EDGE, show_weights=True):
+    LABEL_GAP = 0.1          # space between an edge and its weight pill (scene units at scale 1)
+
+    def __init__(self, nodes, edges, pos=None, radius=0.46, bend=None, label_side=None, weight_size=34,
+                 node_size=38, node_color=PANEL_HI, ring_color=INK, edge_color=EDGE, show_weights=True,
+                 min_text=MIN_TEXT):
         super().__init__()
         pos = pos or auto_layout(nodes, edges)
         self.r = radius
         self.edge_color = edge_color
+        self.weight_size, self.node_size, self.min_text = weight_size, node_size, min_text
         self.nodes, self.edges, self.shafts, self.weights, self.glows, self.node_glows = {}, {}, {}, {}, {}, {}
+        self.perps, self.anchors = {}, {}
         self.glow_layer, self.under_layer, self.edge_layer = VGroup(), VGroup(), VGroup()
-        self.weight_layer, self.node_layer = VGroup(), VGroup()
+        self.weight_layer, self.node_layer, self.anchor_layer = VGroup(), VGroup(), VGroup()
+        self._weight_alpha = None          # saved opacities while pose(weights=False) hides the weights
         pairs = {(u, v) for u, v, *_ in edges}
         bend = dict(bend or {})
         for u, v, *_ in edges:          # two-way pairs curve apart automatically
@@ -68,6 +78,7 @@ class WGraph(VGroup):
             shadow = disc_shadow(p, radius)
             node = VGroup(shadow, disc, ring, lab)
             node.disc, node.ring, node.lab, node.shadow = disc, ring, lab, shadow
+            node.lab_h0 = lab.height
             self.nodes[u] = node
             self.node_layer.add(node)
         for e in edges:
@@ -87,24 +98,112 @@ class WGraph(VGroup):
             self.edges[(u, v)] = arr
             self.edge_layer.add(arr)
             self.under_layer.add(under)
+            side = (label_side or {}).get((u, v), 1)
+            perp = np.array([-d[1], d[0], 0.0]) * side
+            mid = (a + b) / 2
+            if ang:
+                mid = mid + np.array([d[1], -d[0], 0.0]) * np.linalg.norm(b - a) * np.tan(ang / 4) / 2 * 1.0
+            self.perps[(u, v)] = perp
+            anchor = VectorizedPoint(mid)               # the edge's midpoint; moves and scales with the graph
+            self.anchors[(u, v)] = anchor
+            self.anchor_layer.add(anchor)
             if w is not None and show_weights:
-                side = (label_side or {}).get((u, v), 1)
-                perp = np.array([-d[1], d[0], 0.0]) * side
-                mid = (a + b) / 2
-                if ang:
-                    mid = mid + np.array([d[1], -d[0], 0.0]) * np.linalg.norm(b - a) * np.tan(ang / 4) / 2 * 1.0
                 txt = Mono(str(w), weight_size, AMBER, weight="BOLD")
                 pill = RoundedRectangle(corner_radius=0.12, width=txt.width + 0.3, height=txt.height + 0.22,
                                         stroke_color=DIM, stroke_width=1.5, fill_color=PANEL, fill_opacity=0.95)
-                lab = VGroup(pill, txt).move_to(mid + perp * 0.42)
-                lab.pill, lab.txt = pill, txt
+                lab = VGroup(pill, txt).move_to(mid)
+                lab.pill, lab.txt, lab.perp, lab.h0 = pill, txt, perp, pill.height
                 self.weights[(u, v)] = lab
                 self.weight_layer.add(lab)
-        self.add(self.glow_layer, self.under_layer, self.edge_layer, self.weight_layer, self.node_layer)
+        self.add(self.glow_layer, self.under_layer, self.edge_layer, self.weight_layer, self.node_layer,
+                 self.anchor_layer)
         self.under_layer.set_z_index(Z["edge"] - 1)
         self.edge_layer.set_z_index(Z["edge"])
         self.weight_layer.set_z_index(Z["edge_label"])
         self.node_layer.set_z_index(Z["node"])
+        self.fit_labels()
+
+    # ------------------------------------------------------------------ labels that keep their size
+    def fit_labels(self, m=None):
+        """Size every weight pill and node number for the graph's current scale: they shrink with the graph
+        but never below min_text px, and each pill sits LABEL_GAP clear of its edge on its side. Works on the
+        graph itself or on its target (pose/settle call it). Returns m."""
+        m = self if m is None else m
+        s = m.scale_factor()
+        kw = max(s, m.min_text / m.weight_size)
+        for key, lab in m.weights.items():
+            lab.scale(lab.h0 * kw / lab.pill.height)
+            perp = lab.perp
+            he = abs(perp[0]) * lab.pill.width / 2 + abs(perp[1]) * lab.pill.height / 2
+            lab.move_to(m.anchors[key].get_center() + perp * (m.LABEL_GAP * s + he))
+        kn = max(s, m.min_text / m.node_size)
+        for node in m.nodes.values():
+            node.lab.scale(node.lab_h0 * kn / node.lab.height).move_to(node.disc.get_center())
+        return m
+
+    def place(self, center=None, scale=None):
+        """Move/scale the graph now (no animation), keeping the labels legible. `scale` is absolute (relative
+        to the built size)."""
+        if scale is not None:
+            self.scale(scale / self.scale_factor())
+        if center is not None:
+            self.move_to([*center, 0])
+        return self.fit_labels()
+
+    def pose(self, center=None, scale=None, weights=None, **kw):
+        """Animation moving the graph to a layout (absolute centre and scale), labels kept legible.
+        weights=False fades the weight pills out (for a small decorative thumbnail, where they carry nothing),
+        weights=True brings them back. One MoveToTarget on the whole group: play it alongside other mobjects'
+        animations, never alongside the graph's own member animations (light, mark, reset), which it would undo;
+        for rest + move use settle()."""
+        self.generate_target()
+        t = self.target
+        if scale is not None:
+            t.scale(scale / self.scale_factor())
+        if center is not None:
+            t.move_to([*center, 0])
+        self.fit_labels(t)
+        self._weights_to(t, weights)
+        return MoveToTarget(self, **kw)
+
+    def _weights_to(self, t, show):
+        """Set the weight pills' opacity in target t: show=False hides them (remembering their opacities),
+        show=True puts them back; None leaves them."""
+        fam_live = self.weight_layer.get_family()
+        fam_t = t.weight_layer.get_family()
+        if show is False and self._weight_alpha is None:
+            self._weight_alpha = [(m.fill_rgbas[:, 3].copy(), m.stroke_rgbas[:, 3].copy()) for m in fam_live]
+            for m in fam_t:
+                m.fill_rgbas[:, 3] = 0
+                m.stroke_rgbas[:, 3] = 0
+        elif show is True and self._weight_alpha is not None:
+            for m, (f, st) in zip(fam_t, self._weight_alpha):
+                if len(m.fill_rgbas) == len(f):
+                    m.fill_rgbas[:, 3] = f
+                if len(m.stroke_rgbas) == len(st):
+                    m.stroke_rgbas[:, 3] = st
+            self._weight_alpha = None
+
+    def free_point(self, u, v, w, h, off=0.0, pad=0.02, fracs=(0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78, 0.15, 0.85)):
+        """A point along edge (u, v), `off` units to the side away from its weight pill, where a w x h box
+        keeps `pad` clear of every weight pill and node: the first free one of `fracs` (fractions of the edge)."""
+        perp = -self.perps[(u, v)]
+        sh = self.shaft(u, v)
+        boxes = [(m.get_center(), m.width / 2, m.height / 2) for m in self.weights.values()]
+        boxes += [(n.disc.get_center(), n.disc.width / 2, n.disc.height / 2) for n in self.nodes.values()]
+        for f in fracs:
+            p = sh.point_from_proportion(f) + perp * off
+            if all(abs(p[0] - c[0]) > w / 2 + hw + pad or abs(p[1] - c[1]) > h / 2 + hh + pad
+                   for c, hw, hh in boxes):
+                return p
+        return sh.point_from_proportion(0.5) + perp * off
+
+    def beside(self, u, v, mob, buff=0.1, pad=0.12):
+        """Where to put `mob` (a badge, a count) next to edge (u, v): on the side away from its weight pill and
+        clear of every other pill and node. Returns a point; mob.move_to(g.beside(0, 1, mob))."""
+        perp = -self.perps[(u, v)]
+        he = abs(perp[0]) * mob.width / 2 + abs(perp[1]) * mob.height / 2
+        return self.free_point(u, v, mob.width, mob.height, off=buff + he, pad=pad)
 
     # ------------------------------------------------------------------ geometry
     def c(self, u):
@@ -221,7 +320,8 @@ class WGraph(VGroup):
         Why: a group's .animate (pose) snapshots every member at its current state and puts them back at the
         end, so reset()/light()/mark() played in the same play() as g.animate... are silently undone (a test
         film's edges stayed lit through back_home). Here every change goes onto one target instead.
-        `scale` is absolute (relative to the built size), like pose()."""
+        `scale` is absolute (relative to the built size), like pose(). Weights hidden by pose(weights=False)
+        come back (rest means fully shown), and the labels keep their legible size."""
         anims = self._drop_glows()            # out of the group first, so the target has none
         self.generate_target()
         t = self.target
@@ -233,6 +333,8 @@ class WGraph(VGroup):
             t.scale(scale / self.scale_factor())
         if center is not None:
             t.move_to([*center, 0])
+        self.fit_labels(t)
+        self._weights_to(t, True)
         return [MoveToTarget(self, **kw), *anims]
 
     def _drop_glows(self):
@@ -267,7 +369,7 @@ class WGraph(VGroup):
             self.glow_layer.add(h)
             anims.append(FadeIn(h))
         if tag:
-            t = T(tag, 26, color, "BOLD").next_to(node, side, buff=0.14)
+            t = T(tag, SIZE["small"], color, "BOLD").next_to(node, side, buff=0.14)
             t.set_z_index(Z["edge_label"])
             node.tag = t
             anims.append(FadeIn(t, shift=-side * 0.1))
@@ -282,7 +384,7 @@ class WGraph(VGroup):
             self.glow_layer.remove(h)
         return anims
 
-    def badge(self, u, text, color=AMBER, side=UP, size=28):
+    def badge(self, u, text, color=AMBER, side=UP, size=SIZE["small"]):
         """A value label next to a node (a running cost, a dist value). Returns the mobject (add/FadeIn it)."""
         txt = Mono(str(text), size, color, weight="BOLD")
         pill = RoundedRectangle(corner_radius=0.1, width=txt.width + 0.26, height=txt.height + 0.18,
@@ -410,9 +512,10 @@ def reject(graph, u, v=None, label=None, color=CORAL):
         ...
         self.play(FadeOut(marks), *g.reset(), run_time=0.4)
     """
-    p = graph.shaft(u, v).point_from_proportion(0.5) if v is not None else graph.c(u)
+    r = 0.17 * max(0.75, min(1.0, graph.scale_factor()))
+    # on the edge, but where the crossed disc covers no weight pill or node (at the midpoint it hid the weight)
+    p = graph.free_point(u, v, 3.5 * r, 3.5 * r) if v is not None else graph.c(u)
     target = graph.edges[(u, v)] if v is not None else graph.nodes[u]
-    r = 0.17
     cross = VGroup(Line(p + np.array([-r, -r, 0]), p + np.array([r, r, 0])),
                    Line(p + np.array([-r, r, 0]), p + np.array([r, -r, 0]))).set_stroke(color, width=8)
     disc = Circle(radius=r * 1.75, stroke_color=color, stroke_width=4, fill_color=BG_DEEP, fill_opacity=0.94)
@@ -423,7 +526,7 @@ def reject(graph, u, v=None, label=None, color=CORAL):
     if v is not None:
         anims.append(graph.fire(u, v, color))
     if label:
-        t = T(label, 28, color, "BOLD").next_to(disc, UP, buff=0.12)
+        t = T(label, SIZE["small"], color, "BOLD").next_to(disc, UP, buff=0.12)
         marks.add(t)
         anims.append(FadeIn(t, shift=UP * 0.1))
     marks.set_z_index(Z["token"] + 1)
