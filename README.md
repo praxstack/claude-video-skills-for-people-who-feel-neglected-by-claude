@@ -48,9 +48,9 @@ intuition through timed questions, every approach with time and space, final C++
 Start with [`explainer-video`](skills/explainer-video): it holds the shared rules, picks a tool when you do not name
 one, and hands over to the tool skill. The nine tool skills:
 
-| Skill | Tool | Look the starter project ships with | Frames/s per render worker, measured here (1080p, CPU only) |
+| Skill | Tool | Look the starter project ships with | Frames/s per render worker, measured here (1080p, CPU only, mostly with other renders running; a quiet machine is faster) |
 |---|---|---|---|
-| [`manim-video`](skills/manim-video) | Manim CE 0.21 (Python) | 3Blue1Brown-style math animation ("anim video"), navy with glowing paths | ~3.4 |
+| [`manim-video`](skills/manim-video) | Manim CE 0.21 (Python) | 3Blue1Brown-style math animation ("anim video"), navy with glowing paths | ~3.4 under load, 11 to 14 quiet |
 | [`motion-canvas-video`](skills/motion-canvas-video) | Motion Canvas 3.17 (TS) | Warm editorial dark, precise vector and code motion | ~10 |
 | [`remotion-video`](skills/remotion-video) | Remotion 4.0 (React) | Dark editorial with comic halftone accents | 4 to 6 |
 | [`revideo-video`](skills/revideo-video) | Revideo 0.11 (TS) | Signal-orange editorial, headless render API | ~3 |
@@ -96,6 +96,18 @@ deliver/
   edge_voice_swap.py    re-voice on a laptop with any Microsoft neural voice (e.g. en-IN-NeerjaNeural)
   source/               the whole project, re-renderable
 ```
+
+## How the skills were tested
+
+- Each of the nine tool skills made its own starter film end to end (the five-part format cut to about a
+  minute), and every one passed QA: H.264/AAC 1080p30, duration matching the voice timeline, -16 LUFS,
+  every line's voice where the timeline says, no black, frozen or flickering frames.
+- Then two skills were handed to fresh sessions with nothing but the skill folder and a problem they had never
+  seen: `gsap-video` on LeetCode 739 (Daily Temperatures, a 3.5 min film, about 50 min of work) and
+  `manim-video` on LeetCode 70 (Climbing Stairs, a 4 min film, about 60 min). Both passed QA. Both had to build
+  a subject the kit lacked (an array with a stack; a staircase), and their reports drove the fixes in the
+  history: the GSAP kit now ships the array and stack subject, and the Manim kit's graph reset bug and array
+  scaling bug are fixed.
 
 ## Repository layout
 

@@ -107,8 +107,11 @@ pattern to copy. Keep `source/kit/`, and change the look in `source/kit/style.py
 - camera moves.
 
 1. Plan first: for every line id, decide what changes on screen and where the camera looks. One persistent
-   subject (usually `WGraph`) appears in every chapter. Each scene starts and ends in the same HOME pose
-   (`back_home()` in the demo), so the cut between two separately rendered chapters is invisible.
+   subject appears in every chapter. Each scene starts and ends in the same HOME pose (`back_home()` in the
+   demo), so the cut between two separately rendered chapters is invisible. The kit's subjects are `WGraph`
+   (graphs) and `ArrayRow` (arrays, DP rows); for anything else (stairs, a grid, a tree) write a component
+   in `source/kit/<name>.py` and give it a `settle()`-style method (see the gotcha on group `.animate` below).
+   Budget for it: in the LC 70 test the staircase subject was about 400 lines and half the visuals time.
 2. Write one `FilmScene` per chapter (`chapters = [n]`; split a long chapter with `span = ("p1", "p7")`). Put
    the code in `film(self)`, not `construct`. Key every moment to a line:
    - `self.chapter_card()`, `self.beat("p2")`, `self.until(L["p4"].said("seven hundred"))`
@@ -126,13 +129,15 @@ python3 $S/render_manim.py --project . --draft --workers 2 --stills lines --from
    every one: use a shorter `run_time`, fewer steps, or start earlier (for example, under the chapter card's
    collapse with `also=`).
 4. Render full-size stills, so you can check crisp text and code glyphs (Manim's last-frame mode, with the
-   scene stopped at that film time; ~20-50 s each):
+   scene stopped at that film time; about 8 s each on a quiet machine, up to 50 s under load). The draft
+   stills miss things: the LC 70 test found a clipped burst and two camera pushes cutting text off only at
+   full size:
 
 ```bash
 python3 $S/render_manim.py --project . --stills chapters --workers 2      # plus --stills 41.2,47.8 for busy moments
 ```
 
-Then open every still (Read the PNGs, and `stills/sheet.png`). Check each against `references/quality-bar.md`
+Then open every still (Read the images, and `stills/sheet.png`). Check each against `references/quality-bar.md`
 ("The review pass"): text inside the safe area, nothing overlapping or cut off, code glyphs correct, the frame
 shows what its line says, and it would sit comfortably next to the reference films. Fix and re-render stills
 until it does, then:
@@ -145,19 +150,21 @@ python3 $S/vstate.py advance
 ## Phase 5: render
 
 ```bash
+uptime                                                          # load average: below 1 means the machine is quiet
 python3 $S/render_manim.py --project . --bench --workers 2     # fps per worker + ETA; the benched segment is kept
-mkdir -p build && nohup python3 $S/render_manim.py --project . --workers 4 --max-minutes 100 > build/render.log 2>&1 &
+mkdir -p build && nohup python3 $S/render_manim.py --project . --workers 2 --max-minutes 100 > build/render.log 2>&1 &
 tail -n 4 build/render.log                                      # poll until it prints "wrote .../build/silent.mp4"
 ```
 
-Run the full render in the background (use `--workers 2` on a shared machine). It renders one segment per
+Run the full render in the background. Workers: 2 is a safe default on 4 CPUs; use as many as CPUs only when
+the load average is below 1 and nothing else will start, since each worker is one CPU-bound Cairo process. It renders one segment per
 FilmScene, each with its own `--media_dir`, and records them in `build/segments/manifest.json`. It skips
 segments that are done and unchanged, then joins them into `build/silent.mp4` (H.264, yuv420p, 1920x1080,
 30 fps). The join is padded or trimmed to exactly `round(TIMING.total * fps)` frames.
 
-Speed measured here: 1080p30 runs at 1-3.4 frames/s per worker on 4 CPUs shared with other jobs. The 62 s
-demo took 12 min with 2 workers under heavy load (about 5 min on a quiet machine). Budget about 15 min for a
-6-minute film on 4 quiet cores. Exit code 3 means the budget was reached: run the same command
+Speed measured here (1080p30, 4 CPUs): 11-14 frames/s per worker on a quiet machine (the LC 70 test, a 3.95 min
+film, rendered in 5 min with 2 workers), but 1-3.4 frames/s per worker when other heavy jobs share the CPUs
+(the 62 s demo took 12 min). Budget about 1.5 min per film minute with 2 quiet workers, and trust `--bench`. Exit code 3 means the budget was reached: run the same command
 again to continue. After editing one scene, the same command re-renders only that scene.
 
 ```bash
@@ -207,6 +214,13 @@ environment, and any warning. Say that `edge_voice_swap.py` re-voices it on a la
 
 - **Unpack, never AnimationGroup sub-mobjects.** An AnimationGroup over parts of a group re-adds them on top
   (the z-order jump in the first Manim film). The kit returns lists: `self.play(*g.light(0, 1), *row.set(1, 100))`.
+  `LaggedStart` is an AnimationGroup too (it reordered a recursion tree's node labels in the LC 70 test): set
+  explicit `set_z_index` on layered parts, or stagger with separate `play` calls / `rate_func` offsets.
+- **A group `.animate` undoes member animations in the same `play()`.** `g.animate.scale(...)` snapshots every
+  member at its current state and restores it at the end, so `self.play(*g.reset(), g.animate.scale(0.5))`
+  leaves the edges lit (reproduced). Put every change on one target: `g.settle(center, scale)` for the graph
+  (rest + move); for your own subject, `m.generate_target()`, change `m.target` (state and pose), then
+  `MoveToTarget(m)`. Moving a group while animating *other* mobjects in the same play is fine.
 - **Hide with `conceal()`/`unconceal()`, not `set_opacity`.** `set_opacity(1)` on something hidden also fills
   shapes whose fill was meant to stay transparent (rings turn into red discs). The kit's
   `hide()`/`appear()`/`reveal()` use conceal. Pass layout animations to `chapter_card(also=lambda: [...])`
@@ -228,7 +242,7 @@ environment, and any warning. Say that `edge_voice_swap.py` re-voices it on a la
   quality is 60 fps. Use `until`/`play_until`/`beat`, which count frames the way the render script cuts
   segments. Always render through `render_manim.py`, which passes `--fps`.
 - **Parallel renders need separate `--media_dir`** (the text cache races). `render_manim.py` handles this.
-- **Speed.** Cairo is CPU only: ~15 min for a 6-min 1080p30 film on 4 cores. A moving camera redraws
+- **Speed.** Cairo is CPU only: about 9 min for a 6-min 1080p30 film with 2 quiet workers, 3 to 5x that under load. A moving camera redraws
   everything on every frame, while holds without camera motion are cheap. Bench first, render in the
   background.
 

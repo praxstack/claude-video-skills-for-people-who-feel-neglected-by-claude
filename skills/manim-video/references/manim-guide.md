@@ -125,7 +125,10 @@ Every method returns a **list of animations**. Unpack it: `self.play(*a, *b, run
 - `g.fire(u, v, CYAN)`: a pulse runs along the edge (one animation).
 - `g.mark(u, CYAN, "START")` / `g.unmark(u)`: ring colour, halo, tag. `g.badge(u, "700")` returns a pill to FadeIn.
 - `g.dim(keep=[(0, 1)])` / `g.undim()`. `g.reset()`: every edge, ring and glow back to rest.
-- Move the whole graph with `g.animate.scale(s / g.scale_factor()).move_to(p)` (`pose()` in the demo).
+- Move the whole graph with `g.animate.scale(s / g.scale_factor()).move_to(p)` (`pose()` in the demo), but not
+  in the same `play()` as the graph's own member animations (light, mark, reset): the group `.animate` puts
+  the members back as they were. `g.settle(center, scale)` rests and moves in one `MoveToTarget` (`back_home()`
+  uses it).
 
 **Token and routes**
 - `Token(scale=1)`: the plane with a warm halo. `fly(scene, g, tok, [0, 1, 3], until=t, color=AMBER,
@@ -230,7 +233,7 @@ from it. The cut is then hidden under the chapter card or lands on an identical 
 |---|---|
 | `python3 $S/render_manim.py --project . --draft --workers 2` | 854x480 15 fps → `build/draft.mp4` (2-5 min for the 62 s demo) |
 | `... --draft --stills lines --from-draft` | the same, plus a still for every line via `stills.py` → `stills/` + `stills/sheet.png` |
-| `... --stills chapters` / `--stills 12.5,40` | full-size stills via `manim -s` with `FILM_STOP_AT=t` (~20-50 s each) |
+| `... --stills chapters` / `--stills 12.5,40` | full-size stills via `manim -s` with `FILM_STOP_AT=t` (~8 s each quiet, up to 50 s under load) |
 | `... --bench --workers 2` | renders the shortest segment at 1080p, prints fps per worker and the film ETA |
 | `... --workers 4 --max-minutes 100` | the film → `build/silent.mp4`; resumable; exit 3 = budget reached, run again |
 | `... --only Problem` / `--force` | re-render named segments / everything |
@@ -245,12 +248,13 @@ from it. The cut is then hidden under the chapter card or lands on an identical 
 **What triggers a re-render.** A segment's key hashes the kit, timing.json, the module-level code of
 scenes.py and the class body. Editing one scene re-renders that scene only; editing the kit re-renders all.
 
-**Speed measured here** (4 CPUs shared with other jobs)
-- 1080p30: 1.0-3.4 frames/s per worker; the 62 s demo (1867 frames) took 11.9 min with 2 workers at load ~60,
-  and about 5 min is the estimate on a quiet machine.
+**Speed measured here** (4 CPUs)
+- 1080p30 on a quiet machine: 10.7-13.7 frames/s per worker; the LC 70 test (3.95 min) rendered in 5.0 min
+  with 2 workers. Under heavy load (other renders running): 1.0-3.4 frames/s per worker; the 62 s demo took
+  11.9 min with 2 workers at load ~60.
 - Draft at 480p15: 1.2-11 frames/s per worker, 1.6-4.6 min for the demo.
-- Full-size stills: 15-50 s each.
-- A 6-min film takes about 15 min with 4 quiet cores. Bench first; the ETA it prints is per the measured speed.
+- Full-size stills: about 8 s each quiet, up to 50 s under load.
+- Bench first; the ETA it prints is from the measured speed.
 - Moving-camera shots cost the most, because every mobject redraws on every frame.
 
 Stills from `--stills` stop the scene at the given time, cutting the play in progress at that exact moment.
@@ -258,8 +262,13 @@ They are true 1080p frames, so use them to judge text and code. The draft is for
 
 ## 7. Gotchas (symptom → fix)
 
-- **Z-order jump** when parts animate: `AnimationGroup` over sub-mobjects re-adds them on top. Unpack lists
-  into `play()`.
+- **Z-order jump** when parts animate: `AnimationGroup` (and `LaggedStart`, which is one) over sub-mobjects
+  re-adds them on top. Unpack lists into `play()`; give layered parts explicit `set_z_index`.
+- **A reset or highlight is undone when the subject moves in the same play**: a group `.animate` restores its
+  members' state at the end. Use `g.settle(center, scale)`, or `generate_target()` + edit the target +
+  `MoveToTarget` for your own subject.
+- **New values in a scaled `ArrayRow` come out full size** (fixed: `ArrayRow.set()` scales them by `row.k()`;
+  do the same in your own components: build at the base size, then `.scale(row.k())`).
 - **Hidden shapes come back as solid (often red) discs**: `set_opacity(1)` also fills zero-opacity fills. Use
   `conceal`/`unconceal` (the kit's `hide()`/`appear()`).
 - **A faded glow reappears later**: FadeOut restores its mobject after removing it. Remove the part from its

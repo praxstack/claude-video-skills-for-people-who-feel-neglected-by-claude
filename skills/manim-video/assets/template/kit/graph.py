@@ -16,7 +16,7 @@ sub-mobject (that re-adds it on top: the z-order jump seen in the first Manim fi
 """
 import numpy as np
 from manim import (DOWN, LEFT, PI, RIGHT, TAU, UP, Arrow, Circle, Create, CurvedArrow, FadeIn, FadeOut,
-                   GrowArrow, GrowFromCenter, LaggedStart, Line, Polygon, RoundedRectangle, ShowPassingFlash,
+                   GrowArrow, GrowFromCenter, LaggedStart, Line, MoveToTarget, Polygon, RoundedRectangle, ShowPassingFlash,
                    TracedPath, Transform, UpdateFromAlphaFunc, VGroup, Wiggle, angle_of_vector, normalize,
                    rate_functions)
 
@@ -186,7 +186,11 @@ class WGraph(VGroup):
 
     def _edge_to(self, e, color=None, width=None, opacity=None):
         """Transform an arrow's shaft stroke and tip fill together (set_opacity would fill a curved shaft)."""
-        t = e.copy()
+        return Transform(e, self._style_edge(e.copy(), color, width, opacity))
+
+    @staticmethod
+    def _style_edge(t, color=None, width=None, opacity=None):
+        """Restyle an arrow in place (shaft stroke and tip together) and return it."""
         if color is not None:
             t.set_stroke(color)
             t.tip.set_fill(color).set_stroke(color)
@@ -196,7 +200,7 @@ class WGraph(VGroup):
         if opacity is not None:
             t.set_stroke(opacity=opacity)
             t.tip.set_fill(opacity=opacity).set_stroke(opacity=opacity)
-        return Transform(e, t)
+        return t
 
     def dim(self, keep=(), opacity=0.25):
         """Fade every edge except `keep` (list of (u, v)) to make a route stand out."""
@@ -206,9 +210,33 @@ class WGraph(VGroup):
         return [self._edge_to(e, opacity=1) for e in self.edges.values()]
 
     def reset(self):
-        """Every edge and ring back to rest."""
+        """Every edge and ring back to rest. Do not play these in the same play() as g.animate (a pose):
+        use settle() for 'rest and move' in one go."""
         anims = [self._edge_to(e, self.edge_color, 4, 1) for e in self.edges.values()]
         anims += [self.nodes[u].ring.animate.set_stroke(INK, width=3.5) for u in self.nodes]
+        return anims + self._drop_glows()
+
+    def settle(self, center=None, scale=None, **kw):
+        """Rest every edge, ring and glow AND move/scale the graph, as one animation list to play.
+        Why: a group's .animate (pose) snapshots every member at its current state and puts them back at the
+        end, so reset()/light()/mark() played in the same play() as g.animate... are silently undone (a test
+        film's edges stayed lit through back_home). Here every change goes onto one target instead.
+        `scale` is absolute (relative to the built size), like pose()."""
+        anims = self._drop_glows()            # out of the group first, so the target has none
+        self.generate_target()
+        t = self.target
+        for e in t.edges.values():
+            self._style_edge(e, self.edge_color, 4, 1)
+        for n in t.nodes.values():
+            n.ring.set_stroke(INK, width=3.5)
+        if scale is not None:
+            t.scale(scale / self.scale_factor())
+        if center is not None:
+            t.move_to([*center, 0])
+        return [MoveToTarget(self, **kw), *anims]
+
+    def _drop_glows(self):
+        anims = []
         # take a part out of its group BEFORE fading it: FadeOut restores the mobject afterwards, so a faded part
         # still inside the group would come back the next time the group is drawn
         for k in list(self.glows):

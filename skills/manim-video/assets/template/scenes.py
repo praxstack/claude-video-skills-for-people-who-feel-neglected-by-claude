@@ -54,20 +54,22 @@ def flight_map(hidden=False):
 
 
 def pose(g, center, scale):
-    """Animation moving the graph to a layout given as absolute centre and scale (relative to its built size)."""
+    """Animation moving the graph to a layout given as absolute centre and scale (relative to its built size).
+    A group .animate: play it alongside other mobjects' animations, never alongside the graph's own member
+    animations (light, mark, reset), which it would undo. For rest + move use g.settle(center, scale)."""
     return g.animate.scale(scale / g.scale_factor() * 1.0).move_to([*center, 0])
 
 
 def back_home(scene, g, extra=(), by=None, run_time=0.5):
-    """Clear marks and lit edges, fade `extra`, and return the graph to HOME so the next segment starts here."""
+    """Clear marks and lit edges, fade `extra`, and return the graph to HOME so the next segment starts here.
+    g.settle() rests and moves in one target: never put g.reset() and g.animate... in one play()."""
     by = by if by is not None else scene.t1
-    anims = [*g.reset(), *[n.ring.animate.set_stroke(INK, width=3.5) for n in g.nodes.values()]]
+    anims = g.settle(center=HOME["center"], scale=HOME["scale"])
     anims += [FadeOut(m) for m in extra]
     for n in g.nodes.values():
         if hasattr(n, "tag"):
             anims.append(FadeOut(n.tag))
             del n.tag
-    anims.append(g.animate.scale(HOME["scale"] / g.scale_factor()).move_to([*HOME["center"], 0]))
     anims.append(scene.home())
     scene.until(by - run_time - 0.05)
     scene.play(*anims, run_time=run_time, rate_func=rate_functions.ease_in_out_cubic)

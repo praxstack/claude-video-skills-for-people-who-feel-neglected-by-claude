@@ -62,15 +62,16 @@ available, the session's disk allowance is spent: delete `node_modules`, `media/
 | Hand-drawn canvas (4 workers, `capture.mjs`) | 5:50 film in ~6 min | ~1 min |
 | Revideo (4 workers) | 5 min film in ~11 min | ~2.2 min |
 | HyperFrames (draft quality) | 5 min film in ~13 min | ~2.6 min |
-| Manim CE (scenes in parallel) | 6:19 film in ~15 min | ~2.4 min |
+| Manim CE (scenes in parallel) | 6:19 film in ~15 min; LC 70 skill test, 3:57 film in 5 min (2 workers, quiet) | 1.3 to 2.4 min |
 | Remotion (`--concurrency=4`) | 7.4 min film in ~25 min | ~3.4 min |
 | Motion Canvas (editor Render button, bake-off) | ~7k frames in ~27 min | ~7 min; the skill's headless page benched ~10 frames/s per worker |
-| GSAP page via `capture.mjs` | similar to hand-drawn when DOM is light; benchmark | 1 to 4 min |
+| GSAP page via `capture.mjs` | LC 739 skill test, 3:30 film in 8 min (2 workers) | ~2.3 min |
 | Three.js + Theatre.js, SwiftShader WebGL, shadows + bloom | ~1.25 fps | ~24 min (5.5 min film ≈ 2 h 15 m) |
 
 Per-worker speeds measured while building the skills (1080p, often under heavy load, so rough): hand-drawn 5 to 8,
 GSAP ~7, Motion Canvas ~10, Remotion 4 to 6, HyperFrames ~4, Manim ~3.4, Theatre.js 2 to 4, Three.js 0.6 (1.3 at
-720p). Benchmark before the full render; each skill says how.
+720p). On a quiet machine they can be 3x higher (Manim measured 11 to 14 in the LC 70 test). Load matters more
+than the tool: check `uptime` first, and benchmark before the full render; each skill says how.
 
 ## Long jobs
 

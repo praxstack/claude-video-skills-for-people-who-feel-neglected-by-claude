@@ -57,9 +57,14 @@ class ArrayRow(VGroup):
             anims.append(FadeIn(self.header))
         return anims
 
+    def k(self):
+        """The row's current scale relative to its built size (it may have been posed with the subject)."""
+        return self.cells[0].width / self.cell_w
+
     def set(self, i, v, color=AMBER, keep_color=True):
-        """Write v into cell i: the cell lights up and the number rolls. Unpack into play()."""
-        new = Mono(show(v), self.size, color if keep_color else INK, weight="BOLD")
+        """Write v into cell i: the cell lights up and the number rolls. Unpack into play().
+        The new number is scaled to the row's current size (a posed row would otherwise get full-size text)."""
+        new = Mono(show(v), self.size, color if keep_color else INK, weight="BOLD").scale(self.k())
         new.set_z_index(Z["panel_text"])
         new.move_to(self.cells[i])
         old = self.vals[i]
@@ -88,6 +93,7 @@ class ArrayRow(VGroup):
         """A copy of this row (same values) placed underneath, e.g. next = dist."""
         r = ArrayRow(self.values, label=label or (self.label.text if self.label is not None else None),
                      cell=self.cell_w, height=self.cell_h, size=self.size)
+        r.scale(self.k())
         r.next_to(self, DOWN, buff=buff).align_to(self.cells, RIGHT)
         r.shift(RIGHT * (self.cells.get_center()[0] - r.cells.get_center()[0]))
         return r
