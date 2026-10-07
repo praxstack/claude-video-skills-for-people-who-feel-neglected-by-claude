@@ -1,0 +1,97 @@
+// Chapter furniture, all driven by TIMING.chapters (no props needed):
+//   <ChapterStings />  a comic band ("02 · BRUTE FORCE") that sweeps in during the gap before each chapter and
+//                      collapses into the corner tag; the subject stays visible above and below it
+//   <ChapterTag />     the persistent lower third in the top-left corner ("02  BRUTE FORCE")
+//   <ChapterProgress /> one bar per chapter in the top-right corner, filling as the chapter plays
+import React from 'react';
+import {AbsoluteFill, useCurrentFrame} from 'remotion';
+import {FPS, TIMING, chapterAt, toF} from '../lib/timing';
+import {clamp01, ease, EASE, lerp, pop, rand} from '../lib/motion';
+import {C, FONT, SAFE} from './tokens';
+
+const num = (n: number) => String(n).padStart(2, '0');
+const chapters = () => TIMING.chapters.filter((c) => c.n > 0);
+
+export const Sting: React.FC<{fr: number; at: number; n: number; name: string; color?: string}> = ({fr, at, n, name, color = C.accent}) => {
+  const a = at - toF(0.75); // band starts in the gap before the chapter's first line
+  const hold = at + toF(0.25);
+  if (fr < a || fr > hold + toF(0.6)) return null;
+  const kin = ease(fr, a, 11, EASE.out);
+  const kout = ease(fr, hold, 13, EASE.in);
+  const dim = kin * (1 - kout);
+  const txt = pop(fr, a + 4);
+  const fly = ease(fr, hold, 14, EASE.inOut); // text shrinks toward the corner tag
+  const tx = lerp(0, SAFE.x + 120 - 960, fly);
+  const ty = lerp(0, SAFE.top + 25 - 500, fly);
+  const ts = lerp(1, 0.2, fly);
+  return (
+    <AbsoluteFill style={{pointerEvents: 'none'}}>
+      <AbsoluteFill style={{background: 'rgba(5,5,7,0.5)', opacity: dim}} />
+      <div style={{position: 'absolute', left: -60, right: -60, top: 350, height: 300, transform: 'rotate(-3.5deg)',
+        clipPath: `inset(0 ${(1 - kin) * 100}% 0 ${kout * 100}%)`,
+        background: `linear-gradient(90deg, ${color} 0%, #FF8A3D 60%, ${C.burst} 130%)`, borderTop: `9px solid ${C.bg}`, borderBottom: `9px solid ${C.bg}`,
+        boxShadow: '0 30px 80px rgba(0,0,0,0.6)'}}>
+        <AbsoluteFill style={{backgroundImage: 'radial-gradient(rgba(11,11,13,0.22) 3px, transparent 3.6px)', backgroundSize: '18px 18px'}} />
+        {Array.from({length: 9}, (_, i) => {
+          const y = 20 + rand(i, n) * 240;
+          const w = 160 + rand(i, n + 3) * 380;
+          const x = ((1 - ((fr - a) / 26 + rand(i, n + 7))) % 1) * 2400 - 300;
+          return <div key={i} style={{position: 'absolute', left: x, top: y, width: w, height: 5, borderRadius: 3, background: 'rgba(255,255,255,0.45)'}} />;
+        })}
+      </div>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 350, height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 44,
+        transform: `translate(${tx}px, ${ty}px) rotate(${-3.5 * (1 - fly)}deg) scale(${ts})`, opacity: clamp01(txt) * (1 - ease(fr, hold + 8, 6))}}>
+        <div style={{fontFamily: FONT.comic, fontSize: 250, lineHeight: 1, color: C.bg, transform: `translateX(${(1 - txt) * -80}px)`,
+          textShadow: `7px 7px 0 ${C.ink}`, paddingTop: 30}}>{num(n)}</div>
+        <div style={{fontFamily: FONT.sans, fontWeight: 900, fontStyle: 'italic', fontSize: 112, letterSpacing: '-0.02em', textTransform: 'uppercase',
+          color: C.bg, lineHeight: 0.95, maxWidth: 1250, transform: `translateX(${(1 - pop(fr, a + 7)) * 120}px)`}}>{name}</div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const ChapterStings: React.FC<{color?: string}> = ({color}) => {
+  const fr = useCurrentFrame();
+  return <>{chapters().map((c) => <Sting key={c.n} fr={fr} at={toF(c.start)} n={c.n} name={c.name} color={color} />)}</>;
+};
+
+export const ChapterTag: React.FC = () => {
+  const fr = useCurrentFrame();
+  const c = chapterAt(fr);
+  if (c.n === 0) return null;
+  const at = toF(c.start) + toF(0.25) + 10;
+  const k = pop(fr, at);
+  if (k <= 0) return null;
+  return (
+    <div style={{position: 'absolute', left: SAFE.x, top: SAFE.top, height: 54, display: 'flex', alignItems: 'center', gap: 16, padding: '0 26px 0 18px',
+      borderRadius: 14, background: 'rgba(14,14,17,0.82)', border: `1.5px solid ${C.line2}`, boxShadow: '0 12px 30px -10px rgba(0,0,0,0.8)',
+      opacity: clamp01(k), transform: `translateX(${(1 - k) * -30}px)`}}>
+      <div style={{width: 6, alignSelf: 'stretch', margin: '10px 0', borderRadius: 3, background: C.accent}} />
+      <div style={{fontFamily: FONT.comic, fontSize: 42, color: C.accent, lineHeight: 1, paddingTop: 4}}>{num(c.n)}</div>
+      <div style={{fontFamily: FONT.sans, fontWeight: 800, fontSize: 26, letterSpacing: '0.14em', textTransform: 'uppercase', color: C.ink}}>{c.name}</div>
+    </div>
+  );
+};
+
+export const ChapterProgress: React.FC = () => {
+  const fr = useCurrentFrame();
+  const t = fr / FPS;
+  const cs = chapters();
+  const first = cs[0];
+  if (!first) return null;
+  const o = ease(fr, toF(first.start) + toF(0.8), 15);
+  if (o <= 0) return null;
+  return (
+    <div style={{position: 'absolute', right: SAFE.x, top: SAFE.top + 22, display: 'flex', gap: 10, opacity: o}}>
+      {cs.map((c) => {
+        const p = clamp01((t - c.start) / Math.max(0.01, c.end - c.start));
+        const on = t >= c.start && t < c.end;
+        return (
+          <div key={c.n} style={{width: 64, height: 9, borderRadius: 5, background: 'rgba(242,237,228,0.14)', overflow: 'hidden'}}>
+            <div style={{width: `${p * 100}%`, height: '100%', background: on ? C.accent : 'rgba(255,91,46,0.55)'}} />
+          </div>
+        );
+      })}
+    </div>
+  );
+};

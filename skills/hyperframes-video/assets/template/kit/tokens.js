@@ -1,0 +1,44 @@
+/* kit/tokens.js: the ONE place for the film's look: palette, chapter lights, fonts, sizes, layout bands.
+   Change the style here (from the brief's Style section); kit.css reads every colour as a CSS variable (--accent,
+   --good, ...) and the JS kit reads KIT.tok, so nothing else needs editing to restyle a film. */
+window.KIT = window.KIT || {};
+KIT.tok = {
+  color: {
+    bg: '#0B0B0D',      // near-black base
+    bg2: '#17151F',     // gradient partner (a hint of blue-violet)
+    panel: '#16151B',   // cards, code, tables
+    panel2: '#201E27',
+    line: '#2E2B36',    // hairlines, idle edges
+    line2: '#46424F',
+    ink: '#F2EDE4',     // text
+    mute: '#A7A196',
+    dim: '#6E685F',
+    accent: '#FF5B2E',  // signal orange: the thing being looked at
+    good: '#7BE3B5',    // mint: valid / the answer
+    bad: '#FF4F6E',     // rose: illegal / wrong
+    cool: '#6FA8FF',    // cool rim light, secondary highlight
+    gold: '#FFC857',    // comic bursts, emphasis in captions
+    violet: '#A98BFF',
+  },
+  // Key light per chapter index (0 intro, 1 problem, 2 brute, 3 intuition, 4 approaches, 5 code): warm to neon,
+  // the way the reference film's light moves through a day. Extra chapters reuse the list cyclically.
+  light: ['#FF6A2E', '#FF8A3D', '#FF3F7F', '#3F8CFF', '#8C6BFF', '#2FD39A'],
+  rim: ['#3F8CFF', '#5A7DFF', '#7B5CFF', '#24C6C8', '#FF5BA8', '#FF8A3D'],
+  font: {
+    display: '"Inter Display", "InterLocal", "Inter", "DejaVu Sans", sans-serif',
+    body: '"InterLocal", "Inter", "DejaVu Sans", sans-serif',
+    mono: '"JBM", "DejaVu Sans Mono", monospace',
+    comic: '"Bangers", "Inter Display", "InterLocal", sans-serif',
+  },
+  // px at 1080p. Nothing under 26 (quality-bar.md).
+  size: { title: 116, headline: 84, body: 44, caption: 40, code: 27, label: 26, chip: 28 },
+  safe: 96,          // keep text this far from every edge
+  captionBottom: 84, // caption baseline band (bottom 180 px is reserved for captions)
+  mono: 0.6,         // JetBrains Mono advance width in em (layout math for code, decoder, chips)
+};
+(function () {
+  const r = document.documentElement.style;
+  for (const [k, v] of Object.entries(KIT.tok.color)) r.setProperty('--' + k, v);
+  for (const [k, v] of Object.entries(KIT.tok.font)) r.setProperty('--f-' + k, v);
+  for (const [k, v] of Object.entries(KIT.tok.size)) r.setProperty('--s-' + k, v + 'px');
+})();

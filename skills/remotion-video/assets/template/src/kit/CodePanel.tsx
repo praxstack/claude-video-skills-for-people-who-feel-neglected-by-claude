@@ -1,0 +1,103 @@
+// Code panel: monospace with ligatures off, syntax colours from the palette, line numbers, chunked reveal and
+// an active-line highlight that glides between ranges as the narration moves through the code.
+//   <CodePanel fr={fr} x={96} y={150} code={CPP} fs={28} title="solution.cpp"
+//     reveal={[[0, 4, f('c1')], [5, 12, f('c2')]]}               // [firstLine, lastLine, frame]
+//     active={[[f('c1'), 2, 4], [f('c2', 1.0), 6, 6]]}             // [frame, firstLine, lastLine]; -1 hides
+//     pulse={[[f('c3', 0.5), 11]]} />                              // [frame, line]: a flash on that line
+import React from 'react';
+import {clamp01, ease, EASE, track, bump} from '../lib/motion';
+import {C, FONT, MONO_ADVANCE, NO_LIGA, SHADOW} from './tokens';
+import {Dots} from './Panel';
+
+const KW = new Set(['int', 'long', 'const', 'for', 'while', 'if', 'else', 'return', 'auto', 'void', 'bool', 'true', 'false', 'class', 'struct', 'public', 'private', 'using', 'namespace', 'new', 'delete', 'break', 'continue', 'static', 'unsigned', 'char', 'double', 'float', 'def', 'in', 'and', 'or', 'not', 'None', 'let', 'var', 'function']);
+const TYPES = new Set(['vector', 'string', 'map', 'unordered_map', 'set', 'pair', 'queue', 'priority_queue', 'deque', 'array', 'size_t', 'list', 'dict']);
+
+export const CODE_COL = {kw: C.violet, type: C.cyan, num: C.amber, com: '#7E7A72', fn: C.mint, txt: '#E9E4DA', punct: '#A8A297', str: '#F4A99A'};
+
+/** tokenise one line into coloured spans (C++/Python/JS-ish; good enough for explainers) */
+export const highlight = (line: string): React.ReactNode[] => {
+  const out: React.ReactNode[] = [];
+  const ci = line.search(/\/\/|#(?!include)/);
+  const code = ci >= 0 ? line.slice(0, ci) : line;
+  const re = /("[^"]*"|'[^']*')|([A-Za-z_][A-Za-z_0-9]*)(\s*\()?|(\d+e\d+|\d+\.?\d*)|(\s+)|([^\sA-Za-z_0-9"']+)/g;
+  let m: RegExpExecArray | null;
+  let i = 0;
+  while ((m = re.exec(code))) {
+    const [tok, str, id, call, num] = m;
+    let col = CODE_COL.punct;
+    if (str) col = CODE_COL.str;
+    else if (id) col = KW.has(id) ? CODE_COL.kw : TYPES.has(id) ? CODE_COL.type : call ? CODE_COL.fn : CODE_COL.txt;
+    else if (num) col = CODE_COL.num;
+    else if (m[5]) col = CODE_COL.txt;
+    if (id && call) {
+      out.push(<span key={i++} style={{color: col}}>{id}</span>);
+      out.push(<span key={i++} style={{color: CODE_COL.punct}}>{call}</span>);
+    } else out.push(<span key={i++} style={{color: col}}>{tok}</span>);
+  }
+  if (ci >= 0) out.push(<span key={i++} style={{color: CODE_COL.com, fontStyle: 'italic'}}>{line.slice(ci)}</span>);
+  return out;
+};
+
+export const codeLayout = (code: string, x: number, y: number, fs = 30, lh = Math.round(fs * 1.38)) => {
+  const lines = code.replace(/\n$/, '').split('\n');
+  const cols = Math.max(...lines.map((l) => l.length));
+  const gutter = fs * 2.4;
+  const top = 86;
+  const w = 44 + gutter + cols * fs * MONO_ADVANCE + 40;
+  const h = top + lines.length * lh + 22;
+  /** world point at the left/centre of line i (to aim arrows or the camera at a line) */
+  const lineAt = (i: number) => ({x: x + 44 + gutter, y: y + top + i * lh + lh / 2});
+  return {lines, cols, gutter, top, w, h, lh, fs, lineAt};
+};
+
+export const CodePanel: React.FC<{
+  fr: number; x: number; y: number; code: string; fs?: number; lh?: number; title?: string; badge?: string; o?: number;
+  reveal?: [number, number, number][]; active?: [number, number, number][]; pulse?: [number, number][]; dimOthers?: boolean;
+}> = ({fr, x, y, code, fs = 30, lh, title = 'solution.cpp', badge, o = 1, reveal, active = [], pulse = [], dimOthers = true}) => {
+  const lay = codeLayout(code, x, y, fs, lh);
+  if (o <= 0.002) return null;
+  const shown = (i: number) => {
+    if (!reveal) return 1;
+    const r = reveal.find(([a, b]) => i >= a && i <= b);
+    if (!r) return 0;
+    return ease(fr, r[2] + (i - r[0]) * 2, 10, EASE.out);
+  };
+  // active range: glide between keyed ranges
+  const keys: [number, {a: number; b: number; o: number}][] = [[0, {a: 0, b: 0, o: 0}]];
+  for (const [at, a, b] of active) keys.push([at, b < 0 ? {a: keys[keys.length - 1][1].a, b: keys[keys.length - 1][1].b, o: 0} : {a, b, o: 1}]);
+  const act = track(fr, keys, 9, EASE.inOut);
+  const anyActive = act.o > 0.02;
+  return (
+    <div style={{position: 'absolute', left: x, top: y, width: lay.w, height: lay.h, opacity: o, borderRadius: 26,
+      background: 'linear-gradient(180deg, rgba(30,31,38,0.97), rgba(17,18,22,0.97))', border: `1.5px solid ${C.line}`, boxShadow: SHADOW.card,
+      fontFeatureSettings: NO_LIGA, fontVariantLigatures: 'none'}}>
+      <div style={{position: 'absolute', left: 30, top: 30, display: 'flex', alignItems: 'center', gap: 24}}>
+        <Dots />
+        <div style={{fontFamily: FONT.mono, fontWeight: 700, fontSize: 28, color: C.ink}}>{title}</div>
+        {badge && <div style={{fontFamily: FONT.mono, fontWeight: 700, fontSize: 26, color: C.accent, padding: '3px 12px', borderRadius: 8, background: C.accent + '22'}}>{badge}</div>}
+      </div>
+      <div style={{position: 'absolute', left: 0, top: 76, width: lay.w, height: 1.5, background: C.line}} />
+      {anyActive && (
+        <div style={{position: 'absolute', left: 14, top: lay.top + act.a * lay.lh - 3, width: lay.w - 28, height: (act.b - act.a + 1) * lay.lh + 6, borderRadius: 10, opacity: act.o,
+          background: `linear-gradient(90deg, ${C.accent}38, ${C.accent}0C)`, borderLeft: `5px solid ${C.accent}`, boxShadow: `0 0 30px -8px ${C.accent}88`}} />
+      )}
+      {pulse.map(([at, li], k) => {
+        const b = bump(fr, at, 10, 4, 14);
+        if (b <= 0) return null;
+        return <div key={k} style={{position: 'absolute', left: 14, top: lay.top + li * lay.lh - 3, width: lay.w - 28, height: lay.lh + 6, borderRadius: 10, opacity: b, background: `${C.mint}44`, border: `2px solid ${C.mint}`}} />;
+      })}
+      {lay.lines.map((ln, i) => {
+        const r = shown(i);
+        const inAct = i >= Math.round(act.a) && i <= Math.round(act.b);
+        const dim = dimOthers && anyActive && !inAct ? 0.42 * act.o : 0;
+        return (
+          <div key={i} style={{position: 'absolute', left: 44, top: lay.top + i * lay.lh, height: lay.lh, display: 'flex', alignItems: 'center',
+            fontFamily: FONT.mono, fontSize: fs, fontWeight: 500, whiteSpace: 'pre', letterSpacing: 0, opacity: clamp01(r) * (1 - dim), transform: `translateX(${(1 - r) * -18}px)`}}>
+            <span style={{color: inAct && anyActive ? C.accent : C.faint, width: lay.gutter - fs * 0.8, display: 'inline-block', textAlign: 'right', marginRight: fs * 0.8, fontWeight: 700}}>{i + 1}</span>
+            {highlight(ln)}
+          </div>
+        );
+      })}
+    </div>
+  );
+};

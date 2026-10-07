@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""captions.py: write captions.srt from timing.json, and optionally burn styled captions into a video.
+
+Most templates draw captions inside the scene (better typography, synced by construction). Use --burn
+only when a tool cannot draw text well; it renders an ASS subtitle track with libass.
+
+Usage:
+  python3 captions.py --project . [--out captions.srt]
+  python3 captions.py --project . --burn build/silent.mp4 --burn-out build/silent-captioned.mp4 [--font Inter]
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+
+
+def split(cap, limit=84):
+    if len(cap) <= limit:
+        return [cap]
+    mid, best, bd = len(cap) / 2, -1, 1e9
+    for m in re.finditer(r"[.:;,?!] |… | — ", cap):
+        i = m.start() + 1
+        if abs(i - mid) < bd:
+            bd, best = abs(i - mid), i
+    if best < 0 or bd > len(cap) * 0.28:
+        best = min((i for i, c in enumerate(cap) if c == " "), key=lambda i: abs(i - mid))
+    return [cap[:best].strip(), cap[best:].strip()]
+
+
+def ts(x, sep=","):
+    h, r = divmod(max(0.0, x), 3600)
+    m, s = divmod(r, 60)
+    return f"{int(h):02d}:{int(m):02d}:{int(s):02d}{sep}{int(round((s - int(s)) * 1000)) % 1000:03d}"
+
+
+def cues(tm):
+    out = []
+    for ln in tm["lines"]:
+        parts = split(ln["cap"])
+        start, end = ln["voiceAt"], ln["voiceAt"] + ln["voiceDur"]
+        tot = sum(len(p) for p in parts)
+        t = start
+        for j, p in enumerate(parts):
+            d = (end - start) * len(p) / tot
+            e = (ln["end"] - 0.05) if j == len(parts) - 1 else t + d
+            out.append((t, e, p))
+            t += d
+    return out
+
+
+def write_srt(tm, path):
+    with open(path, "w", encoding="utf-8") as f:
+        for i, (a, b, text) in enumerate(cues(tm), 1):
+            f.write(f"{i}\n{ts(a)} --> {ts(b)}\n{text}\n\n")
+
+
+def write_ass(tm, path, font, w, h):
+    head = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {w}
+PlayResY: {h}
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,{font},{int(h * 0.034)},&H00F3EFEA,&H00FFFFFF,&H00000000,&H9A0B0B0D,0,0,0,0,100,100,0,0,3,14,0,2,160,160,{int(h * 0.055)},1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(head)
+        for a, b, text in cues(tm):
+            f.write(f"Dialogue: 0,{ts(a, '.')[:-1]},{ts(b, '.')[:-1]},Cap,,0,0,0,,{{\\fad(120,120)}}{text}\n")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--project", default=".")
+    ap.add_argument("--out", default="captions.srt")
+    ap.add_argument("--burn", default=None)
+    ap.add_argument("--burn-out", default=None)
+    ap.add_argument("--font", default="Inter")
+    a = ap.parse_args()
+    root = os.path.abspath(a.project)
+    tm = json.load(open(os.path.join(root, "timing.json"), encoding="utf-8"))
+    out = a.out if os.path.isabs(a.out) else os.path.join(root, a.out)
+    write_srt(tm, out)
+    print("wrote", out)
+    if a.burn:
+        ass = os.path.join(root, "build", "captions.ass")
+        os.makedirs(os.path.dirname(ass), exist_ok=True)
+        write_ass(tm, ass, a.font, tm.get("width", 1920), tm.get("height", 1080))
+        dst = a.burn_out or a.burn.replace(".mp4", "-captioned.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a.burn, "-vf", f"ass={ass}", "-c:v", "libx264",
+                        "-crf", "18", "-pix_fmt", "yuv420p", "-an", dst], check=True)
+        print("burned captions into", dst)
+
+
+if __name__ == "__main__":
+    main()

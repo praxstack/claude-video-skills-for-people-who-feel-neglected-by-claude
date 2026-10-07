@@ -1,0 +1,247 @@
+# Hand-drawn canvas guide
+
+Plain JavaScript on one 2D canvas. Every frame is drawn from scratch by `renderFrame(t)`, a pure function of
+`t`: no clock, no `Math.random`, no state carried between frames. That is what lets `capture.mjs` render any
+frame on any worker in any order, and what makes the hand-drawn feel controllable: line boil, stop-motion
+jitter and stroke-on drawing are all functions of `t` and a seed.
+
+Contents: [Setup](#setup) · [Project anatomy](#project-anatomy) · [Timing API](#timing-api) ·
+[Kit catalogue](#kit-catalogue) · [Recipes](#recipes) · [Styles](#styles) · [Rendering](#rendering) ·
+[Gotchas](#gotchas) · [Laptop differences](#laptop-differences)
+
+## Setup
+
+Nothing to install here. The template ships its own pinned files, so a project is one copy:
+
+```bash
+cp -r $SKILL/assets/template source        # in the project folder
+```
+
+| Piece | Version | Where |
+|---|---|---|
+| opentype.js (glyph outlines for stroke-on lettering) | 2.0.0 | `source/vendor/opentype.min.js` (MIT) |
+| @fontsource/patrick-hand (body hand lettering) | 5.3.0 | `source/fonts/patrick-hand-latin-400-normal.woff` |
+| @fontsource/caveat-brush (titles, headlines, callouts) | 5.3.0 | `source/fonts/caveat-brush-latin-400-normal.woff` |
+| @fontsource/jetbrains-mono 400 + 700 (code, table digits) | 5.3.0 | `source/fonts/jetbrains-mono-latin-*.woff` |
+| Playwright (only `capture.mjs` uses it) | 1.56.1 | global, `/opt/node22/lib/node_modules/playwright` |
+| Chromium | 1194 | `/opt/pw-browsers/chromium` (found automatically) |
+
+`source/package.json` pins the same versions. To re-vendor or upgrade: `cd source && npm i && npm run vendor`
+(about 2 s here, 6.6 MB of node_modules you do not ship). Fonts are WOFF, not WOFF2, because opentype.js reads
+WOFF without a decompressor. Google Fonts is blocked in the sandbox and never needed.
+
+Preview while building (optional; stills are the real check):
+
+```bash
+python3 -m http.server 8000      # from the project folder, then open http://localhost:8000/source/index.html
+```
+
+Click to play with `voice/narration.wav`; space pauses, left/right seek 2 s, number keys jump to chapters,
+`?t=31.5` starts at a time, `?style=chalk` previews another style. Stop the server when done.
+
+## Project anatomy
+
+```
+source/
+  index.html        canvas #c (1920x1080) + script tags in load order; never needs editing
+  timing.js         window.TIMING, written by voice.py --emit source/timing.js (do not edit)
+  style.js          STYLE_NAME ('paper' | 'chalk' | 'blueprint') and every colour, font, size, boil rate
+  scenes.js         THE FILM: buildFilm() declares every element, keyed to line ids. Replace this file.
+  main.js           page contract (READY, TOTAL, renderFrame, CAPTURE_SELECTOR) + preview player
+  kit/core.js       maths, easing, seeded noise, timing API, boil, pop, layers, camera
+  kit/ink.js        textures, backdrop, rough strokes, cut-outs, sprites, cards, tags, stamps
+  kit/type.js       font loading, stroke-on hand lettering, hand-drawn symbols, monospace code
+  kit/parts.js      captions, chapter labels, title card, question card, callout, stamp, label, arrow, chip, scenery
+  kit/graph.js      the persistent subject (weighted digraph) and the travelling token (paper plane)
+  kit/boards.js     input note, code card, dry-run table, complexity ladder
+  kit/mascot.js     Pip and the paper plane
+  fonts/ vendor/    pinned local files (see Setup)
+```
+
+A new film edits `scenes.js` (and maybe `style.js`). The kit stays; extend it rather than drawing one-offs in
+scenes when a piece could be reused. The shipped `scenes.js` is the full mini film (LC 787, all 14 line ids):
+read it first, it is the best example of every recipe below.
+
+Draw order each frame: backdrop (parallax 0.35) → `back` layers (scenery, own depth) → `world` layers under the
+camera, by `z` → `screen` layers (captions, chapter labels, question cards) → light, vignette, grain. The
+backdrop and scenery follow the camera's keyed moves but not its idle drift, so they are pixel-still between
+moves (cheap to encode); the world drifts gently so holds never freeze.
+
+## Timing API
+
+`voice.py` writes `timing.js`: `{total, fps, width, height, chapters: [{n, name, start, end}], lines: [{id,
+chapter, scene, start, voiceAt, voiceDur, think, end, cap, say}]}`. Scenes never use raw seconds for story beats:
+
+| Helper | Returns |
+|---|---|
+| `L.p3` | the line object; unknown id throws with the list of valid ids (READY fails, capture prints it) |
+| `vAt('p3', f)` | time `f` (0..1) of the way through line p3's spoken words |
+| `vEnd('p3')` | last word (the think pause starts here) |
+| `lStart('p3')`, `lEnd('p3')` | the line's whole slot (lead-in to the end of its pause) |
+| `sayAt('p3', 'one stop', off)` | estimated moment a phrase is spoken (character position; within ~0.3 s) |
+| `chapterStart(n)`, `chapterEnd(n)` | chapter bounds; chapter labels pop 0.7 s before the start |
+| `inLine(t, id)`, `lineAt(t)`, `chapterAt(t)` | queries inside a draw function |
+| `TIMING_.total` | the film length (the render is exactly this long) |
+
+Small offsets in seconds (`+ 0.3`) are fine for choreography between beats. At boot, ids that no scene reads
+are printed as a console error: every line must change something on screen.
+
+Motion helpers (kit/core.js): `P(t, a, d, ease)` progress 0..1; `env(t, a, b, fi, fo)` in-hold-out;
+`track(t, [[t, v...], ...])` keyframes; `ticker(t, t0, d, a, b)` counting number; `pop(t, t0, d)` →
+`{s, sx, sy}` squash-and-stretch spring; `popEnv(t, a, b)` pop in, shrink out; `Ease.{out, inOut, back,
+expoOut, ...}`; `rnd(seed, k)` and `noise1(seed, x)` seeded randomness; `boilSeed(id, t)` changes 8-12x/s.
+
+## Kit catalogue
+
+Positions are `[x, y]` world units or a function `t => [x, y]` (follow something that moves). Every element
+takes `at` and `until`; `z` orders layers. Boards take `keys` from `slideKeys(x, y, at, out, from, to, rot)`.
+
+| Call | What it draws | Example |
+|---|---|---|
+| `captionBand()` | current line's `cap`, 2 lines max, bottom 180 px; leaves in chapter gaps | `captionBand();` |
+| `chapterLabels({skip})` | torn label "01 · The problem" big in the gap, then top-left corner | `chapterLabels({ skip: [0] });` |
+| `titleCard({lines, kicker, at, until, stamp, stampAt})` | big torn card, brush title written on | see scenes.js intro |
+| `questionCard(q, a, {n})` | Q badge, question written, countdown ring for q's `think`, answer + check | `questionCard('q1', 'a1', { n: 1 });` |
+| `callout(text, pos, {at, until, size, colors})` | comic burst with action lines, pops | `callout('700!', gw(440,-270), { at })` |
+| `stamp(text, pos, {at, until, color, shake})` | rubber stamp slams in (optional camera shake) | `stamp('TOO MANY STOPS', p, { at, shake: 6 })` |
+| `label(text, pos, {at, until, font, size, color, align, rot, halo, strikeAt})` | written-on hand lettering; `strikeAt` pens a line through it | `label('400 · 2 stops', p, { at, strikeAt })` |
+| `arrow([from, to], {at, dur, bend, color})` | rough arrow drawn on | `arrow([[600,300],[800,420]], { at })` |
+| `circle(pos, rx, ry, {at, color})` | pen loop around something | `circle([900,500], 80, 40, { at })` |
+| `strike(p1, p2, {at})` | pen strike line | `strike([700,400],[900,400], { at })` |
+| `chip(text, from, to, {at, dur, size})` | paper tag flies on an arc (text → picture) | `chip('100', a, b, { at })` |
+| `scenery()` | paper hills and clouds with parallax (paper style only) | `scenery();` |
+| `graph({nodes, edges, r, z, bend})` | the subject; `edges: [[u, v, w, bend?], ...]` | see below |
+| `token(g)` | paper plane (Pip aboard) flying routes | `const plane = token(g);` |
+| `note({w, h, rule, keys})` | ruled input note; `.line(r, text, at, {x, color, size})`, `.hl(r, {at, until})`, `.ring(r, {at})`, `.spanXY(r, i0, i1, t)` | decoder |
+| `codeCard({code, size, lh, title, keys})` | code card; `.reveal(a, b, at, dur)`, `.focus(a, b, {at, until})`, `.lineXY(n, t)` | code walkthrough |
+| `table({cols, rows, cw, rh, labelW, at, keys})` | grid draws on; `.cell(r, c, text, at, {color, ring})`, `.row(r, vals, at, stagger)`, `.hlRow(r, {at, until})`, `.cellXY(r, c, t)` | dry run |
+| `ladder({w, rungH, n, keys})` | complexity ladder; `.rung(i, {name, cx, cost, at, color})`, `.pick(i, at)` | approaches |
+| `camera(keys, {drift})`, `shake(at, amp, dur)` | `[t, x, y, zoom, rot]` = world point at screen centre | see Recipes |
+| `world(z, fn)`, `screen(z, fn)`, `back(depth, z, fn)` | your own layer: `fn(ctx, t)` | custom drawings |
+
+Graph methods (all chainable, all times in seconds): `g.place([[t, x, y, scale], ...])` where the map sits;
+`g.showNodes(t0, stagger)`, `g.showEdges(t0, stagger)`, `g.showEdge(e, t0, dur, tagAt)`; `g.mark(i, text,
+{at, until, side: 'down'|'up', color})`; `g.ring(i, {at, until, dash})`; `g.glow(i, {at, until})`;
+`g.hl(edges, {at, dur, until, color, dash, w, glow})` draws edges on in order; `g.fire(edges, {at, gap, color})`
+pulses along edges; `g.dim({at, until, alpha, edges, nodes})`; `g.relabel(i, text, at)`. Lookups:
+`g.route([0, 1, 3])` → edge indices, `g.edgeIndex(u, v)`, `g.nodeXY(i, t)`, `g.tagXY(e, t)`, `g.xf(t)`.
+Edges bend outward from the graph's centre automatically (antiparallel pairs split); override with a 4th
+number. Weight tags sit beside their edge on the outer side.
+
+Token: `plane.fly(route, {at, legDur, pause, trail, until, hold, cost, stopLabel, dash, ghost, expr})`
+returns the landing time; `plane.park(i, {at, until, side: 'left'|'right'|'up'})`; `plane.poseAt(t)`.
+
+Low level (kit/ink.js, kit/type.js) for custom layers: `inkLine(ctx, pts, {color, w, prog, from, alpha, seed,
+t, dash, glow, tip})` is the one rough stroke (pass `t` so it boils); `inkArrow`, `inkEllipse`, `inkRect`,
+`hatch`; `cutout(g, pts, color)` paper piece with torn rim and shadow; `sprite(w, h, ox, oy, fn)` + `blit(ctx,
+sp, x, y, {sx, sy, rot, alpha, jit, t})` bake once and jitter; `drawCard`, `tagSprite`, `stampSprite`,
+`discSprite`; `drawText(ctx, text, x, y, {font, size, color, align, write, t, boil, halo, maxW})` with
+`^{...}` superscripts; `drawMono(ctx, text, x, y, {size, colors, write})`; `curvePts`, `quadPts`, `polyAt`.
+
+## Recipes
+
+**Decode an input.** Write the raw input on a note line by line, highlight each entry as it is read, fly its
+value to the subject, then draw the edge (scenes.js chapter 1):
+
+```js
+FLIGHTS.forEach(([u, v, w], e) => {
+  const te = fly0 + e * 0.48, text = `[${u}, ${v}, ${w}]`;
+  nt.line(2 + e, text, te - 0.35, { x: 130, dur: 0.35 });
+  nt.hl(2 + e, { at: te, until: te + 0.7 });
+  chip(String(w), (t) => nt.spanXY(2 + e, text.lastIndexOf(' ') + 1, text.length - 1, t), (t) => g.tagXY(e, t), { at: te + 0.05 });
+  g.showEdge(e, te + 0.1, 0.55, te + 0.62);
+});
+```
+
+**Trace a route.** `const land = plane.fly([0, 1, 3], { at: vAt('p4'), trail: S.accent, cost: true,
+stopLabel: 'stop' });` then `callout('700!', ..., { at: land + 0.05 })`. The trail stays until `until`.
+
+**Reject an illegal route.** Ghost it, price it, strike it, stamp it, all after the legal answer landed:
+`g.hl(g.route([0,1,2,3]), { at, color: S.bad, dash: true, glow: false })`, `label('400 · 2 stops', p,
+{ color: S.bad, strikeAt })`, `stamp('TOO MANY STOPS', p, { at, shake: 6 })`.
+
+**Think countdown.** `questionCard('q1', 'a1', { n: 1 })` reads the question line's `think` seconds for the
+ring and writes the answer line's `cap` under it with a check. Put the visual hint for the question (a ring,
+a dashed route) on the subject during the pause, and the reveal on the answer line.
+
+**DP row update.** Show the old row, mark new cells `?`, fire the edge, fly the value into the cell, write it:
+`rows.cell(1, c, '?', vEnd('q2') + c * 0.1, { color: S.inkSoft })`; `g.fire(0, { at })`; `chip('100', (t) =>
+g.tagXY(0, t), (t) => rows.cellXY(1, 1, t), { at })`; `rows.cell(1, 1, '100', at + 0.6, { ring: true })`.
+
+**Code walkthrough synced to lines.** `code.reveal(1, 5, at, 0.7)` types lines; `code.focus(6, 11, { at:
+sayAt('c1', 'Round zero'), until })` swipes a highlighter, points the gutter arrow and dims the rest. Pair
+each focus with the table row it fills (`dry.hlRow(1, ...)`) and the edges it relaxes (`g.fire`).
+
+**Camera.** One `camera([...])` call for the film. Push in on the beat (zoom 1.04-1.07 over ~0.6 s), hold,
+ease back before the next chapter. Keep the zoom near 1 while a wide board (code card) is on screen. A slow
+drift is added automatically so holds never freeze; `stamp(..., { shake: 6 })` adds a hit.
+
+**Move the subject between chapters.** `g.place` keys: the map steps aside for the brute-force tree, centres
+under question cards, shrinks top-right for code. A helper `gw(x, y)` turns map coordinates into a moving
+world point so labels and callouts follow the map.
+
+## Styles
+
+`style.js` holds three themes; scenes only use `S.*` tokens, so switching is one line (`STYLE_NAME`):
+
+- `paper` (default): warm paper, cut-out cards and nodes with torn white rims and drop shadows, washi tape,
+  hand lettering, Pip in a paper plane, parallax hills and clouds, line boil 10 fps, stop-motion jitter.
+- `chalk`: slate board, every shape drawn in chalk strokes, no shadows, boil 8 fps, plane as line art.
+- `blueprint`: drafting blue with a grid, white line work, boil 12 fps.
+
+Change `S.node` for the subject's palette, `S.accent/good/bad/gold` for meaning, `grainBoil` (grain flicker, bigger files), `SIZE` for type sizes (quality
+bar: headline 72-96, body 40-48, captions 38-44, code 30-36), `boilFps` (8-12), `jitter`, `stroke.rough`.
+
+## Rendering
+
+Commands run from the project folder; capture.mjs serves `source/` over http and drives headless Chromium.
+
+```bash
+node $S/capture.mjs --page source/index.html --stills lines --timing timing.json --stills-dir stills
+node $S/capture.mjs --page source/index.html --stills 16.6,31,54.9 --stills-dir stills     # extra moments
+node $S/capture.mjs --page source/index.html --bench 3                                     # fps + ETA
+mkdir -p build && nohup node $S/capture.mjs --page source/index.html --out build/silent.mp4 \
+  --workers 4 --crf 21 --max-minutes 100 > build/render.log 2>&1 &
+```
+
+Stills take about 0.3 s each. Measured here on 4 CPUs shared with eight other render jobs (load average
+25-43): `--bench` 6.8-8.2 frames/s for one worker; the 62 s mini film (1867 frames) in 10.1 min with 2 workers
+(3.1 frames/s overall). On a quiet 4-core machine expect 25-30 frames/s with 4 workers (the bake-off film
+rendered at about 30), so a 6-minute film (10,800 frames) takes 6-8 minutes.
+Segments (20 s) are recorded in `build/segments/manifest.json`; if a run stops (budget, crash, 2-hour cap),
+run the same command again and finished segments are skipped. Any edit to `source/` restarts the segments.
+Page errors and `console.error` from the page are printed in the log.
+
+## Gotchas
+
+- **`!=` drawn as `≠` in code.** JetBrains Mono has ligatures and `fillText` applies them. Symptom: `≠`, `=>`
+  arrows, merged `->` in code. Fix: draw code only with `drawMono`/`codeCard` (one glyph per cell).
+- **Symbol in the wrong font or a box.** Patrick Hand and Caveat Brush lack `→ ← ∞ ≤ ≥ ≠ ✓ ✗ ★`; the kit draws
+  those as hand strokes (`HAND_GLYPHS` in kit/type.js). Other symbols fall back to a system font: add them to
+  `HAND_GLYPHS` or write the word.
+- **Seams in the paper texture.** Tiles must wrap: draw every fibre at +/- the tile size (`wrapDraw`).
+- **Flicker at segment joins or A-B-A flicker in QA.** Something reads a clock or `Math.random`, or carries
+  state between frames. Use `rnd(seed, k)`, `noise1`, `boilSeed(id, t)`; derive everything from `t`.
+- **Lines shimmer instead of boil.** A seed that changes every frame. Pass `t` and a fixed `seed` to ink
+  functions; they step the seed at `S.boilFps`.
+- **Capture fails at READY with "unknown line id".** A scene reads an id not in script.json; the message lists
+  the valid ids. `sayAt` throws the same way when the phrase is not in the line's `say`.
+- **Blank or fallback text in a browser preview.** Opened as `file://`, the font fetch fails. Serve over http.
+- **Camera push cuts off a board or caption-band text.** Keep text inside x 96..1824, y 96..900 at the zoom
+  in use; check the still at the end of each push.
+- **Weight tag sits on its edge or another tag.** Give that edge an explicit bend (`[u, v, w, 0.18]`) or move
+  a node; tags follow the bend side.
+- **The MP4 is 10+ Mbit/s.** Something full-frame changes every frame. Measured on 6 s of the mini film:
+  grain moving on boil frames + drifting backdrop + crf 17 = 13.6 Mbit/s; still grain = 9.3; backdrop and
+  scenery on the still camera = 6.6; plus `--crf 21` = 3.3 (no visible difference). Keep `grainBoil: false`.
+- **Something never leaves.** Elements default to `until: Infinity`; give boards an `out` in `slideKeys` and
+  labels an `until`, or chapters pile up.
+- **A new board hides under the chapter label.** The corner label owns roughly x 96..640, y 96..170 of the
+  screen; question cards start at x 470 for that reason.
+
+## Laptop differences
+
+- Playwright: `cd source && npm i` installs the pinned `playwright-core`; use an installed Chrome
+  (`CHROMIUM=/path/to/chrome`) or `npx playwright install chromium`.
+- Preview in a real browser (`python3 -m http.server`); hardware is faster, so `--workers` can match cores.
+- `edge_voice_swap.py` (in the delivered folder) re-voices with an Edge neural voice, which the sandbox blocks.
