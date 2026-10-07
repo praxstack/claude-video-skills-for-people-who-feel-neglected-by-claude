@@ -8,10 +8,10 @@ All of them run the same state machine.
 
 ## Why this exists
 
-In October 2026 a software engineer in India asked Claude for an explainer video of a LeetCode problem. He got
-interactive web pages instead of a video, three times. Then he was told a natural voice could not be baked into
+In October 2026 a software engineer in India asked Claude for an explainer video of a LeetCode problem. They got
+interactive web pages instead of a video, three times. Then they were told a natural voice could not be baked into
 the file. That was false: an offline neural voice (Kokoro) ran in the same environment the whole time. The
-videos that did arrive looked far below the Claude-made animations people share online. He asked for full
+videos that did arrive looked far below the Claude-made animations people share online. They asked for full
 effort to become the permanent default, not something you have to fight for.
 
 These skills are that default. Each rule in them comes from something that went wrong

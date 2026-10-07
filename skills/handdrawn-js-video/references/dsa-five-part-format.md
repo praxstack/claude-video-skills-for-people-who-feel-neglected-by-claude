@@ -13,7 +13,7 @@ turns its structure into gate checks, so a script that skips a part cannot advan
 
 ## Why this order
 
-The viewer is an experienced engineer whose recall is rusty. The failure he described is not "I don't know
+The viewer is an experienced engineer whose recall is rusty. The failure they described is not "I don't know
 Bellman-Ford" but "I don't understand what the problem is asking": what each input means, what the output is,
 why each example's answer is what it is. Explaining an algorithm to someone who has not decoded the problem is
 wasted. So the film decodes first, shows the obvious-but-slow idea second, then *asks* the questions that lead

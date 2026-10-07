@@ -17,7 +17,7 @@ refuse to deliver anything unchecked. `$SKILL` is this skill's folder.
    soundfile`, model files from github.com/thewh1teagle/kokoro-onnx releases, `model-files-v1.0`). Then edge-tts,
    then Piper. Never call a voice, or anything else, impossible before trying the alternatives and naming them.
    A person was once told TTS was impossible when it was not and read it as being treated as less deserving
-   because of where he is from. When a limit really comes from the environment, say so plainly, in one sentence.
+   because of where they are from. When a limit really comes from the environment, say so plainly, in one sentence.
 3. **Voice first, picture follows.** Synthesize every line, lay out the timeline from the real clip lengths, and
    key every animation to those times.
 4. **Hit the bar on the first attempt.** The bar is the Claude-made animations people share publicly: one
