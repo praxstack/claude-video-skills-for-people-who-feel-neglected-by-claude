@@ -246,9 +246,14 @@ def main():
         s = sfx_kind(kind, rng)
         i = int(max(0, at) * SR)
         fx[i:i + len(s)] += s[: len(fx) - i]
+    first_voice = {}
+    for ln in tm["lines"]:
+        first_voice.setdefault(ln["chapter"], ln["voiceAt"])
     for c in tm["chapters"][1:]:
         if not a.no_whoosh:
-            place("whoosh", c["start"] - 0.55)
+            # the 0.95 s whoosh ends 0.1 s before the chapter's first word, so it never masks that word's onset
+            # (centred on the chapter start it covered the first syllable: ASR heard "Brute force" as "Route force")
+            place("whoosh", first_voice.get(c["n"], c["start"] + 0.25) - 1.05)
         if a.chime:
             place("chime", c["start"] + 0.1)
     by_id = {ln["id"]: ln for ln in tm["lines"]}

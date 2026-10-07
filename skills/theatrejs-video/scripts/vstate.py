@@ -50,6 +50,7 @@ _HINTS = {
     "voice": "python3 {S}/voice.py --project . --emit <timing file your source reads>   "
              "(Kokoro by default; never ship silent, never fall back to a robotic voice without a recorded limit)",
     "visuals": "Build the scenes in source/ from the template, render stills for every chapter, LOOK at them, fix, "
+               "check text size and contrast with python3 {S}/legibility.py --project . (fix every red box), "
                "then: python3 {S}/vstate.py attest visuals \"<what you checked and fixed>\"",
     "render": "Render the full silent video to the `silent` path (segmented and resumable; see the skill's render step).",
     "mix": "python3 {S}/music.py --project .  then  python3 {S}/mix.py --project .",
@@ -354,6 +355,19 @@ def gate_visuals(pr):
          "render at least one still per chapter (plus the busiest moments) into the stills folder")
     newest = max([mtime(f) for f in imgs], default=0)
     g.ok(newest >= mtime(pr.p("timing.json")), "stills are newer than timing.json", "re-render stills after re-voicing")
+    shots = [f for f in imgs if "sheet" not in os.path.basename(f)]
+    leg = None
+    try:
+        with open(os.path.join(stills, "legibility.json"), encoding="utf-8") as f:
+            leg = json.load(f)
+    except (OSError, ValueError):
+        pass
+    fresh = leg is not None and leg.get("newest_still", 0) + 1 >= max([mtime(f) for f in shots], default=0) \
+        and leg.get("images", 0) >= len(shots)
+    state = "not run" if leg is None else "older than the stills" if not fresh else f"{leg.get('fails')} texts failing"
+    g.ok(fresh and leg.get("fails", 1) == 0, f"every text in the stills is at least 26 px with 4.5:1 contrast (legibility: {state})",
+         f"python3 {SCRIPTS}/legibility.py --project .  then open {pr.cfg('stills')}/legibility/ and enlarge or brighten "
+         "every red box (dimmed context must stay readable), re-shoot the stills and run it again")
     a = latest_attest(pr, "visuals")
     g.ok(a is not None and iso_to_ts(a["at"]) + 1 >= newest and len(a["text"]) >= 40,
          "you looked at the newest stills and wrote down what you checked (attest visuals)",
@@ -471,8 +485,34 @@ def cmd_init(pr, a):
     print(f"initialised {pr.path}\nphase: brief\nnext:  {HINTS['brief']}")
 
 
+def revalidate(pr):
+    """Re-run the gates of every phase already marked done. The first one that no longer passes (a script edited
+    after voicing, a video changed after QA) sends the project back to that phase, so a stale phase can never be
+    skipped by advancing. Returns that phase, or None."""
+    cur = pr.s["phase"]
+    upto = PHASES.index(cur) if cur in PHASES else len(PHASES)
+    for p in PHASES[:upto]:
+        if pr.s["phases"][p]["status"] != "done":
+            continue
+        g = GATES[p](pr)
+        if g.passed:
+            continue
+        fails = [m for st, m, _ in g.items if st == "FAIL"]
+        for q in PHASES[PHASES.index(p):]:
+            if pr.s["phases"][q]["status"] == "done":
+                pr.s["phases"][q]["status"] = "stale"
+        pr.s["phase"] = p
+        pr.log("stale", p, fails=fails)
+        pr.save()
+        print(f"STALE: '{p}' passed earlier but no longer does: {'; '.join(fails[:3])}\n"
+              f"phase is back to {p}; later phases must pass again.")
+        return p
+    return None
+
+
 def cmd_status(pr, a):
     s = pr.load()
+    revalidate(pr)
     print(f"{s['slug']}  ({s['tool']}, {s['format']}, {s['config']['width']}x{s['config']['height']}@{s['config']['fps']})")
     for p in PHASES:
         st = s["phases"][p]["status"]
@@ -506,6 +546,9 @@ def cmd_check(pr, a):
 
 def cmd_advance(pr, a):
     pr.load()
+    if revalidate(pr):
+        print(f"next: {HINTS[pr.s['phase']]}")
+        return 1
     phase = pr.s["phase"]
     if phase == "complete":
         print("already complete")
@@ -610,6 +653,7 @@ def cmd_notes_md(pr, a):
 
 def cmd_report(pr, a):
     s = pr.load()
+    revalidate(pr)
     final = pr.p(pr.cfg("deliver"), f"{s['slug']}.mp4")
     if not os.path.exists(final):
         final = pr.p(pr.cfg("final"))

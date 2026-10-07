@@ -314,8 +314,8 @@ def main():
     ap.add_argument("--only-timing", action="store_true", help="re-time from cached clips without synthesizing")
     a = ap.parse_args()
 
-    import numpy as np
-    import soundfile as sf
+    np = need("numpy")
+    sf = need("soundfile")  # installed here on a fresh machine, before anything else needs it
 
     root = os.path.abspath(a.project)
     spath = os.path.join(root, "script.json")

@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""legibility.py: measure every piece of text in the review stills (size and contrast) against the quality bar.
+
+It reads the text with an offline OCR model (RapidOCR, whose models ship inside the pip wheel), then measures
+each text box itself, so the numbers do not depend on what the OCR thinks the words are:
+  size      the cap height of the glyphs (the tallest glyph standing on the baseline), converted to a font size at 1080p
+            (Inter and JetBrains Mono caps are 0.727 em; measured to within 1 px from 12 to 36 px on 1080p
+            frames; a 480p draft still is about 2.3x coarser, so check close calls on a full-size still)
+  contrast  WCAG ratio between the text (90th percentile of the ink, toward the extreme) and the background (the
+            median of the box's padded border)
+
+Rules (shared/references/quality-bar.md): nothing under 26 px; contrast at least 4.5:1, or 3:1 for text of
+32 px and more (WCAG "large text"). A text fails when it misses a rule by more than 4% (the measurement error);
+within 4% it is listed as a close call.
+
+Usage:
+  python3 legibility.py --project .                 checks every still in the stills folder, writes
+                                                    <stills>/legibility.json and marked copies in <stills>/legibility/
+  python3 legibility.py a.png b.jpg ...             checks these images only (prints, writes nothing)
+  python3 legibility.py --video out/x.mp4 --every 5 samples the finished film
+Exit status 1 when any text breaks a rule. Open the marked copies: red boxes are failures, with the measurement.
+"""
+import argparse
+import glob
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+CAP_EM = 0.727
+TOL = 0.04
+
+
+def need(mod, pip_name=None):
+    try:
+        return __import__(mod)
+    except ImportError:
+        pkg = pip_name or mod
+        print(f"installing {pkg} ...", file=sys.stderr)
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], capture_output=True, text=True)
+        if r.returncode != 0:
+            r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--user", pkg], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise RuntimeError(f"pip install {pkg} failed: {r.stderr.strip()[-300:]}")
+        return __import__(mod)
+
+
+def lum(np, rgb):
+    c = rgb / 255.0
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+
+
+def measure(np, cv2, img, L, box, scale):
+    b = np.array(box, dtype=float)
+    x0, y0 = np.floor(b.min(0)).astype(int) - 3
+    x1, y1 = np.ceil(b.max(0)).astype(int) + 3
+    x0, y0 = max(0, x0), max(0, y0)
+    P = L[y0:y1, x0:x1]
+    if P.size < 20:
+        return None
+    # the background is what surrounds the words (the box's padded border); the ink is whatever differs from it
+    # by more than half of the strongest difference, measured as a contrast ratio
+    edge = np.concatenate([P[:2].ravel(), P[-2:].ravel(), P[:, :2].ravel(), P[:, -2:].ravel()])
+    bg = float(np.median(edge))
+    c = np.log((P + 0.05) / (bg + 0.05))
+    lo_c, hi_c = np.percentile(c, 1), np.percentile(c, 99)
+    sign = 1.0 if hi_c >= -lo_c else -1.0
+    peak = max(hi_c, -lo_c)
+    ink = c * sign > 0.5 * peak
+    text = float(np.percentile(P[ink], 90 if sign > 0 else 10)) if ink.any() else bg
+    contrast = (max(text, bg) + 0.05) / (min(text, bg) + 0.05)
+    n, _, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), connectivity=8)
+    top, h = st[1:, cv2.CC_STAT_TOP].astype(float), st[1:, cv2.CC_STAT_HEIGHT].astype(float)
+    big = h >= max(3, 0.25 * (y1 - y0 - 6))  # grain, dots and commas are not glyphs
+    if big.sum() == 0:
+        return None
+    top, h = top[big], h[big]
+    # Cap height = the tallest glyph that sits on the baseline. Letters, digits and capitals sit on it; brackets,
+    # descenders and commas hang below it, so they are left out. (A percentile of all glyph heights read code
+    # lines like "vector<int> next = dist;" 35% small.)
+    bottom = top + h
+    med = np.median(h)
+    base = np.median(bottom[h >= 0.5 * med])
+    on = np.abs(bottom - base) <= max(1.5, 0.08 * med)
+    hs = h[on] if on.any() else h
+    hs = hs[hs <= 1.6 * np.median(hs)]  # merged blobs (two touching glyphs, an underline) are not one glyph
+    px = float(hs.max()) / CAP_EM * scale  # sizes are reported at 1080p
+    return {"px": round(px, 1), "contrast": round(contrast, 2), "box": [int(x0), int(y0), int(x1), int(y1)]}
+
+
+def check(paths, min_px, min_cr, min_cr_large, large_px, conf_min=0.7):
+    np = need("numpy")
+    need("rapidocr_onnxruntime", "rapidocr-onnxruntime==1.2.3")
+    cv2 = need("cv2", "opencv-python")
+    from rapidocr_onnxruntime import RapidOCR
+    eng = RapidOCR()
+    out = []
+    for p in paths:
+        img = cv2.imread(p)[:, :, ::-1].astype(np.float64)
+        L = lum(np, img)
+        scale = 1080.0 / img.shape[0]
+        res, _ = eng(p)
+        items = []
+        for box, txt, conf in res or []:
+            alnum = sum(ch.isalnum() for ch in txt)
+            if float(conf) < conf_min or alnum < 2:
+                continue  # shapes the OCR half-recognised; real labels read with high confidence
+            m = measure(np, cv2, img, L, box, scale)
+            if not m:
+                continue
+            need_cr = min_cr_large if m["px"] >= large_px else min_cr
+            why, near = [], []
+            # TOL absorbs measurement error (sizes within 3-8% on calibration text, contrast within 4%):
+            # a failure is a clear miss, a "near" is a close call to look at on the full-size still
+            if m["px"] < min_px * (1 - TOL):
+                why.append(f"{m['px']:.0f} px < {min_px:g}")
+            elif m["px"] < min_px:
+                near.append(f"{m['px']:.1f} px, just under {min_px:g}")
+            if m["contrast"] < need_cr * (1 - TOL):
+                why.append(f"contrast {m['contrast']}:1 < {need_cr:g}")
+            elif m["contrast"] < need_cr:
+                near.append(f"contrast {m['contrast']}:1, just under {need_cr:g}")
+            items.append(dict(m, text=txt, fail=why, near=near))
+        out.append({"image": p, "height": img.shape[0], "texts": items, "fails": [i for i in items if i["fail"]]})
+    return out
+
+
+def mark(cv2, report, outdir):
+    os.makedirs(outdir, exist_ok=True)
+    for r in report:
+        img = cv2.imread(r["image"])
+        for t in r["texts"]:
+            x0, y0, x1, y1 = t["box"]
+            col = (40, 40, 235) if t["fail"] else (0, 200, 255) if t.get("near") else (90, 200, 90)
+            cv2.rectangle(img, (x0, y0), (x1, y1), col, 2)
+            if t["fail"] or t.get("near"):
+                lab = f"{t['px']:.0f}px {t['contrast']}:1"
+                cv2.putText(img, lab, (x0, max(14, y0 - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 4, cv2.LINE_AA)
+                cv2.putText(img, lab, (x0, max(14, y0 - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (80, 80, 255), 1, cv2.LINE_AA)
+        cv2.imwrite(os.path.join(outdir, os.path.splitext(os.path.basename(r["image"]))[0] + ".jpg"), img,
+                    [cv2.IMWRITE_JPEG_QUALITY, 85])
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("images", nargs="*")
+    ap.add_argument("--project")
+    ap.add_argument("--video")
+    ap.add_argument("--every", type=float, default=5.0)
+    ap.add_argument("--min-px", type=float, default=26)
+    ap.add_argument("--min-contrast", type=float, default=4.5)
+    ap.add_argument("--min-contrast-large", type=float, default=3.0)
+    ap.add_argument("--large-px", type=float, default=32)
+    ap.add_argument("--json", action="store_true", help="print the full report as JSON")
+    a = ap.parse_args()
+    tmp = None
+    stills = None
+    if a.project:
+        root = os.path.abspath(a.project)
+        cfg = json.load(open(os.path.join(root, ".video-state.json"))).get("config", {})
+        stills = os.path.join(root, cfg.get("stills", "stills"))
+        paths = sorted(p for p in glob.glob(os.path.join(stills, "*")) if p.lower().endswith((".png", ".jpg", ".jpeg"))
+                       and "sheet" not in os.path.basename(p))
+    elif a.video:
+        tmp = tempfile.mkdtemp(prefix="legib-")
+        subprocess.run(["ffmpeg", "-v", "error", "-i", a.video, "-vf", f"fps=1/{a.every}", "-q:v", "2",
+                        os.path.join(tmp, "t%04d.jpg")], check=True)
+        paths = sorted(glob.glob(os.path.join(tmp, "*.jpg")))
+    else:
+        paths = a.images
+    if not paths:
+        sys.exit("no images to check")
+    rep = check(paths, a.min_px, a.min_contrast, a.min_contrast_large, a.large_px)
+    nfail = sum(len(r["fails"]) for r in rep)
+    for r in rep:
+        name = os.path.basename(r["image"])
+        if a.video:
+            name = f"t={(int(name[1:5]) - 1) * a.every:.0f}s"
+        near = [t for t in r["texts"] if t.get("near") and not t["fail"]]
+        print(f"{name}: {len(r['texts'])} texts, {len(r['fails'])} failing, {len(near)} close calls")
+        for t in r["fails"]:
+            print(f"    FAIL {', '.join(t['fail']):34s} \"{t['text'][:60]}\"")
+        for t in near:
+            print(f"    near {', '.join(t['near']):34s} \"{t['text'][:60]}\"")
+    small = sorted(t["px"] for r in rep for t in r["texts"])
+    print(f"\n{sum(len(r['texts']) for r in rep)} texts in {len(rep)} images; {nfail} break a rule"
+          + (f"; smallest {small[0]:.0f} px" if small else ""))
+    if a.json:
+        print(json.dumps(rep, indent=1))
+    if stills:
+        import cv2
+        mark(cv2, rep, os.path.join(stills, "legibility"))
+        newest = max(os.path.getmtime(p) for p in paths)
+        json.dump({"checked_at": time.time(), "newest_still": newest, "images": len(paths), "fails": nfail,
+                   "rules": {"min_px": a.min_px, "min_contrast": a.min_contrast, "large_px": a.large_px,
+                             "min_contrast_large": a.min_contrast_large},
+                   "report": rep}, open(os.path.join(stills, "legibility.json"), "w"), indent=1)
+        print(f"marked copies in {os.path.join(stills, 'legibility')}/ (red = breaks a rule, amber = close call); open them")
+    sys.exit(1 if nfail else 0)
+
+
+if __name__ == "__main__":
+    main()
