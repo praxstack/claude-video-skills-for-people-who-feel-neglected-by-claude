@@ -39,6 +39,14 @@ KOKORO_FILES = {
     "kokoro-v1.0.onnx": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx",
     "voices-v1.0.bin": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin",
 }
+# SHA-256 of the files above, checked after every download (a swapped or truncated model is refused)
+KOKORO_SHA256 = {
+    "kokoro-v1.0.onnx": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5",
+    "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+}
+# exact versions for what pip installs at run time (kokoro-onnx 0.6.1 needs Python 3.10 to 3.13)
+PINS = {"kokoro-onnx": "kokoro-onnx==0.6.1", "soundfile": "soundfile==0.14.0", "edge-tts": "edge-tts==7.2.8",
+        "piper-tts": "piper-tts==1.8.0", "numpy": "numpy>=1.24"}
 PIPER_VOICE = "en_US-lessac-medium"
 PIPER_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/"
 DEFAULT_VOICE = {"kokoro": "af_heart", "edge-tts": "en-US-AriaNeural", "piper": PIPER_VOICE, "espeak-ng": "en-us"}
@@ -63,23 +71,55 @@ def need(mod, pip_name=None):
         return __import__(mod)
 
 
-def download(url, dest, tries=4):
+def sha256_of(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verified(path, sha256):
+    """True when the file exists and matches sha256 (remembered in <file>.sha256 so it is hashed once)."""
+    if not os.path.exists(path):
+        return False
+    mark = path + ".sha256"
+    stamp = f"{sha256} {os.path.getsize(path)} {int(os.path.getmtime(path))}"
+    try:
+        with open(mark, encoding="utf-8") as f:
+            if f.read().strip() == stamp:
+                return True
+    except OSError:
+        pass
+    if sha256_of(path) != sha256:
+        return False
+    with open(mark, "w", encoding="utf-8") as f:
+        f.write(stamp)
+    return True
+
+
+def download(url, dest, tries=4, sha256=None):
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     last = None
+    tmp = dest + ".part"
     for i in range(tries):
         try:
-            tmp = dest + ".part"
             with urllib.request.urlopen(url, timeout=120) as r, open(tmp, "wb") as f:
                 shutil.copyfileobj(r, f, 1 << 20)
-            os.replace(tmp, dest)
-            return
         except Exception as e:  # noqa: BLE001
             last = e
-            if shutil.which("curl"):
-                if subprocess.run(["curl", "-sSfL", "--retry", "3", "-o", dest, url]).returncode == 0:
-                    return
-            import time
-            time.sleep(2 ** (i + 1))
+            if not (shutil.which("curl") and subprocess.run(["curl", "-sSfL", "--retry", "3", "-o", tmp, url]).returncode == 0):
+                import time
+                time.sleep(2 ** (i + 1))
+                continue
+        if sha256 and sha256_of(tmp) != sha256:
+            os.remove(tmp)
+            raise RuntimeError(f"{url} does not match its pinned SHA-256; refusing to use it (file deleted)")
+        os.replace(tmp, dest)
+        if not sha256:
+            log(f"  {os.path.basename(dest)} sha256 {sha256_of(dest)} (no pinned hash for this file; compare it with the source)")
+        return
     raise RuntimeError(f"download failed for {url}: {last}")
 
 
@@ -88,16 +128,21 @@ class Kokoro:
     name = "kokoro"
 
     def __init__(self, voice, speed, model_dir=None, lang=None):
-        np = need("numpy")  # noqa: F841
-        need("soundfile")
-        need("kokoro_onnx", "kokoro-onnx")
+        np = need("numpy", PINS["numpy"])  # noqa: F841
+        need("soundfile", PINS["soundfile"])
+        need("kokoro_onnx", PINS["kokoro-onnx"])
         from kokoro_onnx import Kokoro as K
         d = model_dir or os.environ.get("KOKORO_DIR") or os.path.expanduser("~/.cache/kokoro")
         for f, url in KOKORO_FILES.items():
             p = os.path.join(d, f)
-            if not os.path.exists(p) or os.path.getsize(p) < 1000:
-                log(f"downloading {f} (Kokoro model) to {d} ...")
-                download(url, p)
+            if verified(p, KOKORO_SHA256[f]):
+                continue
+            if os.path.exists(p) and os.environ.get("KOKORO_ALLOW_UNPINNED") == "1":
+                log(f"WARNING: {p} does not match the pinned SHA-256; using it because KOKORO_ALLOW_UNPINNED=1 "
+                    f"(sha256 {sha256_of(p)}). Record this in NOTES.md.")
+                continue
+            log(f"downloading {f} (Kokoro model) to {d} ...")
+            download(url, p, sha256=KOKORO_SHA256[f])
         self.k = K(os.path.join(d, "kokoro-v1.0.onnx"), os.path.join(d, "voices-v1.0.bin"))
         self.voice, self.speed = voice, speed
         # en-gb for British voices, en-us otherwise; pass lang ("hi", "es", "fr-fr"...) to narrate in another language
@@ -116,7 +161,7 @@ class EdgeTTS:
     name = "edge-tts"
 
     def __init__(self, voice, speed):
-        need("edge_tts", "edge-tts")
+        need("edge_tts", PINS["edge-tts"])
         self.voice, self.rate = voice, f"{int(round((speed - 1) * 100)):+d}%"
         self.say("Test.")  # fail fast if the service is blocked
 
@@ -132,7 +177,7 @@ class Piper:
     name = "piper"
 
     def __init__(self, voice, speed):
-        need("piper", "piper-tts")
+        need("piper", PINS["piper-tts"])
         d = os.path.expanduser("~/.cache/piper")
         model = os.path.join(d, f"{voice}.onnx")
         if voice == PIPER_VOICE:
@@ -290,7 +335,7 @@ def emit(path, timing, h):
     elif ext == ".mjs":
         txt = f"// {stamp}\nexport const TIMING = {body};\nexport default TIMING;\n"
     elif ext == ".py":
-        txt = f"# {stamp}\nimport json\nTIMING = json.loads(r'''{body}''')\n"
+        txt = f"# {stamp}\nimport json\nTIMING = json.loads({body!r})\n"  # repr: no caption text can end the literal
     else:
         sys.exit(f"--emit: unsupported extension {ext}")
     write_if_changed(path, txt)
@@ -314,8 +359,8 @@ def main():
     ap.add_argument("--only-timing", action="store_true", help="re-time from cached clips without synthesizing")
     a = ap.parse_args()
 
-    np = need("numpy")
-    sf = need("soundfile")  # installed here on a fresh machine, before anything else needs it
+    np = need("numpy", PINS["numpy"])
+    sf = need("soundfile", PINS["soundfile"])  # installed here on a fresh machine, before anything else needs it
 
     root = os.path.abspath(a.project)
     spath = os.path.join(root, "script.json")

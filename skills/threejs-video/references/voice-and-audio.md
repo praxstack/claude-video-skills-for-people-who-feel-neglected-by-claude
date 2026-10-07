@@ -30,12 +30,14 @@ was possible all along, and read the gap as being treated as someone who did not
 |---|---|---|
 | **kokoro** (Kokoro-82M, `kokoro-onnx`) | Everywhere, offline, CPU | Downloads `kokoro-v1.0.onnx` (325 MB) and `voices-v1.0.bin` from github.com/thewh1teagle/kokoro-onnx releases (model-files-v1.0) to `~/.cache/kokoro` once. About 0.5 s of compute per spoken second on 4 cores. |
 | **edge-tts** (Microsoft neural voices) | Laptops and most networks | Blocked in the cloud sandbox (speech.platform.bing.com). Best voice catalogue, including Indian English. |
-| **piper** (`piper-tts`) | Everywhere, offline | Voice model from huggingface.co/rhasspy/piper-voices. Slightly flatter than Kokoro. |
+| **piper** (`piper-tts`) | Offline once its model is downloaded | Voice model from huggingface.co/rhasspy/piper-voices (blocked in Claude Code cloud as of 2026-10-07). Slightly flatter than Kokoro. |
 | espeak-ng | Last resort only | Robotic. `voice.py` refuses it without `--allow-robotic`, and the voice gate refuses it without a recorded voice limit. |
 
 If `pip install` fails, check the proxy/network message, retry, try `--user`, try a different index only if the
 person's environment allows it. If the model download fails, try `curl -L` (voice.py does), then a mirror the
-person can reach (Hugging Face hosts `onnx-community/Kokoro-82M-v1.0-ONNX`). Each attempt goes into `--tried`.
+person can reach, copied into `KOKORO_DIR`. voice.py checks both files against SHA-256 values pinned in the script
+and refuses any other build; to use one anyway (your own mirror, a newer release), set `KOKORO_ALLOW_UNPINNED=1`,
+and say so in NOTES.md. Each attempt goes into `--tried`.
 
 ## Kokoro voices
 

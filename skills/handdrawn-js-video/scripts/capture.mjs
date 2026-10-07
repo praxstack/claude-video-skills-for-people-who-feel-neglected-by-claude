@@ -69,9 +69,13 @@ function serve() {
   return new Promise((res) => {
     const srv = http.createServer((req, rsp) => {
       if (req.url.startsWith('/favicon')) { rsp.writeHead(204); rsp.end(); return; }
-      const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-      if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
-      rsp.writeHead(200, { 'Content-Type': TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream', 'Access-Control-Allow-Origin': '*' });
+      let p;
+      try { p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { rsp.writeHead(400); rsp.end(); return; }
+      // only files inside ROOT: a prefix test let "/..%2Fsource-old/x" reach a sibling folder named like ROOT
+      const rel = path.relative(ROOT, p);
+      if (rel.startsWith('..') || path.isAbsolute(rel) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
+      // same-origin page: no CORS header, so other pages in a browser on this machine cannot read these files
+      rsp.writeHead(200, { 'Content-Type': TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream' });
       fs.createReadStream(p).pipe(rsp);
     });
     srv.listen(0, '127.0.0.1', () => res(srv));

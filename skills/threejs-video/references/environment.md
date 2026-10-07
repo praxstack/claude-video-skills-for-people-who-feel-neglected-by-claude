@@ -32,15 +32,16 @@ available, the session's disk allowance is spent: delete `node_modules`, `media/
 | Playwright | global install at `/opt/node22/lib/node_modules/playwright` (`capture.mjs` finds it); never run `playwright install` |
 | Puppeteer-based tools (Revideo) | `PUPPETEER_SKIP_DOWNLOAD=1` at install, `executablePath: '/opt/pw-browsers/chromium'`, `args: ['--no-sandbox']` |
 | Node | v22 (`/opt/node22`); Node 22 strips TypeScript types, so plain-data `.ts` files can be imported by node scripts |
-| Python | 3.13; `python3 -m pip install` works through the proxy |
+| Python | 3.13; `python3 -m pip install` works through the proxy. Kokoro (`kokoro-onnx` 0.6.1) needs Python 3.10 to 3.13: on 3.14 or 3.9, make a venv with 3.12 or 3.13 first |
 | ffmpeg | 6.1 with libx264, libass (subtitles), ebur128, loudnorm, blackdetect, freezedetect |
 | Manim system deps | `apt-get update && apt-get install -y libpango1.0-dev libcairo2-dev pkg-config` then `pip install manim` (a venv avoids clashes). No LaTeX: use `Text`/`MarkupText`, build superscripts by hand |
 | Voice | Kokoro offline (references/voice-and-audio.md) |
 
 ## Network
 
-- Works: npm registry, PyPI, GitHub release downloads, Hugging Face.
-- Blocked: Google Fonts (TLS fails), Microsoft edge-tts speech endpoint. Others may be blocked; if a download
+- Works: npm registry, PyPI, GitHub release downloads, raw.githubusercontent.com.
+- Blocked (checked 2026-10-07): huggingface.co (so the piper voice download fails), Google Fonts (TLS fails),
+  Microsoft edge-tts speech endpoint, openaipublic.azureedge.net, download.pytorch.org. Others may be blocked; if a download
   fails, read the proxy's status (`curl -sS "$HTTPS_PROXY/__agentproxy/status"` in Claude Code cloud) before
   concluding anything, and record what you tried.
 

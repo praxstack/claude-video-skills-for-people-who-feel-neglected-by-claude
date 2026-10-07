@@ -1,10 +1,14 @@
 name: check
 on: [push, pull_request]
+permissions:
+  contents: read  # the job only reads the repo; a compromised step gets a read-only token
 jobs:
   skills:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -12,5 +16,7 @@ jobs:
         run: python3 tools/sync_shared.py --check
       - name: Scripts compile
         run: python3 -m py_compile shared/scripts/*.py tools/*.py && node --check shared/scripts/capture.mjs
+      - name: Regression tests (stale phases, model hashes, timing emit)
+        run: python3 tools/selftest.py
       - name: Skills validate and package
         run: python3 tools/build_dist.py

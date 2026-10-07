@@ -31,6 +31,33 @@ def frontmatter(text):
     return out
 
 
+def yaml_errors(text):
+    """Strict YAML problems in the frontmatter. Claude Code reads it leniently, but strict parsers (the skills
+    CLI, uploads) reject a plain value containing ": " (hyperframes and revideo did, until 2026-10-07)."""
+    m = re.match(r"^---\n(.*?)\n---", text, re.DOTALL)
+    if not m:
+        return []
+    try:
+        import yaml
+    except ImportError:
+        yaml = None
+    if yaml is not None:
+        try:
+            d = yaml.safe_load(m.group(1))
+            return [] if isinstance(d, dict) else ["frontmatter is not a YAML mapping"]
+        except yaml.YAMLError as e:
+            return [f"frontmatter is not valid YAML: {str(e).splitlines()[0]}"]
+    errs = []
+    for line in m.group(1).splitlines():
+        km = re.match(r"^([A-Za-z_-]+):[ \t]*(.*)$", line)
+        if not km or not km.group(2) or km.group(2)[0] in "\"'|>":
+            continue
+        v = km.group(2)
+        if ": " in v or v.endswith(":") or " #" in v or v[0] in "-?:,[]{}#&*!%@`":
+            errs.append(f"frontmatter {km.group(1)!r} needs quotes: a plain YAML value cannot contain ': ' or ' #'")
+    return errs
+
+
 def validate(path):
     """The same rules the skill-creator validator and the claude.ai upload apply."""
     errs = []
@@ -49,6 +76,7 @@ def validate(path):
         errs.append(f"name {name!r} differs from folder {os.path.basename(path)!r}")
     if not desc or len(desc) > 1024 or "<" in desc or ">" in desc:
         errs.append(f"description missing, over 1024 chars, or has angle brackets ({len(desc)} chars)")
+    errs += yaml_errors(open(md, encoding="utf-8").read())
     if "{{" in open(md, encoding="utf-8").read():
         errs.append("unfilled {{...}} placeholder in SKILL.md")
     nested = [os.path.join(dp, "SKILL.md") for dp, dns, fns in os.walk(path)

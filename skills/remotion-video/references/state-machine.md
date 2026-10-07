@@ -51,7 +51,7 @@ timestamp: a re-voiced script makes the render stale, a changed video makes the 
 | brief | Write `brief.md`: Topic, Audience, Format, Persistent subject, Style, Facts, Output. Compile and run any code. | Every section exists and is filled; for DSA, Facts records verified outputs. |
 | script | Write `script.json`: chapters, lines with `cap` (shown) and `say` (spoken), `think` pauses. | Unique ids; cap/say/chapter on every line; no symbols the voice garbles; DSA: five chapters in order, >= 4 problem-decoding lines, >= 2 timed questions, O(...) stated, a dry run. |
 | voice | `voice.py --emit <timing file the scenes read>` | timing.json matches the current script; natural engine (or a recorded limit); a clip for every line. |
-| visuals | Build scenes from the template, render stills, look at every one, fix, `attest visuals`. | Scene code reads the current timing hash; >= 1 still per chapter, newer than the timing; an attestation newer than the stills. |
+| visuals | Build scenes from the template, render stills, look at every one, run `legibility.py --project .`, fix, `attest visuals`. | Scene code reads the current timing hash; >= 1 still per chapter, newer than the timing; every text in the stills at least 26 px with 4.5:1 contrast (legibility.json newer than the stills, 0 failing); an attestation newer than the stills. |
 | render | Full silent render to `build/silent.mp4`, segmented and resumable. | H.264, planned size and fps, duration equals the voice timing (+/- 1 s), newer than the timing, all segments done. |
 | mix | `music.py` then `mix.py`. | AAC voice track baked in, yuv420p, bed.m4a exists for voice swaps. |
 | qa | `qa.py`, then look at the contact sheet and stills, `attest qa`. | Report is for the current file; format, duration, loudness, voice-sync, black and flicker pass; attestation newer than the report. |
@@ -94,4 +94,7 @@ segmented: finished segments are recorded in `build/segments/manifest.json` and 
 
 QA found a problem in chapter 4? `vstate.py reopen visuals --reason "..."`, fix, re-render stills, attest,
 advance through render, mix and qa again. Re-voicing (a script change) makes everything after `voice` stale.
-Gates compare hashes, so you cannot skip a stale phase by accident.
+`status`, `advance` and `report` re-run the gate of every phase already marked done; the first one that no longer
+passes (for example `voice` after a script edit) becomes the current phase again and every later phase is marked
+stale (`[~]`), so a stale phase cannot be skipped. Before 2026-10-07 only the current gate ran, and a project with
+an edited script could reach `complete`.
