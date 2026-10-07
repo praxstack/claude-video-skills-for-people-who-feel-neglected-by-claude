@@ -82,22 +82,22 @@ past it; the stills run prints every LATE cue so you can fix it.
 
 | Piece | Make it | Key methods |
 |---|---|---|
-| Stage | `const st = setupStage(view, {kicker: 'LC 787'})`; then `yield st.run()` (no star) | layers `st.world` (camera), `st.fg` (screen panels), `st.fx` (bursts), `st.top`; `st.cam`; `st.screenPos(node)` |
+| Stage | `const st = setupStage(view, {kicker: 'LC 787'})`; then `yield st.run()` (no star) | layers `st.world` (camera), `st.fg` (screen panels), `st.fx` (bursts), `st.top`, `st.lower` (above the caption scrim, for lower thirds); `st.cam`; `st.screenPos(node)` |
 | Camera | `st.cam` | `to({x, y, zoom, rot}, d)`, `push(x, y, zoom, d)`, `reset(d)`, `set({...})`; a slow drift always runs |
 | Captions, HUD, chapter cards | automatic from the timing via `st.run()` | captions show each line's `cap` at its voice; cards wipe in between chapters |
 | Title card | `titleCard('Cheapest\nflights.', 'within *k* stops.', 'LEETCODE 787 · GRAPHS')` | `in()`, `out()` |
-| Lower third | `lowerThird('EXAMPLE 1', 'src 0 → dst 3, k = 1')` | `in()`, `out()` |
+| Lower third | `st.lower.add(lowerThird('EXAMPLE 1', 'src 0 → dst 3, k = 1'))` (in `st.lower`: under the scrim its orange block measured 3.7:1) | `in()`, `out()` |
 | Kinetic headline | `kinetic('k stops → *k + 1* rounds.', {size: 76, y: -318})` | words rise out of masks; marks `*acc*` `~mint~` `!rose!` `^muted^` may span words |
-| Labels | `label('CITIES 0 · 1', {x, y})` (mono, uppercase, >= 26 px); `mono(text)`; `bigO('n', 'k+1')` | |
-| Graph (subject) | `new Graph({nodes: [{id, x, y}], edges: [{u, v, w, bend}], directed: true})`; `st.world.add(g.root)` | `place(x, y, scale, d)`, `popNodes()`, `drawEdge(u, v)`, `showTag`, `showAll()`, `state(id, 'active'/'good'/'bad'/'dim')`, `ring(id)`, `ripple(id)`, `light(u, v, color)`, `fire(u, v, color)`, `travel(path, color, perEdge, onHop)`, `reject(path, '2 STOPS')`, `badge(id, 'SRC')`, `edgeBadge(u, v, 'FLIGHT 1')`, `chip(id, '∞')` + `set(v)`, `focusOn(ids)`, `clear()`, `reset()`, `removeAttachments()` |
+| Labels | `label('CITIES 0 · 1', {x, y})` (mono, uppercase, >= 28 px; default `S.tiny` = 30); `mono(text)`; `bigO('n', 'k+1')` | |
+| Graph (subject) | `new Graph({nodes: [{id, x, y}], edges: [{u, v, w, bend}], directed: true})`; `st.world.add(g.root)` | `place(x, y, scale, d)`, `popNodes()`, `drawEdge(u, v)`, `showTag`, `showAll()`, `state(id, 'active'/'good'/'bad'/'dim')`, `ring(id)`, `ripple(id)`, `light(u, v, color)`, `fire(u, v, color)`, `travel(path, color, perEdge, onHop)`, `reject(path, '2 STOPS', color, hold, noteAbove?)` (note above node `noteAbove`, else beside the middle edge), `badge(id, 'SRC')`, `edgeBadge(u, v, 'FLIGHT 1', color, along, off)` (`off` < 0 puts it on the outer side; -134 clears the weight tag), `chip(id, '∞')` + `set(v)`, `showTags(on)`, `focusOn(ids)`, `clear()`, `reset()`, `removeAttachments()`. Tags, badges, chips and notes keep their screen size when the graph is placed small (`place(x, y, 0.5)`), and node labels stay >= 30 px on screen |
 | Input decoder | `new Decoder({name: 'flights', items: ['[0, 1, 100]', ...], y: -318, size: 34})` | `type()`, `annotate(i, ['FROM', 'TO', 'PRICE'])`, `mark(i)`, `send(st, i, g.edge(u, v).tag!, '100')`, `unmark()` |
 | Question card | `new QuestionCard({n: 1, text: '...?', y: -262})` | `in()`, `think('q1')` (waits for the voice, counts the pause down, resolves on time), `out()` |
-| Code panel | `new CodePanel({code: CPP, size: 25, title: 'solution.cpp'})` | `in()`, `reveal(a, b)`, `revealAll()`, `focus(line, n)` (active-line bar + dim the rest), `unfocus()` |
+| Code panel | `new CodePanel({code: CPP, title: 'solution.cpp'})` (size 30 by default, 30-36 px; keep lines under ~60 columns at 30 px or the panel crowds the graph) | `in()`, `reveal(a, b)`, `revealAll()`, `focus(line, n)` (active-line bar; the other lines turn a quieter colour that stays >= 4.5:1, never low opacity), `unfocus()` |
 | Array row / table | `new ArrayRow({label: 'dist', values: [...]})`; `new Table({x, y, cell: 78}).addRow('r = 0', [...])` | `in()`, `set(i, '100')`, `mark(i)`, `copyFrom(other)` |
 | Complexity ladder | `new Ladder({rungs: [{name, time: ['n', 'k+1'], space: 'O(k)', cost: 1}]})` | `show(i)`, `pick(i)` |
 | Recursion fan | `new Fan({levels: 5, branch: 3, width: 1000})` | `grow()`, `ringRepeats(level, idx)` |
-| Effects | `burst(st.fx, '700!', {x, y, size})`, `fly(st, '100', fromNode, toNode)`, `counter(txt, fmt)`, `shake(node)` | |
-| Style tokens | `kit/theme.ts`: `C` palette, `F` fonts, `S` sizes, `W`, `H`, `SAFE`, `STAGE_BOTTOM` | |
+| Effects | `burst(st.fx, '700!', {x, y, size, rays})` (`rays: false` in a crowded frame: the speed lines reach ~1.8x the star), `fly(st, '100', fromNode, toNode)`, `counter(txt, fmt)`, `shake(node)` | |
+| Style tokens | `kit/theme.ts`: `C` palette, `F` fonts, `S` sizes (`tiny` 30, `small` 32, `code` 30, `body` and `caption` 40), `W`, `H`, `SAFE`, `STAGE_BOTTOM`; `C.muted` `#B3ADA2` is the dimmest text colour (`C.dim` is never text); orange text uses `inkOf(C.acc)` = `C.accText` `#FF8A5C` (plain `C.acc` text on the dark panels measured under 4.5:1) | |
 
 ## 5. Recipes (all in the demo `film.tsx`)
 
@@ -107,8 +107,8 @@ past it; the stills run prints every LATE cue so you can fix it.
 - **Trace a route with a running cost**: `g.travel([0, 1, 3], C.acc, 0.8, function* (i) { yield* cost(...) })`
   with `const cost = counter(txt, v => \`COST ${Math.round(v)}\`)`; then `g.light(...)` the answer in mint and a
   `burst`.
-- **Reject an illegal route**: `g.reject([0, 1, 2, 3], '2 STOPS')` draws it rose, shakes, crosses it out and
-  restores whatever was lit before.
+- **Reject an illegal route**: `g.reject([0, 1, 2, 3], '2 STOPS', C.rose, 0.6, 1)` draws it rose, shakes, crosses it out,
+  shows the note above node 1 (clear of the weight tags) and restores whatever was lit before.
 - **Think countdown**: `yield* all(when(CARD[3].clearAt - 0.3, q.in()), q.think('q1'))`.
 - **DP row update**: `next.copyFrom(dist)` (values travel down), `g.fire(0, 1, C.mint)`, `next.set(1, '100')`.
 - **Code walkthrough synced to the voice**: `when(cue('c1', 'round one'), all(code.focus(CL.loop, 2), ...))`;

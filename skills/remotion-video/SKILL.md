@@ -121,9 +121,12 @@ misspelt prop silently does nothing: check the stills.
 
 Then open every still (Read the PNGs). Check each against `references/quality-bar.md` ("The review pass"): text
 inside the safe area, nothing overlapping or cut off, code glyphs correct, the frame shows what its line says,
-and it would sit comfortably next to the reference films. Fix and re-render stills until it does, then:
+and it would sit comfortably next to the reference films. Fix and re-render stills until it does. Then measure
+text size and contrast; the visuals gate needs 0 failing texts (the kit's `SIZE` and `C` already meet the bar,
+see `references/remotion-guide.md` section 4):
 
 ```bash
+python3 $S/legibility.py --project .   # red boxes in stills/legibility/: fix, re-shoot the stills, re-run
 python3 $S/vstate.py attest visuals "Looked at N stills: <what you checked, what you fixed>"
 python3 $S/vstate.py advance
 ```

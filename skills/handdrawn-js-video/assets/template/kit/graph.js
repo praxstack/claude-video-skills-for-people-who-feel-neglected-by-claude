@@ -54,9 +54,11 @@ function graph(spec) {
     return quadPts(p0, [mx, my], p1, 28);
   };
   const norm = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
+  // weight tags shrink with the map only down to S.size.tagMin, so their numbers stay at least 30 px on screen
+  const tagK = (s) => Math.max(s, S.size.tagMin ?? 0.9), tagSize = spec.tagSize ?? S.size.tag;
   G.tagXY = (e, t, xf = G.xf(t)) => {
-    const p = G.edgePts(e, t, xf), [x, y, a] = polyAt(p, 0.5), side = edges[e].bend >= 0 ? -1 : 1, k = Math.max(xf.s, 0.8);
-    const hw = (measureText(String(edges[e].w ?? ''), 'hand', 30) + 44) / 2, d = (14 + hw * Math.abs(Math.sin(a)) + 19 * Math.abs(Math.cos(a))) * k;
+    const p = G.edgePts(e, t, xf), [x, y, a] = polyAt(p, 0.5), side = edges[e].bend >= 0 ? -1 : 1, k = tagK(xf.s);
+    const hw = (measureText(String(edges[e].w ?? ''), 'hand', tagSize) + 44) / 2, d = (14 + hw * Math.abs(Math.sin(a)) + tagSize * 0.62 * Math.abs(Math.cos(a))) * k;
     return [x + Math.sin(a) * d * side, y - Math.cos(a) * d * side];
   };
   G.edgeIndex = (u, v) => edges.findIndex((e) => e.u === u && e.v === v);
@@ -66,7 +68,7 @@ function graph(spec) {
   G.showNodes = (t0, stagger = 0.15, ids = nodes.map((_, i) => i)) => { ids.forEach((i, k) => (ev.nodeIn[i] = t0 + k * stagger)); return G; };
   G.showEdges = (t0, stagger = 0.4, ids = edges.map((_, i) => i), d = 0.6) => { ids.forEach((e, k) => { ev.edgeIn[e] = { t: t0 + k * stagger, d }; ev.tagIn[e] = t0 + k * stagger + d * 0.8; }); return G; };
   G.showEdge = (e, t0, d = 0.6, tagAt = t0 + d * 0.8) => { ev.edgeIn[e] = { t: t0, d }; ev.tagIn[e] = tagAt; return G; };
-  G.mark = (i, text, o = {}) => { ev.marks.push({ i, text, at: o.at ?? 0, until: o.until ?? Infinity, color: o.color || S.ink, side: o.side || 'down', size: o.size || 34, font: o.font || 'hand', dx: o.dx || 0, dy: o.dy || 0 }); return G; };
+  G.mark = (i, text, o = {}) => { ev.marks.push({ i, text, at: o.at ?? 0, until: o.until ?? Infinity, color: o.color || S.ink, side: o.side || 'down', size: o.size || S.size.mark, font: o.font || 'hand', dx: o.dx || 0, dy: o.dy || 0 }); return G; };
   G.ring = (i, o = {}) => { ev.rings.push({ i, at: o.at ?? 0, until: o.until ?? Infinity, color: o.color || S.accent, dash: o.dash, w: o.w ?? 5 }); return G; };
   G.glow = (i, o = {}) => { ev.glows.push({ i, at: o.at ?? 0, until: o.until ?? Infinity, color: o.color || S.glow }); return G; };
   // highlight edges: drawn on in order (dur per edge), coloured, glowing; dash for ghost/illegal routes
@@ -107,8 +109,8 @@ function graph(spec) {
     edges.forEach((E, e) => {
       if (E.w == null || spec.weights === false) return;
       const k = popEnv(t, ev.tagIn[e], Infinity, 0.45); if (k.s <= 0) return;
-      const [x, y] = G.tagXY(e, t, xf), ts = Math.max(s, 0.8);
-      blit(ctx, tagSprite(String(E.w), { size: 30 }), x, y, { sx: k.sx * ts, sy: k.sy * ts, alpha: dimOf(t, 'e', e), t, jit: 'tag' + e });
+      const [x, y] = G.tagXY(e, t, xf), ts = tagK(s);
+      blit(ctx, tagSprite(String(E.w), { size: tagSize }), x, y, { sx: k.sx * ts, sy: k.sy * ts, alpha: dimOf(t, 'e', e), t, jit: 'tag' + e });
     });
     // nodes
     nodes.forEach((N, i) => {
@@ -124,9 +126,15 @@ function graph(spec) {
     }
     for (const m of ev.marks) {
       const a = env(t, m.at, m.until, 0.3, 0.25); if (a <= 0) continue;
-      const [x, y] = G.nodeXY(m.i, t, xf), off = (R + 26) * s, sz = m.size * Math.max(s, 0.8);
-      const [px, py, al] = m.side === 'up' ? [x, y - off - sz * 0.1, 'center'] : m.side === 'left' ? [x - off, y + sz * 0.3, 'right'] : m.side === 'right' ? [x + off, y + sz * 0.3, 'left'] : [x, y + off + sz * 0.75, 'center'];
-      drawText(ctx, m.text, px + m.dx, py + m.dy, { font: m.font, size: sz, color: m.color, align: al, write: P(t, m.at, 0.5, Ease.lin), alpha: a, halo: S.kind === 'paper' ? 'rgba(251,243,226,.9)' : 'rgba(0,0,0,.35)', haloW: 8, t, boil: 0.5 });
+      const [x, y] = G.nodeXY(m.i, t, xf), off = (R + 26) * s, sz = m.size * Math.max(s, S.size.markMin ?? 0.9);
+      const [px, py, al] = m.side === 'up' ? [x, y - off - sz * 0.3, 'center'] : m.side === 'left' ? [x - off, y + sz * 0.3, 'right'] : m.side === 'right' ? [x + off, y + sz * 0.3, 'left'] : [x, y + off + sz * 0.85, 'center'];
+      // paper style: the mark is lettered on a torn paper slip, so a short word like "src" keeps 4.5:1 on any paper
+      const slip = S.kind === 'paper' && m.slip !== false;
+      if (slip) {
+        const tw = measureText(m.text, m.font, m.size), k = sz / m.size, cxs = al === 'center' ? 0 : al === 'right' ? -tw * k / 2 : tw * k / 2, pp = pop(t, m.at, 0.45);
+        blit(ctx, slipSprite(tw + m.size * 0.55, m.size * 1.12, hashStr(m.text)), px + m.dx + cxs, py + m.dy - sz * 0.3, { sx: k * pp.sx, sy: k * pp.sy, alpha: a, t, jit: 'mk' + m.i + m.text });
+      }
+      drawText(ctx, m.text, px + m.dx, py + m.dy, { font: m.font, size: sz, color: m.color, align: al, write: P(t, m.at + 0.1, 0.45, Ease.lin), alpha: a, halo: slip ? null : S.kind === 'paper' ? 'rgba(251,243,226,.9)' : 'rgba(0,0,0,.35)', haloW: 8, t, boil: 0.5 });
     }
     ctx.restore();
   });
@@ -186,7 +194,7 @@ function token(G, o = {}) {
       if (f.stopLabel) f.legs.slice(0, -1).forEach((lg, j) => {
         const k = env(t, lg.t1 + 0.05, f.until, 0.3, 0.3); if (k <= 0) return;
         const v = G.edges[lg.e].v, [x, y] = G.nodeXY(v, t, xf);
-        drawText(ctx, `${f.stopLabel} ${j + 1}`, x, y - (G.R + 22) * xf.s, { size: 32 * Math.max(xf.s, 0.85), color: f.trail || S.ink, align: 'center', alpha: k * f.ghost, write: P(t, lg.t1 + 0.05, 0.4, Ease.lin), halo: S.kind === 'paper' ? 'rgba(251,243,226,.9)' : null, haloW: 8 });
+        drawText(ctx, `${f.stopLabel} ${j + 1}`, x, y - (G.R + 22) * xf.s, { size: S.size.label * Math.max(xf.s, 0.9), color: f.trail || S.ink, align: 'center', alpha: k * f.ghost, write: P(t, lg.t1 + 0.05, 0.4, Ease.lin), halo: S.kind === 'paper' ? 'rgba(251,243,226,.9)' : null, haloW: 8 });
       });
     }
     const q = pose(t); if (!q) return;

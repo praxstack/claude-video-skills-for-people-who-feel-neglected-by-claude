@@ -2,8 +2,10 @@
 
    KIT.chrome({tag: 'LC 787', title})            header (top-left), chapter pips (top-right), persistent chapter tag
    KIT.titleCard({kicker, lines: [...], sub, at, out})   big title; returns {el, out(t)}
-   KIT.chapterCards({skip: [0]})                  a sting for every chapter in timing.js ("02 · BRUTE FORCE"),
-                                                  a light sweep, the header tag and pips updated; skip the intro
+   KIT.chapterCards({skip: [0], hold: 0.4})       a sting for every chapter in timing.js ("02 · BRUTE FORCE"),
+                                                  a light sweep, the header tag and pips updated; skip the intro.
+                                                  It runs from chapter start - 0.5 to start + hold + 0.3: clear the
+                                                  old chapter by start - 0.5 and bring the new one in after it
    KIT.lowerThird(text, t, d, {tone, left, top}) comic lower third ("7:00 AM RISE AND SHINE" style) */
 (function () {
   'use strict';
@@ -17,7 +19,7 @@
       `<span class="tag">${o.tag || ''}</span>${o.tag ? '<span class="sep"></span>' : ''}<span class="name">${o.title || K.T.title || ''}</span>`);
     K.hidden(brand);
     K.show(brand, o.at ?? 0.3, 0.6, { y: -12 });
-    chapTag = K.stack(c, { left: 96, top: 132, width: 900, height: 44 }, 'chtag-holder');
+    chapTag = K.stack(c, { left: 96, top: 136, width: 900, height: 48 }, 'chtag-holder');
     const row = K.el('div', 'pips', c);
     K.hidden(row);
     K.show(row, o.at ?? 0.3, 0.6, { y: -12 });
@@ -72,8 +74,10 @@
       const col = tok.light[c.n % tok.light.length];
       const label = (o.names && o.names[c.n]) || c.name;
       if (skip.has(c.n)) return;
-      // the sting lives mostly in the pause before the chapter, then hands over to the chapter tag at top left
-      const t0 = c.start - 0.55, tOut = c.start + Math.min(1.1, Math.max(0.7, (c.end - c.start) * 0.2));
+      // the sting lives in the pause before the chapter and is gone 0.45 s after the voice starts (start + 0.7),
+      // then hands over to the chapter tag at top left. It never covers content: the old chapter's outs are done
+      // by c.start - 0.5 (film.js: ch(n) - 0.9), and nothing new enters under it before c.start + 0.45
+      const t0 = c.start - 0.5, tOut = c.start + (o.hold ?? 0.4);
       if (chapTag) chapTag.to(tOut + 0.05,
         `<div class="chtag"><span class="n" data-layout-allow-overlap style="color:${col}">${pad(c.n)}</span><span class="t" data-layout-allow-overlap>${label}</span></div>`, { align: 'flex-start', mode: 'fade' });
       const s = K.decor(K.el('div', 'sting', K.layer.cards)); // a deliberate overlay: not layout-audited

@@ -44,8 +44,8 @@ export class BranchFan {
       }
       this.levels.push(arr);
     }
-    this.root = new Circle({position: [0, top], size: 46, fill: C.accent, shadowColor: C.accent, shadowBlur: 24, scale: 0});
-    if (rootLabel) this.root.add(new Txt({text: rootLabel, fontFamily: F.display, fontWeight: 800, fontSize: 26, fill: '#1A0E08'}));
+    this.root = new Circle({position: [0, top], size: 60, fill: C.accent, shadowColor: C.accent, shadowBlur: 24, scale: 0});
+    if (rootLabel) this.root.add(new Txt({text: rootLabel, fontFamily: F.display, fontWeight: 800, fontSize: 34, fill: '#1A0E08'}));
     this.node.add(this.root);
     for (let j = 0; j < Math.pow(branch, depth); j++) {
       const c = new Circle({position: [x(depth, j), y(depth)], size: 12, fill: C.bad, scale: 0});

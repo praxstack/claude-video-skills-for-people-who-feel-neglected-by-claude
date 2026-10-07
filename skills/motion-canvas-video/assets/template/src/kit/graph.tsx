@@ -27,7 +27,7 @@ import {
   waitFor,
   type ThreadGenerator,
 } from '@motion-canvas/core';
-import {C, F, alpha} from './theme';
+import {C, F, alpha, lift} from './theme';
 import {background} from './clock';
 import {Chip, bump, ripple} from './fx';
 
@@ -54,6 +54,14 @@ export interface GraphOptions {
   edges: GraphEdgeSpec[];
   radius?: number;
   directed?: boolean;
+  /**
+   * Font sizes of the small print in world px (weight pills, value badges, tags). The camera scales them:
+   * on screen they are fontSize x zoom, which must stay >= 28 px (the bar's floor is 26). The defaults hold
+   * down to zoom 0.8 (tags down to 0.85); below that (a corner thumbnail) hide them with labels(false).
+   */
+  pillFont?: number;
+  valueFont?: number;
+  tagFont?: number;
 }
 
 export interface GNode {
@@ -92,10 +100,16 @@ export class Graph {
   public readonly edges: GEdge[] = [];
   private readonly directed: boolean;
   private readonly mid: Vector2;
+  private readonly pillFont: number;
+  private readonly valueFont: number;
+  public readonly tagFont: number;
 
   public constructor(o: GraphOptions) {
     this.R = o.radius ?? 58;
     this.directed = o.directed ?? true;
+    this.pillFont = o.pillFont ?? 36;
+    this.valueFont = o.valueFont ?? 38;
+    this.tagFont = o.tagFont ?? 42; // lowercase-only tags ('src') measure at x-height: 42 x 0.86 zoom reads as 27 px
     this.root.add([this.edgeLayer, this.routeLayer, this.pillLayer, this.nodeLayer, this.fxLayer, this.tokenLayer]);
     const xs = o.nodes.map(n => n.x);
     const ys = o.nodes.map(n => n.y);
@@ -130,13 +144,14 @@ export class Graph {
     });
     const label = new Txt({text: spec.label ?? String(spec.id), fontFamily: F.display, fontWeight: 800, fontSize: R * 0.95, fill: C.ink});
     const side = spec.valueSide ?? this.awaySide(p);
-    const off = {left: [-R - 64, 0], right: [R + 64, 0], top: [0, -R - 40], bottom: [0, R + 42]}[side];
+    const vf = this.valueFont;
+    const off = {left: [-R - 2 * vf, 0], right: [R + 2 * vf, 0], top: [0, -R - 1.2 * vf], bottom: [0, R + 1.25 * vf]}[side];
     const value = new Txt({
       position: off as [number, number],
       text: '',
       fontFamily: F.mono,
       fontWeight: 700,
-      fontSize: 34,
+      fontSize: vf,
       fill: C.muted,
       letterSpacing: 0.01,
       opacity: 0,
@@ -169,7 +184,7 @@ export class Graph {
     const curveMid = bend ? a.scale(0.25).add(ctrl.scale(0.5)).add(b.scale(0.25)) : mid;
     let side = e.pillSide ?? (bend ? Math.sign(bend) : n.dot(mid.sub(this.mid)) >= 0 ? 1 : -1);
     if (side === 0) side = 1;
-    const pill = curveMid.add(n.scale(side * 34));
+    const pill = curveMid.add(n.scale(side * (this.pillFont + 4)));
     return {p0, ctrl, p2, pill, bend};
   }
 
@@ -191,12 +206,12 @@ export class Graph {
     });
     this.edgeLayer.add(curve);
     const g = this.geometry(spec);
-    const pillTxt = new Txt({text: spec.w === undefined ? '' : String(spec.w), fontFamily: F.mono, fontWeight: 700, fontSize: 27, fill: C.ink, letterSpacing: 0.01});
+    const pillTxt = new Txt({text: spec.w === undefined ? '' : String(spec.w), fontFamily: F.mono, fontWeight: 700, fontSize: this.pillFont, fill: C.ink, letterSpacing: 0.01});
     const pill = new Rect({
       position: g.pill,
       layout: true,
-      padding: [5, 13],
-      radius: 11,
+      padding: [8, 16], // room between the digits and a highlighted (coloured) border
+      radius: 12,
       fill: '#17161B',
       stroke: '#3A3843',
       lineWidth: 2,
@@ -267,7 +282,7 @@ export class Graph {
 
   /**
    * Show or hide the small print (weight pills and value badges). Hide it when the graph is shown small
-   * (a corner thumbnail), where 27 px labels would fall under the 26 px minimum.
+   * (a corner thumbnail below zoom 0.8), where the labels would fall under the 26 px minimum on screen.
    */
   public *labels(on: boolean, d = 0.3): ThreadGenerator {
     yield* all(
@@ -287,32 +302,40 @@ export class Graph {
     const n = this.node(id);
     yield* all(n.circle.stroke('#3A3843', d), n.circle.lineWidth(3, d), n.halo.opacity(0, d), n.label.fill(C.ink, d));
   }
-  /** Dim every node and edge except the given nodes (and the edges between them). */
+  /**
+   * Dim every node and edge except the given nodes (and the edges between them). Shapes fade to `dimTo`;
+   * their labels and weights turn muted instead of fading, so they stay readable (4.5:1).
+   */
   public *focusOn(ids: NodeId[], d = 0.4, dimTo = 0.28): ThreadGenerator {
     const keep = new Set(ids.map(String));
     yield* all(
-      ...[...this.nodes.values()].map(n => n.group.opacity(keep.has(String(n.spec.id)) ? 1 : dimTo, d)),
+      ...[...this.nodes.values()].map(n => {
+        const k = keep.has(String(n.spec.id));
+        return all(n.circle.opacity(k ? 1 : dimTo, d), n.halo.opacity(k ? n.halo.opacity() : 0, d), n.label.fill(k ? C.ink : C.muted, d));
+      }),
       ...this.edges.map(e => {
         const k = keep.has(String(e.spec.from)) && keep.has(String(e.spec.to));
-        return all(e.curve.opacity(e.drawn ? (k ? 1 : dimTo) : 0, d), e.pill.opacity(k ? 1 : dimTo, d));
+        return all(e.curve.opacity(e.drawn ? (k ? 1 : dimTo) : 0, d), e.pillTxt.fill(k ? C.ink : C.muted, d), e.pill.stroke(k ? '#3A3843' : '#2A2930', d));
       }),
     );
   }
   public *unfocus(d = 0.4): ThreadGenerator {
     yield* all(
-      ...[...this.nodes.values()].map(n => n.group.opacity(1, d)),
-      ...this.edges.map(e => all(e.curve.opacity(e.drawn ? 1 : 0, d), e.pill.opacity(1, d))),
+      ...[...this.nodes.values()].map(n => all(n.circle.opacity(1, d), n.label.fill(C.ink, d))),
+      ...this.edges.map(e => all(e.curve.opacity(e.drawn ? 1 : 0, d), e.pillTxt.fill(C.ink, d), e.pill.stroke('#3A3843', d))),
     );
   }
   public *highlightEdge(from: NodeId, to: NodeId, color: string = C.accent, d = 0.3): ThreadGenerator {
     const e = this.edge(from, to);
+    // the weight takes a lighter tint of the colour: the orange and rose sit near 4.5:1 once the glow is behind them
+    const ink = lift(color, 0.35);
     yield* all(
       e.curve.stroke(color, d),
       e.curve.lineWidth(7, d),
       e.curve.shadowColor(color, d),
       e.curve.shadowBlur(18, d),
       e.pill.stroke(color, d),
-      e.pillTxt.fill(color, d),
+      e.pillTxt.fill(ink, d),
     );
   }
   public *resetEdge(from: NodeId, to: NodeId, d = 0.4): ThreadGenerator {
@@ -348,8 +371,9 @@ export class Graph {
   public tag(id: NodeId, text: string, color: string = C.accent, side: 'top' | 'bottom' | 'left' | 'right' = 'top'): Chip {
     const R = this.R;
     const p = this.pos(id);
-    const off = {top: [0, -R - 36], bottom: [0, R + 36], left: [-R - 70, 0], right: [R + 70, 0]}[side];
-    const chip = new Chip(text, color, {position: p.add(off as [number, number])});
+    const tf = this.tagFont;
+    const off = {top: [0, -R - 1.25 * tf], bottom: [0, R + 1.25 * tf], left: [-R - 2.2 * tf, 0], right: [R + 2.2 * tf, 0]}[side];
+    const chip = new Chip(text, color, {position: p.add(off as [number, number]), fontSize: tf});
     this.tokenLayer.add(chip.node);
     return chip;
   }
@@ -488,7 +512,7 @@ export class Route {
     }
     this.g.tokenLayer.add(cross);
     this.marks.push(cross);
-    const chip = label ? new Chip(label, C.bad, {position: p.add([0, this.g.R + 46]), fontSize: 26}) : null;
+    const chip = label ? new Chip(label, C.bad, {position: p.add([0, this.g.R + 1.4 * this.g.tagFont]), fontSize: this.g.tagFont}) : null;
     if (chip) {
       this.g.tokenLayer.add(chip.node);
       this.marks.push(chip.node);

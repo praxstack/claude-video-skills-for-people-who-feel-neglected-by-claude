@@ -17,16 +17,19 @@
    * Lines are monospace; numbers are amber, punctuation dim. Chips are copies of the text that fly to the subject.
    */
   K.decoder = function (o) {
-    const size = o.size ?? 30, lh = o.lh ?? 50, pad = 34, top = 78;
+    const size = o.size ?? 30, lh = o.lh ?? 50, pad = 34, top = 84;
     const cw = K.textW('0', MONO(size));
-    const w = o.w ?? Math.max(...o.lines.map((l) => l.length)) * cw + pad * 2 + 20;
+    // wide enough for the longest line and for the title (30 px caps, letter-spacing 0.14em, as .kicker-svg)
+    const title = (o.title ?? 'INPUT').toUpperCase();
+    const titleW = K.textW(title, '750 30px Inter') + title.length * 30 * 0.14;
+    const w = o.w ?? Math.max(Math.max(...o.lines.map((l) => l.length)) * cw + pad * 2 + 20, titleW + pad * 2);
     const h = top + o.lines.length * lh + pad - 6;
     const D = { lines: [], bars: [], x: o.x, y: o.y, w, h };
     const g = (D.g = K.svg('g', { 'data-k': 'decoder' }, K.layer.panels));
     K.svg('rect', { x: o.x + 10, y: o.y + 14, width: w, height: h, rx: 22, fill: 'rgba(0,0,0,0.45)' }, g);
     K.svg('rect', { x: o.x, y: o.y, width: w, height: h, rx: 22, class: 'panel-rect' }, g);
     const tt = K.svg('text', { x: o.x + pad, y: o.y + 48, class: 'kicker-svg' }, g);
-    tt.textContent = (o.title ?? 'INPUT').toUpperCase();
+    tt.textContent = title;
     o.lines.forEach((line, i) => {
       const y = o.y + top + i * lh;
       const bar = K.svg('rect', { x: o.x + pad - 12, y: y - lh * 0.5, width: w - 2 * pad + 24, height: lh - 6, rx: 8, fill: K.C.accent, 'fill-opacity': 0.2 }, g);
@@ -74,16 +77,18 @@
       const text = co.text ?? line.trim();
       const col = co.col ?? line.indexOf(text);
       const from = D.pt(i, Math.max(0, col));
-      const tw = K.textW(text, MONO(size, 600)) + 24;
+      const tw = K.textW(text, MONO(size, 600)) + 36;   // roomy padding: the text never touches the chip's edge
       const c = K.svg('g', { 'data-k': `chip ${text}` }, K.layer.fx);
-      K.svg('rect', { x: 0, y: -size * 0.75, width: tw, height: size * 1.5, rx: 10, fill: K.col(co.color ?? 'amber') }, c);
-      const tx = K.svg('text', { x: 12, y: size * 0.36, class: 'mono chip-text' }, c);
+      K.svg('rect', { x: 0, y: -size * 0.85, width: tw, height: size * 1.7, rx: 12, fill: K.col(co.color ?? 'amber') }, c);
+      const tx = K.svg('text', { x: 18, y: size * 0.36, class: 'mono chip-text' }, c);
       tx.textContent = text;
       const dur = co.dur ?? 0.9;
-      const sx = from[0] - 12, sy = from[1];
+      const sx = from[0] - 18, sy = from[1];
       const ex = to[0] - tw / 2, ey = to[1];
-      const lift = Math.min(260, Math.abs(ex - sx) * 0.35 + 80);
-      const path = K.svg('path', { d: `M${sx},${sy} C${sx + (ex - sx) * 0.3},${sy - lift} ${ex - (ex - sx) * 0.25},${ey - lift} ${ex},${ey}`, fill: 'none', stroke: 'none' }, K.layer.fx);
+      const lift = Math.min(200, Math.abs(ex - sx) * 0.25 + 60);
+      // leave along its own row first (straight out of the panel), then arc to the target: a chip that rises
+      // straight up crosses the rows above it, and a still caught mid-flight shows two texts on top of each other
+      const path = K.svg('path', { d: `M${sx},${sy} C${sx + (ex - sx) * 0.55},${sy} ${ex - (ex - sx) * 0.2},${ey - lift} ${ex},${ey}`, fill: 'none', stroke: 'none' }, K.layer.fx);
       K.init(c, { autoAlpha: 0, x: sx, y: sy, scale: 1 });
       K.to(c, { autoAlpha: 1, duration: 0.15 }, t);
       K.to(c, { motionPath: { path }, duration: dur, ease: 'power2.inOut' }, t);
@@ -115,8 +120,10 @@
    * K.codePanel({x, y, w, title, code, size, lh, maxLines})
    *   .show(t) .hide(t) .reveal(t, a, b) (1-based, inclusive) .revealAll(t) .focus(t, a, b = a) .unfocus(t)
    *   .lineRect(n) -> screen rect of line n
-   * The highlighted range is shown with a bar; other revealed lines dim while something has focus.
+   * The highlighted range is shown with a bar; other revealed lines dim (to opacity 0.75, still >= 4.5:1) while
+   * something has focus.
    */
+  const DIM = 0.75;
   K.codePanel = function (o) {
     const size = o.size ?? K.Z.code, lh = Math.round(size * (o.lh ?? 1.45));
     const src = o.code.replace(/^\n+|\s+$/g, '').split('\n');
@@ -170,7 +177,8 @@
         } else if (cur.a) K.to(bar, { autoAlpha: 0, duration: d }, e.t);
         P.lines.forEach((l, i) => {
           const want = e.a ? i + 1 < e.a || i + 1 > e.b : false;
-          if (want !== dim[i]) { K.to(l.tx, { opacity: want ? 0.42 : 1, duration: d }, e.t); dim[i] = want; }
+          // dimmed context stays readable (>= 4.5:1 for every token colour on the panel); the bar marks the focus
+          if (want !== dim[i]) { K.to(l.tx, { opacity: want ? DIM : 1, duration: d }, e.t); dim[i] = want; }
         });
         cur = e;
       });
@@ -189,7 +197,7 @@
     const cw = o.cw ?? 118, ch = o.ch ?? 80, gap = o.gap ?? 10, lw = o.labelW ?? 130;
     const Tb = { rows: {}, x: o.x, y: o.y };
     const el = (Tb.el = K.html('div', 'tbl', '', K.ui, { left: `${o.x}px`, top: `${o.y}px` }));
-    const head0 = o.title ? 48 : 0;
+    const head0 = o.title ? 52 : 0;
     if (o.title) K.html('div', 'kicker', K.esc(o.title), el);
     const hdr = K.html('div', 'tbl-head', `<span style="width:${lw}px">${K.esc(o.colHead ?? '')}</span>`, el);
     o.cols.forEach((c) => K.html('span', 'mono', K.esc(c), hdr, { width: `${cw}px`, marginRight: `${gap}px` }));
@@ -291,7 +299,7 @@
     Ld.pick = (i, t, label = 'INTERVIEW PICK') => {
       ev.push({ t, i, pick: true });
       const st = K.html('div', 'stamp mini', K.esc(label), Ld.rows[i].row);
-      K.init(st, { autoAlpha: 0, scale: 2.2, rotation: -8 });
+      K.init(st, { autoAlpha: 0, scale: 2.2, rotation: -4 });   // hangs under the rung's right end (styles.css .stamp.mini)
       K.to(st, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(1.4)' }, t + 0.25);
     };
     K.onFinalize(() => {

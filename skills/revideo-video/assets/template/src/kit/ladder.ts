@@ -16,7 +16,7 @@ export interface Rung {name: string; time: [string, string?]; space?: string; co
 
 export class Ladder {
   readonly root = new Node({});
-  readonly rows: {root: Rect; bar: Rect; name: Txt; tag?: Rect}[] = [];
+  readonly rows: {root: Rect; bar: Rect; name: Txt; tag?: Rect; space: Txt}[] = [];
   readonly heads: Node;
   private barMax: number;
 
@@ -45,7 +45,7 @@ export class Ladder {
         shadowColor: r.color ?? C.acc, shadowBlur: 14});
       row.add(name); row.add(t); row.add(sp); row.add(track); row.add(bar);
       this.root.add(row);
-      this.rows.push({root: row, bar, name});
+      this.rows.push({root: row, bar, name, space: sp});
     });
   }
 
@@ -57,7 +57,7 @@ export class Ladder {
     r.root.x(x - 60);
     yield* all(r.root.opacity(1, d * 0.6), r.root.x(x, d, easeOutCubic), r.bar.width(this.barMax * rung.cost, d * 1.6, easeOutCubic));
   }
-  /** Mark rung i as the pick: mint outline and glow, a stamp; the others dim. */
+  /** Mark rung i as the pick: mint outline and glow, a stamp; the others turn quieter by colour (their text stays >= 7:1). */
   *pick(i: number, tag = 'INTERVIEW PICK'): ThreadGenerator {
     const r = this.rows[i];
     const stamp = new Rect({x: r.root.width() / 2 - 20, y: -r.root.height() / 2 - 4, offset: [1, 0], fill: C.mint, radius: 8,
@@ -69,7 +69,8 @@ export class Ladder {
       r.root.stroke(C.mint, 0.3), r.root.shadowBlur(36, 0.4), r.root.scale(1.03, 0.25).to(1, 0.3),
       r.bar.fill(C.mint, 0.3), r.bar.shadowColor(C.mint, 0.3),
       stamp.scale(1, 0.45, easeOutBack),
-      ...this.rows.map((x, j) => (j === i ? waitFor(0) : x.root.opacity(0.45, 0.4))),
+      ...this.rows.map((x, j) => (j === i ? waitFor(0) : all(x.name.fill(C.muted, 0.4), x.bar.opacity(0.35, 0.4),
+        x.root.stroke(C.line, 0.4)))),
     );
   }
 }

@@ -13,7 +13,7 @@
 // Positions come from monospace metrics (no DOM measuring), so inputPoint() can aim camera moves and arcs.
 import React from 'react';
 import {clamp01, ease, EASE, pop, span} from '../lib/motion';
-import {C, FONT, MONO_ADVANCE, SHADOW} from './tokens';
+import {C, FONT, MONO_ADVANCE, SHADOW, SIZE} from './tokens';
 import {Dots, Label} from './Panel';
 
 export type InputSpec = {lines: string[]; title?: string; fs?: number; lh?: number; padX?: number; top?: number; minCols?: number};
@@ -131,7 +131,7 @@ export const InputDecoder: React.FC<{
             <div key={i} style={{position: 'absolute', left: b.x - x + b.w / 2, top: b.y - y + lh * 0.9, transform: `translateX(-50%) translateY(${(1 - k) * -10}px)`,
               opacity: clamp01(k) * out, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
               <div style={{width: 3, height: 16, background: col, borderRadius: 2}} />
-              <div style={{fontFamily: FONT.sans, fontWeight: 800, fontSize: 26, color: C.bg, background: col, padding: '4px 12px', borderRadius: 10, whiteSpace: 'nowrap'}}>{nt.text}</div>
+              <div style={{fontFamily: FONT.sans, fontWeight: 800, fontSize: SIZE.small, color: C.bg, background: col, padding: '4px 12px', borderRadius: 10, whiteSpace: 'nowrap'}}>{nt.text}</div>
             </div>
           );
         })}

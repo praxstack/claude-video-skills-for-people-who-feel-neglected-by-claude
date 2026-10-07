@@ -36,7 +36,21 @@
    * K.chapterCard(n, t, {name, color}): a coloured slab sweeps in from the left during the pause before
    * chapter n (t = the chapter's start), shows "02" and the name, sweeps out as the voice starts, and the
    * lower-third tag switches to this chapter. K.chapterCards() does this for every chapter after the intro.
+   *
+   * The slab covers the left 900 px of the frame from K.cardIn(n) until K.cardClear(n) (about t - 0.78 to
+   * t + 0.56). Nothing in screen space may be under it: hide the last chapter's left-side panels so they are
+   * gone by K.cardIn(n), and bring this chapter's in at K.cardClear(n) or later (K.question and the captions
+   * wait for the card by themselves). gsap_check.mjs warns about anything visible under a slab. The LC 739
+   * test film showed its chapter 4 ladder and first caption appearing under the leaving card.
    */
+  const CARD = { in: -0.78, out: 0.2, outDur: 0.36 };
+  K.cardWindows = [];
+  /** When chapter n's card starts to come in (old screen-space content on the left must be gone by then). */
+  K.cardIn = (n) => K.chapter(n).start + CARD.in;
+  /** When chapter n's card has gone (new screen-space content on the left may appear from then on). */
+  K.cardClear = (n) => K.chapter(n).start + CARD.out + CARD.outDur;
+  /** t, or the end of the chapter card that is on screen at t (for things that must not appear under a card). */
+  K.afterCards = (t) => { for (const w of K.cardWindows) if (t >= w.in - 1e-3 && t < w.clear) return w.clear; return t; };
   K.chapterCard = function (n, t, o = {}) {
     const c = K.chapter(n);
     const name = (o.name ?? c.name).toUpperCase();
@@ -51,14 +65,16 @@
     K.init(slab, { xPercent: -105 });
     K.init([num, nm], { autoAlpha: 0, x: -50 });
     K.init(streak, { autoAlpha: 0, x: -400 });
-    const tIn = t - 0.72, tOut = t + 0.5;
-    K.to(slab, { xPercent: 0, duration: 0.55, ease: 'expo.out' }, tIn);
-    K.to(num, { autoAlpha: 1, x: 0, duration: 0.5, ease: 'expo.out' }, tIn + 0.12);
-    K.to(nm, { autoAlpha: 1, x: 0, duration: 0.5, ease: 'expo.out' }, tIn + 0.2);
+    const tIn = t + CARD.in, tOut = t + CARD.out, clear = tOut + CARD.outDur;
+    K.to(slab, { xPercent: 0, duration: 0.5, ease: 'expo.out' }, tIn);
+    K.to(num, { autoAlpha: 1, x: 0, duration: 0.45, ease: 'expo.out' }, tIn + 0.1);
+    K.to(nm, { autoAlpha: 1, x: 0, duration: 0.45, ease: 'expo.out' }, tIn + 0.16);
     K.to(streak, { autoAlpha: 1, x: 2400, duration: 0.7, ease: 'power2.inOut' }, tIn + 0.05);
-    K.to(slab, { xPercent: -105, duration: 0.42, ease: 'power3.in' }, tOut);
-    K.hud.show(n, tOut + 0.2, o.name);
-    return { el, end: tOut + 0.42 };
+    K.to(slab, { xPercent: -105, duration: CARD.outDur, ease: 'power3.in' }, tOut);
+    // the lower third (drawn above the cards) leaves before the slab arrives and returns once it has gone
+    K.hud.show(n, clear - 0.05, o.name, tIn - 0.3);
+    K.cardWindows.push({ n, start: t, in: tIn, out: tOut, clear, el });
+    return { el, in: tIn, end: clear };
   };
   K.chapterCards = (o = {}) => K.T.chapters.forEach((c) => { if (c.n > 0 && !(o.skip || []).includes(c.n)) K.chapterCard(c.n, c.start, (o.opts || {})[c.n]); });
 
@@ -89,18 +105,22 @@
     const secs = Math.max(1, Math.round(think));
     const nums = [];
     for (let s = secs; s >= 1; s--) nums.push(K.html('span', '', String(s), qnum));
+    const ringSvg = timer.querySelector('svg'), lab = timer.querySelector('.qlab');
     K.init(el, { autoAlpha: 0, y: 30, yPercent: -50 });
-    K.init(words.map((x) => x.sp), { opacity: 0.22 });
+    // words not spoken yet are dimmer but still readable (opacity 0.5 is about 4.5:1 on the card; 0.22 was 2:1)
+    K.init(words.map((x) => x.sp), { opacity: 0.5 });
     K.init(ring, { drawSVG: '100%' });
     K.init(nums, { autoAlpha: 0 });
-    K.init(timer, { autoAlpha: 0.35 });
+    K.init(ringSvg, { autoAlpha: 0.35 });   // the ring waits dimmed; the "think" label stays readable (dim ink)
     K.captions.hideFor(line.id);
-    const tIn = Math.max(line.start, line.voiceAt - 0.3);
-    K.to(el, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'expo.out' }, tIn);
+    // the card waits for a chapter card on the left to leave (it is placed at finalize, after every card exists)
+    const tIn0 = Math.max(line.start, line.voiceAt - 0.3);
+    K.onFinalize(() => K.to(el, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'expo.out' }, K.afterCards(tIn0)));
     words.forEach((wd) => K.to(wd.sp, { opacity: 1, duration: 0.25, ease: 'power1.out' }, line.voiceAt + line.voiceDur * wd.f));
     const t0 = line.vEnd + 0.05;
     if (think > 0) {
-      K.to(timer, { autoAlpha: 1, duration: 0.25 }, t0 - 0.2);
+      K.to(ringSvg, { autoAlpha: 1, duration: 0.25 }, t0 - 0.2);
+      K.to(lab, { color: K.C.amber, duration: 0.25 }, t0 - 0.2);
       K.to(ring, { drawSVG: '0%', duration: think, ease: 'none' }, t0);
       nums.forEach((nEl, i) => {
         K.set(nEl, { autoAlpha: 1 }, t0 + i * (think / secs));
@@ -123,10 +143,12 @@
     let x = o.x, y = o.y;
     if (o.at) [x, y] = K.cam.toScreen(o.at, t);
     x += o.dx ?? 0; y += o.dy ?? 0;
-    // Bangers' 7 reads as a 1 ("700!" looked like "100!"), so digits are set in Inter Black inside the burst
-    const runs = String(text).match(/[0-9]+|[^0-9]+/g) || [''];
-    const tw = runs.reduce((w, r) => w + K.textW(r, /[0-9]/.test(r) ? `900 ${size * 0.92}px Inter` : `${size}px Bangers`), 0) + 40;
-    const spans = runs.map((r) => (/[0-9]/.test(r) ? `<tspan class="callout-num" font-size="${Math.round(size * 0.92)}">${r}</tspan>` : `<tspan>${K.esc(r)}</tspan>`)).join('');
+    // Bangers' 7 reads as a 1 ("700!" looked like "100!") and it has capitals only ("k + 1" read "K + 1"), so
+    // digits and lowercase letters are set in Inter Black inside the burst: write comic words in CAPITALS
+    const runs = String(text).match(/[0-9a-z]+|[^0-9a-z]+/g) || [''];
+    const inter = (r) => /[0-9a-z]/.test(r);
+    const tw = runs.reduce((w, r) => w + K.textW(r, inter(r) ? `900 ${size * 0.92}px Inter` : `${size}px Bangers`), 0) + 40;
+    const spans = runs.map((r) => (inter(r) ? `<tspan class="callout-num" font-size="${Math.round(size * 0.92)}">${r}</tspan>` : `<tspan>${K.esc(r)}</tspan>`)).join('');
     const rx = Math.max(tw * 0.68, size * 1.2), ry = Math.max(size * 1.05, rx * 0.55);
     const r = K.rng(seed++ * 101 + text.length);
     const n = 16, pts = [];

@@ -122,11 +122,11 @@ Each component is a class with `objects()` (its Theatre objects and defaults), `
 | Component (world.js) | Theatre object: props |
 |---|---|
 | `new Stage({ backdrop: 'skyline', floor: true, grain: 'still' })` | `Camera`: x, y (pan), z (dolly in, px), orbit, tilt, roll (deg), dof (0..1 background blur), scrim (darken subject), drift (handheld float), shake. `Sky`: top, bottom, glow (rgba), glowY, city |
-| `new Graph({ nodes:[{id,x,y}], edges:[{from,to,w,bend}], tokens })` | `Graph`: x, y, s, in. `Graph / node <id>`: in, glow, hot, good, bad, dim, ring, tag, tagIn, badge, badgeIn. `Graph / edge a-b`: draw, glow, hot, good, bad, dim, fire, strike, label. `Graph / token i`: route ("0-1-3"), u, in, sum |
-| `new Decoder({ graph, x, y, rows:[{text, chip?, to:{edge:'0-1'}\|{node:0}}] })` | `Decoder`: in, rows, hl, dim, x, y. `Decoder / fly i`: u (row i's chip flies to its target) |
+| `new Graph({ nodes:[{id,x,y,badgeAt?}], edges:[{from,to,w,bend}], tokens })` | `Graph`: x, y, s, in. `Graph / node <id>`: in, glow, hot, good, bad, dim, ring, tag, tagIn, badge, badgeIn, badgeAt ('tr' \| 'tl' \| 'br' \| 'bl' \| 'above' \| 'below'; '' falls back to the node's data, then 'tr'; `s.set` it per shot to keep a badge clear of a chip or panel). `Graph / edge a-b`: draw, glow, hot, good, bad, dim, fire, strike, label. `Graph / token i`: route ("0-1-3"), u, in, sum (a token leaves from the first node's rim and docks at the last arrowhead, so it never covers a node's number) |
+| `new Decoder({ graph, x, y, rows:[{text, chip?, to:{edge:'0-1'}\|{node:0}}] })` | `Decoder`: in, rows, hl, dim, x, y. `Decoder / fly i`: u (row i's chip lifts off the text it names, flies sideways out of the panel at full opacity and vanishes as it lands). Rows are 32 px |
 | `new Table({ id, x, y, title, cols, rows:[{label, steps:[[...],...]}] })` | `<id>`: in, step (s.set), flash (pulse per step), col, x, y |
-| `new Ladder({ x, y, w, rungs:[{name, time, space, cost}], pick })` | `Ladder`: in, shown, hl, pick, x, y |
-| `new CodePanel({ code, x, y, fontSize })` | `Code`: in, reveal (lines), line (active line, glides; `code.find('text')`), x, y, dim, tilt |
+| `new Ladder({ x, y, w, title, rungs:[{name, time, space, cost}], pick })` | `Ladder`: in, shown, hl, pick, x, y. The pick stamp hangs below the last rung |
+| `new CodePanel({ code, x, y, fontSize = 30, lineHeight = 1.3 })` | `Code`: in, reveal (lines), line (active line, glides; `code.find('text')`), x, y, dim, tilt. Keep `fontSize` 30 to 36; the active line gets a highlight bar, the others stay readable |
 | `new QuestionCard({ T, x, y, w })` | `Question`: in, q (line id), a (line id), n, timer (0..1 of think), flip |
 | `new TitleCard({ title, subtitle, badge })` | `Title`: in, out |
 | `new ChapterCard({ T })`, `new ChapterTag({ T })` | `Chapter`: n, u (0 → 0.5 covers → 1). `ChapterTag`: n, in |
@@ -139,6 +139,15 @@ Layers by depth (px behind the subject; the camera moves each by its depth): `fa
 `layer: 'panels'` to put a panel nearer the camera. Text and numbers in panels come from data or `cap`, not
 from Theatre strings, except the few documented string props (route, tag, badge, q, a, text).
 
+**Text sizes** live in `tokens.js`: `SIZE` for panels and cards, `GRAPH_TEXT` for the graph (weights, badges,
+tags, node numbers, running sums), each with a `min` in screen px. The graph grows a label inside its plate when the
+graph scale and the camera dolly would put it under its minimum, so a shrunken graph still reads at 32 px.
+Dimmed text keeps at least 4.5:1: a dimmed edge fades its stroke and mixes its weight toward `inkDim`; a dimmed
+code line or decoder row stays readable, and focus comes from the highlight bar and colour. Graph tags, badges
+and weights never fade in slowly: they reach full opacity early in their entrance and finish with a scale pop.
+Time a panel's entrance so it has landed before the line's still (65% into the line) is taken.
+`python3 $S/legibility.py --project .` measures every text in the stills (the visuals gate needs 0 failing).
+
 Adding a component: a class with `id`, `objects()`, `mount(stage)` (build DOM under `stage.layer(name)`),
 `apply(V)` using the cached `setStyle/setAttr/setText` from util.js, and `rect()` if the camera should frame
 it. Add it to `components` in world.js. Keep imports DOM-free at module level (build.mjs imports the kit in node).
@@ -147,11 +156,17 @@ it. Add it to `components` in world.js. Keep imports DOM-free at module level (b
 
 `R = recipes(s, T, W)` (src/theatre/recipes.js). They only add keyframes, so they stay keyed to line ids.
 
-- **Camera framing:** `R.focus(rect, t, dur, { zoom, orbit, tilt, roll, extra: { dof } })` solves pan and
-  dolly so `rect` fills the safe area above the caption band. Rects: `G.rect([0, 1, 3])`, `W.code.rect()`,
-  `R.union(a, b)`. Move the graph with `s.to('Graph', { x, y, s }, ...)` to make room for panels; it never leaves.
+- **Camera framing:** `R.focus(rect, t, dur, { zoom, orbit, tilt, roll, pad, margin, tag, extra: { dof } })`
+  solves pan and dolly so `rect` fills the safe area above the caption band. It projects the rect the way the
+  stage draws it (each part's layer depth, a panel's own tilt, the orbit's perspective) and shrinks until it fits,
+  so `zoom` is capped by the frame. Each part of an `R.union` that would run under the chapter tag (`TAG_ZONE` in
+  tokens.js) makes the whole frame drop below it (`tag: false` turns this off). Rects: `G.rect([0, 1, 3])`,
+  `W.code.rect()`, `R.union(a, b)`; an extra rect in the union reserves empty room (headroom for a burst). Move
+  the graph with `s.to('Graph', { x, y, s }, ...)` to make room for panels; it never leaves.
 - **Chapter beat:** `R.chapter(n)` swipes a diagonal band through the silence before chapter n and updates the
-  corner tag; pair it with `R.mood('night'|'ember'|'neon'|'dawn'|'dusk', t)` for a colour arc across the film.
+  corner tag once the band has gone; pair it with `R.mood('night'|'ember'|'neon'|'dawn'|'dusk', t)` for a colour
+  arc across the film. It returns `{ t0, end }`: take the old chapter's panels off before `t0` (fading under the
+  band, their edges show past it) and bring the new ones in at `end` or later, so no panel appears behind the band.
 - **Decode an input:** `s.to('Decoder', { in: 1, rows: 11 }, ...)`, then per row
   `s.to(\`Decoder / fly ${i}\`, { u: 1 }, T.word(id, '...'), 0.9, 'inOut')` with the edge's `draw` and `label`
   tweened as the chip lands.
@@ -166,7 +181,8 @@ it. Add it to `components` in world.js. Keep imports DOM-free at module level (b
 - **Code walkthrough:** `s.to('Code', { reveal: n }, ...)`, then `s.to('Code', { line: code.find('next[v] =') },
   T.word(id, '...') - 0.1, 0.5)`; the bar glides. Edits to the code never break line numbers.
 - **Punctuation:** `R.burst(i, '700!', T.word(id, 'seven hundred'), { x, y, color, shake })`, one per
-  chapter at most, on the payoff word.
+  chapter at most. It starts 0.18 s early (`lead`) so it is full size on the payoff word. Put it where it covers
+  no text (an empty corner, or headroom framed in with `R.union`); skip it when no such place exists.
 
 ## 8. Rendering
 

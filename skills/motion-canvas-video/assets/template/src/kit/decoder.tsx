@@ -61,7 +61,7 @@ export class InputPanel {
       opacity: 0,
       ...rest,
     });
-    this.node.add(new Txt({text: title, fontFamily: F.body, fontWeight: 600, fontSize: 20, letterSpacing: 4, fill: C.muted}));
+    this.node.add(new Txt({text: title, fontFamily: F.body, fontWeight: 600, fontSize: S.small, letterSpacing: 4, fill: C.muted}));
     for (const r of rows) {
       const parts: Txt[] = [];
       const names: (Txt | null)[] = [];
@@ -71,7 +71,7 @@ export class InputPanel {
           const nt = new Txt({...mono, text: n, fill: C.cool, fontWeight: 700});
           const vt = new Txt({...mono, text: v, fill: C.ink});
           row.add([nt, new Txt({...mono, text: '\u00A0=\u00A0', fill: C.muted}), vt]);
-          if (i < r.assign!.length - 1) row.add(new Txt({...mono, text: '\u00A0\u00A0\u00A0\u00A0\u00A0', fill: C.dim}));
+          if (i < r.assign!.length - 1) row.add(new Txt({...mono, text: '\u00A0\u00A0\u00A0\u00A0\u00A0', fill: C.muted}));
           parts.push(vt);
           names.push(nt);
         });
@@ -84,7 +84,7 @@ export class InputPanel {
           parts.push(t);
           names.push(null);
           row.add(t);
-          if (r.list && i < r.parts!.length - 1) row.add(new Txt({...mono, text: ',\u00A0', fill: C.dim}));
+          if (r.list && i < r.parts!.length - 1) row.add(new Txt({...mono, text: ',\u00A0', fill: C.muted}));
         });
         if (r.list) row.add(new Txt({...mono, text: ']', fill: C.muted}));
       }
@@ -115,8 +115,12 @@ export class InputPanel {
   }
 
   /**
-   * A copy of entry (row, i) flies from the text to `target` (any node, e.g. an edge's weight pill),
-   * shrinking as it lands. `layer` is a screen-space layer above everything (w.top).
+   * Entry (row, i) flies from the text to `target` (any node, e.g. an edge's weight pill) and fades out over
+   * the last fifth of the flight, so whatever pops at the target (a weight pill) cross-fades with it instead of
+   * the two texts sitting on top of each other. It keeps its size (it never drops under the 26 px floor
+   * mid-flight). The source leaves its place in the row while it travels (no double image) and comes back
+   * muted, "used", when the flight lands. Pop the target at about 85% of `d`.
+   * `layer` is a screen-space layer above everything (w.top).
    */
   public *fly(row: number, i: number, layer: Node, target: Node, d = 0.75, color: string = C.accent): ThreadGenerator {
     const src = this.part(row, i);
@@ -138,12 +142,15 @@ export class InputPanel {
         const lift = Math.sin(Math.PI * k) * -60;
         return Vector2.lerp(from, to, k).add([0, lift]);
       },
-      scale: () => 1 - 0.35 * p(),
+      scale: () => 1 + 0.12 * Math.sin(Math.PI * Math.min(1, p() * 1.5)),
+      opacity: () => Math.max(0, Math.min(1, (1 - p()) / 0.2)),
     });
     layer.add(flyer);
-    yield* all(src.fill(color, 0.15), p(1, d, easeInOutCubic));
-    yield* all(flyer.opacity(0, 0.2), src.fill(C.muted, 0.3));
+    src.opacity(0);
+    src.fill(C.muted);
+    yield* p(1, d, easeInOutCubic);
     flyer.remove();
+    yield* src.opacity(1, 0.3);
   }
 
   /** Several entries fly one after another (stagger seconds apart), each to its own target. */

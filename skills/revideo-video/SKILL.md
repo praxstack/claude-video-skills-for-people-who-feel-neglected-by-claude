@@ -190,6 +190,9 @@ re-voices it on a laptop (for example with `en-IN-NeerjaNeural`). Do not claim a
 - **File size**: anything that changes every frame across the whole picture is noise to H.264. Grain re-jittered
   each frame made the MP4 22 Mbit/s (165 MB a minute); static grain gives 3.3 Mbit/s. The kit's grain is static
   (`GRAIN_HOLD = 0` in `kit/stage.ts`); keep full-frame noise and flicker effects still.
+- **Legibility** (`legibility.py` fails the visuals gate): de-emphasise with colour (`C.muted`, the code panel's
+  quiet colours), never with opacity under ~0.6; orange text is `inkOf(C.acc)`. The vignette darkens only the
+  backdrop and the caption scrim darkens everything under it, so a lower third goes in `st.lower` (above the scrim).
 - **Layout** squashes drawn shapes inside a `layout: true` Rect; keep circles and lines outside layout nodes.
 - **Scene file names** must be unique by base name (`film.ts` next to `film.tsx` breaks the `?scene` import).
 - **Debug logs** reach the terminal only as a single string argument (`console.log('TL|' + id)`; see `mark()`).

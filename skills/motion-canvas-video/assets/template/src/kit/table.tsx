@@ -1,16 +1,19 @@
 // Table / array rows for DP state and dry runs, filling cell by cell.
 //
 //   const t = new Table({position: [480, 200], cols: ['0', '1', '2', '3'],
-//                        rows: [{label: 'start', values: ['0', '∞', '∞', '∞']}, {label: 'round 0'}, {label: 'round 1'}]});
+//                        rows: [{label: 'START', values: ['0', '∞', '∞', '∞']}, {label: 'ROUND 0'}, {label: 'ROUND 1'}]});
 //   w.hud.add(t.node);
 //   yield* t.showHeader();
 //   yield* t.showRow(0);                  // cells pop in with a stagger
 //   yield* t.copyRow(0, 1);               // row 1 starts as a copy of row 0 (values slide down)
 //   yield* t.set(1, 1, '100', C.good);    // one cell changes: flash, bump, new value
 //   yield* t.markRow(2, C.good);          // outline the final row
+//
+// Row labels are 30 px mono. Write plain-word labels in capitals ('NEW', 'ROUND 0'): a label with no
+// ascender ('new', 'one') is only x-height tall and legibility.py measures it as about 23 px.
 import {Node, Rect, Txt, type NodeProps} from '@motion-canvas/2d';
 import {all, chain, delay, easeOutBack, easeOutCubic, sequence, waitFor, type ThreadGenerator} from '@motion-canvas/core';
-import {C, F, alpha} from './theme';
+import {C, F, S, alpha} from './theme';
 
 export interface Cell {
   box: Rect;
@@ -32,7 +35,7 @@ export class Table {
   public constructor(
     props: NodeProps & {cols: string[]; rows: TableRow[]; cellW?: number; cellH?: number; gap?: number; labelW?: number; fontSize?: number; headLabel?: string},
   ) {
-    const {cols, rows, cellW = 118, cellH = 66, gap = 12, labelW = 150, fontSize = 30, headLabel = '', ...rest} = props;
+    const {cols, rows, cellW = 118, cellH = 66, gap = 12, labelW = 150, fontSize = 32, headLabel = '', ...rest} = props;
     this.cw = cellW;
     this.ch = cellH;
     this.node = new Node({...rest});
@@ -41,26 +44,26 @@ export class Table {
     const x0 = -totalW / 2 + labelW + cellW / 2;
     const xs = cols.map((_, j) => x0 + j * (cellW + gap));
     const rowY = (r: number) => (r + 1) * (cellH + gap) - ((rows.length + 1) * (cellH + gap)) / 2 + cellH / 2;
-    const headY = rowY(-1) + cellH / 2 - 14;
+    const headY = rowY(-1) + cellH / 2 - 18;
     if (headLabel) {
-      const hl = new Txt({position: [-totalW / 2 + labelW - 24, headY], offset: [1, 0], text: headLabel, fontFamily: F.body, fontWeight: 600, fontSize: 22, letterSpacing: 2, fill: C.dim, opacity: 0});
+      const hl = new Txt({position: [-totalW / 2 + labelW - 24, headY], offset: [1, 0], text: headLabel, fontFamily: F.body, fontWeight: 600, fontSize: S.small, letterSpacing: 2, fill: C.muted, opacity: 0});
       this.heads.push(hl);
       this.node.add(hl);
     }
     cols.forEach((c, j) => {
-      const h = new Txt({position: [xs[j], headY], text: c, fontFamily: F.mono, fontWeight: 700, fontSize: 24, fill: C.muted, opacity: 0, letterSpacing: 0.01});
+      const h = new Txt({position: [xs[j], headY], text: c, fontFamily: F.mono, fontWeight: 700, fontSize: S.small, fill: C.muted, opacity: 0, letterSpacing: 0.01});
       this.heads.push(h);
       this.node.add(h);
     });
     rows.forEach((r, i) => {
       const y = rowY(i);
-      const lab = new Txt({position: [-totalW / 2 + labelW - 24, y], offset: [1, 0], text: r.label, fontFamily: F.mono, fontWeight: 700, fontSize: 24, fill: C.muted, opacity: 0, letterSpacing: 0.01});
+      const lab = new Txt({position: [-totalW / 2 + labelW - 20, y], offset: [1, 0], text: r.label, fontFamily: F.mono, fontWeight: 700, fontSize: S.label, fill: C.muted, opacity: 0, letterSpacing: 0.01});
       this.labels.push(lab);
       this.node.add(lab);
       const row: Cell[] = [];
       cols.forEach((_, j) => {
         const v = r.values?.[j] ?? '';
-        const txt = new Txt({text: v, fontFamily: F.mono, fontWeight: 700, fontSize, fill: v === '∞' ? C.dim : C.ink, letterSpacing: 0.01});
+        const txt = new Txt({text: v, fontFamily: F.mono, fontWeight: 700, fontSize, fill: v === '∞' ? C.muted : C.ink, letterSpacing: 0.01});
         const box = new Rect({
           position: [xs[j], y],
           width: cellW,
@@ -119,7 +122,7 @@ export class Table {
     const cell = this.cells[r][c];
     yield* all(
       cell.txt.text(value, d),
-      cell.txt.fill(value === '∞' ? C.dim : C.ink, d),
+      cell.txt.fill(value === '∞' ? C.muted : C.ink, d),
       chain(
         all(cell.box.stroke(color, 0.12), cell.box.fill(alpha(color, 0.24), 0.12), cell.box.scale(1.14, 0.14, easeOutCubic)),
         all(cell.box.scale(1, 0.3, easeOutCubic), delay(0.35, all(cell.box.stroke('#34323C', 0.6), cell.box.fill(C.cell, 0.6)))),

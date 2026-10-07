@@ -78,6 +78,13 @@
     t.textContent = str;
     return t;
   };
+  /** World-layer text sizes. The camera keeps --inv = 1 / zoom on #world, so these hold a floor of `min` px on screen:
+   *  K.wfs(base)     a CSS font-size: `base` world px, grown when the camera pulls back (HTML labels in #whtml, SVG text)
+   *  K.wscale(base)  a CSS transform for an SVG group drawn at `base` px (chip pills: the pill grows with its text)
+   *  K.wgrow(base)   the same factor as a CSS number, for offsets that must grow with the label */
+  K.wgrow = (base, min = K.tok.size.world) => `max(1, calc(${+(min / base).toFixed(4)} * var(--inv, 1)))`;
+  K.wfs = (base, min = K.tok.size.world) => `max(${base}px, calc(${min}px * var(--inv, 1)))`;
+  K.wscale = (base, min = K.tok.size.world) => `scale(${K.wgrow(base, min)})`;
   /** Mark decorative full-frame pieces (lights, grain, vignette, scrims) so `hyperframes check` audits only content. */
   K.decor = (el) => { el.setAttribute('data-layout-ignore', ''); return el; };
   K.defs = (svg) => svg.querySelector('defs') || K.svg('defs', {}, svg);
@@ -157,10 +164,10 @@
         if (t == null) { gsap.set(s, { opacity: 1 }); cur = s; return s; }
         if (cur) {
           if (mode === 'flip') tl.to(cur, { opacity: 0, yPercent: -60, duration: d * 0.55, ease: 'power2.in' }, t);
-          else K.hide(cur, t, d * 0.6);
+          else K.hide(cur, t, d * 0.45); // 'fade' is sequential: the old text is gone before the new one comes (no ghost)
         }
         if (mode === 'flip') tl.fromTo(s, { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: d, ease: 'back.out(1.8)', immediateRender: false }, t + (cur ? d * 0.35 : 0));
-        else K.show(s, t, d, { scale: 0.9 });
+        else K.show(s, t + (cur ? d * 0.45 : 0), d * 0.55, { scale: 0.9 });
         cur = s;
         return s;
       },

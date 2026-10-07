@@ -7,9 +7,13 @@
 //   g.routeAt(fr, ['e01', 'e13'], f('p4'), sec(2), C.accent, {token: 'plane'});
 //   g.fire('e12', fr, f('c1', 1.2), sec(0.6), C.mint);
 //   <Graph data={MAP} st={g} place={{x: 1240, y: 520, s: 0.95, o: 1}} />
+//
+// Text keeps its size on screen when the graph is placed small: weight tags, node labels, badges and value pills
+// never draw under `minPx` (SIZE.small, 30 px at camera zoom 1) whatever `place.s` is. So a small placement
+// (a thumbnail next to code or a table) needs room for 30 px tags: about s >= 0.5 for a 1000-unit-wide graph.
 import React from 'react';
 import {clamp01, ease, EASE, bump} from '../lib/motion';
-import {C, FONT} from './tokens';
+import {C, FONT, SIZE} from './tokens';
 
 export type GNode = {id: string; x: number; y: number; label?: string; valueSide?: 'top' | 'bottom'; badgeSide?: 'top' | 'bottom'};
 export type GEdge = {id: string; from: string; to: string; w?: number | string; bend?: number; tagAt?: number; tagShift?: number};
@@ -187,10 +191,18 @@ const Arrowhead: React.FC<{g: ReturnType<typeof edgeGeom>; fill: string; o: numb
   return <path d="M 8 0 L -13 -10 L -8 0 L -13 10 Z" fill={fill} opacity={o} transform={`translate(${g.e.x} ${g.e.y}) rotate(${ang}) scale(${k})`} />;
 };
 
-export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid?: string; tagSize?: number; labelSize?: number}> = ({data, st, place, uid = 'g', tagSize = 36, labelSize = 48}) => {
+/** text sizes in graph units for a placement: the design sizes, raised so nothing lands under minPx on screen */
+export const graphText = (place: Place, tagSize = 36, labelSize = 48, minPx = SIZE.small) => {
+  const lo = minPx / Math.max(0.05, place.s);
+  const tag = Math.max(tagSize, lo);
+  return {tag, tagH: tag * 1.45, label: Math.max(labelSize, lo), badge: Math.max(28, lo), value: Math.max(38, lo)};
+};
+
+export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid?: string; tagSize?: number; labelSize?: number; minPx?: number}> = ({data, st, place, uid = 'g', tagSize = 36, labelSize = 48, minPx = SIZE.small}) => {
   if (place.o <= 0.002) return null;
   const {W, H, R} = data;
   const geo = geoms(data);
+  const ts = graphText(place, tagSize, labelSize, minPx);
   return (
     <div style={{position: 'absolute', left: place.x - W / 2, top: place.y - H / 2, width: W, height: H, transform: `scale(${place.s})`, opacity: Math.min(1, place.o)}}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{overflow: 'visible'}}>
@@ -275,13 +287,13 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
           const top = s.hl.filter((l) => l.d > 0.45 && l.o > 0.4).pop();
           const col = s.tagC ?? (top ? top.c : C.amber);
           const txt = String(ed.w);
-          const w = txt.length * tagSize * 0.6 + tagSize * 0.95;
-          const h = tagSize * 1.45;
+          const w = txt.length * ts.tag * 0.6 + ts.tag * 0.95;
+          const h = ts.tagH;
           const sc = 0.7 + 0.3 * Math.min(1.08, s.tag);
           return (
             <g key={ed.id + 't'} opacity={o} transform={`translate(${p.x} ${p.y}) scale(${sc})`}>
               <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill="#101116" stroke={top ? col : 'rgba(242,237,228,0.22)'} strokeWidth={2.5} />
-              <text y={tagSize * 0.36} textAnchor="middle" fontFamily={FONT.mono} fontWeight={800} fontSize={tagSize} fill={col}>{txt}</text>
+              <text y={ts.tag * 0.36} textAnchor="middle" fontFamily={FONT.mono} fontWeight={800} fontSize={ts.tag} fill={col}>{txt}</text>
             </g>
           );
         })}
@@ -293,7 +305,7 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
           const p = tagPoint(data, ed);
           const k = s.strike;
           return (
-            <g key={ed.id + 'x'} transform={`translate(${p.x} ${p.y - 52}) scale(${0.6 + 0.4 * Math.min(1.1, k)})`} opacity={clamp01(k)}>
+            <g key={ed.id + 'x'} transform={`translate(${p.x} ${p.y - ts.tagH / 2 - 26}) scale(${0.6 + 0.4 * Math.min(1.1, k)})`} opacity={clamp01(k)}>
               <circle r={30} fill={C.rose} opacity={0.22} />
               <path d="M -15 -15 L 15 15 M 15 -15 L -15 15" stroke={C.rose} strokeWidth={8} strokeLinecap="round" />
             </g>
@@ -318,23 +330,28 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
                 )}
                 <circle r={R} fill={`url(#${uid}-body)`} stroke="rgba(242,237,228,0.28)" strokeWidth={2.5} />
                 <ellipse cx={-R * 0.3} cy={-R * 0.42} rx={R * 0.42} ry={R * 0.22} fill="#FFFFFF" opacity={0.09} />
-                <text y={labelSize * 0.35} textAnchor="middle" fontFamily={FONT.mono} fontWeight={800} fontSize={labelSize} fill={C.ink}>{nd.label ?? nd.id}</text>
+                <text y={ts.label * 0.35} textAnchor="middle" fontFamily={FONT.mono} fontWeight={800} fontSize={ts.label} fill={C.ink}>{nd.label ?? nd.id}</text>
                 {s.pulse > 0 && s.pulse < 1 && (
                   <circle r={R + 6 + s.pulse * 46} fill="none" stroke={s.pulseC ?? C.accent} strokeWidth={6 * (1 - s.pulse)} opacity={1 - s.pulse} />
                 )}
               </g>
-              {s.badgeO > 0 && s.badge && (
-                <g opacity={clamp01(s.badgeO)} transform={`translate(0 ${bSide * (R + 40) + (1 - clamp01(s.badgeO)) * 12})`}>
-                  <rect x={-(s.badge.length * 19 + 40) / 2} y={-22} width={s.badge.length * 19 + 40} height={44} rx={22} fill={s.badgeC} />
-                  <text y={10} textAnchor="middle" fontFamily={FONT.sans} fontWeight={900} fontSize={28} letterSpacing="0.08em" fill={C.bg}>{s.badge}</text>
-                </g>
-              )}
-              {s.valueO > 0 && s.value != null && (() => {
-                const fs = 38;
-                const w = s.value.length * fs * 0.6 + 40;
-                const h = fs + 22;
+              {s.badgeO > 0 && s.badge && (() => {
+                const bf = ts.badge;
+                const bw = s.badge.length * bf * 0.68 + bf * 1.43;
+                const bh = bf * 1.57;
                 return (
-                  <g opacity={clamp01(s.valueO)} transform={`translate(0 ${vSide * (R + 44)}) scale(${0.55 + 0.45 * s.valuePop})`}>
+                  <g opacity={clamp01(s.badgeO)} transform={`translate(0 ${bSide * (R + bh / 2 + 18) + (1 - clamp01(s.badgeO)) * 12})`}>
+                    <rect x={-bw / 2} y={-bh / 2} width={bw} height={bh} rx={bh / 2} fill={s.badgeC} />
+                    <text y={bf * 0.36} textAnchor="middle" fontFamily={FONT.sans} fontWeight={900} fontSize={bf} letterSpacing="0.08em" fill={C.bg}>{s.badge}</text>
+                  </g>
+                );
+              })()}
+              {s.valueO > 0 && s.value != null && (() => {
+                const fs = ts.value;
+                const w = s.value.length * fs * 0.6 + fs * 1.05;
+                const h = fs * 1.58;
+                return (
+                  <g opacity={clamp01(s.valueO)} transform={`translate(0 ${vSide * (R + h / 2 + 14)}) scale(${0.55 + 0.45 * s.valuePop})`}>
                     <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={14} fill="#0E0F13" stroke={s.valueC ?? C.ink} strokeWidth={3} />
                     <text y={fs * 0.36} textAnchor="middle" fontFamily={FONT.mono} fontWeight={800} fontSize={fs} fill={s.valueC ?? C.ink}>{s.value}</text>
                   </g>

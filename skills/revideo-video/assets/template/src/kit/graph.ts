@@ -30,9 +30,14 @@ export interface GNode {
 }
 export interface GEdge {
   key: string; u: Id; v: Id; w?: number | string; p0: Vector2; p1: Vector2; p2: Vector2;
-  base: QuadBezier; hi: QuadBezier; pulse: QuadBezier; tag?: Rect; tagTxt?: Txt;
+  base: QuadBezier; hi: QuadBezier; pulse: QuadBezier; tag?: Rect; tagTxt?: Txt; tagHold?: Node;
   fade: SimpleSignal<number, void>; pulseAt: SimpleSignal<number, void>;
 }
+
+// Weight tags, badges, chips and notes hang in holder nodes. A holder sits at an anchor point (a node, an edge's
+// middle) plus an offset, and both its scale and its offset grow by `f = 1 / scale` when the graph is placed
+// smaller than 1, so the text keeps its design size on screen (30-32 px) instead of shrinking with the map.
+interface Holder {hold: Node; base: Vector2; off: Vector2}
 
 const k = (u: Id, v: Id) => `${u}-${v}`;
 
@@ -47,7 +52,10 @@ export class Graph {
   readonly token: Circle;
   readonly R: number;
   private center: Vector2;
-  private attachments: Node[] = [];
+  private attachments: Holder[] = [];
+  private tagHolders: Holder[] = [];
+  /** Attachment scale (see Holder). */
+  private f = 1;
 
   constructor(readonly spec: GraphSpec) {
     this.R = spec.radius ?? 54;
@@ -117,16 +125,22 @@ export class Graph {
       let side = new Vector2(-dir.y, dir.x);
       if (e.tagSide) side = side.scale(e.tagSide);
       else if (side.dot(m.sub(this.center)) < 0) side = side.scale(-1);
+      // the tag's centre sits its own half-extent (towards the edge) plus a gap away from the line, so a wide tag
+      // beside a vertical edge does not touch it (a fixed 42 px did)
+      const halfW = (String(e.w).length * 0.6 * S.small) / 2 + 15, halfH = (S.small * 1.2 + 14) / 2;
+      const dist = Math.abs(side.x) * halfW + Math.abs(side.y) * halfH + 8;
+      const hold = this.holder(this.tagLayer, m, side.scale(dist), this.tagHolders);
       const tag = new Rect({
-        position: m.add(side.scale(40)), fill: '#18171C', stroke: C.line, lineWidth: 2, radius: 12,
-        layout: true, padding: [6, 14], alignItems: 'center', justifyContent: 'center', scale: 0, opacity: 0,
+        fill: '#18171C', stroke: C.line, lineWidth: 2, radius: 12,
+        layout: true, padding: [7, 14], alignItems: 'center', justifyContent: 'center', scale: 0, opacity: 0,
         shadowColor: 'rgba(0,0,0,0.5)', shadowBlur: 14, shadowOffset: [0, 6],
       });
       const tagTxt = new Txt({text: String(e.w), fontFamily: F.mono, fontWeight: 600, fontSize: S.small, fill: C.ink, letterSpacing: 0.01});
       tag.add(tagTxt);
-      this.tagLayer.add(tag);
+      hold.add(tag);
       edge.tag = tag;
       edge.tagTxt = tagTxt;
+      edge.tagHold = hold;
     }
     this.edges.set(edge.key, edge);
   }
@@ -152,27 +166,37 @@ export class Graph {
     return this.edge(u, v).base.getPointAtPercentage(t).position;
   }
 
+  private holder(parent: Node, base: Vector2, off: Vector2, list: Holder[]) {
+    const hold = new Node({position: base.add(off.scale(this.f)), scale: this.f});
+    parent.add(hold);
+    list.push({hold, base, off});
+    return hold;
+  }
+
   /**
-   * Move/scale the whole graph (d = 0: instantly). Node labels, weight tags, badges and chips grow to stay
-   * at least `minPx` on screen when the graph is shown small (quality bar: nothing under 26 px).
+   * Move/scale the whole graph (d = 0: instantly). Node labels grow to stay at least `minPx` on screen, and
+   * weight tags, badges and chips keep their design size (30-32 px) when the graph is shown small (see Holder).
    */
-  *place(x: number, y: number, scale = 1, d = 0, minPx = 26): ThreadGenerator {
+  *place(x: number, y: number, scale = 1, d = 0, minPx = 30): ThreadGenerator {
     const lab = Math.max(this.R * 0.86, minPx / scale);
-    const tag = Math.max(S.small, minPx / scale);
-    const att = Math.max(1, minPx / (S.tiny * scale));
+    const f = (this.f = Math.max(1, 1 / scale));
+    const holders = [...this.tagHolders, ...this.attachments];
     if (d <= 0) {
       this.root.position([x, y]);
       this.root.scale(scale);
       for (const n of this.nodes.values()) n.label.fontSize(lab);
-      for (const e of this.edges.values()) e.tagTxt?.fontSize(tag);
-      for (const a of this.fxLayer.children()) if (a instanceof Rect) a.scale(att);
+      for (const h of holders) { h.hold.scale(f); h.hold.position(h.base.add(h.off.scale(f))); }
       return;
     }
     yield* all(
       this.root.position([x, y], d, easeInOutCubic), this.root.scale(scale, d, easeInOutCubic),
       ...[...this.nodes.values()].map(n => n.label.fontSize(lab, d, easeInOutCubic)),
-      ...[...this.edges.values()].map(e => (e.tagTxt ? e.tagTxt.fontSize(tag, d, easeInOutCubic) : waitFor(0))),
+      ...holders.map(h => all(h.hold.scale(f, d, easeInOutCubic), h.hold.position(h.base.add(h.off.scale(f)), d, easeInOutCubic))),
     );
+  }
+  /** Show or hide every weight tag at once: hide them on a small decorative thumbnail where the numbers say nothing. */
+  showTags(on = true) {
+    for (const h of this.tagHolders) h.hold.opacity(on ? 1 : 0);
   }
 
   // ------------------------------------------------------------ build-up
@@ -286,8 +310,12 @@ export class Graph {
       );
     }
   }
-  /** An illegal route: drawn in rose, shaken, crossed out, faded; edges lit before it get their colour back. */
-  *reject(path: Id[], why = '', color = C.rose, hold = 0.6): ThreadGenerator {
+  /**
+   * An illegal route: drawn in rose, shaken, crossed out, faded; edges lit before it get their colour back.
+   * The note (`why`) sits beside the crossed edge, or above node `noteAbove` (like a badge) when the space beside
+   * the edge is taken by tags or nodes.
+   */
+  *reject(path: Id[], why = '', color = C.rose, hold = 0.6, noteAbove?: Id): ThreadGenerator {
     const es = path.slice(0, -1).map((u, i) => this.edge(u, path[i + 1]));
     const before = es.map(e => ({end: e.hi.end(), stroke: e.hi.stroke(), shadow: e.hi.shadowColor()}));
     for (const e of es) {
@@ -296,23 +324,28 @@ export class Graph {
       e.hi.stroke(color).shadowColor(color);
     }
     yield* sequence(0.18, ...path.slice(0, -1).map((u, i) => this.edge(u, path[i + 1]).hi.end(1, 0.35, easeInOutCubic)));
-    // the cross sits a third of the way along the middle edge, clear of its weight tag (at the half)
-    const mid = this.pointOn(path[Math.floor((path.length - 1) / 2)], path[Math.floor((path.length - 1) / 2) + 1], 0.3);
+    // the cross sits a fifth of the way along the middle edge, clear of its weight tag (at the half)
+    const mid = this.pointOn(path[Math.floor((path.length - 1) / 2)], path[Math.floor((path.length - 1) / 2) + 1], 0.22);
     const cross = new Node({position: mid, rotation: -6});
     const a = new Line({points: [[-38, -38], [38, 38]], stroke: color, lineWidth: 12, lineCap: 'round', end: 0, shadowColor: color, shadowBlur: 20});
     const b = new Line({points: [[38, -38], [-38, 38]], stroke: color, lineWidth: 12, lineCap: 'round', end: 0, shadowColor: color, shadowBlur: 20});
     cross.add(a);
     cross.add(b);
-    let note: Rect | null = null;
+    let note: Rect | null = null, noteHold: Node | null = null;
     if (why) {
       // the note sits beside the edge (perpendicular, away from the graph's centre), clear of tags and nodes
       const ea = this.posOf(path[Math.floor((path.length - 1) / 2)]), eb = this.posOf(path[Math.floor((path.length - 1) / 2) + 1]);
       const d = eb.sub(ea).normalized, perp = new Vector2(-d.y, d.x);
       const ns = [...this.nodes.values()], cx = ns.reduce((a, n) => a + n.pos.x, 0) / ns.length, cy = ns.reduce((a, n) => a + n.pos.y, 0) / ns.length;
       const away = perp.dot(mid.sub([cx, cy])) < 0 ? -1 : 1;
-      note = new Rect({position: mid.add(perp.scale(away * 130)), fill: color, radius: 8, padding: [6, 14], layout: true, scale: 0});
+      const [base, off] = noteAbove !== undefined
+        ? [this.node(noteAbove).pos.add([0, -this.R]), new Vector2(0, -50)]
+        : [mid, perp.scale(away * 130)];
+      noteHold = new Node({position: base.add(off.scale(this.f)), scale: this.f});
+      note = new Rect({fill: color, radius: 8, padding: [7, 14], layout: true, scale: 0});
       note.add(new Txt({text: why, fontFamily: F.mono, fontWeight: 800, fontSize: S.small, fill: C.bg, letterSpacing: 1}));
-      this.fxLayer.add(note);
+      noteHold.add(note);
+      this.fxLayer.add(noteHold);
     }
     this.fxLayer.add(cross);
     yield* all(
@@ -324,7 +357,7 @@ export class Graph {
     yield* waitFor(hold);
     yield* all(cross.opacity(0, 0.4), note ? note.opacity(0, 0.4) : waitFor(0), ...es.map(e => e.fade(0, 0.5)));
     cross.remove();
-    note?.remove();
+    noteHold?.remove();
     es.forEach((e, i) => { e.hi.end(before[i].end).stroke(before[i].stroke).shadowColor(before[i].shadow); });
     es.forEach((e, i) => { if (before[i].end <= 0) e.fade(1); });
     yield* all(...es.filter((_, i) => before[i].end > 0).map(e => e.fade(1, 0.3)));
@@ -350,32 +383,38 @@ export class Graph {
   // ------------------------------------------------------------ attachments
   /** A pill above (or below) a node: SRC, DST, STOP... */
   badge(id: Id, text: string, color = C.acc, side: 'top' | 'bottom' | 'left' | 'right' = 'top') {
-    const n = this.node(id);
-    const off = {top: [0, -this.R - 46], bottom: [0, this.R + 46], left: [-this.R - 70, 0], right: [this.R + 70, 0]}[side];
-    const r = new Rect({position: n.pos.add(off as [number, number]), fill: color, radius: 8, padding: [5, 12], layout: true,
+    const n = this.node(id), R = this.R;
+    // anchored on the disc's rim; the gap and the pill's own half-size grow with the holder (see Holder)
+    const [anchor, off] = {
+      top: [[0, -R], [0, -50]], bottom: [[0, R], [0, 50]], left: [[-R, 0], [-80, 0]], right: [[R, 0], [80, 0]],
+    }[side] as [[number, number], [number, number]];
+    const hold = this.holder(this.fxLayer, n.pos.add(anchor), new Vector2(off), this.attachments);
+    const r = new Rect({fill: color, radius: 8, padding: [6, 12], layout: true,
       scale: 0, opacity: 0, shadowColor: 'rgba(0,0,0,0.5)', shadowBlur: 12, shadowOffset: [0, 4]});
     const t = new Txt({text, fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: C.bg, letterSpacing: 1.5});
     r.add(t);
-    this.fxLayer.add(r);
-    this.attachments.push(r);
+    hold.add(r);
     return {
       root: r, txt: t,
       *in(): ThreadGenerator { yield* all(r.opacity(1, 0.2), r.scale(1, 0.4, easeOutBack)); },
       *out(): ThreadGenerator { yield* all(r.opacity(0, 0.2), r.scale(0.6, 0.25)); },
     };
   }
-  /** A pill at the middle of an edge ("FLIGHT 1", "ROUND 0"). */
+  /**
+   * A pill beside the middle of an edge ("FLIGHT 1", "ROUND 0"): `off` px towards the graph's centre (default 46),
+   * or, negative, to the outer side beyond the weight tag (-134 leaves a clear gap above a weight tag): use that when the inner side is crowded.
+   */
   edgeBadge(u: Id, v: Id, text: string, color = C.acc, along = 0.5, off = 0) {
     const e = this.edge(u, v);
     const p = this.pointOn(u, v, along);
     const dir = e.p2.sub(e.p0).normalized;
     let side = new Vector2(-dir.y, dir.x);
     if (side.dot(p.sub(this.center)) < 0) side = side.scale(-1);
-    const r = new Rect({position: p.add(side.scale(-(off || 44))), fill: color, radius: 8, padding: [4, 10], layout: true,
+    const hold = this.holder(this.fxLayer, p, side.scale(-(off || 46)), this.attachments);
+    const r = new Rect({fill: color, radius: 8, padding: [5, 10], layout: true,
       scale: 0, opacity: 0, shadowColor: 'rgba(0,0,0,0.5)', shadowBlur: 12});
     r.add(new Txt({text, fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: C.bg, letterSpacing: 1}));
-    this.fxLayer.add(r);
-    this.attachments.push(r);
+    hold.add(r);
     return {
       root: r,
       *in(): ThreadGenerator { yield* all(r.opacity(1, 0.2), r.scale(1, 0.4, easeOutBack)); },
@@ -384,18 +423,18 @@ export class Graph {
   }
   /** Remove every badge, edge badge and chip (instantly): use while a chapter card covers the frame. */
   removeAttachments() {
-    this.attachments.forEach(a => a.remove());
+    this.attachments.forEach(a => a.hold.remove());
     this.attachments = [];
   }
   /** A value chip under a node (dist values in a dry run). set() flips the value with a flash. */
   chip(id: Id, value = '∞', side: 'bottom' | 'top' = 'bottom') {
-    const n = this.node(id);
-    const r = new Rect({position: n.pos.add([0, side === 'bottom' ? this.R + 44 : -this.R - 44]), fill: '#18171C', stroke: C.line,
-      lineWidth: 2, radius: 10, layout: true, padding: [4, 14], minWidth: 86, justifyContent: 'center', scale: 0, opacity: 0});
+    const n = this.node(id), dir = side === 'bottom' ? 1 : -1;
+    const hold = this.holder(this.fxLayer, n.pos.add([0, dir * this.R]), new Vector2(0, dir * 48), this.attachments);
+    const r = new Rect({fill: '#18171C', stroke: C.line,
+      lineWidth: 2, radius: 10, layout: true, padding: [5, 14], minWidth: 92, justifyContent: 'center', scale: 0, opacity: 0});
     const t = new Txt({text: value, fontFamily: F.mono, fontWeight: 700, fontSize: S.small, fill: value === '∞' ? C.muted : C.ink, letterSpacing: 0.01});
     r.add(t);
-    this.fxLayer.add(r);
-    this.attachments.push(r);
+    hold.add(r);
     return {
       root: r, txt: t,
       *in(): ThreadGenerator { yield* all(r.opacity(1, 0.2), r.scale(1, 0.4, easeOutBack)); },

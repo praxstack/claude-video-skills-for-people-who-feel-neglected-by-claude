@@ -10,8 +10,8 @@ import {C, FONT, SIZE} from './tokens';
 const PLANE = 'M 18 0 L 6 -3.4 L -1 -16 L -7 -16 L -2.4 -3.4 L -11 -2.8 L -14.5 -9 L -18 -9 L -15.5 0 L -18 9 L -14.5 9 L -11 2.8 L -2.4 3.4 L -7 16 L -1 16 L 6 3.4 Z';
 
 export const TitleCard: React.FC<{fr: number; from: number; to: number; kicker?: string; lines: string[]; accent?: string; sub?: string}> = ({fr, from, to, kicker, lines, accent, sub}) => {
-  if (fr < from - 2 || fr > to + 12) return null;
-  const out = ease(fr, to - 10, 18, EASE.in);
+  if (fr < from - 2 || fr > to) return null;
+  const out = ease(fr, to - 20, 14, EASE.in); // gone before `to`, where the first chapter sting starts
   const arcP = ease(fr, from, Math.max(30, to - from), EASE.inOut);
   // the flight path loops OVER the title block (apex near y 90), never through the words
   const arc = (u: number) => ({x: (1 - u) ** 2 * 60 + 2 * (1 - u) * u * 900 + u * u * 1880, y: (1 - u) ** 2 * 760 + 2 * (1 - u) * u * -520 + u * u * 640});

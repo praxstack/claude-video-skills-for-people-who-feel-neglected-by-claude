@@ -14,19 +14,25 @@ const THEMES = {
     kind: 'paper',
     // backdrop
     bg: '#F0E0C1', bgDeep: '#E2C99D', bgLight: '#FCF4E3', fiber: 'rgba(140,100,50,.045)', fiberLight: 'rgba(255,252,240,.16)',
-    vignette: 'rgba(90,55,20,.40)', grain: 0.45,
-    // ink and cards
-    ink: '#24284A', inkSoft: '#5D5F7C', inkFaint: 'rgba(36,40,74,.32)',
+    vignette: 'rgba(90,55,20,.28)', grain: 0.45, deepBlob: 0.6,   // deepBlob scales the dark mottling (text sits on it)
+    // ink and cards (inkFaint is for lines and rings only, never text: it is under 3:1)
+    ink: '#24284A', inkSoft: '#474964', inkFaint: 'rgba(36,40,74,.32)',
     card: '#FCF8EE', cardEdge: '#FFFFFF', cardInk: '#24284A', rule: '#C3D3EC', margin: '#EBA8A4',
     sticky: '#F7D774', kraft: '#D6B98A', tape: 'rgba(240,205,120,.80)',
     shadow: 'rgba(70,45,20,.34)', shadowBlur: 16, shadowY: 9, shadowX: 4, tornEdge: 5,
     // meaning colours
     accent: '#E2603F', cool: '#1F9A86', gold: '#F0B23A', lilac: '#8A6BD0', sky: '#4F86D9',
     good: '#2F9A58', bad: '#D63D35', hl: 'rgba(255,208,70,.55)', glow: 'rgba(255,196,80,.55)',
+    // text in a meaning colour is drawn in its deep shade (drawText swaps it in), so words keep at least 3:1 on the
+    // darkest paper and 4.5:1 on cards and the open paper; shapes (trails, rings, fills) keep the bright colour
+    txt: { accent: '#983117', cool: '#135F53', gold: '#714E09', lilac: '#5A37A8', sky: '#22539E', good: '#1D6037', bad: '#9F2720' },
     node: ['#E2725B', '#2FA58F', '#F2B544', '#8E6FD1', '#4F86D9', '#E58FB0', '#7DBA5A', '#C9824A'],
-    nodeInk: ['#FFF8EC', '#FFF8EC', '#24284A', '#FFF8EC', '#FFF8EC', '#24284A', '#24284A', '#FFF8EC'],
+    nodeInk: ['#24284A', '#24284A', '#24284A', '#24284A', '#24284A', '#24284A', '#24284A', '#24284A'],  // 3.6-7.8:1 on the discs
     burst: ['#E2503A', '#FFD34D'],
-    syntax: { kw: '#2456B3', type: '#C2503A', num: '#1E8A6A', str: '#8E4FB0', com: '#7C7E98', fn: '#B5651D', txt: '#24284A' },
+    // code colours: every one is at least 8:1 on the card (thin 32 px mono strokes measure well under their colour's
+    // ratio); codeDim is the one colour of de-emphasised lines, the focused lines keep these colours and turn bold
+    syntax: { kw: '#1C4592', type: '#7E2D1A', num: '#0B513C', str: '#633288', com: '#45475D', fn: '#723C0C', txt: '#24284A' },
+    codeDim: '#45475D',
     // line work
     stroke: { w: 3.6, rough: 1.5, passes: 2, chalk: false },
     boilFps: 10, boilAmp: 1.0, jitter: 0.55,   // line boil changes 10x a second; cut-outs jitter like stop motion
@@ -46,7 +52,8 @@ const THEMES = {
     node: ['#FF9C7A', '#7FE0C8', '#FFE08A', '#C9B2FF', '#9CC8FF', '#FFB3D1', '#B9E58C', '#E8B98A'],
     nodeInk: ['#25312D', '#25312D', '#25312D', '#25312D', '#25312D', '#25312D', '#25312D', '#25312D'],
     burst: ['#FF9C7A', '#FFE08A'],
-    syntax: { kw: '#9CC8FF', type: '#FF9C7A', num: '#B9E58C', str: '#FFB3D1', com: '#8E9A93', fn: '#FFE08A', txt: '#F3F1E7' },
+    syntax: { kw: '#9CC8FF', type: '#FF9C7A', num: '#B9E58C', str: '#FFB3D1', com: '#A9B4AD', fn: '#FFE08A', txt: '#F3F1E7' },
+    codeDim: '#AEB7AE',
     stroke: { w: 3.8, rough: 1.7, passes: 2, chalk: true },
     boilFps: 8, boilAmp: 1.1, jitter: 0,
     mascot: false,
@@ -64,7 +71,8 @@ const THEMES = {
     node: ['#FFB38A', '#7FF0E0', '#FFE27A', '#D2C0FF', '#BFE0FF', '#FFC2DA', '#C4F09A', '#F0C79A'],
     nodeInk: ['#14457E', '#14457E', '#14457E', '#14457E', '#14457E', '#14457E', '#14457E', '#14457E'],
     burst: ['#FFB38A', '#FFE27A'],
-    syntax: { kw: '#BFE0FF', type: '#FFB38A', num: '#C4F09A', str: '#FFC2DA', com: '#8FB0D8', fn: '#FFE27A', txt: '#EAF3FF' },
+    syntax: { kw: '#BFE0FF', type: '#FFB38A', num: '#C4F09A', str: '#FFC2DA', com: '#A9C6EA', fn: '#FFE27A', txt: '#EAF3FF' },
+    codeDim: '#A9C6EA',
     stroke: { w: 2.6, rough: 1.1, passes: 2, chalk: false },
     boilFps: 12, boilAmp: 0.8, jitter: 0,
     mascot: false,
@@ -72,10 +80,17 @@ const THEMES = {
 };
 
 // Type sizes at 1080p (quality bar: headline 72-96, body 40-48, captions 38-44, code 30-36, nothing under 26).
-const SIZE = { title: 118, headline: 84, chapter: 88, body: 44, label: 36, small: 30, caption: 42, code: 30, table: 46 };
+// legibility.py measures the tallest glyph standing on the baseline, so a hand-lettered word made only of short
+// letters ("new", "src") measures about 0.66 of its font size, and a Caveat Brush word about 0.6: keep text on the
+// open paper at `label` or more, and small sizes (`small`, `tag`) for tags and cards with dark ink only.
+// `tagMin`/`markMin` are the smallest scale a weight tag or a node mark may shrink to with the graph.
+const SIZE = { title: 118, headline: 84, chapter: 88, chapterCorner: 0.56, body: 44, label: 40, small: 34, caption: 42, code: 32, table: 46,
+  tag: 34, tagMin: 0.94, mark: 44, markMin: 1, chip: 34, head: 32, rowLabel: 36 };
 
 const S = (() => {
   let name = STYLE_NAME;
   try { const q = new URLSearchParams(location.search).get('style'); if (q && THEMES[q] && !/render/.test(location.search)) name = q; } catch (e) { /* no location */ }
-  return Object.assign({ name, font: FONT, size: SIZE }, THEMES[name]);
+  const th = THEMES[name], txtOf = {};
+  for (const [k, v] of Object.entries(th.txt || {})) if (th[k]) txtOf[th[k]] = v; // bright colour -> its text shade
+  return Object.assign({ name, font: FONT, size: SIZE, txtOf, codeDim: th.inkSoft }, th);
 })();

@@ -121,7 +121,9 @@ node $S/gsap_check.mjs --page source/index.html
    It fails on page errors, a missing font or file, or a broken build; it warns on overlapping tweens (the
    flicker cause), a timeline longer than the voice, and, at every line and every comic burst or stamp, text
    off-frame or outside the 96 px safe area, text in the caption band, world text the camera shrinks below
-   18 px, and blocks overlapping.
+   26 px, and blocks overlapping; and at every chapter card, anything in screen space (panels, notes, bursts,
+   the caption, the lower third) visible under the slab. Then `legibility.py` (below) measures every text in
+   the stills: 26 px and 4.5:1 at least.
 5. Shoot stills (one per chapter and one per line, JPEG, about 30 s for the demo):
 
 ```bash
@@ -228,10 +230,23 @@ re-voices it on a laptop (for example with `en-IN-NeerjaNeural`). Do not claim a
   half-resolution canvas instead (about 25 ms).
 - **A phrase that is not in the line's `say`** makes `L.x.at('...')` throw with the line's text, and an unknown
   line id throws listing the real ids: after editing `say`, re-voice before fixing the scenes.
-- **Numbers in display fonts**: Bangers' 7 reads as a 1, so `K.callout` sets digits in Inter Black; keep any
-  number that matters in Inter or JetBrains Mono.
-- **Text in world space shrinks with the camera.** Keep the camera scale such that 30 px world text stays above
-  26 px on screen; `gsap_check` warns below 18 px.
+- **Numbers in display fonts**: Bangers' 7 reads as a 1 and it has capitals only, so `K.callout` sets digits
+  and lowercase letters in Inter Black (write comic words in CAPITALS); keep any number that matters in Inter
+  or JetBrains Mono.
+- **Text in world space shrinks with the camera.** The graph's weights and SRC/DST flags are 36 px and its
+  badges 32 px in world space: keep the camera scale at 0.8 or more (they land at 26-29 px) by giving the
+  subject a big enough screen box, and narrow the panel beside it rather than shrinking the graph.
+  `gsap_check` warns below 26 px; `legibility.py` fails it.
+- **Chapter cards cover the left 900 px** from `K.cardIn(n)` (about 0.8 s before the chapter) to
+  `K.cardClear(n)` (about 0.56 s into it). Hide the last chapter's left-side panels so they are gone by
+  `K.cardIn(n)` and bring the new chapter's in at `K.cardClear(n)` or later; question cards and the first
+  caption wait by themselves. The graph too: when it stands in the left half at a chapter change, fade it out
+  before the card and back in after it (`G.fade(K.cardIn(n) - 0.35, 0, 0.3); G.fade(K.cardClear(n), 1, 0.45)`)
+  and reframe the camera while it is hidden. In the LC 739 test film the chapter 4 card swept out over the ladder that
+  chapter was already building and over its first caption.
+- **Dimmed text must stay readable.** Code lines outside the focus dim to opacity 0.75 (still at least 4.5:1)
+  and question words not yet spoken to 0.5: mark the focus with the bar, colour or weight, never by making the
+  rest near-invisible. Something still fading in when a still is taken is a timing problem: land it earlier.
 - **GSAP version**: 3.13+ made every plugin free (DrawSVG, MotionPath, MorphSVG, SplitText); the template pins
   3.15.0 and vendors it. Do not swap in a CDN `<script>`: renders must work offline.
 

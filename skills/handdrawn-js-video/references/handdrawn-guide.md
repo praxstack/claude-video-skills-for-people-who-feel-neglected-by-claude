@@ -79,7 +79,7 @@ chapter, scene, start, voiceAt, voiceDur, think, end, cap, say}]}`. Scenes never
 | `vEnd('p3')` | last word (the think pause starts here) |
 | `lStart('p3')`, `lEnd('p3')` | the line's whole slot (lead-in to the end of its pause) |
 | `sayAt('p3', 'one stop', off)` | estimated moment a phrase is spoken (character position; within ~0.3 s) |
-| `chapterStart(n)`, `chapterEnd(n)` | chapter bounds; chapter labels pop 0.7 s before the start |
+| `chapterStart(n)`, `chapterEnd(n)` | chapter bounds; the chapter's corner label pops 0.5 s before the start and is written by it |
 | `inLine(t, id)`, `lineAt(t)`, `chapterAt(t)` | queries inside a draw function |
 | `TIMING_.total` | the film length (the render is exactly this long) |
 
@@ -99,11 +99,11 @@ takes `at` and `until`; `z` orders layers. Boards take `keys` from `slideKeys(x,
 | Call | What it draws | Example |
 |---|---|---|
 | `captionBand()` | current line's `cap`, 2 lines max, bottom 180 px; leaves in chapter gaps | `captionBand();` |
-| `chapterLabels({skip})` | torn label "01 · The problem" big in the gap, then top-left corner | `chapterLabels({ skip: [0] });` |
+| `chapterLabels({skip})` | torn label "01 · The problem" pops into the top-left corner in the gap (the old one slides off left as its chapter ends), is written by the chapter start (before its caption and first content) and stays as the lower third; it never sits over content | `chapterLabels({ skip: [0] });` |
 | `titleCard({lines, kicker, at, until, stamp, stampAt})` | big torn card, brush title written on | see scenes.js intro |
 | `questionCard(q, a, {n})` | Q badge, question written, countdown ring for q's `think`, answer + check | `questionCard('q1', 'a1', { n: 1 });` |
 | `callout(text, pos, {at, until, size, colors})` | comic burst with action lines, pops | `callout('700!', gw(440,-270), { at })` |
-| `stamp(text, pos, {at, until, color, shake})` | rubber stamp slams in (optional camera shake) | `stamp('TOO MANY STOPS', p, { at, shake: 6 })` |
+| `stamp(text, pos, {at, until, size, color, shake})` | rubber stamp slams in (optional camera shake); heavy lettering in the colour's text shade on a cream slip, so it reads on any backdrop | `stamp('TOO MANY STOPS', p, { at, shake: 6 })` |
 | `label(text, pos, {at, until, font, size, color, align, rot, halo, strikeAt})` | written-on hand lettering; `strikeAt` pens a line through it | `label('400 · 2 stops', p, { at, strikeAt })` |
 | `arrow([from, to], {at, dur, bend, color})` | rough arrow drawn on | `arrow([[600,300],[800,420]], { at })` |
 | `circle(pos, rx, ry, {at, color})` | pen loop around something | `circle([900,500], 80, 40, { at })` |
@@ -113,29 +113,31 @@ takes `at` and `until`; `z` orders layers. Boards take `keys` from `slideKeys(x,
 | `graph({nodes, edges, r, z, bend})` | the subject; `edges: [[u, v, w, bend?], ...]` | see below |
 | `token(g)` | paper plane (Pip aboard) flying routes | `const plane = token(g);` |
 | `note({w, h, rule, keys})` | ruled input note; `.line(r, text, at, {x, color, size})`, `.hl(r, {at, until})`, `.ring(r, {at})`, `.spanXY(r, i0, i1, t)` | decoder |
-| `codeCard({code, size, lh, title, keys})` | code card; `.reveal(a, b, at, dur)`, `.focus(a, b, {at, until})`, `.lineXY(n, t)` | code walkthrough |
-| `table({cols, rows, cw, rh, labelW, at, keys})` | grid draws on; `.cell(r, c, text, at, {color, ring})`, `.row(r, vals, at, stagger)`, `.hlRow(r, {at, until})`, `.cellXY(r, c, t)` | dry run |
+| `codeCard({code, size, lh, padT, padB, title, keys})` | code card (size 30-36, default `S.size.code` 32); `.reveal(a, b, at, dur)`, `.focus(a, b, {at, until})`, `.lineXY(n, t)` | code walkthrough |
+| `table({cols, rows, cw, rh, hh, labelW, headSize, labelSize, at, keys})` | grid draws on (header chips `S.size.head`, row labels `S.size.rowLabel`); `.cell(r, c, text, at, {color, ring})`, `.row(r, vals, at, stagger)`, `.hlRow(r, {at, until})`, `.cellXY(r, c, t)` | dry run |
 | `ladder({w, rungH, n, keys})` | complexity ladder; `.rung(i, {name, cx, cost, at, color})`, `.pick(i, at)` | approaches |
 | `camera(keys, {drift})`, `shake(at, amp, dur)` | `[t, x, y, zoom, rot]` = world point at screen centre | see Recipes |
 | `world(z, fn)`, `screen(z, fn)`, `back(depth, z, fn)` | your own layer: `fn(ctx, t)` | custom drawings |
 
 Graph methods (all chainable, all times in seconds): `g.place([[t, x, y, scale], ...])` where the map sits;
 `g.showNodes(t0, stagger)`, `g.showEdges(t0, stagger)`, `g.showEdge(e, t0, dur, tagAt)`; `g.mark(i, text,
-{at, until, side: 'down'|'up', color})`; `g.ring(i, {at, until, dash})`; `g.glow(i, {at, until})`;
+{at, until, side: 'down'|'up', color, size})` (default `S.size.mark`; in `paper` it is lettered on a torn paper slip); `g.ring(i, {at, until, dash})`; `g.glow(i, {at, until})`;
 `g.hl(edges, {at, dur, until, color, dash, w, glow})` draws edges on in order; `g.fire(edges, {at, gap, color})`
 pulses along edges; `g.dim({at, until, alpha, edges, nodes})`; `g.relabel(i, text, at)`. Lookups:
 `g.route([0, 1, 3])` → edge indices, `g.edgeIndex(u, v)`, `g.nodeXY(i, t)`, `g.tagXY(e, t)`, `g.xf(t)`.
 Edges bend outward from the graph's centre automatically (antiparallel pairs split); override with a 4th
-number. Weight tags sit beside their edge on the outer side.
+number. Weight tags (`S.size.tag`, never scaled below `S.size.tagMin` when the map shrinks) sit beside their edge
+on the outer side.
 
 Token: `plane.fly(route, {at, legDur, pause, trail, until, hold, cost, stopLabel, dash, ghost, expr})`
 returns the landing time; `plane.park(i, {at, until, side: 'left'|'right'|'up'})`; `plane.poseAt(t)`.
 
 Low level (kit/ink.js, kit/type.js) for custom layers: `inkLine(ctx, pts, {color, w, prog, from, alpha, seed,
-t, dash, glow, tip})` is the one rough stroke (pass `t` so it boils); `inkArrow`, `inkEllipse`, `inkRect`,
+t, dash, glow, tip})` is the one rough stroke (pass `t` so it boils; it multiplies the alpha of the group it is
+drawn in, so a fading board fades its lines too); `inkArrow`, `inkEllipse`, `inkRect`,
 `hatch`; `cutout(g, pts, color)` paper piece with torn rim and shadow; `sprite(w, h, ox, oy, fn)` + `blit(ctx,
 sp, x, y, {sx, sy, rot, alpha, jit, t})` bake once and jitter; `drawCard`, `tagSprite`, `stampSprite`,
-`discSprite`; `drawText(ctx, text, x, y, {font, size, color, align, write, t, boil, halo, maxW})` with
+`discSprite`; `drawText(ctx, text, x, y, {font, size, color, align, write, t, boil, halo, maxW, vivid})` with
 `^{...}` superscripts; `drawMono(ctx, text, x, y, {size, colors, write})`; `curvePts`, `quadPts`, `polyAt`.
 
 ## Recipes
@@ -192,6 +194,21 @@ world point so labels and callouts follow the map.
 Change `S.node` for the subject's palette, `S.accent/good/bad/gold` for meaning, `grainBoil` (grain flicker, bigger files), `SIZE` for type sizes (quality
 bar: headline 72-96, body 40-48, captions 38-44, code 30-36), `boilFps` (8-12), `jitter`, `stroke.rough`.
 
+**Text size and colour (what `legibility.py` checks: nothing under 26 px, contrast 4.5:1, or 3:1 from 32 px).**
+`SIZE` in style.js: title 118, headline 84, chapter 88 (corner label at 0.56), body 44, label 40, small 34,
+caption 42, code 32, table 46, tag 34, mark 44, chip 34, head 32 (table header chips), rowLabel 36. The hand
+fonts are short (Patrick Hand x-height 0.48 em, Caveat Brush lower case 0.40 em), so a lower-case word like
+`src` measures about two thirds of its font size: keep words on the board at `S.size.label` (40) or more and
+nothing below `S.size.small` (34). Colours: the bright meaning colours (`S.accent`, `S.good`, `S.bad`, `S.gold`,
+`S.cool`, `S.lilac`, `S.sky`) are for fills, strokes and highlights; when one is passed as a text colour,
+`drawText` (and stamps) letter it in its darker text shade from the theme's `txt` map, which keeps at least
+4.5:1 on the cards and the open paper (3:1 on its darkest mottling; pass `vivid: true` for decoration that is
+not meant to be read). Secondary
+text uses `S.inkSoft` (paper `#474964`), never `S.inkFaint` (lines only). De-emphasised code lines are mixed
+toward `S.codeDim` (paper `#45475D`, about 8:1 on the card), not faded, and the focused lines turn bold under
+the highlighter. The paper backdrop's vignette is `.28` and its deep blobs are scaled by `deepBlob` 0.6 so the
+open paper never gets dark enough to sink ink text.
+
 ## Rendering
 
 Commands run from the project folder; capture.mjs serves `source/` over http and drives headless Chromium.
@@ -236,8 +253,13 @@ Page errors and `console.error` from the page are printed in the log.
   scenery on the still camera = 6.6; plus `--crf 21` = 3.3 (no visible difference). Keep `grainBoil: false`.
 - **Something never leaves.** Elements default to `until: Infinity`; give boards an `out` in `slideKeys` and
   labels an `until`, or chapters pile up.
-- **A new board hides under the chapter label.** The corner label owns roughly x 96..640, y 96..170 of the
-  screen; question cards start at x 470 for that reason.
+- **A new board hides under the chapter label.** The corner label owns roughly x 96..640, y 96..184 of the
+  screen; boards start at y 196 or lower and question cards at x 470 for that reason.
+- **`legibility.py` flags a text.** Open its marked copy in `stills/legibility/`. Too small: use the `S.size`
+  token for that kind of text (short lower-case words need `label` size or more). Too faint: give it a text
+  shade (any bright meaning colour passed to `drawText` gets one), letter it on a card or slip instead of the open
+  paper, or keep it off a busy texture. Still writing on when the still is taken: land it earlier (start it
+  0.3-0.6 s before the word is spoken, `dur` 0.45-0.6), never shrink or fade it.
 
 ## Laptop differences
 

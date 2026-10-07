@@ -14,7 +14,10 @@
      G.value(id, t, html, {tone})                  a changing value beside a node (dist labels)
      G.dim(t, opacity, keepIds) / G.undim(t)       push everything back except what matters
      G.mascotAt(id, t) / G.hop([0, 1, 3], t, dHop, {trail}) / G.blink(t)   the traveller
-   Geometry: G.pos(id), G.mid(i) (chip centre), G.idx(u, v) (edge index). */
+   Geometry: G.pos(id), G.mid(i) (chip centre), G.idx(u, v) (edge index).
+   Text sizes: node numbers, weight chips, tags and values are drawn at world size but never drop below
+   tok.size.node / tok.size.world px on screen: they counter-scale as the camera pulls back (KIT.wfs / KIT.wscale read
+   the --inv variable the camera keeps on #world), so a wide shot or a corner thumbnail keeps every number readable. */
 (function () {
   'use strict';
   const K = window.KIT, tl = K.tl, tok = K.tok;
@@ -55,7 +58,8 @@
       const base = K.svg('circle', { r: R, fill: 'url(#gNode)', stroke: C.line2, 'stroke-width': 3.5 }, body);
       const tints = {};
       const gloss = K.svg('ellipse', { cx: -R * 0.22, cy: -R * 0.42, rx: R * 0.5, ry: R * 0.22, fill: '#fff', opacity: 0.12 }, body);
-      const label = K.text(body, 0, 2, n.label ?? String(n.id), { 'font-size': Math.round(R * 0.82), 'font-weight': 700, fill: C.ink });
+      const nfs = Math.round(R * 0.82);
+      const label = K.text(body, 0, 2, n.label ?? String(n.id), { 'font-size': nfs, 'font-weight': 700, fill: C.ink, style: `font-size:${K.wfs(nfs, tok.size.node)}` });
       const shadow = K.svg('ellipse', { cx: n.x, cy: n.y + R * 1.05, rx: R * 1.1, ry: R * 0.3, fill: 'url(#gShadow)' }, L.shadow);
       K.hidden([g, shadow]);
       G.nodes[n.id] = { ...n, g, body, halo, base, tints, gloss, label, shadow, tone: null };
@@ -80,9 +84,12 @@
       const arrow = K.svg('path', { d: 'M2,0 L-20,-11 L-14,0 L-20,11 Z', fill: C.line2, transform: `translate(${tipx},${tipy}) rotate(${ang})` }, L.edge);
       const mx = bend ? 0.25 * sx + 0.5 * cx + 0.25 * ex : (sx + ex) / 2, my = bend ? 0.25 * sy + 0.5 * cy + 0.25 * ey : (sy + ey) / 2;
       const cg = K.svg('g', { transform: `translate(${mx},${my})` }, L.chip);
-      const chip = K.svg('g', {}, cg);
+      const fs = spec.chipSize || tok.size.world;
+      // the pill and its number grow together when the camera pulls back (scale about the chip centre)
+      const cz = K.svg('g', { style: `transform:${K.wscale(fs)};transform-box:view-box;transform-origin:0px 0px` }, cg);
+      const chip = K.svg('g', {}, cz);
       const txt = e.label ?? (e.w != null ? String(e.w) : '');
-      const fs = spec.chipSize || 28, w = txt.length * fs * tok.mono + 30, h = fs * 1.6;
+      const w = txt.length * fs * tok.mono + 30, h = fs * 1.6;
       const rect = K.svg('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: h / 2, fill: C.panel2, stroke: C.line2, 'stroke-width': 2.5 }, chip);
       const text = K.text(chip, 0, 1.5, txt, { 'font-size': fs, 'font-weight': 700, fill: C.ink, class: 'mono' });
       if (!txt) chip.setAttribute('display', 'none');
@@ -206,7 +213,7 @@
           K.shake(g, tc + 0.1, 10, 0.45);
           if (label) {
             const m = segs[Math.floor(segs.length / 2)];
-            const x = K.el('div', 'chip mono', html, { left: m.mx, top: m.my - 64, background: bad, color: '#160608', borderColor: bad, fontWeight: 700 }, label);
+            const x = K.el('div', 'chip mono', html, { left: m.mx, top: m.my - 64, background: bad, color: '#160608', borderColor: bad, fontWeight: 700, fontSize: K.wfs(tok.size.chip), padding: '0.25em 0.65em' }, label);
             gsap.set(x, { xPercent: -50, yPercent: -50 });
             K.hidden(x); K.pop(x, tc + 0.15);
             h.label = x;
@@ -220,9 +227,10 @@
 
     G.tag = (nid, text, t, tone = 'accent', side = 'top', o = {}) => {
       const n = N(nid), col = K.tone(tone);
-      const off = { top: [0, -(R + 40)], bottom: [0, R + 40], left: [-(R + 30), 0], right: [R + 30, 0] }[side];
-      const e = K.el('div', 'chip mono', html, { left: n.x + off[0] + (o.dx || 0), top: n.y + off[1] + (o.dy || 0), background: col, borderColor: col, color: '#140c08', fontWeight: 700, fontSize: o.size || 26, letterSpacing: '0.08em', padding: '6px 16px' }, text);
-      gsap.set(e, { xPercent: side === 'left' ? -100 : side === 'right' ? 0 : -50, yPercent: -50 });
+      // anchored by the edge that faces the node, so a tag that grows with a pulled-back camera grows away from it
+      const off = { top: [0, -(R + 22)], bottom: [0, R + 22], left: [-(R + 26), 0], right: [R + 26, 0] }[side];
+      const e = K.el('div', 'chip mono', html, { left: n.x + off[0] + (o.dx || 0), top: n.y + off[1] + (o.dy || 0), background: col, borderColor: col, color: '#140c08', fontWeight: 700, fontSize: K.wfs(o.size || tok.size.chip), letterSpacing: '0.08em', padding: '0.2em 0.55em' }, text);
+      gsap.set(e, { xPercent: side === 'left' ? -100 : side === 'right' ? 0 : -50, yPercent: side === 'top' ? -100 : side === 'bottom' ? 0 : -50 });
       K.hidden(e);
       K.pop(e, t, 0.45, 0.4);
       return e;
@@ -233,11 +241,13 @@
       const ns = Object.values(G.nodes), gx = ns.reduce((s, n) => s + n.x, 0) / ns.length, gy = ns.reduce((s, n) => s + n.y, 0) / ns.length;
       let vx = e.mx - gx, vy = e.my - gy;
       const vl = Math.hypot(vx, vy) || 1;
-      // far enough along (vx, vy) that the badge's box clears the weight chip's box (both sizes estimated from text)
-      const fs = o.size || 26, cfs = spec.chipSize || 28, ux = Math.abs(vx / vl), uy = Math.abs(vy / vl);
-      const W = (text.length * fs * tok.mono * 1.06 + 36 + String(e.w ?? '').length * cfs * tok.mono + 30) / 2, H = (fs * 1.2 + 16 + cfs * 1.6) / 2;
-      const off = o.offset ?? Math.min(ux > 0.05 ? W / ux : 1e9, uy > 0.05 ? H / uy : 1e9) + 12;
-      const el = K.el('div', 'chip mono', html, { left: e.mx + (vx / vl) * off, top: e.my + (vy / vl) * off, background: col, borderColor: col, color: '#140c08', fontWeight: 700, fontSize: o.size || 26, letterSpacing: '0.06em', padding: '6px 16px' }, text);
+      // far enough along (vx, vy) that the badge's box clears the weight chip's box (both sizes estimated from text);
+      // both grow by the same factor when the camera pulls back, and so does the offset (KIT.wgrow)
+      const fs = o.size || tok.size.chip, cfs = spec.chipSize || tok.size.world, ux = Math.abs(vx / vl), uy = Math.abs(vy / vl);
+      const W = (text.length * fs * tok.mono * 1.06 + 1.1 * fs + String(e.w ?? '').length * cfs * tok.mono + 30) / 2, H = (fs * 1.2 + 0.4 * fs + 4 + cfs * 1.6) / 2;
+      const off = o.offset ?? Math.min(ux > 0.05 ? W / ux : 1e9, uy > 0.05 ? H / uy : 1e9) + 20;
+      const grow = K.wgrow(Math.min(fs, cfs));
+      const el = K.el('div', 'chip mono', html, { left: `calc(${e.mx}px + ${((vx / vl) * off).toFixed(1)}px * ${grow})`, top: `calc(${e.my}px + ${((vy / vl) * off).toFixed(1)}px * ${grow})`, background: col, borderColor: col, color: '#140c08', fontWeight: 700, fontSize: K.wfs(fs), letterSpacing: '0.06em', padding: '0.2em 0.55em' }, text);
       gsap.set(el, { xPercent: -50, yPercent: -50 });
       K.hidden(el);
       K.pop(el, t, 0.45, 0.4);
@@ -246,10 +256,13 @@
     G.value = (nid, t, htmlText, o = {}) => {
       const n = N(nid);
       if (!n.val) {
-        const side = o.side || 'right';
-        const off = { right: [R + 18, -24], left: [-(R + 18) - 150, -24], bottom: [-75, R + 14], top: [-75, -(R + 62)] }[side];
-        n.val = K.stack(html, { left: n.x + off[0], top: n.y + off[1], width: 150, height: 48 }, 'mono');
-        n.val.el.style.fontSize = (o.size || 34) + 'px';
+        const side = o.side || 'right', vfs = o.size || 34, g = K.wgrow(vfs);
+        // a 150 x 48 box at world size; box and text grow together (g) when the camera pulls back, away from the node
+        const at = (px, k) => `calc(${px}px + ${k}px * ${g})`;
+        const pos = { right: [at(n.x + R + 18, 0), at(n.y, -24)], left: [at(n.x - R - 18, -150), at(n.y, -24)],
+          bottom: [at(n.x, -75), at(n.y + R + 14, 0)], top: [at(n.x, -75), at(n.y - R - 14, -48)] }[side];
+        n.val = K.stack(html, { left: pos[0], top: pos[1], width: `calc(150px * ${g})`, height: `calc(48px * ${g})` }, 'mono');
+        n.val.el.style.fontSize = K.wfs(vfs);
         n.val.el.style.fontWeight = 700;
         n.val.el.style.justifyContent = side === 'left' ? 'flex-end' : 'flex-start';
       }

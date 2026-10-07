@@ -7,7 +7,10 @@
 //             longer than TIMING.total, and a layout audit at every line (65% into its voice) and at every
 //             comic burst and stamp (K.moments):
 //             text off-frame, text outside the 96 px safe area, text in the caption band, world text the
-//             camera shrinks below 18 px, panels or labels overlapping each other.
+//             camera shrinks below 26 px (the quality bar's floor), panels or labels overlapping each other.
+//             And at every chapter card (K.cardWindows): anything in screen space (panels, notes, bursts, the
+//             caption, the lower third) or any world-space text (graph labels, decoder) still or already visible
+//             under the slab while it is up.
 //           Also prints every burst/stamp time (K.moments) as a ready --stills list, since bursts last ~1 s and
 //           line stills usually miss them. A decorative screen-space element that is meant to span the frame
 //           (a full-frame SVG, a mascot layer) can opt out of the layout audit with data-qa="skip".
@@ -44,8 +47,10 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const srv = await new Promise((res) => {
   const s = http.createServer((req, rsp) => {
     if (req.url.startsWith('/favicon')) { rsp.writeHead(204); rsp.end(); return; }
-    const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-    if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
+    let p;
+    try { p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { rsp.writeHead(400); rsp.end(); return; }
+    const rel = path.relative(ROOT, p);  // only files inside ROOT (a prefix test let "/..%2Fsource-old/x" through)
+    if (rel.startsWith('..') || path.isAbsolute(rel) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
     rsp.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' });
     fs.createReadStream(p).pipe(rsp);
   });
@@ -131,7 +136,7 @@ if (info) {
     for (const it of found) {
       if (it.x < 0 || it.y < 0 || it.r > 1920 || it.b > 1080) warnings.push(`${where}: ${it.kind} "${it.text}" runs off the frame (${it.x},${it.y})-(${it.r},${it.b})`);
       else if (it.kind !== 'caption' && (it.x < SAFE - 2 || it.y < SAFE - 2 || it.r > 1920 - SAFE + 2)) warnings.push(`${where}: ${it.kind} "${it.text}" is outside the 96 px safe area (${it.x},${it.y})-(${it.r},${it.b})`);
-      if (it.fs && it.fs < 18) warnings.push(`${where}: world text "${it.text}" renders at ${it.fs}px (the camera is too far out to read it; quality bar: 26 px)`);
+      if (it.fs && it.fs < 26) warnings.push(`${where}: world text "${it.text}" renders at ${it.fs}px, under the quality bar's 26 px (frame the subject larger or enlarge the text; legibility.py fails it)`);
       if (it.kind !== 'caption' && it.b > BAND + 2 && it.y < 1080) warnings.push(`${where}: ${it.kind} "${it.text}" reaches into the caption band (bottom ${it.b} > ${BAND})`);
     }
     const ov = (a, b) => Math.min(a.r, b.r) - Math.max(a.x, b.x) > 6 && Math.min(a.b, b.b) - Math.max(a.y, b.y) > 6;
@@ -141,6 +146,57 @@ if (info) {
       if (/^chip /.test(a.name) || /^chip /.test(b.name)) continue; // chips are in flight on purpose
       if (ov(a, b)) warnings.push(`${where}: "${a.text}" (${a.kind}) overlaps "${b.text}" (${b.kind})`);
     }
+  }
+}
+// chapter cards: the slab covers the left of the frame from K.cardIn(n) to K.cardClear(n). Anything in screen
+// space under it at that time is a card drawn over content (old panels still fading, or the new chapter's
+// panels and caption arriving early): sample each card while it is up, prime forward like playback.
+if (info) {
+  const cards = await page.evaluate(() => (window.K.cardWindows || []).map((w, i) => ({ i, n: w.n, in: w.in, out: w.out, clear: w.clear })));
+  const samples = [];
+  for (const c of cards) for (const f of [0, 0.15, 0.35, 0.55, 0.75, 0.95]) samples.push({ c, t: c.in + 0.06 + f * (c.clear - c.in - 0.14) });
+  samples.sort((a, b) => a.t - b.t);
+  let x = 0;
+  for (const { c, t } of samples) {
+    await page.evaluate(async ({ from, to }) => { for (let s = from; s < to; s += 0.25) await window.renderFrame(s); await window.renderFrame(to); }, { from: x, to: t });
+    x = t;
+    const hits = await page.evaluate((i) => {
+      const w = window.K.cardWindows[i];
+      const slab = w.el.querySelector('.chap-slab').getBoundingClientRect();
+      if (slab.right < 8) return [];
+      const vis = (el) => {
+        let o = 1;
+        for (let e = el; e && e.nodeType === 1; e = e.parentElement || e.parentNode) {
+          const cs = getComputedStyle(e);
+          if (cs.display === 'none' || cs.visibility === 'hidden') return 0;
+          o *= +cs.opacity;
+        }
+        return o;
+      };
+      const out = [];
+      const els = [];
+      for (const id of ['ui', 'fx', 'cards', 'hud']) for (const el of document.getElementById(id).children) {
+        if (el.matches('.chap, [data-qa="skip"]')) continue;
+        els.push([id, el]);
+      }
+      const cap = document.querySelector('#caps .cap');
+      if (cap) els.push(['caption', cap]);
+      // world space too (graph labels, weights, flags, badges, the decoder): every visible text the camera puts there
+      for (const el of document.querySelectorAll('#world text')) els.push(['world text', el]);
+      for (const [kind, el] of els) {
+        const a = vis(el);
+        if (a < 0.04 || !el.textContent.trim()) continue;
+        let r = el.getBoundingClientRect();
+        if (el.matches('svg.tree')) { const b = el.querySelector('g'); if (b) r = b.getBoundingClientRect(); }
+        if (r.width < 2 || r.height < 2) continue;
+        // the slab's right edge leans: x = left + w at the top, left + 0.84 w at the bottom (its clip-path)
+        const edge = slab.left + slab.width * (1 - 0.16 * Math.max(0, r.top) / 1080);
+        if (r.left < edge - 6 && r.right > slab.left + 6) out.push({ kind, text: el.textContent.trim().slice(0, 40), a: +a.toFixed(2) });
+      }
+      return out;
+    }, c.i);
+    for (const h of hits) warnings.push(`chapter card ${c.n} @ ${t.toFixed(2)}s: ${h.kind} "${h.text}" is visible (opacity ${h.a}) under the slab: ` +
+      `hide it so it is gone by K.cardIn(${c.n}) = ${c.in.toFixed(2)}s, or bring it in from K.cardClear(${c.n}) = ${c.clear.toFixed(2)}s`);
   }
 }
 await browser.close();

@@ -45,12 +45,17 @@
     D.unhl = (id, t, d = 0.3) => { const k = toks[id]; if (k.box) K.hide(k.box, t, d); };
     D.fly = (id, t, d, target, f = {}) => {
       const k = toks[id], c = K.tone(f.tone || 'accent');
-      const clone = K.el('div', 'abs mono', o.flyParent || K.layer.hud, { left: k.sx, top: k.sy, height: lh, lineHeight: lh + 'px', fontSize: fs, fontWeight: 700, color: c, whiteSpace: 'pre', textShadow: `0 0 18px ${c}` }, k.text);
+      // lettered in a light tint of the tone (about 9:1 over any chapter light), glowing in the tone itself
+      const ink = gsap.utils.interpolate(c, tok.color.ink, 0.5);
+      const clone = K.el('div', 'abs mono', o.flyParent || K.layer.hud, { left: k.sx, top: k.sy, height: lh, lineHeight: lh + 'px', fontSize: fs, fontWeight: 700, color: ink, whiteSpace: 'pre', textShadow: `0 0 12px ${c}` }, k.text);
       K.hidden(clone); K.decor(clone);
       const [cx, cy] = D.pos(id);
       tl.set(clone, { opacity: 1 }, t);
-      tl.fromTo(clone, { x: 0, y: 0, scale: 1 }, { x: target[0] - cx, y: target[1] - cy, scale: f.scale ?? 0.85, duration: d, ease: 'power3.inOut', immediateRender: false }, t);
-      tl.to(clone, { opacity: 0, duration: 0.18 }, t + d - 0.1);
+      // the copy stays full size and full strength while it travels (readable in any frame), leaves its source fast
+      // (an in-out ease would sit on top of the original text for the first frames, a double image) and hands over to
+      // the picture in the last 0.12 s
+      tl.fromTo(clone, { x: 0, y: 0, scale: 1 }, { x: target[0] - cx, y: target[1] - cy, scale: f.scale ?? 1, duration: d, ease: f.ease || 'power2.out', immediateRender: false }, t);
+      tl.to(clone, { opacity: 0, duration: 0.12 }, t + d - 0.06);
       return t + d;
     };
     D.dimTok = (id, t, op = 0.35) => {

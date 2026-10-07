@@ -6,14 +6,15 @@ export const C = {
   bg: '#0B0B0D', // stage
   bgLift: '#15171D', // centre of the stage gradient
   ink: '#F2EDE4', // main text
-  muted: '#A8A297', // secondary text (contrast >= 4.5:1 on bg)
-  faint: '#6B665E', // tertiary, line numbers
+  muted: '#A8A297', // secondary text (7:1 on bg, about 6.5:1 on panels)
+  faint: '#9A958B', // tertiary: line numbers, used entries (still >= 5:1 on panels; dimmer than muted, never invisible)
   line: 'rgba(242,237,228,0.10)',
   line2: 'rgba(242,237,228,0.20)',
   panel: 'rgba(24,25,31,0.94)',
   panelTop: 'rgba(36,37,45,0.96)',
 
   accent: '#FF5B2E', // signal orange: the thing being looked at
+  accentText: '#FF8F6B', // the accent for small text on an accent-tinted fill (6:1 there; plain accent is 4.5:1)
   amber: '#FFB547', // numbers, prices
   mint: '#7BE3B5', // valid, answer
   rose: '#FF4F6E', // illegal, wrong, rejected
@@ -30,18 +31,24 @@ export const FONT = {
 };
 
 // Sizes at 1080p (quality bar: headline 72-96, body 40-48, captions 38-44, code 30-36, nothing under 26).
+// `small` is the smallest size the kit draws (labels, chips, table headers, weight tags): 30 px on screen leaves
+// room for a camera pull-back and the 4% tolerance of legibility.py above the 26 px floor. Lowercase-only words
+// read smaller than their font size (x-height), so short labels are set in caps (Label) or at 32 px and up.
 export const SIZE = {
   title: 128,
   headline: 84,
   body: 44,
   caption: 40,
   code: 30,
-  label: 26,
+  label: 30,
+  small: 30,
   min: 26,
 };
 
-// Layout: 96 px side margins, top HUD row, caption band = bottom 180 px. Keep subjects inside STAGE.
-export const SAFE = {x: 96, top: 72, captionTop: 900};
+// Layout: no text closer than 96 px to any edge. Top HUD row (chapter tag, progress): box from y 88, its text from
+// y 100; caption band = the bottom 180 px, caption text bottom-anchored just above y 984 (96 px above the bottom edge).
+// Keep subjects inside STAGE.
+export const SAFE = {x: 96, top: 96, captionTop: 900, bottom: 984};
 export const STAGE = {x0: 96, y0: 150, x1: 1824, y1: 880};
 
 // Ligatures off for every glyph on screen ("!=" must never become a single glyph).

@@ -8,10 +8,11 @@ import { C } from './tokens.js';
 import { clamp, el, markup, mix, css, setStyle } from './util.js';
 
 export class Ladder {
-  constructor({ id = 'Ladder', x = 980, y = 140, w = 840, title = 'EVERY APPROACH', rungs, pick = rungs.length - 1, layer = 'panels' }) {
+  constructor({ id = 'Ladder', x = 980, y = 140, w = 960, title = 'COMPLEXITY', rungs, pick = rungs.length - 1, layer = 'panels' }) {
     Object.assign(this, { id, x, y, w, title, rungs, pick, layerName: layer });
   }
-  rect() { return [this.x, this.y, this.x + this.w, this.y + 66 + 40 + this.rungs.length * 92 + 26]; }
+  // (+46: the INTERVIEW PICK stamp hangs over the panel's bottom edge, under the picked rung, never over its text)
+  rect() { return Object.assign([this.x, this.y, this.x + this.w, this.y + 76 + 44 + this.rungs.length * 92 + 26 + 46], { layer: this.layerName, tilt: -6, persp: 1600 }); }
   objects() { return { [this.id]: { in: 0, shown: 0, hl: -1, pick: 0, x: 0, y: 0 } }; }
   mount(stage) {
     this.root = el('div', { class: 'panel ladder', style: { left: this.x + 'px', top: this.y + 'px', width: this.w + 'px' } }, stage.layer(this.layerName));
@@ -52,7 +53,10 @@ export class Ladder {
     setStyle(this.bar, 'transform', `translateY(${(Math.max(0, v.hl) * RH).toFixed(1)}px)`);
     const p = v.pick;
     setStyle(this.stamp, 'opacity', clamp(p * 3).toFixed(3));
-    setStyle(this.stamp, 'top', `${this.pick * RH + 46}px`);
+    // under the last rung it hangs over the panel's bottom edge, clear of the rung's text; a middle pick stamps the rung
+    const last = this.pick === this.rungs.length - 1;
+    setStyle(this.stamp, 'top', `${last ? (this.pick + 1) * RH + 24 : this.pick * RH + 46}px`);
+    setStyle(this.stamp, 'left', last ? '70%' : '62%');
     setStyle(this.stamp, 'transform', `translate(-50%,-50%) rotate(${(-9 + 14 * (1 - clamp(p))).toFixed(2)}deg) scale(${(2.2 - 1.2 * p).toFixed(3)})`);
   }
 }

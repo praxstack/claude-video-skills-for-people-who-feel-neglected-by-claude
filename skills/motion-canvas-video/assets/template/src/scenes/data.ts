@@ -6,8 +6,8 @@ export const SHOW = 'LEETCODE 787  ·  CHEAPEST FLIGHTS WITHIN K STOPS';
 // The persistent subject: Example 1's flight map (world coordinates; the graph sits at the world origin).
 export const NODES: GraphNodeSpec[] = [
   {id: 0, x: -330, y: 0, valueSide: 'bottom'},
-  {id: 1, x: 0, y: -205, valueSide: 'top'},
-  {id: 2, x: 0, y: 205, valueSide: 'bottom'},
+  {id: 1, x: 0, y: -160, valueSide: 'top'},
+  {id: 2, x: 0, y: 160, valueSide: 'bottom'},
   {id: 3, x: 330, y: 0, valueSide: 'right'},
 ];
 export const EDGES: GraphEdgeSpec[] = [
@@ -29,14 +29,16 @@ export const RUNGS: Rung[] = [
   {name: 'Bellman-Ford, k + 1 rounds', note: 'row i + 1 from row i: read old, write new', time: 'O(k·E)', space: 'O(n)', cost: 0.4},
 ];
 
-// Exactly the code that was compiled for the brief (the signature is wrapped to fit the panel).
-export const CPP = `int findCheapestPrice(int n, vector<vector<int>>& flights,
-                      int src, int dst, int k) {
+// Exactly the code that was compiled for the brief (the signature is wrapped so that no line is longer than
+// 56 characters: at 30 px that is 1008 px, the width of the panel's text area).
+export const CPP = `int findCheapestPrice(int n,
+        vector<vector<int>>& flights,
+        int src, int dst, int k) {
     const int INF = 1e9;
     vector<int> dist(n, INF);
     dist[src] = 0;
     for (int round = 0; round <= k; ++round) {
-        vector<int> next = dist;     // read old, write new
+        vector<int> next = dist;  // read old, write new
         for (auto& f : flights) {
             int u = f[0], v = f[1], w = f[2];
             if (dist[u] != INF && dist[u] + w < next[v])
@@ -47,4 +49,4 @@ export const CPP = `int findCheapestPrice(int n, vector<vector<int>>& flights,
     return dist[dst] == INF ? -1 : dist[dst];
 }`;
 // line numbers (0-based) the dry run points at
-export const CODE = {init: [2, 4] as [number, number], loop: 5, copy: 6, relax: [7, 11] as [number, number], commit: 12, ret: 14};
+export const CODE = {init: [3, 5] as [number, number], loop: 6, copy: 7, relax: [8, 12] as [number, number], commit: 13, ret: 15};

@@ -11,7 +11,7 @@ const strip = (s) => s.replace(/^\s*question\s*\d*\s*[:.]\s*/i, '');
 
 export class QuestionCard {
   constructor({ T, id = 'Question', x = 960, y = 112, w = 1180, layer = 'panels' }) { Object.assign(this, { T, id, x, y, w, layerName: layer }); }
-  rect() { return [this.x - this.w / 2, this.y - 24, this.x + this.w / 2, this.y + 190]; }
+  rect() { return Object.assign([this.x - this.w / 2, this.y - 30, this.x + this.w / 2, this.y + 190], { layer: this.layerName }); }
   objects() { return { [this.id]: { in: 0, q: '', a: '', n: 1, timer: 0, flip: 0 } }; }
   mount(stage) {
     this.root = el('div', { class: 'qcard', style: { left: this.x - this.w / 2 + 'px', top: this.y + 'px', width: this.w + 'px' } }, stage.layer(this.layerName));

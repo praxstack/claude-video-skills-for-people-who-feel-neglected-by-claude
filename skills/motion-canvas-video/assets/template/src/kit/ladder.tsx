@@ -9,7 +9,7 @@
 //   yield* lad.pick(2);          // the interview pick glows, the others recede
 import {Gradient, Layout, Line, Node, Rect, Txt, type NodeProps} from '@motion-canvas/2d';
 import {all, delay, easeOutBack, easeOutCubic, type ThreadGenerator} from '@motion-canvas/core';
-import {C, F, alpha} from './theme';
+import {C, F, S, alpha} from './theme';
 import {Chip} from './fx';
 import {panel} from './cards';
 
@@ -29,15 +29,15 @@ export class Ladder {
   private readonly rail: Line;
 
   public constructor(props: NodeProps & {rungs: Rung[]; width?: number; rungH?: number; gap?: number}) {
-    const {rungs, width = 1440, rungH = 112, gap = 22, ...rest} = props;
+    const {rungs, width = 1540, rungH = 116, gap = 30, ...rest} = props;
     this.node = new Node({...rest});
     const totalH = rungs.length * rungH + (rungs.length - 1) * gap;
     const y = (i: number) => -totalH / 2 + rungH / 2 + i * (rungH + gap);
     // the rail on the left: cheaper as you go down
     this.rail = new Line({
       points: [
-        [-width / 2 - 46, y(0) - rungH / 2],
-        [-width / 2 - 46, y(rungs.length - 1) + rungH / 2],
+        [-width / 2 - 40, y(0) - rungH / 2],
+        [-width / 2 - 40, y(rungs.length - 1) + rungH / 2],
       ],
       stroke: railGradient(totalH),
       lineWidth: 6,
@@ -48,8 +48,8 @@ export class Ladder {
       opacity: 0,
     });
     this.node.add(this.rail);
-    this.node.add(new Txt({text: 'FASTER', rotation: -90, position: [-width / 2 - 84, 0], fontFamily: F.body, fontWeight: 700, fontSize: 20, letterSpacing: 6, fill: C.dim}));
-    const barMaxW = 220;
+    this.node.add(new Txt({text: 'FASTER', rotation: -90, position: [-width / 2 - 78, 0], fontFamily: F.body, fontWeight: 700, fontSize: S.small, letterSpacing: 6, fill: C.muted}));
+    const barMaxW = 170;
     rungs.forEach((r, i) => {
       const costColor = r.cost > 0.75 ? C.bad : r.cost > 0.45 ? C.accent : C.good;
       const bar = new Rect({width: 0, height: 14, radius: 7, fill: costColor, shadowColor: alpha(costColor, 0.6), shadowBlur: 14});
@@ -61,8 +61,8 @@ export class Ladder {
         stroke: '#3A3843',
         lineWidth: 2,
         children: [
-          new Txt({fontFamily: F.mono, fontSize: 27, fill: C.muted, letterSpacing: 0.01, text: 'time\u00A0'}),
-          new Txt({fontFamily: F.mono, fontWeight: 700, fontSize: 27, fill: costColor, letterSpacing: 0.01, text: r.time}),
+          new Txt({fontFamily: F.mono, fontSize: S.label, fill: C.muted, letterSpacing: 0.01, text: 'time\u00A0'}),
+          new Txt({fontFamily: F.mono, fontWeight: 700, fontSize: S.label, fill: costColor, letterSpacing: 0.01, text: r.time}),
         ],
       });
       const chipS = new Rect({
@@ -73,8 +73,8 @@ export class Ladder {
         stroke: '#3A3843',
         lineWidth: 2,
         children: [
-          new Txt({fontFamily: F.mono, fontSize: 27, fill: C.muted, letterSpacing: 0.01, text: 'space\u00A0'}),
-          new Txt({fontFamily: F.mono, fontWeight: 700, fontSize: 27, fill: C.ink, letterSpacing: 0.01, text: r.space}),
+          new Txt({fontFamily: F.mono, fontSize: S.label, fill: C.muted, letterSpacing: 0.01, text: 'space\u00A0'}),
+          new Txt({fontFamily: F.mono, fontWeight: 700, fontSize: S.label, fill: C.ink, letterSpacing: 0.01, text: r.space}),
         ],
       });
       const card = panel({
@@ -85,29 +85,29 @@ export class Ladder {
         layout: true,
         direction: 'row',
         alignItems: 'center',
-        gap: 26,
-        padding: [0, 30],
+        gap: 24,
+        padding: [0, 28],
         opacity: 0,
         children: [
           new Rect({
-            width: 52,
-            height: 52,
-            radius: 26,
+            width: 56,
+            height: 56,
+            radius: 28,
             fill: C.cell,
             stroke: '#3A3843',
             lineWidth: 2,
             layout: true,
             justifyContent: 'center',
             alignItems: 'center',
-            children: [new Txt({text: String(i + 1), fontFamily: F.display, fontWeight: 800, fontSize: 26, fill: C.ink})],
+            children: [new Txt({text: String(i + 1), fontFamily: F.display, fontWeight: 800, fontSize: S.label, fill: C.ink})],
           }),
           new Layout({
             direction: 'column',
             gap: 6,
             grow: 1,
             children: [
-              new Txt({text: r.name, fontFamily: F.display, fontWeight: 700, fontSize: 36, fill: C.ink}),
-              ...(r.note ? [new Txt({text: r.note, fontFamily: F.body, fontSize: 26, fill: C.muted})] : []),
+              new Txt({text: r.name, fontFamily: F.display, fontWeight: 700, fontSize: 38, fill: C.ink}),
+              ...(r.note ? [new Txt({text: r.note, fontFamily: F.body, fontSize: S.small, fill: C.muted})] : []),
             ],
           }),
           new Layout({width: barMaxW, height: 14, alignItems: 'center', children: [bar]}),
@@ -117,7 +117,7 @@ export class Ladder {
       this.node.add(card);
       this.rows.push({card, bar, barMax: barMaxW * Math.max(0.06, Math.min(1, r.cost)), chips: [chipT, chipS]});
     });
-    this.star = new Chip('★  INTERVIEW PICK', C.gold, {fontSize: 22});
+    this.star = new Chip('★  INTERVIEW PICK', C.gold, {fontSize: S.small});
     this.node.add(this.star.node);
   }
 
@@ -136,16 +136,18 @@ export class Ladder {
     );
     yield* r.card.stroke('#34323C', 0.6);
   }
-  /** Mark rung i as the pick: gold outline and glow, a star chip, the others recede. */
+  /** Mark rung i as the pick: gold outline and glow, a star chip; the others' cost bars recede (their text stays readable). */
   public *pick(i: number, label = '★  INTERVIEW PICK', d = 0.5): ThreadGenerator {
     const r = this.rows[i];
     this.star.txt.text(label);
-    // a solid tab that sits on top of the (slightly scaled-up) card, so the gold outline never runs through it
+    // a solid tab on the (slightly scaled-up) card's edge, so the gold outline never runs through it: under the
+    // last rung (nothing below it but the caption gap), above any other rung
+    const below = i === this.rows.length - 1 && this.rows.length > 1;
     this.star.node.fill(C.panelHi);
-    this.star.node.position(() => [
-      r.card.x() + r.card.width() / 2 - this.star.node.width() / 2 - 24,
-      r.card.y() - (r.card.height() * r.card.scale().y) / 2 - this.star.node.height() / 2 + 2,
-    ]);
+    this.star.node.position(() => {
+      const off = (r.card.height() * r.card.scale().y) / 2 + this.star.node.height() / 2 - 2;
+      return [r.card.x() + r.card.width() / 2 - this.star.node.width() / 2 - 24, r.card.y() + (below ? off : -off)];
+    });
     yield* all(
       r.card.stroke(C.gold, d),
       r.card.lineWidth(3, d),
@@ -153,7 +155,7 @@ export class Ladder {
       r.card.shadowBlur(50, d),
       r.card.scale(1.03, d, easeOutBack),
       delay(0.15, this.star.show()),
-      ...this.rows.filter((_, k) => k !== i).map(o => o.card.opacity(0.42, d)),
+      ...this.rows.filter((_, k) => k !== i).map(o => all(o.bar.opacity(0.35, d), o.card.stroke('#2A2930', d))),
     );
   }
   public *hide(d = 0.35): ThreadGenerator {

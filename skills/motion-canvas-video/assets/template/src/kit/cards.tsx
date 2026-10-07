@@ -58,11 +58,14 @@ export class QuestionCard {
 
   public constructor(props: NodeProps & {width?: number} = {}) {
     const {width = 820, ...rest} = props;
-    this.kicker = new Txt({text: 'QUESTION', fontFamily: F.body, fontWeight: 700, fontSize: 24, letterSpacing: 5, fill: C.accent});
+    this.kicker = new Txt({text: 'QUESTION', fontFamily: F.body, fontWeight: 700, fontSize: S.label, letterSpacing: 5, fill: C.accent});
     this.text = new Txt({text: '', fontFamily: F.display, fontWeight: 700, fontSize: 46, lineHeight: 58, fill: C.ink, textWrap: true, width: width - 220});
-    this.ans = new Txt({text: '', fontFamily: F.body, fontWeight: 600, fontSize: 38, lineHeight: 48, fill: C.good, textWrap: true, width: width - 80, opacity: 0});
-    this.ringBg = new Circle({size: 104, stroke: alpha(C.ink, 0.12), lineWidth: 9});
+    this.ans = new Txt({text: '', fontFamily: F.body, fontWeight: 600, fontSize: 40, lineHeight: 50, fill: C.good, textWrap: true, width: width - 80, opacity: 0});
+    // layout: false on the ring's parts: inside the header row they would otherwise be laid out side by side
+    // (squashed into ovals with the number beside them) instead of stacked on one centre
+    this.ringBg = new Circle({layout: false, size: 104, stroke: alpha(C.ink, 0.12), lineWidth: 9});
     this.ring = new Circle({
+      layout: false,
       size: 104,
       stroke: C.accent,
       lineWidth: 9,
@@ -73,6 +76,7 @@ export class QuestionCard {
       shadowBlur: 14,
     });
     this.secs = new Txt({
+      layout: false,
       text: () => String(Math.max(0, Math.ceil(this.left() - 1e-6))),
       fontFamily: F.mono,
       fontWeight: 700,
@@ -163,7 +167,7 @@ export class TitleCard {
 
   public constructor(o: {kicker: string; lines: string[]; accent?: string; subtitle?: string; y?: number}) {
     const y0 = o.y ?? -40;
-    const kicker = new Txt({text: o.kicker, y: y0 - 190, fontFamily: F.body, fontWeight: 700, fontSize: 26, letterSpacing: 7, fill: C.accent, opacity: 0});
+    const kicker = new Txt({text: o.kicker, y: y0 - 190, fontFamily: F.body, fontWeight: 700, fontSize: S.label, letterSpacing: 7, fill: C.accent, opacity: 0});
     this.node.add(kicker);
     this.parts.push(kicker);
     o.lines.forEach((ln, i) => {

@@ -9,7 +9,7 @@ export function* intro(f: Film) {
     accent: 'K',
   });
   f.w.hud.add(title.node);
-  f.cam.set({focus: f.g.center(), anchor: [0, 70], zoom: 0.92});
+  f.cam.set({focus: f.g.center(), anchor: [0, 66], zoom: 0.86}); // chapter 1's framing: under the input panel
 
   yield* waitUntilLineStart('i1', -0.1);
   yield title.in(0.7, 2.2);

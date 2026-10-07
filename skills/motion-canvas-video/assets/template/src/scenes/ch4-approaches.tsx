@@ -8,9 +8,9 @@ import type {Film} from './film-context';
 export function* approaches(f: Film) {
   const {w, g, cam} = f;
   yield* waitUntilTime(chapter(4).start - 0.6);
-  yield all(cam.frame(g.center(), [640, -292], 0.5, 1.2), g.labels(false, 0.4));
+  yield all(cam.frame(g.center(), [650, -255], 0.5, 1.2), g.labels(false, 0.4));
 
-  const lad = new Ladder({position: [-40, 95], rungs: RUNGS, width: 1460, rungH: 118});
+  const lad = new Ladder({position: [40, 110], rungs: RUNGS, width: 1540, rungH: 116});
   w.hud.add(lad.node);
 
   yield* waitUntilLine('x1');

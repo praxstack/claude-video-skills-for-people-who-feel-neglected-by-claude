@@ -3,7 +3,7 @@ import React from 'react';
 import {Span, useF} from '../lib/span';
 import {chapterStart, f, fEnd, fPhrase, fStart, sec} from '../lib/timing';
 import {clamp01, ease, EASE, pop} from '../lib/motion';
-import {C, FONT} from '../kit/tokens';
+import {C, FONT, SIZE} from '../kit/tokens';
 import {Chip, RichText} from '../kit/Panel';
 import {InputDecoder, type InputFly, type InputHL} from '../kit/InputDecoder';
 import {edgeTagWorld, nodeWorld} from '../kit/Graph';
@@ -22,10 +22,11 @@ const Decoder: React.FC = () => {
   const hl: InputHL[] = [
     {id: 'n', from: f('p1', -0.1), to: f('p1', 1.3), color: C.accent},
     ...['f0', 'f1', 'f2', 'f3', 'f4'].map((id, i) => ({id, from: BEAT.entryFly(i) - 3, to: BEAT.entryFly(i) + BEAT.entryDur + 8, color: C.amber})),
-    // the worked entry, colour-coded like the labels on the map: from (cyan), to (mint), price (amber)
-    {id: 'f0', char: 1, len: 1, from: fPhrase('p1', 'from', -0.1), to: f('p2', -0.1), color: C.cyan},
-    {id: 'f0', char: 3, len: 1, from: fPhrase('p1', 'to,', -0.1), to: f('p2', -0.1), color: C.mint},
-    {id: 'f0', char: 5, len: 3, from: fPhrase('p1', 'price', -0.1), to: f('p2', -0.1), color: C.amber},
+    // the worked entry, colour-coded like the labels on the map: from (cyan), to (mint), price (amber); each
+    // lands with its label, just before the word (BEAT.labelLead)
+    {id: 'f0', char: 1, len: 1, from: fPhrase('p1', 'from', BEAT.labelLead), to: f('p2', -0.1), color: C.cyan},
+    {id: 'f0', char: 3, len: 1, from: fPhrase('p1', 'to,', BEAT.labelLead), to: f('p2', -0.1), color: C.mint},
+    {id: 'f0', char: 5, len: 3, from: fPhrase('p1', 'price', BEAT.labelLead), to: f('p2', -0.1), color: C.amber},
     {id: 'src', from: BEAT.srcAt() - 4, to: BEAT.srcAt() + sec(1.3), color: C.cyan},
     {id: 'dst', from: BEAT.dstAt() - 4, to: BEAT.dstAt() + sec(1.3), color: C.mint},
     {id: 'k', from: f('p3', -0.1), to: f('p3', 2.0), color: C.accent},
@@ -46,14 +47,15 @@ const Decoder: React.FC = () => {
   );
 };
 
-/** FROM / TO / PRICE labels on the map while the voice says them (colour-matched to the text) */
+/** FROM / TO / PRICE labels on the map while the voice says them (colour-matched to the text). Each pop starts
+ *  BEAT.labelLead before its word, so the label has landed (the spring settles in about 0.25 s) when it is heard. */
 const EntryLabels: React.FC = () => {
   const fr = useF();
   const end = f('p2', -0.1);
   const items = [
-    {at: fPhrase('p1', 'from', -0.1), p: nodeWorld(MAP, PLACE.decode, '0'), dy: -100, text: 'FROM', c: C.cyan},
-    {at: fPhrase('p1', 'to,', -0.1), p: nodeWorld(MAP, PLACE.decode, '1'), dy: -100, text: 'TO', c: C.mint},
-    {at: fPhrase('p1', 'price', -0.1), p: edgeTagWorld(MAP, PLACE.decode, 'e01'), dy: -62, text: 'PRICE', c: C.amber},
+    {at: fPhrase('p1', 'from', BEAT.labelLead), p: nodeWorld(MAP, PLACE.decode, '0'), dy: -100, text: 'FROM', c: C.cyan},
+    {at: fPhrase('p1', 'to,', BEAT.labelLead), p: nodeWorld(MAP, PLACE.decode, '1'), dy: -100, text: 'TO', c: C.mint},
+    {at: fPhrase('p1', 'price', BEAT.labelLead), p: edgeTagWorld(MAP, PLACE.decode, 'e01'), dy: -62, text: 'PRICE', c: C.amber},
   ];
   return (
     <>
@@ -62,7 +64,7 @@ const EntryLabels: React.FC = () => {
         if (k <= 0) return null;
         return (
           <div key={it.text} style={{position: 'absolute', left: it.p.x, top: it.p.y + it.dy, transform: `translate(-50%, -50%) scale(${k})`,
-            fontFamily: FONT.sans, fontWeight: 900, fontSize: 28, letterSpacing: '0.1em', color: C.bg, background: it.c, padding: '7px 16px', borderRadius: 12,
+            fontFamily: FONT.sans, fontWeight: 900, fontSize: SIZE.small, letterSpacing: '0.1em', color: C.bg, background: it.c, padding: '7px 16px', borderRadius: 12,
             boxShadow: `0 0 26px ${it.c}88`}}>{it.text}</div>
         );
       })}
@@ -77,8 +79,9 @@ const StopsAndFare: React.FC = () => {
   const kIn = pop(fr, f('p3', 0.35));
   const out = 1 - ease(fr, fEnd('p4', -0.4), 10);
   const r0 = BEAT.routeStart();
-  const leg1 = r0 + sec(1.0);
-  const leg2 = r0 + sec(1.9);
+  const leg1 = BEAT.leg1();
+  const leg2 = BEAT.leg2();
+  const total = BEAT.totalAt();
   const ans = BEAT.answerAt();
   const meter = pop(fr, r0);
   const show = (at: number) => clamp01(pop(fr, at));
@@ -103,11 +106,11 @@ const StopsAndFare: React.FC = () => {
         <div style={{position: 'absolute', left: 96, top: 548, width: 300, padding: '22px 30px 18px', borderRadius: 22, background: 'rgba(16,17,21,0.93)',
           opacity: clamp01(meter) * out, transform: `translateY(${(1 - meter) * 24}px)`,
           border: `2px solid ${won ? C.mint : C.line2}`, boxShadow: won ? `0 0 44px -8px ${C.mint}` : '0 20px 40px -18px #000'}}>
-          <div style={{fontFamily: FONT.sans, fontWeight: 800, fontSize: 26, letterSpacing: '0.16em', color: C.muted, marginBottom: 6}}>FARE</div>
+          <div style={{fontFamily: FONT.sans, fontWeight: 800, fontSize: SIZE.label, letterSpacing: '0.14em', color: C.muted, marginBottom: 6}}>FARE</div>
           {row('0 → 1', '100', r0 + 4, leg1, C.amber)}
           {row('1 → 3', '600', r0 + 8, leg2, C.amber)}
           <div style={{height: 3, borderRadius: 2, margin: '8px 0 4px', background: won ? C.mint : C.line2, opacity: show(r0 + 12)}} />
-          {row('', '700', r0 + 12, ans, C.mint, true)}
+          {row('', '700', r0 + 12, total, C.mint, true)}
         </div>
       )}
     </>

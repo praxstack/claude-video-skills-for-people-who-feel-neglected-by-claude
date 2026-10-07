@@ -1,18 +1,23 @@
 // Code panel: monospace with ligatures off, syntax colours from the palette, line numbers, chunked reveal and
-// an active-line highlight that glides between ranges as the narration moves through the code.
-//   <CodePanel fr={fr} x={96} y={150} code={CPP} fs={28} title="solution.cpp"
+// an active-line highlight that glides between ranges as the narration moves through the code. The active
+// range gets the highlight bar, an accent line number and bold type; the other lines stay readable (opacity
+// 0.8, every colour above 4.5:1 on the panel), never faded out.
+//   <CodePanel fr={fr} x={96} y={150} code={CPP} fs={30} title="solution.cpp"
 //     reveal={[[0, 4, f('c1')], [5, 12, f('c2')]]}               // [firstLine, lastLine, frame]
 //     active={[[f('c1'), 2, 4], [f('c2', 1.0), 6, 6]]}             // [frame, firstLine, lastLine]; -1 hides
 //     pulse={[[f('c3', 0.5), 11]]} />                              // [frame, line]: a flash on that line
 import React from 'react';
 import {clamp01, ease, EASE, track, bump} from '../lib/motion';
-import {C, FONT, MONO_ADVANCE, NO_LIGA, SHADOW} from './tokens';
+import {C, FONT, MONO_ADVANCE, NO_LIGA, SHADOW, SIZE} from './tokens';
 import {Dots} from './Panel';
 
 const KW = new Set(['int', 'long', 'const', 'for', 'while', 'if', 'else', 'return', 'auto', 'void', 'bool', 'true', 'false', 'class', 'struct', 'public', 'private', 'using', 'namespace', 'new', 'delete', 'break', 'continue', 'static', 'unsigned', 'char', 'double', 'float', 'def', 'in', 'and', 'or', 'not', 'None', 'let', 'var', 'function']);
 const TYPES = new Set(['vector', 'string', 'map', 'unordered_map', 'set', 'pair', 'queue', 'priority_queue', 'deque', 'array', 'size_t', 'list', 'dict']);
 
-export const CODE_COL = {kw: C.violet, type: C.cyan, num: C.amber, com: '#7E7A72', fn: C.mint, txt: '#E9E4DA', punct: '#A8A297', str: '#F4A99A'};
+// every colour keeps >= 4.5:1 on the panel even on a dimmed (0.8) line; comments are set apart by italics
+export const CODE_COL = {kw: C.violet, type: C.cyan, num: C.amber, com: '#B0A99C', fn: C.mint, txt: '#E9E4DA', punct: '#B3AEA3', str: '#F4A99A'};
+/** opacity of the lines outside the active range */
+export const CODE_DIM = 0.8;
 
 /** tokenise one line into coloured spans (C++/Python/JS-ish; good enough for explainers) */
 export const highlight = (line: string): React.ReactNode[] => {
@@ -38,16 +43,18 @@ export const highlight = (line: string): React.ReactNode[] => {
   return out;
 };
 
+/** panel geometry: header bar 66 px, code from `top`; w and h are the panel's outer size */
 export const codeLayout = (code: string, x: number, y: number, fs = 30, lh = Math.round(fs * 1.38)) => {
   const lines = code.replace(/\n$/, '').split('\n');
   const cols = Math.max(...lines.map((l) => l.length));
   const gutter = fs * 2.4;
-  const top = 86;
-  const w = 44 + gutter + cols * fs * MONO_ADVANCE + 40;
-  const h = top + lines.length * lh + 22;
+  const padL = 34;
+  const top = 76;
+  const w = padL + gutter + cols * fs * MONO_ADVANCE + 30;
+  const h = top + lines.length * lh + 16;
   /** world point at the left/centre of line i (to aim arrows or the camera at a line) */
-  const lineAt = (i: number) => ({x: x + 44 + gutter, y: y + top + i * lh + lh / 2});
-  return {lines, cols, gutter, top, w, h, lh, fs, lineAt};
+  const lineAt = (i: number) => ({x: x + padL + gutter, y: y + top + i * lh + lh / 2});
+  return {lines, cols, gutter, padL, top, w, h, lh, fs, lineAt};
 };
 
 export const CodePanel: React.FC<{
@@ -71,12 +78,12 @@ export const CodePanel: React.FC<{
     <div style={{position: 'absolute', left: x, top: y, width: lay.w, height: lay.h, opacity: o, borderRadius: 26,
       background: 'linear-gradient(180deg, rgba(30,31,38,0.97), rgba(17,18,22,0.97))', border: `1.5px solid ${C.line}`, boxShadow: SHADOW.card,
       fontFeatureSettings: NO_LIGA, fontVariantLigatures: 'none'}}>
-      <div style={{position: 'absolute', left: 30, top: 30, display: 'flex', alignItems: 'center', gap: 24}}>
+      <div style={{position: 'absolute', left: 28, top: 0, height: 66, display: 'flex', alignItems: 'center', gap: 22}}>
         <Dots />
-        <div style={{fontFamily: FONT.mono, fontWeight: 700, fontSize: 28, color: C.ink}}>{title}</div>
-        {badge && <div style={{fontFamily: FONT.mono, fontWeight: 700, fontSize: 26, color: C.accent, padding: '3px 12px', borderRadius: 8, background: C.accent + '22'}}>{badge}</div>}
+        <div style={{fontFamily: FONT.mono, fontWeight: 700, fontSize: SIZE.small, color: C.ink}}>{title}</div>
+        {badge && <div style={{fontFamily: FONT.mono, fontWeight: 700, fontSize: SIZE.small, color: C.accentText, padding: '2px 12px', borderRadius: 8, background: C.accent + '22'}}>{badge}</div>}
       </div>
-      <div style={{position: 'absolute', left: 0, top: 76, width: lay.w, height: 1.5, background: C.line}} />
+      <div style={{position: 'absolute', left: 0, top: 66, width: lay.w, height: 1.5, background: C.line}} />
       {anyActive && (
         <div style={{position: 'absolute', left: 14, top: lay.top + act.a * lay.lh - 3, width: lay.w - 28, height: (act.b - act.a + 1) * lay.lh + 6, borderRadius: 10, opacity: act.o,
           background: `linear-gradient(90deg, ${C.accent}38, ${C.accent}0C)`, borderLeft: `5px solid ${C.accent}`, boxShadow: `0 0 30px -8px ${C.accent}88`}} />
@@ -89,12 +96,13 @@ export const CodePanel: React.FC<{
       {lay.lines.map((ln, i) => {
         const r = shown(i);
         const inAct = i >= Math.round(act.a) && i <= Math.round(act.b);
-        const dim = dimOthers && anyActive && !inAct ? 0.42 * act.o : 0;
+        const dim = dimOthers && anyActive && !inAct ? (1 - CODE_DIM) * act.o : 0;
+        const on = inAct && anyActive;
         return (
-          <div key={i} style={{position: 'absolute', left: 44, top: lay.top + i * lay.lh, height: lay.lh, display: 'flex', alignItems: 'center',
-            fontFamily: FONT.mono, fontSize: fs, fontWeight: 500, whiteSpace: 'pre', letterSpacing: 0, opacity: clamp01(r) * (1 - dim), transform: `translateX(${(1 - r) * -18}px)`}}>
-            <span style={{color: inAct && anyActive ? C.accent : C.faint, width: lay.gutter - fs * 0.8, display: 'inline-block', textAlign: 'right', marginRight: fs * 0.8, fontWeight: 700}}>{i + 1}</span>
-            {highlight(ln)}
+          <div key={i} style={{position: 'absolute', left: lay.padL, top: lay.top + i * lay.lh, height: lay.lh, display: 'flex', alignItems: 'center',
+            fontFamily: FONT.mono, fontSize: fs, fontWeight: on ? 700 : 500, whiteSpace: 'pre', letterSpacing: 0, opacity: clamp01(r), transform: `translateX(${(1 - r) * -18}px)`}}>
+            <span style={{color: on ? C.accent : C.faint, width: lay.gutter - fs * 0.8, display: 'inline-block', textAlign: 'right', marginRight: fs * 0.8, fontWeight: 700}}>{i + 1}</span>
+            <span style={{opacity: 1 - dim}}>{highlight(ln)}</span>
           </div>
         );
       })}

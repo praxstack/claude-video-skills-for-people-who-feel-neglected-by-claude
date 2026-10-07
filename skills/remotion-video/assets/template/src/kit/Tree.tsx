@@ -8,7 +8,7 @@
 // `sub` (a running cost) sits to the right of its node; a cut node gets a rose X badge.
 import React from 'react';
 import {clamp01, ease, EASE, pop} from '../lib/motion';
-import {C, FONT} from './tokens';
+import {C, FONT, SIZE} from './tokens';
 
 export type TNode = {id: string; parent?: string; label: string; sub?: string; at: number; tone?: 'ok' | 'cut' | 'win' | 'dim'; toneAt?: number};
 
@@ -70,7 +70,7 @@ export const Tree: React.FC<{
         })}
       </svg>
       {limit && ease(fr, limit.at, 14) > 0 && (
-        <div style={{position: 'absolute', right: -40, top: limit.depth * levelH + levelH / 2 + 10, fontFamily: FONT.sans, fontWeight: 800, fontSize: 28, color: C.rose,
+        <div style={{position: 'absolute', right: -40, top: limit.depth * levelH + levelH / 2 + 10, fontFamily: FONT.sans, fontWeight: 800, fontSize: SIZE.small, color: C.rose,
           opacity: ease(fr, limit.at + 8, 10), whiteSpace: 'nowrap'}}>{limit.label}</div>
       )}
       {nodes.map((n) => {
@@ -86,7 +86,7 @@ export const Tree: React.FC<{
               border: `3px solid ${tone === 'ok' ? 'rgba(242,237,228,0.3)' : col}`, boxShadow: tone === 'win' ? `0 0 34px ${C.mint}AA` : '0 10px 20px -8px rgba(0,0,0,0.8)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT.mono, fontWeight: 800, fontSize: r * 0.95, color: col}}>{n.label}</div>
             {n.sub && (
-              <div style={{position: 'absolute', left: r * 2 + 10, top: r - 17, fontFamily: FONT.mono, fontWeight: 800, fontSize: 28,
+              <div style={{position: 'absolute', left: r * 2 + 10, top: r - 19, fontFamily: FONT.mono, fontWeight: 800, fontSize: SIZE.small, lineHeight: 1.25,
                 color: tone === 'cut' ? C.rose : tone === 'win' ? C.mint : C.amber, whiteSpace: 'nowrap'}}>{n.sub}</div>
             )}
             {tone === 'cut' && (

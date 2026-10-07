@@ -25,7 +25,7 @@ window.TOKENS = {
     mono: "'JetBrains Mono', 'Inter', monospace",  // ligatures are switched off in styles.css (.mono)
     comic: "'Bangers', 'Inter', sans-serif",
   },
-  size: { headline: 112, title: 72, body: 44, caption: 40, code: 29, label: 28, small: 26 },
+  size: { headline: 112, title: 72, body: 44, caption: 40, code: 30, label: 30, small: 28 },   // 1080p px; nothing on screen under 26 (aim for 28+: world text shrinks with the camera)
   safe: 96,           // keep text this far from every edge
   captionBand: 180,   // bottom band reserved for captions; the subject stays above it
   // Light per chapter (index = chapter number): a warm key light top-left and a rim light bottom-right.

@@ -76,11 +76,14 @@ function tokenizeLine(s) { // -> per-character colour keys
   }
   void i; return out;
 }
-// o: {code, x, y, w, size, lh, title ('C++'), keys, z, numbers (line numbers, default true)}
+// o: {code, x, y, w, size, lh, title ('C++'), keys, z, numbers (line numbers, default true), padT (top of the first
+//     line, default 92), padB (below the last line, default 34)}
+// Focus never fades code into the paper: the other lines turn the single S.codeDim colour (6:1 on the card) while
+// the focused lines keep their syntax colours, the highlighter and the gutter pointer.
 function codeCard(o) {
   const lines = o.code.replace(/\s+$/, '').split('\n'), size = o.size || S.size.code, lh = o.lh || Math.round(size * 1.36);
-  const cw = monoW(size), gutter = o.numbers === false ? 30 : cw * 2 + 34, padT = 92;
-  const w = o.w || Math.ceil(gutter + cw * Math.max(...lines.map((l) => l.length)) + 36), h = o.h || padT + lines.length * lh + 40;
+  const cw = monoW(size), gutter = o.numbers === false ? 30 : cw * 2 + 34, padT = o.padT ?? 92;
+  const w = o.w || Math.ceil(gutter + cw * Math.max(...lines.map((l) => l.length)) + 36), h = o.h || Math.round(padT + (lines.length - 1) * lh + size * 0.3 + (o.padB ?? 34));
   let keys = placed(o.keys, o.x ?? 90, o.y ?? 120);
   const reveals = [], focuses = [];
   const colors = lines.map((l) => tokenizeLine(l).map((k) => S.syntax[k]));
@@ -102,12 +105,12 @@ function codeCard(o) {
       const total = lines.slice(r.a - 1, r.b).reduce((s, l) => s + l.length + 6, 0); let budget = P(t, r.at, r.dur, Ease.lin) * total;
       for (let n = r.a; n <= r.b; n++) { const len = lines[n - 1].length; const k = clamp(budget / (len + 6)); shown[n - 1] = Math.max(shown[n - 1], k); budget -= len + 6; }
     }
-    // focus: highlighter swipe behind the active lines, others dim
-    let dimOthers = 0; const active = new Set();
+    // focus: highlighter swipe behind the active lines (which turn bold), the others turn S.codeDim
+    let dimOthers = 0; const active = new Set(), boldK = {};
     for (const f of focuses) {
       const k = env(t, f.at, f.until, 0.3, 0.25); if (k <= 0) continue;
       dimOthers = Math.max(dimOthers, k);
-      for (let n = f.a; n <= f.b; n++) active.add(n);
+      for (let n = f.a; n <= f.b; n++) { active.add(n); boldK[n] = Math.max(boldK[n] || 0, k); }
       const sw = P(t, f.at, 0.35, Ease.out), y0 = padT + (f.a - 1) * lh - size * 0.95, y1 = padT + (f.b - 1) * lh + size * 0.38;
       ctx.save(); ctx.globalAlpha *= k; ctx.fillStyle = f.color; const r = mulberry32(f.a * 31 + f.b);
       ctx.beginPath(); ctx.moveTo(gutter - 6, y0 + r() * 4); ctx.lineTo(gutter - 6 + (w - gutter - 24) * sw, y0 + r() * 4); ctx.lineTo(gutter - 9 + (w - gutter - 24) * sw, y1 - r() * 4); ctx.lineTo(gutter - 4, y1); ctx.closePath(); ctx.fill(); ctx.restore();
@@ -117,9 +120,12 @@ function codeCard(o) {
     }
     lines.forEach((ln, i) => {
       const k = shown[i]; if (k <= 0) return;
-      const y = padT + i * lh, dim = active.size && !active.has(i + 1) ? 1 - 0.5 * dimOthers : 1;
-      if (o.numbers !== false) drawMono(ctx, String(i + 1).padStart(2, ' '), 14, y, { size: size * 0.8, color: S.inkFaint, alpha: dim });
-      drawMono(ctx, ln, gutter, y, { size, colors: colors[i], alpha: dim, write: k >= 1 ? undefined : k, caret: k < 1 });
+      const y = padT + i * lh, dim = active.size && !active.has(i + 1) ? dimOthers : 0;
+      const cols = dim > 0 ? colors[i].map((c) => mixHex(c, S.codeDim, dim)) : colors[i];
+      if (o.numbers !== false) drawMono(ctx, String(i + 1).padStart(2, ' '), 14, y, { size: Math.max(26, size * 0.88), color: S.codeDim });
+      const b = boldK[i + 1] || 0, wr = k >= 1 ? undefined : k; // bold cross-fades in with the highlighter
+      if (b < 1) drawMono(ctx, ln, gutter, y, { size, colors: cols, write: wr, caret: k < 1, alpha: 1 - b });
+      if (b > 0) drawMono(ctx, ln, gutter, y, { size, colors: cols, weight: 700, write: wr, caret: false, alpha: b });
     });
     ctx.restore();
   });
@@ -127,9 +133,12 @@ function codeCard(o) {
 }
 
 // ------------------------------------------------------------------ dry-run table
-// o: {x, y, cols: ['city 0', ...], rows: ['start', 'round 0', ...], cw, rh, labelW, at (grid draws on), keys, z}
+// o: {x, y, cols: ['city 0', ...], rows: ['start', 'round 0', ...], cw, rh, labelW, at (grid draws on), keys, z,
+//     headSize (column chips, default S.size.head), labelSize (row labels, default S.size.rowLabel)}
+// Column chips are the column's node colour lightened, lettered in dark ink (at least 6:1 on every node colour).
 function table(o) {
-  const cols = o.cols, rows = o.rows, cw = o.cw || 118, rh = o.rh || 78, lw = o.labelW || 150, hh = o.headH || 54;
+  const cols = o.cols, rows = o.rows, cw = o.cw || 118, rh = o.rh || 78, lw = o.labelW || 150, hh = o.headH || 62;
+  const headSize = o.headSize || S.size.head, labelSize = o.labelSize || S.size.rowLabel;
   const w = lw + cols.length * cw + 30, h = hh + rows.length * rh + 34, at = o.at ?? 0;
   let keys = placed(o.keys, o.x ?? 1200, o.y ?? 560);
   const cells = [], rowHls = [];
@@ -153,11 +162,12 @@ function table(o) {
       const k = pop(t, at + 0.2 + c * 0.08, 0.45); if (k.s <= 0) return;
       const col = (o.colColors || S.node)[c % S.node.length], cx = lw + c * cw + cw / 2;
       ctx.save(); ctx.translate(cx, hh / 2 + 4); ctx.scale(k.sx, k.sy);
-      if (S.kind === 'paper') { pathPts(ctx, rrPts(-cw / 2 + 8, -18, cw - 16, 36, 6)); ctx.fillStyle = col; ctx.fill(); }
-      drawText(ctx, s, 0, 0, { size: 28, color: S.kind === 'paper' ? S.nodeInk[c % S.node.length] : col, align: 'center', base: 'middle' });
+      const chH = Math.round(headSize * 1.32);
+      if (S.kind === 'paper') { pathPts(ctx, rrPts(-cw / 2 + 6, -chH / 2, cw - 12, chH, 6)); ctx.fillStyle = mixHex(col, '#FFFFFF', 0.38); ctx.fill(); }
+      drawText(ctx, s, 0, 0, { size: headSize, color: S.kind === 'paper' ? S.ink : col, align: 'center', base: 'middle', maxW: cw - 18 });
       ctx.restore();
     });
-    rows.forEach((s, r) => drawText(ctx, s, 26, hh + r * rh + rh / 2 + 18, { size: 34, color: S.inkSoft, write: P(t, at + 0.3 + r * 0.1, 0.4, Ease.lin), t }));
+    rows.forEach((s, r) => drawText(ctx, s, 22, hh + r * rh + rh / 2 + labelSize * 0.38, { size: labelSize, color: S.inkSoft, write: P(t, at + 0.3 + r * 0.1, 0.4, Ease.lin), t, maxW: lw - 30 }));
     // cells: the newest value written at or before t wins; the previous one fades as the new one is written
     const byCell = {};
     for (const q of cells) if (t >= q.at) { const key = q.r + ':' + q.c; (byCell[key] = byCell[key] || []).push(q); }
@@ -211,7 +221,8 @@ function ladder(o) {
       ctx.save(); ctx.translate(w + 70, y); ctx.scale(k.sx, k.sy); ctx.rotate(Math.sin(t * 2) * 0.08);
       blit(ctx, cached('pickstar', () => sprite(140, 140, 70, 70, (g) => { const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? 22 : 50; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); } cutout(g, pts, S.gold, { seed: 9, edge: 4, shadow: 10 }); }, 2)), 0, 0);
       ctx.restore();
-      stampAt(ctx, t, q.text, w - 190, y - rh * 0.62, q.at + 0.3, { size: 32, color: S.good, rot: 0.06 });
+      // the stamp sits on the open paper just above its rung (the board's top 86 px must be clear of other things)
+      stampAt(ctx, t, q.text, w - 200, y - rh / 2 - 45, q.at + 0.3, { size: 36, color: S.good, rot: 0.04 });
     }
     ctx.restore();
   });

@@ -5,11 +5,13 @@
 //   yield chrome.run();     // background thread: captions follow the voice, a card opens every chapter
 //
 // Captions show each line's `cap` from its slot start to its end, in the bottom 180 px band, wrapped to two
-// lines. Chapter cards play in the silence before each chapter (voice.py's chapter_gap) and collapse into
-// the "01 · THE PROBLEM" tag at the top left.
+// lines, ending 96 px above the bottom edge. The chapter tag and the show title sit on FRAME.headerY, their
+// text 96 px below the top edge. Chapter cards play in the silence between two chapters (the last word of one,
+// voice.py's chapter_gap, the first word of the next), leave before the new chapter's first word, and collapse
+// into the "01 · THE PROBLEM" tag at the top left. Start a chapter's content at its first line, not under the card.
 import {Gradient, Line, Node, Rect, Txt} from '@motion-canvas/2d';
 import {all, chain, delay, easeInCubic, easeInOutCubic, easeOutCubic, easeOutExpo, linear, waitFor, type ThreadGenerator} from '@motion-canvas/core';
-import {C, F, FRAME, alpha} from './theme';
+import {C, F, FRAME, S, alpha} from './theme';
 import {CHAPTERS, LINES, TOTAL, waitUntilTime} from './clock';
 import type {World} from './world';
 
@@ -24,6 +26,9 @@ export interface ChromeOptions {
 }
 
 const two = (n: number) => String(n).padStart(2, '0');
+const CARD_IN_HOLD = 0.88; // the card wipes in (0.38 s) and holds until this many seconds after it starts
+const CARD_OUT = 0.34;
+const chapterStart = (n: number) => CHAPTERS.find(c => c.n === n)?.start ?? 0;
 
 export class Chrome {
   public readonly captionTxt: Txt;
@@ -58,8 +63,10 @@ export class Chrome {
         ],
       }),
     });
+    // bottom-anchored: one or two lines, the last one ends 96 px above the bottom edge (the safe area)
     this.captionTxt = new Txt({
-      y: H / 2 - FRAME.captionBand / 2 + 14,
+      y: FRAME.captionBottom,
+      offset: [0, 1],
       width: 1640,
       textWrap: true,
       textAlign: 'center',
@@ -93,16 +100,16 @@ export class Chrome {
     }
 
     // chapter tag (lower third, top left)
-    this.tagNum = new Txt({text: '', fontFamily: F.comic, fontSize: 40, fill: C.accent, letterSpacing: 1, offset: [-1, 0]});
-    this.tag = new Txt({text: '', x: 64, fontFamily: F.body, fontWeight: 700, fontSize: 24, letterSpacing: 5, fill: C.ink, offset: [-1, 0]});
-    this.tagGroup = new Node({position: [-W / 2 + FRAME.safe, -H / 2 + 62], opacity: 0, children: [
-      new Rect({x: 50, width: 3, height: 34, fill: alpha(C.ink, 0.25)}),
+    this.tagNum = new Txt({text: '', fontFamily: F.comic, fontSize: 42, fill: C.accent, letterSpacing: 1, offset: [-1, 0]});
+    this.tag = new Txt({text: '', x: 70, fontFamily: F.body, fontWeight: 700, fontSize: 30, letterSpacing: 4, fill: C.ink, offset: [-1, 0]});
+    this.tagGroup = new Node({position: [-W / 2 + FRAME.safe, FRAME.headerY], opacity: 0, children: [
+      new Rect({x: 55, width: 3, height: 38, fill: alpha(C.ink, 0.3)}),
       this.tagNum,
       this.tag,
     ]});
     layer.add(this.tagGroup);
     if (o.show) {
-      layer.add(new Txt({position: [W / 2 - FRAME.safe, -H / 2 + 62], offset: [1, 0], text: o.show, fontFamily: F.body, fontWeight: 600, fontSize: 20, letterSpacing: 4, fill: C.dim}));
+      layer.add(new Txt({position: [W / 2 - FRAME.safe, FRAME.headerY], offset: [1, 0], text: o.show, fontFamily: F.body, fontWeight: 600, fontSize: S.small, letterSpacing: 3, fill: C.muted}));
     }
 
     // chapter card: a band that wipes across the middle
@@ -137,7 +144,7 @@ export class Chrome {
     for (const l of LINES) {
       yield* waitUntilTime(l.start, `caption ${l.id}`);
       const len = l.cap.length;
-      const size = len > 150 ? 34 : len > 120 ? 37 : 40;
+      const size = len > 160 ? 38 : 40; // quality bar: captions 38-44 px, two lines at most
       if (this.captionTxt.opacity() < 0.5) {
         this.captionTxt.text(l.cap);
         this.captionTxt.fontSize(size);
@@ -155,10 +162,28 @@ export class Chrome {
     yield* this.captionTxt.opacity(0, 0.5);
   }
 
+  /**
+   * When a chapter's card plays: inside the silence between the previous chapter's last word and this
+   * chapter's first word, and gone (exit finished) just before that first word. The chapter's first beat
+   * is keyed to that word, so the card never slides over the new chapter's content; it wipes over the end
+   * of the previous chapter while that chapter cleans up under it. A short silence shortens the hold.
+   */
+  private cardWindow(n: number) {
+    const first = LINES.find(l => l.chapter === n);
+    const before = LINES.filter(l => l.chapter < n);
+    const prev = before[before.length - 1];
+    const voiceIn = first ? first.voiceAt : chapterStart(n);
+    const voiceOut = prev ? prev.voiceAt + prev.voiceDur : 0;
+    const end = voiceIn - 0.03;
+    const t0 = Math.max(voiceOut + 0.05, end - (CARD_IN_HOLD + CARD_OUT));
+    return {t0, hold: Math.max(0.3, end - CARD_OUT - t0)};
+  }
+
   private *chapterCards(): ThreadGenerator {
     for (const c of CHAPTERS) {
       const wantCard = this.o.cardFor ? this.o.cardFor(c.n) : c.n > 0;
-      const t0 = Math.max(0, c.start - (wantCard ? 0.78 : 0.2));
+      const win = this.cardWindow(c.n);
+      const t0 = wantCard ? win.t0 : Math.max(0, c.start - 0.2);
       yield* waitUntilTime(t0, `chapter ${c.n} card`);
       if (wantCard) {
         this.cardNum.text(two(c.n));
@@ -173,8 +198,8 @@ export class Chrome {
           this.cardTitle.x(-420, 1.25, easeOutCubic),
           this.cardNum.x(-560, 1.25, easeOutCubic),
           this.tagGroup.opacity(0, 0.2),
-          chain(waitFor(0.88), all(this.card.x(FRAME.w + 200, 0.36, easeInCubic), delay(0.12, this.tagGroup.opacity(1, 0.35)))),
-          delay(0.6, (function* (self: Chrome) {
+          chain(waitFor(win.hold), all(this.card.x(FRAME.w + 200, CARD_OUT, easeInCubic), delay(0.12, this.tagGroup.opacity(1, 0.3)))),
+          delay(Math.min(0.6, win.hold * 0.7), (function* (self: Chrome) {
             self.tagNum.text(two(c.n));
             self.tag.text(self.label(c.n, c.name));
           })(this)),

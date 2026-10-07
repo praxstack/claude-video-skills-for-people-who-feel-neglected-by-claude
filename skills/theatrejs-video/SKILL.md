@@ -161,6 +161,10 @@ Then open the `stills/sheet-*.png` overviews and every still (Read the images). 
 - the frame shows what its line says
 - it would sit comfortably next to the reference films
 
+Then measure the text: `python3 $S/legibility.py --project .` checks every text in the stills (at least 26 px,
+4.5:1 contrast) and writes marked copies to `stills/legibility/`. The kit's sizes (`SIZE` and `GRAPH_TEXT` in
+`tokens.js`) pass at the demo's framing; if a still fails, frame tighter or enlarge the text, never dim it.
+
 Fix and re-run until it does, then:
 
 ```bash

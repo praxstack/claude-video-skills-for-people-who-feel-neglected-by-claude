@@ -21,6 +21,34 @@ const LAYERS = [
   ['fore', -620, 300],
 ];
 
+const DEPTH = Object.fromEntries(LAYERS.map(([name, depth]) => [name, depth]));
+
+/** how many screen px one layer px of `layer` covers when the camera has dollied to z (the dolly part only) */
+export function layerScale(layer, z = 0) {
+  const d = DEPTH[layer] ?? 0;
+  return (P + d) / Math.max(80, P + d - z);
+}
+
+/**
+ * Where a point (x, y) of a layer lands on screen for a camera {x, y, z, orbit, tilt, roll}: the same transform
+ * Stage.apply() gives the layer (pan, dolly, perspective, orbit, tilt, roll), without drift and shake.
+ * R.focus() uses it to keep panels on nearer layers, tilted panels and orbiting shots inside the frame.
+ */
+export function projectPoint(layer, x, y, cam = {}) {
+  const depth = DEPTH[layer] ?? 0;
+  const { x: cx = 0, y: cy = 0, z = 0, orbit = 0, tilt = 0, roll = 0 } = cam;
+  const dist = Math.max(80, P + depth - z), k = P / dist, S = (P + depth) / dist;
+  const th = (orbit * Math.PI) / 180, ph = (tilt * Math.PI) / 180, rr = (roll * Math.PI) / 180;
+  const tx = (-cx - depth * Math.sin(th)) * k, ty = (-cy + depth * Math.sin(ph)) * k;
+  // CSS applies the transform list right to left: scale, rotateZ(roll), rotateY(orbit), rotateX(-tilt), perspective
+  let X = (x - W / 2) * S, Y = (y - H / 2) * S, Z = 0;
+  [X, Y] = [X * Math.cos(rr) - Y * Math.sin(rr), X * Math.sin(rr) + Y * Math.cos(rr)];
+  [X, Z] = [X * Math.cos(th) + Z * Math.sin(th), -X * Math.sin(th) + Z * Math.cos(th)];
+  [Y, Z] = [Y * Math.cos(-ph) - Z * Math.sin(-ph), Y * Math.sin(-ph) + Z * Math.cos(-ph)];
+  const w = 1 - Z / dist;
+  return [W / 2 + X / w + tx, H / 2 + Y / w + ty];
+}
+
 export class Stage {
   // grain: 'still' (default: a fixed texture that also dithers gradient banding), 'moving' (a new offset every
   // frame: filmic, but full-frame noise that changes every frame multiplies the H.264 bitrate about 6x and slows

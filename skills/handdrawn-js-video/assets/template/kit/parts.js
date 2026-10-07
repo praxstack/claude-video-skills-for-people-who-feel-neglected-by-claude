@@ -37,32 +37,37 @@ function captionBand(o = {}) {
 }
 
 // ------------------------------------------------------------------ chapter labels (automatic, screen)
-// Each chapter: a torn-paper label pops in big at the centre during the chapter gap ("01 · The problem"), is
-// written on, then flies to the top-left corner and stays as the lower third until the next chapter tears it off.
+// Each chapter: a torn-paper label ("01 · The problem") lives only in the top-left corner the layout keeps free
+// for it (x 96..~640, y 100..184). In the chapter gap the previous label slides off to the left (0.8-0.5 s before
+// the start), the new one pops into the same spot and is written on, finishing as the chapter starts: before
+// its caption, its first word and its first content. It then stays as the lower third. It never covers the
+// subject or a board. (An earlier version popped it big at the centre first, over content already on screen.)
 function chapterLabels(o = {}) {
   const skip = new Set(o.skip ?? [0]), chs = TIMING_.chapters.filter((c) => !skip.has(c.n));
   const lab = (c) => `${String(c.n).padStart(2, '0')}  ·  ${c.name}`;
   screen(o.z ?? 95, (ctx, t) => {
     chs.forEach((c, j) => {
-      const tIn = c.start - 0.72, tBig = c.start + 0.5, tCorner = c.start + 1.0;
-      const nxt = chs[j + 1], tOut = nxt ? nxt.start - 0.74 : TIMING_.total + 1;
-      if (t < tIn || t > tOut + 0.5) return;
+      const tIn = c.start - 0.5;
+      const nxt = chs[j + 1], tOut = nxt ? nxt.start - 0.8 : TIMING_.total + 1; // leaves as its chapter ends
+      if (t < tIn || t > tOut + 0.3) return;
       const txt = lab(c), size = S.size.chapter, tw = measureText(txt, 'brush', size), w = Math.ceil((tw + 170) / 20) * 20, h = 150;
-      const p = pop(t, tIn, 0.6), m = P(t, tBig, tCorner - tBig, Ease.inOut);
-      const cs = 0.42, cx = lerp(W / 2, 96 + (w * cs) / 2, m), cy = lerp(H * 0.44, 132, m), sc = lerp(1, cs, m);
-      const off = P(t, tOut, 0.45, Ease.in); // tear away: tip over and fall
-      // dim the world a little while the big label is up
-      const dim = env(t, tIn, tBig, 0.3, 0.4) * 0.22;
+      const p = pop(t, tIn, 0.5);
+      // corner size: Caveat Brush lower case is short, so the corner label keeps the words near 50 px (measured ~30)
+      const cs = S.size.chapterCorner ?? 0.56, cx = 96 + (w * cs) / 2, cy = 100 + (h * cs) / 2;
+      const off = P(t, tOut, 0.3, Ease.in); // slides off to the left, out of the frame, over nothing
+      // a short dim of the world across the gap marks the chapter change
+      const dim = env(t, c.start - 0.8, c.start + 0.2, 0.3, 0.4) * 0.18;
       if (dim > 0) { ctx.fillStyle = S.kind === 'paper' ? `rgba(60,38,18,${dim})` : `rgba(0,0,0,${dim * 1.6})`; ctx.fillRect(0, 0, W, H); }
-      ctx.save(); ctx.translate(cx + off * 60, cy + off * off * 260); ctx.rotate(-0.025 + off * 0.5 + (1 - m) * 0.01); ctx.scale(sc * p.sx, sc * p.sy); ctx.globalAlpha *= 1 - off;
+      ctx.save(); ctx.translate(cx - off * (w * cs + 140), cy); ctx.rotate(-0.006 - off * 0.08); ctx.scale(cs * p.sx, cs * p.sy);
       drawCard(ctx, -w / 2, -h / 2, w, h, { kind: 'label', tape: 1, seed: 300 + c.n });
       const col = S.node[c.n % S.node.length], ink = S.kind === 'paper' ? S.cardInk : S.ink;
       blit(ctx, discSprite(String(c.n), col, S.nodeInk[c.n % S.node.length], 46), -w / 2 + 82, 0, { t, jit: 'chap' + c.n });
-      drawText(ctx, c.name, -w / 2 + 150, 0, { font: 'brush', size, color: ink, base: 'middle', write: P(t, tIn + 0.12, 0.75, Ease.inOut), t, boil: 0.8 });
+      drawText(ctx, c.name, -w / 2 + 150, 0, { font: 'brush', size, color: ink, base: 'middle', write: P(t, tIn + 0.05, 0.45, Ease.inOut), t, boil: 0.8 });
       ctx.restore();
     });
   });
 }
+
 // a paper disc with a hand-lettered label (node badges, chapter numbers, Q1 badges)
 function discSprite(label, color, ink, r = 44, font = 'brush') {
   return cached(`disc:${S.name}:${label}:${color}:${r}:${font}`, () => sprite(r * 2 + 60, r * 2 + 60, r + 30, r + 30, (g) => {
@@ -83,7 +88,7 @@ function titleCard(o) {
     ctx.save(); ctx.translate(x, y - off * 700); ctx.rotate(-0.02 - off * 0.25); ctx.scale(p.sx, p.sy);
     drawCard(ctx, -w / 2, -h / 2, w, h, { kind: 'label', tape: 2, seed: 4242 });
     const ink = S.kind === 'paper' ? S.cardInk : S.ink;
-    if (o.kicker) drawText(ctx, o.kicker, -w / 2 + 90, -h / 2 + 80, { size: 38, color: S.accent, write: P(t, at + 0.1, 0.5) });
+    if (o.kicker) drawText(ctx, o.kicker, -w / 2 + 90, -h / 2 + 80, { size: S.size.label, color: S.accent, write: P(t, at + 0.1, 0.5) });
     const wr = (k) => P(t, at + 0.25 + k * 0.55, 0.9, Ease.inOut);
     lines.forEach((s, k) => drawText(ctx, s, 0, -h / 2 + (o.kicker ? 110 : 70) + (k + 0.78) * size * 0.98, { font: 'brush', size, color: k ? S.accent : ink, align: 'center', write: wr(k), t, boil: 1 }));
     ctx.restore();
@@ -109,8 +114,9 @@ function questionCard(q, a, o = {}) {
     drawCard(ctx, x, 0, cw, Math.round(ch / 10) * 10, { kind: 'note', tape: 2, seed: 500 + n, first: 64, rule: Math.round(sz * 1.22), marginX: 120 });
     const ink = S.kind === 'paper' ? S.cardInk : S.ink;
     blit(ctx, discSprite('Q' + n, S.accent, S.nodeInk[0], 38), x + 62, 58, { t, jit: 'q' + n });
-    drawLines(ctx, qLines, x + 150, 62 + sz * 0.3, { size: sz, color: ink, lh: sz * 1.22, write: P(t, vAt(q), Math.min(1.6, Lq.voiceDur * 0.75), Ease.lin), t, seed: 'q' + n });
-    if (aLines.length) drawLines(ctx, aLines, x + 150, 62 + sz * 0.3 + qLines.length * sz * 1.22 + 10, { size: sz - 2, color: S.cool, lh: sz * 1.2, write: P(t, vAt(a), Math.min(1.4, La.voiceDur * 0.7), Ease.lin), t, seed: 'a' + n });
+    // written in the first half of the spoken words, so the text has landed while it is still being said
+    drawLines(ctx, qLines, x + 150, 62 + sz * 0.3, { size: sz, color: ink, lh: sz * 1.22, write: P(t, vAt(q), Math.min(1.4, Lq.voiceDur * 0.55), Ease.lin), t, seed: 'q' + n });
+    if (aLines.length) drawLines(ctx, aLines, x + 150, 62 + sz * 0.3 + qLines.length * sz * 1.22 + 10, { size: sz - 2, color: S.cool, lh: sz * 1.2, write: P(t, vAt(a), Math.min(1.1, La.voiceDur * 0.5), Ease.lin), t, seed: 'a' + n });
     // the countdown ring
     const rx = x + cw - 120, ry = Math.min(ch / 2, 110), r = 46;
     inkEllipse(ctx, rx, ry, r, r, { color: S.inkFaint, w: 3, seed: 'ring' + n, t, prog: P(t, tIn + 0.2, 0.5), turns: 1.02 });
@@ -122,7 +128,7 @@ function questionCard(q, a, o = {}) {
         const pp = pop(t, thinkA + Math.floor(t - thinkA), 0.35);
         ctx.save(); ctx.translate(rx, ry); ctx.scale(0.7 + 0.3 * pp.sx, 0.7 + 0.3 * pp.sy);
         drawText(ctx, String(Math.ceil(left - 1e-6)), 0, 0, { font: 'brush', size: 50, color: S.accent, align: 'center', base: 'middle' }); ctx.restore();
-        drawText(ctx, 'think', rx, ry + r + 34, { size: 28, color: S.inkSoft, align: 'center' });
+        drawText(ctx, 'think', rx, ry + r + 38, { size: S.size.small, color: S.inkSoft, align: 'center' });
       }
     }
     if (t < thinkA || thinkD === 0) drawText(ctx, '?', rx, ry, { font: 'brush', size: 56, color: S.inkSoft, align: 'center', base: 'middle', alpha: P(t, tIn + 0.4, 0.3), t, boil: 1 });
@@ -212,7 +218,7 @@ function strike(p1, p2, o = {}) {
 }
 // a small paper chip that flies from one place to another on an arc (values travelling from text to picture)
 function chip(text, from, to, o = {}) {
-  const at = o.at, dur = o.dur ?? 0.8, until = o.until ?? at + dur + 0.05, size = o.size || 34;
+  const at = o.at, dur = o.dur ?? 0.8, until = o.until ?? at + dur + 0.05, size = o.size || S.size.chip;
   (o.space === 'screen' ? screen : world)(o.z ?? 75, (ctx, t) => {
     if (t < at || t > until) return;
     const u = Ease.inOut(clamp((t - at) / dur)), a = at2(from, t), b = at2(to, t);

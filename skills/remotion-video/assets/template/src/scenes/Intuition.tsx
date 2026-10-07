@@ -4,7 +4,7 @@ import React from 'react';
 import {Span, useF} from '../lib/span';
 import {f, fEnd, fStart, fThink, sec} from '../lib/timing';
 import {clamp01, ease, EASE, pop} from '../lib/motion';
-import {C, FONT} from '../kit/tokens';
+import {C, FONT, SIZE} from '../kit/tokens';
 import {Chip, RichText} from '../kit/Panel';
 import {QuestionCard} from '../kit/QuestionCard';
 import {DPTable, dpLayout} from '../kit/DPTable';
@@ -27,8 +27,9 @@ const FlightsAnswer: React.FC = () => {
   const a1 = f('a1');
   const out = 1 - ease(fr, fEnd('a1', -0.3), 10);
   const legs = [
-    {edge: 'e01', at: a1 + sec(0.3), text: 'FLIGHT 1'},
-    {edge: 'e13', at: a1 + sec(0.8), text: 'FLIGHT 2'},
+    // on the outer side of each leg (up-left / up-right of its price tag), clear of node 1 and the arrow heads
+    {edge: 'e01', at: a1 + sec(0.3), text: 'FLIGHT 1', dx: -95},
+    {edge: 'e13', at: a1 + sec(0.8), text: 'FLIGHT 2', dx: 95},
   ];
   return (
     <>
@@ -37,8 +38,8 @@ const FlightsAnswer: React.FC = () => {
         const k = pop(fr, l.at);
         if (k <= 0) return null;
         return (
-          <div key={l.edge} style={{position: 'absolute', left: p.x, top: p.y - 58, transform: `translate(-50%, -50%) scale(${k})`, opacity: out,
-            fontFamily: FONT.sans, fontWeight: 900, fontSize: 28, letterSpacing: '0.08em', color: C.bg, background: C.mint, padding: '7px 16px', borderRadius: 12,
+          <div key={l.edge} style={{position: 'absolute', left: p.x + l.dx, top: p.y - 64, transform: `translate(-50%, -50%) scale(${k})`, opacity: out,
+            fontFamily: FONT.sans, fontWeight: 900, fontSize: SIZE.small, letterSpacing: '0.08em', color: C.bg, background: C.mint, padding: '7px 16px', borderRadius: 12,
             boxShadow: `0 0 30px ${C.mint}99`}}>{l.text}</div>
         );
       })}
@@ -104,7 +105,7 @@ const Rows: React.FC = () => {
       </svg>
       {block > 0 && (
         <div style={{position: 'absolute', left: lay.cell(1, 3).x + CW / 2 + 22, top: to2.y - 40, transform: `scale(${block})`, transformOrigin: '0 50%', fontFamily: FONT.sans, fontWeight: 800,
-          fontSize: 28, lineHeight: 1.2, color: C.rose, whiteSpace: 'nowrap'}}>reads old ∞<br />no chaining</div>
+          fontSize: 32, lineHeight: 1.2, color: C.rose, whiteSpace: 'nowrap'}}>reads old ∞<br />no chaining</div>
       )}
       {rule > 0 && (
         <div style={{position: 'absolute', left: TX + LW, top: TY + 56 + 2 * (CH + RG) - RG + 30, opacity: clamp01(rule), transform: `translateY(${(1 - rule) * 16}px)`}}>

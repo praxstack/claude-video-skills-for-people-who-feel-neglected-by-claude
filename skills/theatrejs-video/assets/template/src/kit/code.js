@@ -1,11 +1,12 @@
 // code.js: the code panel. Monospace with ligatures off (JetBrains Mono NL plus font-feature-settings), syntax
 // colours from the palette, lines revealed in chunks, and an active-line bar that glides from line to line.
 //
-//   new CodePanel({ code, file: 'solution.cpp', x: 1000, y: 120, fontSize: 28 })
+//   new CodePanel({ code, file: 'solution.cpp', x: 1000, y: 120, fontSize: 30 })
 // Theatre object  Code:  in, reveal (lines shown; 3.5 = three lines and half of the fourth), line (active line,
 //                        0-based; glides when tweened; -1 hides the bar), x, y, dim, tilt (rotateY, degrees)
-// Keep code lines under ~52 characters at 28 px so the panel fits beside the graph; reflow long signatures (the
-// code on screen must still be the code you compiled).
+// Code is 30 to 36 px on screen (quality-bar.md): 30 px with 1.3 line height fits 17 lines of up to ~52 characters
+// beside the graph; reflow long signatures (the code on screen must still be the code you compiled). `dim` keeps
+// every token at 4.5:1 or better; focus a line with `line` (the bar), never by fading the others out.
 import { clamp, el, setStyle } from './util.js';
 
 const KW = new Set('auto break case class const constexpr continue default delete do else enum explicit for if inline namespace new nullptr operator private protected public return sizeof static struct switch template this throw try typedef typename using virtual while true false'.split(' '));
@@ -33,12 +34,12 @@ export function highlight(line) {
 }
 
 export class CodePanel {
-  constructor({ id = 'Code', code, file = 'solution.cpp', x = 990, y = 110, fontSize = 28, layer = 'panels' }) {
+  constructor({ id = 'Code', code, file = 'solution.cpp', x = 990, y = 110, fontSize = 30, lineHeight = 1.3, layer = 'panels' }) {
     const lines = code.replace(/\s+$/, '').split('\n');
-    Object.assign(this, { id, lines, file, x, y, fs: fontSize, lh: Math.round(fontSize * 1.45), layerName: layer });
-    this.w = Math.max(...lines.map((l) => l.length)) * fontSize * 0.6 + 120;
+    Object.assign(this, { id, lines, file, x, y, fs: fontSize, lh: Math.round(fontSize * lineHeight), layerName: layer });
+    this.w = Math.max(...lines.map((l) => l.length)) * fontSize * 0.6 + 78 + 24 + 40; // gutter + padding
   }
-  rect() { return [this.x, this.y, this.x + this.w, this.y + 58 + 16 + this.lines.length * this.lh + 22]; }
+  rect() { return Object.assign([this.x, this.y, this.x + this.w, this.y + 62 + 16 + this.lines.length * this.lh + 22], { layer: this.layerName, tilt: -5, persp: 1600 }); }
   objects() { return { [this.id]: { in: 0, reveal: 0, line: -1, x: 0, y: 0, dim: 0, tilt: -5 } }; }
   /** line index (0-based) of the first line containing `text`; use it in shots so edits to the code stay in sync */
   find(text) { const i = this.lines.findIndex((l) => l.includes(text)); if (i < 0) throw new Error(`code: no line contains "${text}"`); return i; }
@@ -59,7 +60,7 @@ export class CodePanel {
   }
   apply(V) {
     const v = V[this.id], a = clamp(v.in);
-    setStyle(this.root, 'opacity', (a * (1 - 0.6 * clamp(v.dim))).toFixed(3));
+    setStyle(this.root, 'opacity', (a * (1 - 0.2 * clamp(v.dim))).toFixed(3)); // dimmed syntax colours stay above 4.5:1
     if (a <= 0.001) return;
     setStyle(this.root, 'transform', `translate(${(v.x + 80 * (1 - a)).toFixed(1)}px,${v.y.toFixed(1)}px) perspective(1600px) rotateY(${(v.tilt - 18 * (1 - a)).toFixed(2)}deg)`);
     this.rows.forEach((r, i) => {

@@ -204,8 +204,10 @@
         if (show) this.el.innerHTML = this.split(l.cap).map((s) => `<span>${K.fmt(s)}</span>`).join('<br>');
       }
       if (!show) { this.el.style.opacity = 0; return; }
-      // fade only at chapter gaps (adjacent lines cut, like real subtitles)
-      const fin = l.prev && Math.abs(l.prev.end - l.start) < 0.01 && !this.skip.has(l.prev.id) ? 1 : K.clamp((t - l.start) / 0.18);
+      // fade only at chapter gaps (adjacent lines cut, like real subtitles); a chapter's first caption waits
+      // until the chapter card has left, so it is never drawn over the slab
+      const t0 = K.afterCards ? K.afterCards(l.start) : l.start;
+      const fin = l.prev && Math.abs(l.prev.end - l.start) < 0.01 && !this.skip.has(l.prev.id) ? 1 : K.clamp((t - t0) / 0.18);
       const fout = l.next && Math.abs(l.next.start - l.end) < 0.01 && !this.skip.has(l.next.id) ? 1 : K.clamp((l.end - t) / 0.18);
       this.el.style.opacity = Math.min(fin, fout).toFixed(3);
     },
@@ -222,13 +224,22 @@
       K.init(this.bar, { autoAlpha: 0 });
       this.on = null;
     },
-    /** Swap the lower third to chapter n at time t ("02 · BRUTE FORCE"). */
-    show(n, t, name = null) {
+    /**
+     * Swap the lower third to chapter n at time t ("02 · BRUTE FORCE"). hideAt: when the old tag leaves
+     * (default t - 0.3); an earlier hideAt also hides the progress bar until t (chapter cards use this so
+     * nothing of the HUD sits on top of the slab).
+     */
+    show(n, t, name = null, hideAt = t - 0.3) {
       const c = K.chapter(n);
       const tag = K.html('div', 'hud-tag', `<span class="num">${String(n).padStart(2, '0')}</span><span class="name">${K.esc((name || c.name).toUpperCase())}</span>`, K.hudEl);
       K.init(tag, { autoAlpha: 0, x: -30 });
-      if (this.on) K.to(this.on, { autoAlpha: 0, x: 20, duration: 0.3, ease: 'power2.in' }, t - 0.3);
-      else K.fadeIn(this.bar, t, 0.5, { dy: 0 });
+      if (this.on) {
+        K.to(this.on, { autoAlpha: 0, x: 20, duration: 0.25, ease: 'power2.in' }, hideAt);
+        if (hideAt < t - 0.35) {
+          K.to(this.bar, { autoAlpha: 0, duration: 0.25, ease: 'power2.in' }, hideAt);
+          K.to(this.bar, { autoAlpha: 1, duration: 0.4 }, t);
+        }
+      } else K.fadeIn(this.bar, t, 0.5, { dy: 0 });
       K.to(tag, { autoAlpha: 1, x: 0, duration: 0.5, ease: 'expo.out' }, t);
       this.on = tag;
       return tag;

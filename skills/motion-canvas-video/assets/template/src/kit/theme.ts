@@ -18,8 +18,8 @@ export const C = {
   cell: '#1B1A20', // table cells
   line: '#2E2C34', // borders, idle edges
   ink: '#F2EDE4', // primary text
-  muted: '#A39E96', // secondary text
-  dim: '#6B6760', // tertiary text, idle strokes
+  muted: '#A39E96', // secondary text (6.5:1 on the panels; the darkest colour text may use)
+  dim: '#6B6760', // idle strokes and decoration only: 3:1, too faint for text (quality bar: 4.5:1)
   accent: '#FF5B2E', // signal orange: the thing being looked at
   good: '#7BE3B5', // mint: valid, the answer
   bad: '#FF4F6E', // rose: illegal, wrong
@@ -27,6 +27,18 @@ export const C = {
   gold: '#FFC94A', // comic burst fill, the interview pick
   black: '#000000',
 };
+
+/**
+ * A colour for text drawn on a tint of itself (a chip, a highlighted pill): the colour moved `k` of the way
+ * to ink. Orange and rose on their own 14% tint sit near 4.5:1; lifted 25% they read at 5.5:1 or more.
+ */
+export function lift(hex: string, k = 0.25) {
+  if (!/^#[0-9a-f]{6}/i.test(hex)) return hex; // not a #rrggbb colour: leave it as it is
+  const a = hex.slice(1, 7);
+  const b = C.ink.replace('#', '');
+  const ch = (s: string, i: number) => parseInt(s.slice(i, i + 2), 16);
+  return '#' + [0, 2, 4].map(i => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * k).toString(16).padStart(2, '0')).join('');
+}
 
 /** Colour with alpha: alpha('#FF5B2E', 0.3) -> '#FF5B2E4D'. */
 export function alpha(hex: string, a: number) {
@@ -40,16 +52,20 @@ export const F = {
   comic: 'Bangers, Inter, sans-serif',
 };
 
-/** Sizes at 1080p (quality-bar.md: nothing under 26 px). */
+/**
+ * Sizes at 1080p (quality-bar.md: headline 72-96, body 40-48, captions 38-44, code 30-36, nothing under 26 px).
+ * These are the sizes on screen. Text in the world layer is scaled by the camera zoom, so a label there needs
+ * fontSize >= 28 / zoom at the smallest zoom it is shown at (Graph's pills and tags are sized for zoom >= 0.8).
+ */
 export const S = {
   hero: 120,
   headline: 84,
   title: 56,
   body: 42,
   caption: 40,
-  label: 30,
-  small: 26,
-  code: 27,
+  label: 30, // chips, row labels, kickers
+  small: 28, // the smallest text anything uses (header, panel titles, notes)
+  code: 30,
   mono: 32,
 };
 
@@ -59,8 +75,12 @@ export const FRAME = {
   h: 1080,
   safe: 96, // keep text this far from every edge
   captionBand: 180, // bottom band reserved for captions
+  /** centre line of the top chrome (chapter tag, show title): its text starts 96 px below the top edge */
+  headerY: -540 + 116,
+  /** bottom of the caption text: 96 px above the bottom edge */
+  captionBottom: 540 - 96,
   /** usable content area between the top chrome and the caption band, in scene coordinates */
-  top: -540 + 110,
+  top: -540 + 160,
   bottom: 540 - 180 - 20,
   left: -960 + 96,
   right: 960 - 96,
@@ -78,7 +98,7 @@ const cppStyle = HighlightStyle.define([
   {tag: [t.keyword, t.controlKeyword, t.modifier, t.definitionKeyword], color: '#FF8A5C'},
   {tag: [t.typeName, t.standard(t.typeName)], color: C.cool},
   {tag: [t.number, t.bool], color: C.gold},
-  {tag: t.comment, color: '#7A756D', fontStyle: 'italic'},
+  {tag: t.comment, color: '#A8A196', fontStyle: 'italic'}, // 6.9:1 on the code panel
   {tag: [t.function(t.variableName), t.function(t.definition(t.variableName))], color: C.good},
   {tag: [t.operator, t.punctuation, t.bracket, t.separator, t.derefOperator], color: '#BDB6AA'},
   {tag: [t.variableName, t.definition(t.variableName), t.propertyName], color: C.ink},
