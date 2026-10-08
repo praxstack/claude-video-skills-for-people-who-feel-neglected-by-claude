@@ -91,7 +91,7 @@ with a hash; the visuals gate checks your scene code reads the current one.
 
 Write the film in `source/scenes/subject.js` (graph layout, camera shots, input text, the exact compiled code) and
 `source/scenes/film.js` (choreography); the demo implements `examples/mini` line by line and is the pattern to copy.
-Keep `source/kit/`; change the look in `source/kit/tokens.js`. The guide (`references/hyperframes-guide.md`) has the
+Keep `source/kit/`; change the look in `source/kit/tokens.js`, or pick a registry theme (`source/theme.js`, guide section "Themes"). The guide (`references/hyperframes-guide.md`) has the
 timing API, the kit catalogue and recipes (decode an input, trace a route, reject a route, think countdown, DP row
 update, code walkthrough, camera moves).
 

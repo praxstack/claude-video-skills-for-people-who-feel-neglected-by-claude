@@ -13,14 +13,14 @@
     const ln = o.line, w = o.w || 1360, x = o.x ?? Math.round((1920 - w) / 2), y = o.y ?? 196;
     const tone = K.tone(o.tone || 'accent');
     const card = K.el('div', 'panel qcard', o.parent || K.layer.hud, { left: x, top: y, width: w, minHeight: 124 });
-    const badge = K.el('div', 'badge', card, { background: tone }, 'Q' + (o.n ?? ''));
+    const badge = K.el('div', 'badge', card, { background: tone, color: K.on(o.tone || 'accent', 'onBadge') }, 'Q' + (o.n ?? ''));
     const q = K.el('div', 'q', card, { flex: 1 }, o.text ?? ln.cap.replace(/^question\s*\d*\s*:\s*/i, ''));
     const ringBox = K.el('div', 'ring', card);
     const svg = K.svg('svg', { width: 96, height: 96, viewBox: '0 0 96 96' }, ringBox);
     K.svg('circle', { cx: 48, cy: 48, r: 40, fill: 'none', stroke: tok.color.line2, 'stroke-width': 8 }, svg);
     const arc = K.svg('circle', { cx: 48, cy: 48, r: 40, fill: 'none', stroke: tone, 'stroke-width': 8, 'stroke-linecap': 'round', transform: 'rotate(-90 48 48)' }, svg);
     const num = K.stack(ringBox, { left: 0, top: 0, width: 96, height: 96 }, 'num');
-    const check = K.el('div', 'abs', badge, { inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: tok.font.body, fontWeight: 900, fontSize: 46, color: '#0e1a14', background: K.tone('good'), borderRadius: 20 }, '✓');
+    const check = K.el('div', 'abs', badge, { inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: tok.font.body, fontWeight: 900, fontSize: 46, color: K.on('good', 'onCheck'), background: K.tone('good'), borderRadius: 20 }, '✓');
     K.hidden([card, check, ringBox]);
     const t0 = ln.voiceAt - 0.2;
     tl.fromTo(card, { opacity: 0, y: -40, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'expo.out', immediateRender: false }, t0);

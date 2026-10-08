@@ -12,16 +12,16 @@
   K.meter = function (o) {
     const el = K.el('div', 'panel meter', o.parent || K.layer.hud, { left: o.x, top: o.y, minWidth: o.w || 220 });
     K.el('div', 'lbl', el, null, o.label || '');
-    const vbox = K.el('div', 'v', el, { position: 'relative', height: 62, color: K.tone(o.tone || 'ink') });
+    const vbox = K.el('div', 'v', el, { position: 'relative', height: 62, color: K.ink(o.tone || 'ink') });
     const v = K.stack(vbox, { left: 0, top: 0, width: (o.w || 220) - 52, height: 62 });
     v.to(null, o.value ?? '0', { align: 'flex-start' });
     K.hidden(el);
     const M = { el };
     M.show = (t) => K.show(el, t, 0.5, { x: 40 }, 'expo.out');
     M.out = (t) => K.hide(el, t, 0.3, { x: 40 });
-    M.to = (t, val, tone) => v.to(t, val, { align: 'flex-start', color: K.tone(tone || o.tone || 'ink'), d: 0.35 });
+    M.to = (t, val, tone) => v.to(t, val, { align: 'flex-start', color: K.ink(tone || o.tone || 'ink'), d: 0.35 });
     M.count = (t, d, a, b, tone) => {
-      const s = v.to(t, String(a), { align: 'flex-start', color: K.tone(tone || o.tone || 'ink'), mode: 'fade', d: 0.01 });
+      const s = v.to(t, String(a), { align: 'flex-start', color: K.ink(tone || o.tone || 'ink'), mode: 'fade', d: 0.01 });
       K.count(s, t, d, a, b);
       return t + d;
     };
@@ -58,7 +58,7 @@
   };
 
   K.headline = function (html, t, o = {}) {
-    const e = K.el('div', 'headline', o.parent || K.layer.hud, { left: o.x ?? 0, top: o.y ?? 400, width: o.w ?? 1920, textAlign: o.align || 'center', fontSize: o.size || 84, color: K.tone(o.tone || 'ink') }, html);
+    const e = K.el('div', 'headline', o.parent || K.layer.hud, { left: o.x ?? 0, top: o.y ?? 400, width: o.w ?? 1920, textAlign: o.align || 'center', fontSize: o.size || 84, color: K.ink(o.tone || 'ink') }, html);
     K.hidden(e);
     if (o.chars) { gsap.set(e, { opacity: 1 }); K.riseChars(e, t, 0.02, 0.6); }
     else K.show(e, t, 0.6, { y: 30, scale: 0.97 }, 'expo.out');
