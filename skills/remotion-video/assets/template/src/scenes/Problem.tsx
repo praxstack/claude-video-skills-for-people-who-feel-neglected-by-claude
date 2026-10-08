@@ -21,7 +21,7 @@ const Decoder: React.FC = () => {
   const out = ease(fr, f('p3', 0.25), sec(0.6), EASE.inOut);
   const hl: InputHL[] = [
     {id: 'n', from: f('p1', -0.1), to: f('p1', 1.3), color: C.accent},
-    ...['f0', 'f1', 'f2', 'f3', 'f4'].map((id, i) => ({id, from: BEAT.entryFly(i) - 3, to: BEAT.entryFly(i) + BEAT.entryDur + 8, color: C.amber})),
+    ...['f0', 'f1', 'f2', 'f3', 'f4'].map((id, i) => ({id, from: BEAT.entryFly(i) - 3, to: BEAT.entryFly(i) + BEAT.entryDur + 8, color: C.amberHi})),
     // the worked entry, colour-coded like the labels on the map: from (cyan), to (mint), price (amber); each
     // lands with its label, just before the word (BEAT.labelLead)
     {id: 'f0', char: 1, len: 1, from: fPhrase('p1', 'from', BEAT.labelLead), to: f('p2', -0.1), color: C.cyan},
@@ -34,7 +34,7 @@ const Decoder: React.FC = () => {
   const fly: InputFly[] = [
     ...['f0', 'f1', 'f2', 'f3', 'f4'].map((id, i) => ({
       id, at: BEAT.entryFly(i), dur: BEAT.entryDur, to: edgeTagWorld(MAP, PLACE.decode, ENTRY_EDGE[id]),
-      char: 5, len: 3, color: C.amber, scale: 0.85, // the price digits lift off and land as the edge's tag
+      char: 5, len: 3, color: C.amber, scale: 0.85, fromEnd: true, // the price leaves from the end of its row (never over "],") and lands as the edge's tag
     })),
     {id: 'src', at: BEAT.srcAt(), dur: sec(0.5), to: nodeWorld(MAP, PLACE.decode, '0'), color: C.cyan, lift: 60},
     {id: 'dst', at: BEAT.dstAt(), dur: sec(0.5), to: nodeWorld(MAP, PLACE.decode, '3'), color: C.mint, lift: 60},

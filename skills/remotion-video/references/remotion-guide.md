@@ -152,7 +152,8 @@ colour, weight or a highlight bar, never with opacity under about 0.8.
 - **`tokens.ts`**
   - `C`: the palette. `bg`, `ink`, `muted` (secondary text), `faint` (tertiary: line numbers, used entries;
     still at least 5:1 on panels), `accent` (orange, the thing being looked at), `accentText` (the accent for
-    small text on an accent-tinted fill), `amber`, `mint` (valid/answer), `rose` (illegal/wrong), `cyan`,
+    small text on an accent-tinted fill), `amber`, `amberHi` (the outline and tint of the decoder's active entry,
+    lighter so the text on it keeps 4.5:1), `mint` (valid/answer), `rose` (illegal/wrong), `cyan`,
     `violet`, `burst`.
   - `FONT`: `sans` Inter, `serif` Instrument Serif, `mono` JetBrains Mono, `comic` Bangers.
   - `SIZE`, `SAFE`, `NO_LIGA`, `SHADOW`, `glow()`.
@@ -170,8 +171,10 @@ colour, weight or a highlight bar, never with opacity under about 0.8.
   - Stings: a comic halftone band ("02 · BRUTE FORCE") that lives only in the gap between chapters
     (`stingTimes(n)`): it sweeps in when the previous chapter ends, holds, and wipes away the frame before
     `chapterStart(n)`; then the corner tag pops in. So a chapter's content must be gone by its `fEnd` (last line)
-    and the next chapter's content must start at `chapterStart(n)` or later, never under the band; move the
-    subject (`placeAt`) inside the gap so it has settled when the chapter starts.
+    and the next chapter's content must start at `chapterStart(n)` or later, never under the band. The band only
+    sweeps over empty ground: the subject fades out at the previous chapter's last word, moves while invisible
+    (`gapMove(n, PLACE.x)` as a `placeAt` key) and fades back in at its new place after the band has left
+    (`subjectShown(fr)`, multiplied into `placeAt`'s opacity).
 - **`Captions`**: no props. The bottom band shows the current line's `cap` from 0.12 s before its voice, wraps
   to two balanced lines, and draws numbers and `→` via RichText.
 - **`Backdrop`, `Dust`, `Finish`**: the depth and light layer.
@@ -212,7 +215,8 @@ colour, weight or a highlight bar, never with opacity under about 0.8.
 
 - **`InputDecoder`**: the raw input as text. Tagged entries `{{id|text}}` light up (`hl`), fly into the
   subject (`fly`), get notes (`notes`) and fade once used (`done`). `inputLayout(spec, x, y)` gives entry
-  boxes for aiming.
+  boxes for aiming. `fromEnd: true` on a flight starts the copy just past the end of its row (fading in), so it
+  never crosses the rest of the row on its way out.
 - **`QuestionCard`**
   - `<QuestionCard fr label="Question 1" text="..." at={f('q1')} think={fThink('q1')} settle={f('a1')} out={fEnd('a1')} />`
   - The countdown ring runs exactly the think pause; the card settles smaller for the answer.
@@ -298,8 +302,10 @@ Every recipe below is live in the mini film; the file is named so you can copy f
 
 **Move the persistent subject between chapters** (`director.ts` `placeAt`)
 
-- One `track` over `PLACE` entries keyed to chapter starts, e.g. `[chapterStart(4) - sec(0.4), PLACE.ladder, sec(1.0)]`.
-- The graph never disappears; it slides, shrinks and re-centres.
+- One `track` over `PLACE` entries. Inside a chapter, key moves to lines (`[fStart('q2'), PLACE.question2, sec(0.9)]`).
+- Between chapters use `gapMove(n, PLACE.ladder)`: the subject fades out at the last word, moves while it is
+  invisible under the sting, and fades back in at the new place once the band is gone (`subjectShown` in
+  `placeAt`). Within a chapter the graph never disappears; it slides, shrinks and re-centres.
 
 **Plan before coding.** Write one row per script line: the line id, what changes on screen, and the cue
 (`f`, `fPhrase`, or `fThink`). Every line needs at least one change, which the quality bar requires.

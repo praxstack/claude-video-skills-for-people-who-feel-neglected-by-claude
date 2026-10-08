@@ -14,6 +14,7 @@ KIT.tok = {
     mute: '#B8B2A7',    // secondary text: 8.2:1 on panels, so it stays above 4.5:1 inside a stepped-back (0.8) group
     dim: '#9C968B',     // the dimmest text colour (never stepped back further): 5.9:1 on panels, 6.7:1 on the background
     accent: '#FF5B2E',  // signal orange: the thing being looked at
+    accentText: '#FF7F55', // the same orange for TEXT on the chapter light (accent is 4.25:1 on the outro green): 5.27:1 measured
     good: '#7BE3B5',    // mint: valid / the answer
     bad: '#FF4F6E',     // rose: illegal / wrong
     cool: '#6FA8FF',    // cool rim light, secondary highlight

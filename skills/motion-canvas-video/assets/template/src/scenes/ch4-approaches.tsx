@@ -1,7 +1,7 @@
 // Chapter 4: every approach on a complexity ladder (x1, x2). The subject shrinks to the top right corner
 // (its small print hidden) and still reacts: one round of Bellman-Ford relaxes every edge.
 import {all, delay, sequence} from '@motion-canvas/core';
-import {C, Ladder, chapter, vanish, waitUntilCue, waitUntilLine, waitUntilLineEnd, waitUntilTime} from '../kit';
+import {C, Ladder, chapter, vanish, voiceEnd, waitUntilCue, waitUntilLine, waitUntilTime} from '../kit';
 import {EDGES, RUNGS} from './data';
 import type {Film} from './film-context';
 
@@ -24,6 +24,7 @@ export function* approaches(f: Film) {
   yield* waitUntilCue('x2', 'order n space', -0.2);
   yield lad.pick(2);
 
-  yield* waitUntilLineEnd('x2', -0.05);
-  yield all(lad.hide(0.35), g.resetAll(0.3), delay(0.5, vanish(lad.node, 0)));
+  // cleared within 0.25 s of the last word (the chapter 5 card moves in after that)
+  yield* waitUntilTime(voiceEnd('x2'));
+  yield all(lad.hide(0.25), g.resetAll(0.25), delay(0.3, vanish(lad.node, 0)));
 }

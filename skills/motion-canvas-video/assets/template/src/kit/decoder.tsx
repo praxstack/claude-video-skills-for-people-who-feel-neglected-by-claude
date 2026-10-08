@@ -143,7 +143,7 @@ export class InputPanel {
         return Vector2.lerp(from, to, k).add([0, lift]);
       },
       scale: () => 1 + 0.12 * Math.sin(Math.PI * Math.min(1, p() * 1.5)),
-      opacity: () => Math.max(0, Math.min(1, (1 - p()) / 0.2)),
+      opacity: () => Math.max(0, Math.min(1, (0.9 - p()) / 0.2)), // gone at 90% of the flight: no ghost on the pill
     });
     layer.add(flyer);
     src.opacity(0);

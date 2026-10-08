@@ -28,7 +28,7 @@ KIT.film = function () {
     lines: ['Cheapest Flights', `Within <span style="color:${K.tok.color.accent}">K Stops</span>`],
     at: L.i1.voiceAt - 0.4,
   });
-  title.out(ch(1) - 1.05); // gone before the chapter 1 sting comes in at ch(1) - 0.5
+  title.out(L.i1.voiceEnd - 0.25); // gone by the intro's last word + 0.3, when the chapter 1 card comes in
   K.cam(L.i1.voiceAt, S.inputs, ch(1) + 0.4 - L.i1.voiceAt, 'sine.inOut');
 
   // ---------------------------------------------------------------- 1 · the problem: decode the input
@@ -94,7 +94,7 @@ KIT.film = function () {
   const tAns = K.cue(L.p4, 'the answer');
   cost.to(tAns + 0.03, '700', 'good'); // just after the line's still, which shows the finished count
   const p3s = K.cam.toScreen(1360, 560, tAns);
-  K.burst('700!', tAns + 0.1, { x: p3s[0] + 40, y: p3s[1] - 250, tone: 'gold', size: 0.85, hold: 1.4, rot: 8 });
+  K.burst('700!', tAns + 0.1, { x: p3s[0] + 40, y: p3s[1] - 275, tone: 'gold', size: 0.85, hold: 1.4, rot: 8 });
 
   // ---------------------------------------------------------------- 2 · brute force
   const c2 = ch(2);
@@ -157,7 +157,7 @@ KIT.film = function () {
   const ar2 = TB.arrow([1, 1], [1, 2], a + 1.1, 'bad', null, { bend: 34 }); // an arc under the new row
   TB.strike(1, 2, a + 1.5);
   const [nx, ny] = TB.center(1, 2);
-  K.burst('NOPE!', a + 1.55, { x: nx + 110, y: ny + 150, tone: 'bad', tone2: 'accent', size: 0.62, hold: 0.7, rot: -6 }); // clear of the arc, gone before the chapter 4 sting
+  K.burst('NOPE!', a + 1.55, { x: nx + 110, y: ny + 190, tone: '#B81C40', tone2: 'accent', size: 0.62, hold: 0.7, rot: -6 }); // clear of the arc, gone before the chapter 4 sting
   TB.set(1, 2, '∞', a + 1.9, { tone: 'mute', flash: false });
   TB.set(1, 3, '∞', a + 1.95, { tone: 'mute', flash: false });
   const one = K.note('one round = one more flight', a + 1.7, { x: 1440, y: 384, tone: 'good', size: 30 });
@@ -244,7 +244,7 @@ KIT.film = function () {
   G.light(0, L.o1.voiceAt, 'accent');
   const fin = G.route([0, 1, 3], L.o1.voiceAt + 0.3, 1.1, 'good', { lightNodes: true });
   const h1 = K.headline(`k stops <span style="color:${K.tok.color.mute}">→</span> <span style="color:${K.tok.color.gold}">k + 1</span> rounds`, L.o1.voiceAt, { y: 190, size: 76 });
-  const h2 = K.headline('Copy before you update.', K.cue(L.o1, 'copy') - 0.6, { y: 286, size: 56, tone: 'accent' });
+  const h2 = K.headline('Copy before you update.', K.cue(L.o1, 'copy') - 0.6, { y: 286, size: 56, tone: 'accentText' });
   K.note(`<span class="mono">${K.fmtO('O(k·E)')}</span> time · <span class="mono">O(n)</span> space`, K.cue(L.o1, 'copy') + 0.6, { x: 1590, y: 640, tone: 'good', size: 30 });
   G.pulse(3, K.cue(L.o1, 'copy') + 0.2, 1.15);
   K.cam.push(L.o1.voiceEnd - 0.2, Math.max(1, K.T.total - L.o1.voiceEnd), 0.95);

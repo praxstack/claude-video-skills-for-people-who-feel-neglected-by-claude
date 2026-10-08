@@ -2,10 +2,14 @@
 
    KIT.chrome({tag: 'LC 787', title})            header (top-left), chapter pips (top-right), persistent chapter tag
    KIT.titleCard({kicker, lines: [...], sub, at, out})   big title; returns {el, out(t)}
-   KIT.chapterCards({skip: [0], hold: 0.4})       a sting for every chapter in timing.js ("02 · BRUTE FORCE"),
+   KIT.chapterCards({skip: [0], hold: 0.1})       a sting for every chapter in timing.js ("02 · BRUTE FORCE"),
                                                   a light sweep, the header tag and pips updated; skip the intro.
-                                                  It runs from chapter start - 0.5 to start + hold + 0.3: clear the
-                                                  old chapter by start - 0.5 and bring the new one in after it
+                                                  The card never covers content: at the previous chapter's last
+                                                  spoken word the subject layers (#cam: the world, #hud: panels)
+                                                  fade out (0.3 s), the card enters 0.3 s later over empty ground,
+                                                  leaves at start + hold (+ 0.3 s), and only then do the subject
+                                                  layers fade back in (0.25 s). Content that film.js brings in
+                                                  under the card appears with the layers, after the card has gone
    KIT.lowerThird(text, t, d, {tone, left, top}) comic lower third ("7:00 AM RISE AND SHINE" style) */
 (function () {
   'use strict';
@@ -70,14 +74,19 @@
   K.chapterCards = function (o = {}) {
     const skip = new Set(o.skip ?? [0]);
     const count = K.chapters.filter((c) => !skip.has(c.n)).length;
+    const subj = [K.layer.cam, K.layer.hud]; // the persistent world and the screen-space panels
     K.chapters.forEach((c) => {
       const col = tok.light[c.n % tok.light.length];
       const label = K.esc((o.names && o.names[c.n]) || c.name); // chapter names come from script.json: text, not markup
       if (skip.has(c.n)) return;
-      // the sting lives in the pause before the chapter and is gone 0.45 s after the voice starts (start + 0.7),
-      // then hands over to the chapter tag at top left. It never covers content: the old chapter's outs are done
-      // by c.start - 0.5 (film.js: ch(n) - 0.9), and nothing new enters under it before c.start + 0.45
-      const t0 = c.start - 0.5, tOut = c.start + (o.hold ?? 0.4);
+      // the card never sits over content: the subject fades out at the previous chapter's last word, the card
+      // enters 0.3 s later over empty ground (lights, floor, header and captions stay), and the subject comes back
+      // only after the card has left. Then it hands over to the chapter tag at top left.
+      const prev = K.T.lines.filter((l) => l.chapter < c.n).pop();
+      const word = prev ? prev.voiceAt + (prev.voiceDur || 0) : c.start - 0.8;
+      const t0 = word + 0.3, tOut = Math.max(c.start + (o.hold ?? 0.1), t0 + 0.8), back = tOut + 0.3;
+      tl.fromTo(subj, { opacity: 1 }, { opacity: 0, duration: 0.3, ease: 'power2.in', immediateRender: false }, word);
+      tl.fromTo(subj, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'power2.out', immediateRender: false }, back);
       if (chapTag) chapTag.to(tOut + 0.05,
         `<div class="chtag"><span class="n" data-layout-allow-overlap style="color:${col}">${pad(c.n)}</span><span class="t" data-layout-allow-overlap>${label}</span></div>`, { align: 'flex-start', mode: 'fade' });
       const s = K.decor(K.el('div', 'sting', K.layer.cards)); // a deliberate overlay: not layout-audited

@@ -4,7 +4,7 @@
 // animations without blocking (`yield all(...)` runs them alongside), so a long animation can never push
 // the next cue late. Use `yield*` only when the next step must wait for the animation to finish.
 import {all, chain, delay, sequence} from '@motion-canvas/core';
-import {C, Chip, Counter, burst, floatUp, pointIn, vanish, waitUntilCue, waitUntilLine, waitUntilLineEnd} from '../kit';
+import {C, Chip, Counter, burst, floatUp, pointIn, vanish, voiceEnd, waitUntilCue, waitUntilLine, waitUntilTime} from '../kit';
 import {EDGES} from './data';
 import type {Film} from './film-context';
 
@@ -65,17 +65,18 @@ export function* problem(f: Film) {
   yield all(burst(w.top, '700!', {at: [610, -95], size: 118, hold: 1.0}), answer.show());
 
   // clear the chapter's extras while the next chapter card is up
-  yield* waitUntilLineEnd('p4', -0.05);
+  // cleared within 0.25 s of the last word, so the chapter card moves in over an empty subject
+  yield* waitUntilTime(voiceEnd('p4'));
   yield all(
-    input.hide(0.35),
-    budget.hide(),
-    stop.hide(),
-    src.hide(),
-    dst.hide(),
-    answer.hide(),
-    cost.hide(0.3),
-    route.fade(0.4),
-    g.resetAll(0.4),
-    delay(0.5, all(vanish(cost.node, 0), vanish(input.node, 0))),
+    input.hide(0.25),
+    budget.hide(0.25),
+    stop.hide(0.25),
+    src.hide(0.25),
+    dst.hide(0.25),
+    answer.hide(0.25),
+    cost.hide(0.25),
+    route.fade(0.25),
+    g.resetAll(0.25),
+    delay(0.3, all(vanish(cost.node, 0), vanish(input.node, 0))),
   );
 }

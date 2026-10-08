@@ -68,7 +68,7 @@ export const BruteWorld: React.FC = () => (
 
 const BruteBurst: React.FC = () => {
   const fr = useF();
-  return <Burst fr={fr} at={fPhrase('b1', 'Exponential', 0.05)} text="BOOM!" x={1640} y={282} size={230} rot={8} seed={5} hold={40} />;
+  return <Burst fr={fr} at={fPhrase('b1', 'Exponential', 0.05)} text="BOOM!" x={1690} y={262} size={200} rot={8} seed={5} hold={40} />;
 };
 
 export const BruteHud: React.FC = () => (

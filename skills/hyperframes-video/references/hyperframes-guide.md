@@ -85,7 +85,7 @@ number of seconds is not (re-voicing would leave the picture behind). `K.finish(
 
 ## 4. Kit catalogue
 
-Tones are names from `tokens.js` (`accent`, `good`, `bad`, `cool`, `gold`, `violet`, `ink`, `mute`, `dim`) or a hex.
+Tones are names from `tokens.js` (`accent`, `accentText` (the orange for text on a bright light), `good`, `bad`, `cool`, `gold`, `violet`, `ink`, `mute`, `dim`) or a hex.
 `mute` (#B8B2A7) is secondary text, `dim` (#9C968B) the quietest text: both stay at least 4.5:1 on the panels and the
 background, so de-emphasise with them (or with `tok.dimOpacity`, 0.8, which code lines and ladder rungs step back
 to) and show focus with colour, weight or a highlight bar, never with near-invisible text.
@@ -105,7 +105,7 @@ shrunk to a thumbnail keeps readable labels (give such shots enough zoom that th
 | Camera | `K.cam.init(shot)`, `K.cam(t, {cx, cy, zoom, sx, sy, tilt}, d, ease)`, `K.cam.push(t, d, 1.05)`, `K.cam.drift(9)`, `K.cam.toScreen(wx, wy, t)` |
 | Header | `K.chrome({tag: 'LC 787', title})`: brand, chapter tag, chapter pips |
 | Title | `const T = K.titleCard({kicker, lines: ['Cheapest Flights', 'Within K Stops'], at, flourish: true}); T.out(t)` |
-| Chapter stings | `K.chapterCards({skip: [0], hold: 0.4})`: one sting per chapter, from its start - 0.5 to start + hold + 0.3; tag + pips update. Clear the old chapter by start - 0.5 (outs at `ch(n) - 0.9`) and start new entrances that lie under the sting at start + 0.45 or later, so it never covers content |
+| Chapter stings | `K.chapterCards({skip: [0], hold: 0.1})`: one sting per chapter; tag + pips update. It never covers content: at the previous chapter's last spoken word the subject layers (`#cam` world, `#hud` panels) fade out over 0.3 s, the card enters 0.3 s later over empty ground and leaves at start + hold (fading 0.3 s), then the subject fades back in over 0.25 s. Anything film.js brings in under the card appears with the layers after it has gone; land the first entrances of a chapter by start + 0.7 so its first review still is not mid-fade. Keep film-specific overlays outside `#cam`/`#hud` (such as the title card) out by the last word too |
 | Lower third | `K.lowerThird('EXAMPLE 2', t, 3, {tone: 'gold'})` |
 | Captions | `K.captions({emphasis: /(\b\d+\b|∞)/g})`: every line's `cap`, bottom band, two lines max, O(...) set in mono |
 | Graph (subject) | `const G = K.graph({nodes, edges, r: 50})`; `G.nodesIn(t, 0.16)`, `G.edgeIn(i, t, d)`, `G.light(id, t, tone)`, `G.lightAll(t)`, `G.ring(id, t, tone)`, `G.pulse(id, t)`, `G.edgeTone(i, t, tone)`, `G.fire(i, t, tone, d)`, `G.route(ids, t, d, tone, {lightNodes, tint})` -> `{clear, dim, reject, end}`, `G.tag(id, 'START', t, tone, side)`, `G.edgeTag(i, 'FLIGHT 1', t, tone)`, `G.value(id, t, html, {side, tone})`, `G.dim(t, 0.28, keepIds)` / `G.undim(t)`, `G.idx(u, v)`, `G.pos(id)`, `G.mid(i)` |
@@ -224,7 +224,7 @@ Other CLI tools that help while building: `npx hyperframes validate` (JS errors,
 | Snapshot files are `frame-NN-at-Ts.png` in `snapshots/` | CLI default | use `--stills`, which renames them to `<start>-<id>.png` in `stills/` |
 | Text blurry at the tilt | 3D-transformed text is resampled | keep reading text (code, tables, questions) in `#hud`, not in `#world` |
 | legibility.py fails a text that reads fine in the film | it was still fading or popping in at the line's still (65% into the voice), or a world label shrank with a zoomed-out shot | land entrances well before the still (start them earlier, shorten them); size world text with `K.wfs`/`K.wscale` so it keeps `tok.size.world` on screen |
-| A chapter sting covers content | the old chapter's outs or the new chapter's first entrances fall inside the sting (start - 0.5 .. start + 0.7) | outs at `ch(n) - 0.9`; first entrances under the sting at `ch(n) + 0.45` or later |
+| A chapter sting covers content | content outside the faded layers (`#cam`, `#hud`), such as a title card in `#cards`, is still on screen when the card enters (last word + 0.3) | put subject content in the world or the HUD (the kit fades both around every card), or hide the overlay by the previous chapter's last word |
 | `--check` reports a deliberate overlap (a badge on purpose over a panel) | the audit cannot know intent | put `data-layout-allow-overlap` (or `-overflow`, `-occlusion`) on that text element; `K.decor(el)` for pure decoration |
 | A full-frame overlay makes every text "occluded" in `--check` | a gradient with alpha > 0.6 counts as opaque | draw such overlays as pseudo-elements (`#fx.vig::after`), which hit-testing ignores |
 | `hyperframes render` warns about missing browser | `HYPERFRAMES_BROWSER_PATH` unset | the render script sets it to the sandbox headless shell |

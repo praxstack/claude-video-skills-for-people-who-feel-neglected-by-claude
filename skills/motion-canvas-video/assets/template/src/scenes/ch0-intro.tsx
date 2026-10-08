@@ -1,5 +1,5 @@
 // Chapter 0: title card (line i1).
-import {TitleCard, chapter, waitUntilLineStart, waitUntilTime} from '../kit';
+import {TitleCard, voiceEnd, waitUntilLineStart, waitUntilTime} from '../kit';
 import type {Film} from './film-context';
 
 export function* intro(f: Film) {
@@ -13,7 +13,7 @@ export function* intro(f: Film) {
 
   yield* waitUntilLineStart('i1', -0.1);
   yield title.in(0.7, 2.2);
-  // leave before the chapter 1 card wipes in
-  yield* waitUntilTime(chapter(1).start - 1.3);
-  yield* title.out(0.5);
+  // leave at the last word; gone before the chapter 1 card moves in (last word + CLEAR)
+  yield* waitUntilTime(voiceEnd('i1'));
+  yield* title.out(0.28);
 }

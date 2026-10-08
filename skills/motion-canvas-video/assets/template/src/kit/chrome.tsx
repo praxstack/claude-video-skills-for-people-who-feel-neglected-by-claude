@@ -28,6 +28,8 @@ export interface ChromeOptions {
 const two = (n: number) => String(n).padStart(2, '0');
 const CARD_IN_HOLD = 0.88; // the card wipes in (0.38 s) and holds until this many seconds after it starts
 const CARD_OUT = 0.34;
+// the card moves in this long after the previous chapter's last word: its cleanup (0.25 s) is finished by then
+const CLEAR = 0.3;
 const chapterStart = (n: number) => CHAPTERS.find(c => c.n === n)?.start ?? 0;
 
 export class Chrome {
@@ -120,9 +122,10 @@ export class Chrome {
         from: [-W / 2, 0],
         to: [W / 2, 0],
         stops: [
-          {offset: 0, color: alpha(C.accent, 0.96)},
-          {offset: 0.55, color: alpha('#E0441C', 0.96)},
-          {offset: 1, color: alpha('#B8320F', 0.96)},
+          // deep burnt orange (not the bright accent): white title text reads at 5.9:1 or more across the band
+          {offset: 0, color: '#B23A12'}, // opaque: nothing behind the band shows through
+          {offset: 0.55, color: '#9A2F0E'},
+          {offset: 1, color: '#7C230A'},
         ],
       }),
       shadowColor: 'rgba(0,0,0,0.6)',
@@ -130,7 +133,7 @@ export class Chrome {
       shadowOffset: [0, 20],
       rotation: -2.5,
     });
-    this.cardNum = new Txt({x: -560, y: 6, text: '01', fontFamily: F.comic, fontSize: 210, fill: '#1A0E08', letterSpacing: 2, shadowColor: 'rgba(255,255,255,0.25)', shadowOffset: [5, 5]});
+    this.cardNum = new Txt({x: -560, y: 6, text: '01', fontFamily: F.comic, fontSize: 210, fill: '#FFF4EC', letterSpacing: 2, shadowColor: 'rgba(0,0,0,0.45)', shadowOffset: [5, 5]});
     this.cardTitle = new Txt({x: -400, y: 4, offset: [-1, 0], text: '', fontFamily: F.display, fontWeight: 800, fontSize: 92, letterSpacing: -1, fill: '#FFF4EC'});
     this.card = new Node({x: -W - 200, rotation: 0, children: [this.cardBand, new Node({rotation: -2.5, children: [this.cardNum, this.cardTitle]})]});
     layer.add(this.card);
@@ -165,8 +168,8 @@ export class Chrome {
   /**
    * When a chapter's card plays: inside the silence between the previous chapter's last word and this
    * chapter's first word, and gone (exit finished) just before that first word. The chapter's first beat
-   * is keyed to that word, so the card never slides over the new chapter's content; it wipes over the end
-   * of the previous chapter while that chapter cleans up under it. A short silence shortens the hold.
+   * is keyed to that word, so the card never slides over the new chapter's content; it starts only once the previous chapter has cleared
+   * (CLEAR seconds after its last word). A short silence shortens the hold.
    */
   private cardWindow(n: number) {
     const first = LINES.find(l => l.chapter === n);
@@ -175,40 +178,46 @@ export class Chrome {
     const voiceIn = first ? first.voiceAt : chapterStart(n);
     const voiceOut = prev ? prev.voiceAt + prev.voiceDur : 0;
     const end = voiceIn - 0.03;
-    const t0 = Math.max(voiceOut + 0.05, end - (CARD_IN_HOLD + CARD_OUT));
-    return {t0, hold: Math.max(0.3, end - CARD_OUT - t0)};
+    const t0 = Math.max(voiceOut + CLEAR, end - (CARD_IN_HOLD + CARD_OUT));
+    return {t0, hold: Math.max(0.3, end - CARD_OUT - t0), voiceOut};
   }
 
   private *chapterCards(): ThreadGenerator {
     for (const c of CHAPTERS) {
       const wantCard = this.o.cardFor ? this.o.cardFor(c.n) : c.n > 0;
-      const win = this.cardWindow(c.n);
-      const t0 = wantCard ? win.t0 : Math.max(0, c.start - 0.2);
-      yield* waitUntilTime(t0, `chapter ${c.n} card`);
-      if (wantCard) {
-        this.cardNum.text(two(c.n));
-        this.cardTitle.text(this.label(c.n, c.name));
-        this.card.x(-FRAME.w - 200);
-        // in fast, hold, out the other side
-        this.cardTitle.x(-300);
-        this.cardNum.x(-520);
-        // in fast, drift while holding (the title moves a little faster than the band: depth), out the other side
-        yield* all(
-          this.card.x(0, 0.38, easeOutExpo),
-          this.cardTitle.x(-420, 1.25, easeOutCubic),
-          this.cardNum.x(-560, 1.25, easeOutCubic),
-          this.tagGroup.opacity(0, 0.2),
-          chain(waitFor(win.hold), all(this.card.x(FRAME.w + 200, CARD_OUT, easeInCubic), delay(0.12, this.tagGroup.opacity(1, 0.3)))),
-          delay(Math.min(0.6, win.hold * 0.7), (function* (self: Chrome) {
-            self.tagNum.text(two(c.n));
-            self.tag.text(self.label(c.n, c.name));
-          })(this)),
-        );
-      } else {
+      if (!wantCard) {
+        yield* waitUntilTime(Math.max(0, c.start - 0.2), `chapter ${c.n} card`);
         this.tagNum.text(two(c.n));
         this.tag.text(this.label(c.n, c.name));
         yield* all(this.tagGroup.opacity(c.n === 0 ? 0 : 1, 0.3));
+        continue;
       }
+      const win = this.cardWindow(c.n);
+      // the previous chapter's subject (the world layer) fades out after its last word, so none of it is left
+      // under the band when the band moves in at win.t0 (= last word + CLEAR)
+      yield* waitUntilTime(win.voiceOut, `chapter ${c.n} clear`);
+      yield this.w.world.opacity(0, 0.25);
+      yield* waitUntilTime(win.t0, `chapter ${c.n} card`);
+      this.cardNum.text(two(c.n));
+      this.cardTitle.text(this.label(c.n, c.name));
+      this.card.x(-FRAME.w - 200);
+      // in fast, hold, out the other side
+      this.cardTitle.x(-300);
+      this.cardNum.x(-520);
+      // in fast, drift while holding (the title moves a little faster than the band: depth), out the other side
+      yield* all(
+        this.card.x(0, 0.38, easeOutExpo),
+        this.cardTitle.x(-420, 1.25, easeOutCubic),
+        this.cardNum.x(-560, 1.25, easeOutCubic),
+        this.tagGroup.opacity(0, 0.2),
+        chain(waitFor(win.hold), all(this.card.x(FRAME.w + 200, CARD_OUT, easeInCubic), delay(0.12, this.tagGroup.opacity(1, 0.3)))),
+        delay(Math.min(0.6, win.hold * 0.7), (function* (self: Chrome) {
+          self.tagNum.text(two(c.n));
+          self.tag.text(self.label(c.n, c.name));
+        })(this)),
+      );
+      // the subject comes back as the band has left, for the chapter's first line
+      yield this.w.world.opacity(1, 0.3);
     }
   }
 

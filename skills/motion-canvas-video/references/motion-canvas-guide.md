@@ -110,6 +110,10 @@ Rules that keep a film in sync:
   just before the first word of the next, about 1.2 s); move the camera for a chapter at `chapter(n).start - 0.6`
   so the move happens under the card, and start the chapter's panels at its first line (or as the card leaves,
   `waitUntilLine(id, -0.12)`), never under the card, or the card slides out over content already on screen.
+- The card is opaque and moves in CLEAR (0.3 s) after the previous chapter's last word. A chapter's final
+  clean-up therefore starts at `voiceEnd(last line)` and finishes within 0.25 s; nothing from the old chapter is
+  left under the band. The subject (the world layer) fades out at that last word and fades back in as the band
+  leaves, so the chapter's camera move happens under the card while the subject is hidden.
 
 ## 5. Kit catalogue
 
@@ -153,7 +157,9 @@ Legibility (the visuals gate runs `legibility.py` on the stills: nothing under 2
 - Show focus with colour, weight or a bar, never by fading text: unfocused code lines turn grey (5.5:1 or more),
   receded ladder rungs keep their text and dim only their cost bar, `g.focusOn()` fades shapes but turns labels
   muted.
-- World-layer text (pills 36, values 38, tags 42 px) is scaled by the camera: keep the zoom at 0.8 or more while
+- Chapter cards: the title is #FFF4EC on a deep burnt-orange band (#B23A12 to #7C230A, 5.9:1 or more); the
+  numeral is #FFF4EC with a dark shadow. The bright accent is not used as a text ground (white on it is 3.1:1).
+- World-layer text (pills 40, values 38, tags 42 px) is scaled by the camera: keep the zoom at 0.8 or more while
   the small print is on (`labels(false)` for a thumbnail below that). Node labels (0.95 x radius) stay readable
   down to zoom 0.5.
 - A label with no ascender or capital (`new`, `one`) is only x-height tall and measures about 25% small; write
@@ -224,7 +230,7 @@ yield cam.pushIn(g.pos(3), 1.25, 0.8);                        // emphasis
 Chapter clean-up (everything a chapter added leaves before the next card):
 
 ```tsx
-yield* waitUntilLineEnd('b1', -0.05);
+yield* waitUntilTime(voiceEnd('b1'));   // clear within 0.25 s of the last word
 yield all(fan.hide(), routes.hide(), g.resetAll(0.3), delay(0.5, vanish(fan.node, 0)));
 ```
 

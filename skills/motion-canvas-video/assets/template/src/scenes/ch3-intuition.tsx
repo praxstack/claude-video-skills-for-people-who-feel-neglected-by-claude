@@ -11,7 +11,7 @@ import {
   line,
   vanish,
   waitUntilLine,
-  waitUntilLineEnd,
+  voiceEnd,
   waitUntilThink,
   waitUntilTime,
 } from '../kit';
@@ -72,6 +72,7 @@ export function* intuition(f: Film) {
     delay(1.0, burst(w.top, '+1 FLIGHT', {at: [-240, -280], size: 80, hold: 0.8, rotation: -6})),
   );
 
-  yield* waitUntilLineEnd('a2', -0.05);
-  yield all(q.hide(), t.hide(), g.setValue(0, ''), g.setValue(1, ''), delay(0.5, all(vanish(q.node, 0), vanish(t.node, 0))));
+  // cleared within 0.25 s of the last word (the chapter 4 card moves in after that)
+  yield* waitUntilTime(voiceEnd('a2'));
+  yield all(q.hide(0.25), t.hide(0.25), g.setValue(0, '', C.ink, 0.25), g.setValue(1, '', C.ink, 0.25), delay(0.3, all(vanish(q.node, 0), vanish(t.node, 0))));
 }

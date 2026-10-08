@@ -32,9 +32,8 @@ export const Ladder: React.FC<{
       {rungs.map((r, i) => {
         const k = pop(fr, r.at, SPRING.calm);
         const ry = (n - 1 - i) * (rungH + gap); // first rung at the bottom: climbing = improving
-        if (k <= 0) {
-          return <div key={i} style={{position: 'absolute', left: 0, top: ry, width: w, height: rungH, borderRadius: 24, border: `2px dashed ${C.line2}`, opacity: 0.5}} />;
-        }
+        // a rung that has not landed yet is not drawn: an empty dashed slot reads as a missing card on screen
+        if (k <= 0) return null;
         const on = cur === i;
         const isPick = pick && pick.i === i && fr >= pick.at;
         const pk = pick && pick.i === i ? pop(fr, pick.at) : 0;

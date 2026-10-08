@@ -6,6 +6,7 @@ import {camera, CAM_HOME, type Cam} from '../kit/Camera';
 import {GraphState, nodeWorld, type Place} from '../kit/Graph';
 import {bump, ease, EASE, pop, span, track} from '../lib/motion';
 import {chapterStart, f, fEnd, fPhrase, fStart, sec} from '../lib/timing';
+import {gapMove, subjectShown} from '../kit/Chapter';
 import {MAP, PLACE, ENTRY_EDGE} from './data';
 
 const NODES = ['0', '1', '2', '3'];
@@ -34,18 +35,22 @@ export const BEAT = {
 };
 
 // ---------------------------------------------------------------- where the graph sits
-export const placeAt = (fr: number): Place =>
-  track(fr, [
+// Between chapters the subject fades out at the last word, moves while invisible under the sting (gapMove) and
+// fades back in at its new place after the band has left (subjectShown), so the band never covers it.
+export const placeAt = (fr: number): Place => {
+  const p = track(fr, [
     [0, PLACE.hidden],
     [fStart('p1'), PLACE.decode, sec(0.6)],
     [f('p3', 0.3), PLACE.center, sec(0.9)],
-    [chapterStart(2) - sec(0.8), PLACE.left, sec(0.8)], // the subject moves in the gap under the sting and has settled when the chapter starts
-    [chapterStart(3) - sec(0.8), PLACE.question, sec(0.8)],
+    gapMove(2, PLACE.left),
+    gapMove(3, PLACE.question),
     [fStart('q2'), PLACE.question2, sec(0.9)],
-    [chapterStart(4) - sec(0.8), PLACE.ladder, sec(0.8)], // settled before the ladder fades in, so it never crosses a rung
-    [chapterStart(5) - sec(0.8), PLACE.code, sec(0.8)],
+    gapMove(4, PLACE.ladder), // settled before the ladder fades in, so it never crosses a rung
+    gapMove(5, PLACE.code),
     [fStart('o1'), PLACE.outro, sec(1.1)],
   ], sec(0.9), EASE.inOut);
+  return {...p, o: p.o * subjectShown(fr)};
+};
 
 // ---------------------------------------------------------------- the camera
 export const cameraAt = (fr: number): Cam => {

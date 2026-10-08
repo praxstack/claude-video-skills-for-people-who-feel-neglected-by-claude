@@ -15,7 +15,8 @@ export const C = {
 
   accent: '#FF5B2E', // signal orange: the thing being looked at
   accentText: '#FF8F6B', // the accent for small text on an accent-tinted fill (6:1 there; plain accent is 4.5:1)
-  amber: '#FFB547', // numbers, prices
+  amber: '#FFB547', // numbers, prices (luminance 0.55)
+  amberHi: '#FFD27A', // highlight outline and tint behind active text (luminance 0.69): the decoder's active entry
   mint: '#7BE3B5', // valid, answer
   rose: '#FF4F6E', // illegal, wrong, rejected
   cyan: '#5CC8FF', // cool accent: start, "old" values

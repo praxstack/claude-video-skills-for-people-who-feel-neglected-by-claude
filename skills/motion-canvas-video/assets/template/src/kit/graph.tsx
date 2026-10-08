@@ -107,7 +107,7 @@ export class Graph {
   public constructor(o: GraphOptions) {
     this.R = o.radius ?? 58;
     this.directed = o.directed ?? true;
-    this.pillFont = o.pillFont ?? 36;
+    this.pillFont = o.pillFont ?? 40; // 40 (was 36): a pill caught mid-pop still reads >= 26 px
     this.valueFont = o.valueFont ?? 38;
     this.tagFont = o.tagFont ?? 42; // lowercase-only tags ('src') measure at x-height: 42 x 0.86 zoom reads as 27 px
     this.root.add([this.edgeLayer, this.routeLayer, this.pillLayer, this.nodeLayer, this.fxLayer, this.tokenLayer]);

@@ -1,8 +1,10 @@
 // Chapter furniture, all driven by TIMING.chapters (no props needed):
 //   <ChapterStings />  a comic band ("02 · BRUTE FORCE") that lives in the gap between chapters: it sweeps in when
-//                      the previous chapter ends and is gone the frame before the next one starts; the subject stays
-//                      visible above and below it. So end a chapter's content by chapterEnd (fEnd of its last line),
-//                      start the next chapter's content at chapterStart(n) or later, and move the subject in between.
+//                      the previous chapter ends and is gone the frame before the next one starts. It only ever
+//                      sweeps over empty ground: the subject fades out at the previous chapter's last word, moves
+//                      while invisible (gapMove) and fades back in at its new place once the band has left
+//                      (subjectShown, applied to placeAt's opacity). So end a chapter's content by chapterEnd (fEnd of
+//                      its last line) and start the next chapter's content at chapterStart(n) or later.
 //   <ChapterTag />     the persistent lower third in the top-left corner ("02  BRUTE FORCE"); its box spans
 //                      y 88-138 and its text starts below y 96 (SAFE.top), so scenes start at y 150; it fades out
 //                      when the next chapter's sting arrives
@@ -29,6 +31,32 @@ export const stingTimes = (n: number) => {
   const a = at - Math.min(toF(1.0), Math.max(toF(0.6), gap));
   const gone = at - 1;
   return {a, hold: gone - 7, gone};
+};
+
+/** the subject's fade around chapter n's sting: out from the previous chapter's last word until the band arrives,
+ *  back in over 0.4 s once the band has gone (frames). Chapter 1's sting needs none: the subject is not on yet. */
+const subjectGap = (n: number) => {
+  const {a, gone} = stingTimes(n);
+  const prev = TIMING.lines.filter((l) => l.chapter === n - 1).pop();
+  const said = prev ? toF(prev.voiceAt + prev.voiceDur) : a - toF(0.3);
+  const out0 = Math.min(a - 4, Math.max(a - toF(0.5), said)); // at least 4 frames, at most 0.5 s of fade
+  return {out0, a, in0: gone + 1, in1: gone + 1 + toF(0.4)};
+};
+
+/** 0..1 opacity factor for the persistent subject: 0 whenever a chapter sting is on screen (chapters 2 and up), so
+ *  the band never covers it. Multiply the subject's place.o by it. */
+export const subjectShown = (fr: number) =>
+  chapters().filter((c) => c.n >= 2).reduce((k, c) => {
+    const g = subjectGap(c.n);
+    const out = ease(fr, g.out0, g.a - g.out0, EASE.in);
+    const back = ease(fr, g.in0, g.in1 - g.in0, EASE.out);
+    return k * (1 - out * (1 - back));
+  }, 1);
+
+/** a placeAt key that moves the subject to `place` while it is invisible under chapter n's sting */
+export const gapMove = <T,>(n: number, place: T): [number, T, number] => {
+  const {a, gone} = stingTimes(n);
+  return [a, place, Math.max(1, gone - a)];
 };
 
 export const Sting: React.FC<{fr: number; n: number; name: string; color?: string}> = ({fr, n, name, color = C.accent}) => {

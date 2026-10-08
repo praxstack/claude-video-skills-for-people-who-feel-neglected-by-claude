@@ -27,6 +27,7 @@ export class Ladder {
   public readonly rows: {card: Rect; bar: Rect; barMax: number; chips: Rect[]}[] = [];
   private readonly star: Chip;
   private readonly rail: Line;
+  private readonly railLabel: Txt;
 
   public constructor(props: NodeProps & {rungs: Rung[]; width?: number; rungH?: number; gap?: number}) {
     const {rungs, width = 1540, rungH = 116, gap = 30, ...rest} = props;
@@ -48,7 +49,9 @@ export class Ladder {
       opacity: 0,
     });
     this.node.add(this.rail);
-    this.node.add(new Txt({text: 'FASTER', rotation: -90, position: [-width / 2 - 78, 0], fontFamily: F.body, fontWeight: 700, fontSize: S.small, letterSpacing: 6, fill: C.muted}));
+    // hidden until the first rung shows (with the rail), so nothing of the ladder sits under a chapter card
+    this.railLabel = new Txt({text: 'FASTER', rotation: -90, position: [-width / 2 - 78, 0], fontFamily: F.body, fontWeight: 700, fontSize: S.small, letterSpacing: 6, fill: C.muted, opacity: 0});
+    this.node.add(this.railLabel);
     const barMaxW = 170;
     rungs.forEach((r, i) => {
       const costColor = r.cost > 0.75 ? C.bad : r.cost > 0.45 ? C.accent : C.good;
@@ -128,6 +131,7 @@ export class Ladder {
     r.card.x(x + 120);
     yield* all(
       this.rail.opacity(1, 0.3),
+      this.railLabel.opacity(1, 0.3),
       this.rail.end(Math.max(this.rail.end(), (i + 1) / this.rows.length), d + 0.3, easeOutCubic),
       r.card.opacity(1, d * 0.8),
       r.card.x(x, d, easeOutCubic),

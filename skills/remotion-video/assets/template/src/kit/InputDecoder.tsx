@@ -81,7 +81,9 @@ const Plain: React.FC<{text: string}> = ({text}) => {
 };
 
 export type InputHL = {id: string; from: number; to: number; color?: string; char?: number; len?: number};
-export type InputFly = {id: string; at: number; dur: number; to: {x: number; y: number}; text?: string; color?: string; scale?: number; lift?: number; char?: number; len?: number};
+/** fromEnd: the copy starts just past the last character of its row (and fades in) instead of on the token, so it
+ *  never crosses the rest of the row ("]," after a price) on its way out */
+export type InputFly = {id: string; at: number; dur: number; to: {x: number; y: number}; text?: string; color?: string; scale?: number; lift?: number; char?: number; len?: number; fromEnd?: boolean};
 export type InputNote = {id: string; at: number; text: string; char?: number; len?: number; color?: string; until?: number};
 
 export const InputDecoder: React.FC<{
@@ -140,7 +142,14 @@ export const InputDecoder: React.FC<{
       {fly.map((fl, i) => {
         const p = ease(fr, fl.at, fl.dur, EASE.inOut);
         if (fr < fl.at || p >= 1) return null;
-        const a = lay.center(fl.id, fl.char ?? 0, fl.len);
+        const tok = lay.tokens[fl.id];
+        const text = fl.text ?? (fl.char != null ? tok.text.slice(fl.char, fl.char + (fl.len ?? tok.len - fl.char)) : tok.text);
+        let a = lay.center(fl.id, fl.char ?? 0, fl.len);
+        if (fl.fromEnd) {
+          const rowLen = rows[tok.row].reduce((n, s) => n + s.text.length, 0);
+          const half = ((text.length * cw + 28) / 2) * 1.25; // the chip's half width at its largest (sc <= 1.25)
+          a = {x: x + padX + rowLen * cw + 14 + half, y: a.y};
+        }
         const b = fl.to;
         const lift = fl.lift ?? 140;
         const cx = (a.x + b.x) / 2;
@@ -150,10 +159,9 @@ export const InputDecoder: React.FC<{
         const s1 = fl.scale ?? 1;
         const sc = 1 + (s1 - 1) * p + Math.sin(p * Math.PI) * 0.25;
         const col = fl.color ?? C.amber;
-        const tok = lay.tokens[fl.id];
-        const text = fl.text ?? (fl.char != null ? tok.text.slice(fl.char, fl.char + (fl.len ?? tok.len - fl.char)) : tok.text);
+        const fadeIn = fl.fromEnd ? clamp01(p / 0.08) : 1;
         return (
-          <div key={'fl' + i} style={{position: 'absolute', left: px, top: py, transform: `translate(-50%, -50%) scale(${sc})`, opacity: clamp01((1 - p) / 0.12),
+          <div key={'fl' + i} style={{position: 'absolute', left: px, top: py, transform: `translate(-50%, -50%) scale(${sc})`, opacity: clamp01((1 - p) / 0.12) * fadeIn,
             fontFamily: FONT.mono, fontWeight: 800, fontSize: fs, color: C.bg, background: col, padding: '4px 14px', borderRadius: 12, whiteSpace: 'pre',
             boxShadow: `0 0 34px ${col}AA, 0 16px 30px -10px rgba(0,0,0,0.8)`}}>
             {text}

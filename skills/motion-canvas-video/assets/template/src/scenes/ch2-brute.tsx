@@ -1,6 +1,6 @@
 // Chapter 2: brute force (line b1). The graph slides left; a fan of routes explodes on the right.
 import {all, delay, sequence} from '@motion-canvas/core';
-import {BranchFan, C, Chip, Counter, chapter, stamp, vanish, waitUntilCue, waitUntilLine, waitUntilLineEnd, waitUntilTime} from '../kit';
+import {BranchFan, C, Chip, Counter, chapter, stamp, vanish, voiceEnd, waitUntilCue, waitUntilLine, waitUntilTime} from '../kit';
 import type {Film} from './film-context';
 
 export function* brute(f: Film) {
@@ -25,6 +25,7 @@ export function* brute(f: Film) {
   const st = stamp(w.top, 'EXPONENTIAL!', {at: [430, 160], color: C.bad, fontSize: 64});
   yield all(st.slam(), cam.shake(0.7), delay(0.15, big.show()));
 
-  yield* waitUntilLineEnd('b1', -0.05);
-  yield all(fan.hide(), routes.hide(), big.hide(), vanish(st.node, 0.3), g.resetAll(0.3), delay(0.5, all(vanish(fan.node, 0), vanish(routes.node, 0))));
+  // cleared within 0.25 s of the last word (the chapter 3 card moves in after that)
+  yield* waitUntilTime(voiceEnd('b1'));
+  yield all(fan.hide(0.25), routes.hide(0.25), big.hide(0.25), vanish(st.node, 0.25), g.resetAll(0.25), delay(0.3, all(vanish(fan.node, 0), vanish(routes.node, 0))));
 }
