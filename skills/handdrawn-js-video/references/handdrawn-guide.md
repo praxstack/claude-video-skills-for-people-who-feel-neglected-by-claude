@@ -22,6 +22,7 @@ cp -r $SKILL/assets/template source        # in the project folder
 | opentype.js (glyph outlines for stroke-on lettering) | 2.0.0 | `source/vendor/opentype.min.js` (MIT) |
 | @fontsource/patrick-hand (body hand lettering) | 5.3.0 | `source/fonts/patrick-hand-latin-400-normal.woff` |
 | @fontsource/caveat-brush (titles, headlines, callouts) | 5.3.0 | `source/fonts/caveat-brush-latin-400-normal.woff` |
+| @fontsource/caveat 700 (the whiteboard style's lettering) | 5.3.0 | `source/fonts/caveat-latin-700-normal.woff` |
 | @fontsource/jetbrains-mono 400 + 700 (code, table digits) | 5.3.0 | `source/fonts/jetbrains-mono-latin-*.woff` |
 | Playwright (only `capture.mjs` uses it) | 1.56.1 | global, `/opt/node22/lib/node_modules/playwright` |
 | Chromium | 1194 | `/opt/pw-browsers/chromium` (found automatically) |
@@ -46,7 +47,8 @@ source/
   index.html        canvas #c (1920x1080) + script tags in load order; never needs editing
   timing.js         window.TIMING, written by voice.py --emit source/timing.js (do not edit)
   theme.js          window.THEME: null (original) or a registry theme emitted by theme.py (see Themes)
-  style.js          STYLE_NAME ('paper' | 'chalk' | 'blueprint') and every colour, font, size, boil rate
+  style.js          STYLE_NAME ('paper' | 'chalk' | 'blueprint' | 'whiteboard') and every colour, font, size, boil rate
+  kit/styles/       the style interface (index.js) and one file per extra style (whiteboard.js); see Styles
   scenes.js         THE FILM: buildFilm() declares every element, keyed to line ids. Replace this file.
   main.js           page contract (READY, TOTAL, renderFrame, CAPTURE_SELECTOR) + preview player
   kit/core.js       maths, easing, seeded noise, timing API, boil, pop, layers, camera
@@ -185,12 +187,56 @@ world point so labels and callouts follow the map.
 
 ## Styles
 
-`style.js` holds three themes; scenes only use `S.*` tokens, so switching is one line (`STYLE_NAME`):
+A style is how things are drawn: strokes, fills, textures, labels and motion. It is its own axis, independent of
+the theme (the colours): every style works with `original` and with the 30 registry themes, and one `scenes.js`
+serves every style, because scenes only call the kit and read `S.*` tokens.
 
-- `paper` (default): warm paper, cut-out cards and nodes with torn white rims and drop shadows, washi tape,
-  hand lettering, Pip in a paper plane, parallax hills and clouds, line boil 10 fps, stop-motion jitter.
-- `chalk`: slate board, every shape drawn in chalk strokes, no shadows, boil 8 fps, plane as line art.
-- `blueprint`: drafting blue with a grid, white line work, boil 12 fps.
+**Pick one** in the brief's Style section, record it, and set it in the film:
+
+```bash
+python3 $S/vstate.py set style=whiteboard          # the record; the default is paper
+sed -i "s/^const STYLE_NAME = .*/const STYLE_NAME = 'whiteboard';/" source/style.js
+```
+
+Preview another style without editing with `index.html?style=whiteboard` (the render always uses `STYLE_NAME`).
+
+| Style | Looks like | What it changes | Cost here (4 shared cores) |
+|---|---|---|---|
+| `paper` (default) | warm paper, cut-outs with torn white rims and drop shadows, washi tape, Pip in a paper plane, parallax hills and clouds | the baseline: boil 10 fps, stop-motion jitter | baseline |
+| `chalk` | slate board, chalk strokes, no shadows | strokes through a speckled chalk mask, boil 8 fps, plane as line art | about paper |
+| `blueprint` | drafting blue with a grid, white line work | thinner lines, boil 12 fps | about paper |
+| `whiteboard` | marker on a whiteboard; a dark glass board on dark themes | see below | about 1.4x paper (8.2 vs 11.6 frames/s per worker here) |
+
+`whiteboard` (`kit/styles/whiteboard.js`): the graph draws itself. Every line is a marker stroke with a pressure
+taper (a filled outline, perfect-freehand's idea, no library), revealed along its length when the scene keys it;
+graph nodes are drawn on too (ring, then hachure, then the label written). A marker follows the tip of whatever is
+being drawn or written and is hidden between strokes. Glowing strokes (the highlighted route, the plane's trail)
+become a hachured band; nodes, bursts and stars are hachure-filled. Labels are Caveat Bold
+(`fonts/caveat-latin-700-normal.woff`, @fontsource/caveat 5.3.0, OFL) with a thin outline for marker weight. The
+board carries faint ghosting of old marker and is locked to the world (`backDepth: 1`), so drawings never slide on
+it during camera drift; boards are sheets held by magnets; settled strokes boil by under a pixel at 10 fps (3
+frames at 30 fps) and strokes being drawn hold still; nothing jitters or floats. Chapter changes are an eraser
+that wipes the old corner label off and sweeps the board, then the new label is drawn in the corner with the pen
+(written by the chapter start, like paper's). On a light theme the board is the theme's paper lifted toward
+white; on a dark theme it is the theme's ground with glass reflections and light inks. Sizes: Caveat's x-height is
+0.37 em (Patrick Hand 0.48), and `legibility.py` measures a lower-case word by its x-height, so `fontSize` draws
+hand text at `max(1.12 x size, 0.6 x size + 29)` (the 40 px label size becomes 53 px) and brush text 10% larger,
+and the corner label sits at 0.62. Layouts written for paper still fit; check long lines on notes and cards.
+
+**The style interface** (`kit/styles/index.js`, kept small on purpose; the next styles plug in the same way). A
+style is one file that calls `defineStyle(name, def)` and is listed in `index.html` before `style.js`:
+
+- `palette(P, T, Colour)` (required) returns the whole `S` token set. `P` is the base palette (`paper` unless
+  `def.base` says otherwise), already recoloured by `themeStyle` when a registry theme is on; `T` is the theme or
+  null. Derive every colour from `P` and `T` with `Colour.mix/alpha/ensure`; never write new colour literals, and
+  re-solve text colours with `Colour.ensure` against the style's own surfaces.
+- Optional `font` and `size` merge over `FONT` and `SIZE`. Optional tokens the kit reads: `fontFiles`,
+  `fontSize(font, size)`, `textStroke`, `textBoil`, `backDepth`, `float` (absent = paper behaviour).
+- Optional hooks, each replacing one piece of kit drawing when present: `beginFrame(t)`, `stroke(ctx, pts, o)`
+  (every `inkLine`), `penTip`, `cutout`, `card`, `disc`, `node`, `backdrop`, `overlay`, `plane`, `chapterLabels`.
+  The kit calls them as `if (STYLE.x) return STYLE.x(...)`; the built-in styles define none, which is why `paper`
+  renders pixel for pixel as before. Hooks run inside `renderFrame(t)`: derive everything from `t` and seeds,
+  and reset per-frame state in `beginFrame` (never carry it to the next frame).
 
 Change `S.node` for the subject's palette, `S.accent/good/bad/gold` for meaning, `grainBoil` (grain flicker, bigger files), `SIZE` for type sizes (quality
 bar: headline 72-96, body 40-48, captions 38-44, code 30-36), `boilFps` (8-12), `jitter`, `stroke.rough`.

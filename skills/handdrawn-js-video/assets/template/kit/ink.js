@@ -141,6 +141,7 @@ function buildBackdrop() {
   const pw = W + BACK.pad * 2, ph = H + BACK.pad * 2;
   BACK.c = makeCanvas(pw, ph);
   const g = BACK.c.getContext('2d'), r = mulberry32(21);
+  if (STYLE.backdrop) return STYLE.backdrop(g, pw, ph, r);
   g.fillStyle = S.bg; g.fillRect(0, 0, pw, ph);
   // mottling: big soft blobs of a deeper and a lighter tone
   for (let i = 0; i < 70; i++) {
@@ -174,7 +175,7 @@ function buildBackdrop() {
   }
 }
 function drawBackdrop(ctx, cam) {
-  ctx.save(); applyCam(ctx, cam, 0.35); ctx.drawImage(BACK.c, -BACK.pad, -BACK.pad); ctx.restore();
+  ctx.save(); applyCam(ctx, cam, S.backDepth ?? 0.35); ctx.drawImage(BACK.c, -BACK.pad, -BACK.pad); ctx.restore();
 }
 function buildOverlay() {
   BACK.light = makeCanvas(W, H);
@@ -204,6 +205,7 @@ function drawOverlay(ctx, t) {
   const pat = cached('grainpat', () => ctx.createPattern(TEX.grain, 'repeat')), k = S.grainBoil ? boilKey(t) : 0;
   pat.setTransform(new DOMMatrix().translate(rnd(5, k) * 512, rnd(6, k) * 512));
   ctx.save(); ctx.globalAlpha = S.grain; if (S.grainBlend) ctx.globalCompositeOperation = S.grainBlend; ctx.fillStyle = pat; ctx.fillRect(0, 0, W, H); ctx.restore();
+  if (STYLE.overlay) STYLE.overlay(ctx, t);
 }
 
 // ------------------------------------------------------------------ rough strokes
@@ -225,6 +227,7 @@ function roughen(p, seed, amp, ends = true) {
 // The one stroke function. o: {color, w, prog (0..1 drawn), from (0..1), alpha, seed, t (boil), amp, passes,
 // dash, dashOffset, glow (colour), tip (pen blob while drawing), cap, ends (overshoot)}
 function inkLine(ctx, pts, o = {}) {
+  if (STYLE.stroke) return STYLE.stroke(ctx, pts, o);
   const prog = o.prog ?? 1, from = o.from ?? 0;
   const base = ctx.globalAlpha; // inherit the group's fade (a board sliding out, a tree fading): multiply, never reset
   if (prog - from <= 0.001 || pts.length < 2 || base * (o.alpha ?? 1) <= 0.003) return;
@@ -291,6 +294,7 @@ function hatch(ctx, poly, o = {}) {
 // A cut-out piece: drop shadow, torn white rim, coloured body with paper fibre. In chalk/blueprint styles the
 // same call draws a chalk or line-work version, so scenes never branch on the style.
 function cutout(g, pts, color, o = {}) {
+  if (STYLE.cutout) return STYLE.cutout(g, pts, color, o);
   const seed = o.seed ?? 1;
   if (S.kind !== 'paper') {
     const body = o.smooth ? pts : tear(pts, 0.6, seed + 3, 6);
@@ -342,6 +346,7 @@ function cardSprite(w, h, o = {}) {
   const key = `card:${S.name}:${w}x${h}:${kind}:${seed}:${torn}:${o.tape ?? 2}:${o.color || ''}:${o.rule || ''}`;
   return cached(key, () => sprite(w + 80, h + 80, 40, 40, (g) => {
     const color = o.color || (kind === 'sticky' ? S.sticky : kind === 'kraft' ? S.kraft : S.card);
+    if (STYLE.card) return STYLE.card(g, w, h, kind, color, seed, o);
     let pts;
     if (torn === 'all') pts = tear(rrPts(0, 0, w, h, 2), 3.2, seed, 7);
     else if (torn === 'top') { const top = []; for (let x = 0; x <= w; x += 9) top.push([x, (rnd(seed, x) - 0.5) * 7]); pts = [...top, [w, h], [0, h]]; }

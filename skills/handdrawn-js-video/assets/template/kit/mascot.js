@@ -61,6 +61,7 @@ function drawPlane(ctx, x, y, ang, s, o = {}) {
   if (Math.cos(ang) < 0) { ctx.scale(-1, 1); ang = Math.PI - ang; }
   ctx.rotate(ang + Math.sin((o.t || 0) * 5) * 0.04); ctx.scale(s, s); ctx.globalAlpha *= o.alpha ?? 1;
   if (o.noseAt) ctx.translate(-62, 0); // the path point is the nose, not the middle
+  if (STYLE.plane) { STYLE.plane(ctx, o); ctx.restore(); return; }
   if (S.kind !== 'paper') {
     const c = S.ink;
     inkLine(ctx, [[66, 0], [-50, -26], [-30, -1], [66, 0], [-34, -2], [-46, 20], [-22, 9]], { color: c, w: 3, seed: 'plane', t: o.t, ends: false, amp: 0.6 });

@@ -14,8 +14,9 @@ window.CAPTURE_SELECTOR = '#c';
 function drawFrame(ctx, t) {
   ctx.setTransform(CANVAS.width / W, 0, 0, CANVAS.height / H, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (STYLE.beginFrame) STYLE.beginFrame(t);
   const cam = camAt(t), still = camAt(t, false); // backdrop + scenery skip the drift (see camAt)
-  drawBackdrop(ctx, still);
+  drawBackdrop(ctx, S.backDepth ? cam : still);   // a style with backDepth (whiteboard: 1) locks the board to the world
   for (const l of LAYERS.back) { ctx.save(); applyCam(ctx, still, l.depth); l.draw(ctx, t); ctx.restore(); }
   ctx.save(); applyCam(ctx, cam, 1);
   for (const l of LAYERS.world) l.draw(ctx, t);

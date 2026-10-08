@@ -43,6 +43,7 @@ function captionBand(o = {}) {
 // its caption, its first word and its first content. It then stays as the lower third. It never covers the
 // subject or a board. (An earlier version popped it big at the centre first, over content already on screen.)
 function chapterLabels(o = {}) {
+  if (STYLE.chapterLabels) return STYLE.chapterLabels(o);
   const skip = new Set(o.skip ?? [0]), chs = TIMING_.chapters.filter((c) => !skip.has(c.n));
   const lab = (c) => `${String(c.n).padStart(2, '0')}  ·  ${c.name}`;
   screen(o.z ?? 95, (ctx, t) => {
@@ -71,6 +72,7 @@ function chapterLabels(o = {}) {
 // a paper disc with a hand-lettered label (node badges, chapter numbers, Q1 badges)
 function discSprite(label, color, ink, r = 44, font = 'brush') {
   return cached(`disc:${S.name}:${label}:${color}:${r}:${font}`, () => sprite(r * 2 + 60, r * 2 + 60, r + 30, r + 30, (g) => {
+    if (STYLE.disc) return STYLE.disc(g, label, color, ink, r, font);
     cutout(g, ellipsePts(0, 0, r, r, 44), color, { seed: hashStr(label + color), edge: 4.5, shadow: 9 });
     if (S.kind === 'paper') { g.strokeStyle = S.sheen; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r * 0.8, -2.6, -1.2); g.stroke(); }
     drawText(g, label, 0, 0, { font, size: r * (label.length > 2 ? 0.8 : 1.15), color: S.kind === 'paper' ? ink : color, align: 'center', base: 'middle' });

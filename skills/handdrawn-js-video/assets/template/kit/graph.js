@@ -43,7 +43,7 @@ function graph(spec) {
   G.place = (keys) => { place = keys.slice().sort((a, b) => a[0] - b[0]); return G; };
   G.xf = (t) => { const [x, y, s] = track(t, place, Ease.inOut); return { x, y, s }; };
   // node centre in the world (paper nodes float a little)
-  G.nodeXY = (i, t, xf = G.xf(t)) => { const b = (spec.float ?? 3) * Math.sin(t * 0.9 + i * 1.7); return [xf.x + nodes[i].x * xf.s, xf.y + (nodes[i].y + b) * xf.s]; };
+  G.nodeXY = (i, t, xf = G.xf(t)) => { const b = (spec.float ?? S.float ?? 3) * Math.sin(t * 0.9 + i * 1.7); return [xf.x + nodes[i].x * xf.s, xf.y + (nodes[i].y + b) * xf.s]; };
   G.edgePts = (e, t, xf = G.xf(t)) => {
     const E = edges[e], a = G.nodeXY(E.u, t, xf), b = G.nodeXY(E.v, t, xf), s = xf.s;
     let dx = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
@@ -117,6 +117,7 @@ function graph(spec) {
       const k = pop(t, ev.nodeIn[i], 0.55); if (k.s <= 0) return;
       let lab = N.label; for (const sw of ev.swaps) if (sw.i === i && t >= sw.at) lab = sw.text;
       const [x, y] = G.nodeXY(i, t, xf);
+      if (STYLE.node) { STYLE.node(ctx, x, y, R * s, lab, N.color, t, ev.nodeIn[i], dimOf(t, 'n', i)); return; } // drawn on live
       blit(ctx, discSprite(lab, N.color, N.ink, R), x, y, { sx: k.sx * s, sy: k.sy * s, alpha: dimOf(t, 'n', i), t, jit: 'n' + i });
     });
     for (const r of ev.rings) {

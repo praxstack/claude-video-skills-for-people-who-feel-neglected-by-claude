@@ -3,6 +3,7 @@
 //   'paper'     warm paper cut-outs with torn white edges and drop shadows, hand lettering   (default)
 //   'chalk'     slate chalkboard, chalk strokes drawn on, no shadows
 //   'blueprint' deep blue drafting paper with a grid, white line work
+//   'whiteboard' marker on a whiteboard (a dark glass board on dark themes); the graph draws itself (kit/styles/whiteboard.js)
 // A preview can override it with index.html?style=chalk (the render always uses STYLE_NAME).
 'use strict';
 const STYLE_NAME = 'paper';
@@ -196,11 +197,18 @@ function themeStyle(base, T) {
   return th;
 }
 
+// A style from kit/styles/ (STYLE_DEFS) starts from a built-in palette (its `base`, recoloured by the theme) and its
+// palette() returns the full token set; its hooks replace kit drawing (kit/styles/index.js). Built-ins have no hooks.
+const STYLE_DEFS_ = typeof STYLE_DEFS !== 'undefined' ? STYLE_DEFS : {};
+let STYLE = {};
 const S = (() => {
   let name = STYLE_NAME;
-  try { const q = new URLSearchParams(location.search).get('style'); if (q && THEMES[q] && !/render/.test(location.search)) name = q; } catch (e) { /* no location */ }
-  const base = THEMES[name], th = THEME_ ? themeStyle(base, THEME_) : base, txtOf = {};
+  try { const q = new URLSearchParams(location.search).get('style'); if (q && (THEMES[q] || STYLE_DEFS_[q]) && !/render/.test(location.search)) name = q; } catch (e) { /* no location */ }
+  STYLE = STYLE_DEFS_[name] || {};
+  const base = THEMES[name] || THEMES[STYLE.base || 'paper'], txtOf = {};
+  let th = THEME_ ? themeStyle(base, THEME_) : base;
+  if (STYLE.palette) th = STYLE.palette(th, THEME_, Colour);
   for (const [k, v] of Object.entries(th.txt || {})) if (th[k]) txtOf[th[k]] = v; // bright colour -> its text shade
   const inkOn = th.inkOn || ((fill, orig) => orig ?? th.nodeInk[0]); // original: each call site keeps its own ink
-  return Object.assign({ name, font: FONT, size: SIZE, txtOf, codeDim: th.inkSoft }, th, { inkOn });
+  return Object.assign({ name, font: STYLE.font ? { ...FONT, ...STYLE.font } : FONT, size: STYLE.size ? { ...SIZE, ...STYLE.size } : SIZE, txtOf, codeDim: th.inkSoft }, th, { inkOn });
 })();
