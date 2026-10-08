@@ -71,7 +71,7 @@ svg text.mono { font-family: var(--f-mono); font-variant-ligatures: none; font-f
   box-shadow: 0 24px 60px var(--sh55), 0 0 0 1px var(--rim03) inset, 0 2px 0 var(--rim05) inset; }
 .chip { position: absolute; display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; border-radius: 999px; padding: 8px 20px; font-size: var(--s-chip); font-weight: 600;
   background: var(--panel2); border: 2px solid var(--line2); box-shadow: 0 10px 30px var(--sh45); }
-.lbl { font-family: var(--f-mono); font-variant-ligatures: none; font-size: var(--s-label); letter-spacing: 0.08em; color: var(--mute); white-space: nowrap; }
+.lbl { font-family: var(--f-mono); font-variant-ligatures: none; font-size: var(--s-label); letter-spacing: 0.08em; color: var(--label, var(--mute)); white-space: nowrap; }
 .hlbox { position: absolute; border-radius: 10px; opacity: 0; }
 
 /* decoder (raw input text) */

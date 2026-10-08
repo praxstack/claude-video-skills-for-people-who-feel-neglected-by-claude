@@ -144,7 +144,30 @@ KIT.col = (function () {
     let on = TH['on' + cap(h)];
     if (f !== TH[h]) on = [on, TH.text, TH.bg, '#111111', '#FFFFFF'].sort((x, y) => C.ratio(y, f) - C.ratio(x, f))[0];
     c[h] = f; c[h + 'Ink'] = TH[h + 'Ink']; c['on' + cap(h)] = on;
+    // a pill lettered in its on-colour (START / STOP tags): bold letter-spaced mono on a mid fill measured under the
+    // pair's ratio (tokyonight-day's 5.0:1 STOP read 4.49:1), so the pill's fill steps away from its letters until
+    // the pair has 6.3:1 (at 5.6:1 the vignette over a dark ground still took github-dimmed's STOP to 4.25:1); a
+    // pill that already has it keeps the fill
+    const away = C.lum(on) < C.lum(f) ? '#FFFFFF' : '#000000';
+    let pill = f;
+    // a dark-lettered pill on a dark ground can also sit under a card's drop shadow (q1's "1 STOP" under the question
+    // card: github-dark's 7.5:1 gold read 4.30:1), so it also clears 5.0:1 with its fill 30% shaded toward black
+    const shaded = (p) => (light || away === '#000000' ? 99 : C.ratio(on, C.mix(p, '#000000', 0.3)));
+    for (let t = 0; t <= 0.5001 && (C.ratio(on, pill) < 6.3 || shaded(pill) < 5.0); t += 0.02) pill = C.mix(f, away, t);
+    c[h + 'Pill'] = pill;
   });
+  // text in a hue (kickers, accent words, code tokens): the theme solves these inks to 4.6:1, but glowing or
+  // lit text measured under it (tokyonight-storm's accent kicker 4.45:1), so they get 5.4:1 on every text surface
+  const textOn = [TH.bg, TH.bg2, TH.panel, TH.panel2, well];
+  HUES.forEach((h) => { c[h + 'Ink'] = C.ensure(TH[h + 'Ink'], textOn, 5.4, light ? '#000000' : '#FFFFFF'); });
+  c.accentText = c.accentInk;
+  // labels (.lbl: table heads and row names, widget labels) stand on the backdrop, not a panel, so a light pool
+  // behind them shows through (ayu-mirage's "round 0" read 3.96:1 in muted): they get 6.0:1 on every text surface
+  c.label = C.ensure(TH.muted, textOn, 6.0, TH.text);
+  // ... and on dark grounds a glow pool can lift the backdrop by about 15% toward the text (ayu-mirage's "new" and
+  // "round 0" still read 4.27:1 at 6.0:1), so they also clear 5.2:1 on those lit grounds
+  if (!light) c.label = C.ensure(c.label, textOn.map((g) => C.mix(g, TH.text, 0.15)), 5.2, TH.text);
+  c.syntax = { kw: c.accentInk, ty: c.coolInk, nu: c.goldInk, cm: TH.dim, fn: c.goodInk, st: c.violetInk, op: TH.muted };
   // node discs: a lit top-left on dark grounds; on light grounds a paper-white top fading to the panel tone
   c.node = light ? [C.mix(TH.panel, '#FFFFFF', 0.7), TH.panel, TH.panel2] : [C.mix(TH.panel2, TH.line2, 0.45), TH.panel2, TH.panel];
   // the mascot is the accent, shaded from it (never a fixed orange)
@@ -167,7 +190,9 @@ KIT.col = (function () {
   tok.theme = TH.id;
   const sh = C.rgb(TH.shadow).join(',');
   Object.assign(tok.fx, light ? {
-    shadow: sh, shadowK: 0.4, lightK: 0.55, bokehK: 0.6, floorK: 0.8,
+    // shadowK 0.2: a card's 60 px shadow falls on the world under it; at 0.4 it darkened a gold STOP chip 18%
+    // (onGold 5.85:1 -> 4.11:1 on pastel-lavender). At 0.2 it darkens under 10%, which keeps 4.8:1.
+    shadow: sh, shadowK: 0.2, lightK: 0.55, bokehK: 0.6, floorK: 0.8,
     glow: [0.07, 0.2], fireGlow: [0.1, 0.26],
     flyGlow: () => `0 2px 8px ${C.rgba(TH.shadow, 0.22)}`,
     grainBlend: 'multiply', grainOpacity: 0.03,
@@ -181,6 +206,9 @@ KIT.col = (function () {
     vignette: C.rgba(TH.deep, 0), vignetteEdge: C.rgba(TH.deep, 0.75),
     scrim: [C.rgba(TH.deep, 0), C.rgba(TH.deep, 0.72), C.rgba(TH.deep, 0.82)],
     capGlow: C.rgba(TH.shadow, 0.9),
+    // a decoder copy in flight: a tight dark halo under a softer glow in its tone (a full-strength glow lit the
+    // ground behind its letters: [2,0,100] read 3.33:1 and 4.45:1 on tokyonight-storm and nord-frost)
+    flyGlow: (g) => `0 0 3px ${C.rgba(TH.deep, 0.9)}, 0 0 14px ${C.rgba(g, 0.45)}`,
   });
   tok.fx.panelTop = C.rgba(light ? C.mix(TH.panel, '#FFFFFF', 0.35) : TH.panel2, 0.94);
   tok.fx.panelBot = C.rgba(TH.panel, 0.94);

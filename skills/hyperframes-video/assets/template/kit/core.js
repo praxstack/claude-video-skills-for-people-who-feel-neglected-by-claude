@@ -111,6 +111,8 @@
     if (!K.tok.themed) return c[role] || c.onAccent;
     return c['on' + h[0].toUpperCase() + h.slice(1)] || c.onAccent;
   };
+  /** the fill of a pill lettered with K.on (a theme steps it away from its letters to 5.6:1; else K.tone) */
+  K.pill = (name) => (K.tok.themed && K.tok.color[(hueOf(name) || 'accent') + 'Pill']) || K.tone(name);
   K.alpha = (c, a) => c + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
   K.tint = (c, a) => (K.tok.fx.tint ? K.tok.fx.tint(c, a) : K.alpha(c, a));
   /** Deterministic random numbers (never Math.random: every render of a frame must be identical). */

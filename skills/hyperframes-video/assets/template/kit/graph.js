@@ -227,7 +227,7 @@
     };
 
     G.tag = (nid, text, t, tone = 'accent', side = 'top', o = {}) => {
-      const n = N(nid), col = K.tone(tone);
+      const n = N(nid), col = K.pill(tone);
       // anchored by the edge that faces the node, so a tag that grows with a pulled-back camera grows away from it
       const off = { top: [0, -(R + 22)], bottom: [0, R + 22], left: [-(R + 26), 0], right: [R + 26, 0] }[side];
       const e = K.el('div', 'chip mono', html, { left: n.x + off[0] + (o.dx || 0), top: n.y + off[1] + (o.dy || 0), background: col, borderColor: col, color: K.on(tone, 'onAccent'), fontWeight: 700, fontSize: K.wfs(o.size || tok.size.chip), letterSpacing: '0.08em', padding: '0.2em 0.55em' }, text);
@@ -238,7 +238,7 @@
     };
     /** A badge beside an edge, pushed away from the graph's centre so it never sits on the weight chip. */
     G.edgeTag = (i, text, t, tone = 'accent', o = {}) => {
-      const e = G.edges[i], col = K.tone(tone);
+      const e = G.edges[i], col = K.pill(tone);
       const ns = Object.values(G.nodes), gx = ns.reduce((s, n) => s + n.x, 0) / ns.length, gy = ns.reduce((s, n) => s + n.y, 0) / ns.length;
       let vx = e.mx - gx, vy = e.my - gy;
       const vl = Math.hypot(vx, vy) || 1;
