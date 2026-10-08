@@ -114,7 +114,7 @@ and it would sit comfortably next to the reference films. Then measure every tex
 python3 $S/legibility.py --project .     # size and contrast of every text; marked copies in stills/legibility/
 ```
 
-It fails text under 26 px or under 4.5:1 contrast (3:1 from 32 px); the visuals gate needs 0 failing texts.
+It fails any text under 26 px or under 4.5:1 contrast, at every size, with no 3:1 large-text exception; the visuals gate needs 0 failing texts.
 Use the `S.size` tokens and the colour rules in `references/handdrawn-guide.md` ("Text size and colour"); text
 caught mid-write in a still should land earlier, not be shrunk or faded. Fix and re-render stills until both
 the review and the measurement pass, then:

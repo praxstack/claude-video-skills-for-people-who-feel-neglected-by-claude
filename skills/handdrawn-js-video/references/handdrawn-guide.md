@@ -194,7 +194,7 @@ world point so labels and callouts follow the map.
 Change `S.node` for the subject's palette, `S.accent/good/bad/gold` for meaning, `grainBoil` (grain flicker, bigger files), `SIZE` for type sizes (quality
 bar: headline 72-96, body 40-48, captions 38-44, code 30-36), `boilFps` (8-12), `jitter`, `stroke.rough`.
 
-**Text size and colour (what `legibility.py` checks: nothing under 26 px, contrast 4.5:1, or 3:1 from 32 px).**
+**Text size and colour (what `legibility.py` checks: nothing under 26 px, and 4.5:1 contrast for every text at every size, no tolerance).**
 `SIZE` in style.js: title 118, headline 84, chapter 88 (corner label at 0.56), body 44, label 40, small 34,
 caption 42, code 32, table 46, tag 34, mark 44, chip 34, head 32 (table header chips), rowLabel 36. The hand
 fonts are short (Patrick Hand x-height 0.48 em, Caveat Brush lower case 0.40 em), so a lower-case word like
@@ -202,9 +202,9 @@ fonts are short (Patrick Hand x-height 0.48 em, Caveat Brush lower case 0.40 em)
 nothing below `S.size.small` (34). Colours: the bright meaning colours (`S.accent`, `S.good`, `S.bad`, `S.gold`,
 `S.cool`, `S.lilac`, `S.sky`) are for fills, strokes and highlights; when one is passed as a text colour,
 `drawText` (and stamps) letter it in its darker text shade from the theme's `txt` map, which keeps at least
-4.5:1 on the cards and the open paper (3:1 on its darkest mottling; pass `vivid: true` for decoration that is
-not meant to be read). Secondary
-text uses `S.inkSoft` (paper `#474964`), never `S.inkFaint` (lines only). De-emphasised code lines are mixed
+4.5:1 on the cards and on the darkest paper a label sits on (the mottled tan under the vignette, about `#C0B298`;
+pass `vivid: true` for decoration that is not meant to be read). Secondary
+text uses `S.inkSoft` (paper `#292A3A`, nearly the ink, because it must reach 4.5:1 on that tan), never `S.inkFaint` (lines only). De-emphasised code lines are mixed
 toward `S.codeDim` (paper `#45475D`, about 8:1 on the card), not faded, and the focused lines turn bold under
 the highlighter. The paper backdrop's vignette is `.28` and its deep blobs are scaled by `deepBlob` 0.6 so the
 open paper never gets dark enough to sink ink text.

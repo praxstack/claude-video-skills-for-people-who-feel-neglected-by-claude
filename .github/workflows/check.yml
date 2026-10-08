@@ -12,15 +12,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validation dependencies (strict YAML parser for the frontmatter check)
-        run: python3 -m pip install "pyyaml==6.0.2"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test dependencies (strict YAML parser; numpy, soundfile and ffmpeg for the audio tests)
+        run: |
+          python3 -m pip install "pyyaml==6.0.2" "numpy==2.2.6" "soundfile==0.14.0"
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          ffmpeg -version | head -1
       - name: Shared copies are in sync (differing copies, orphans, manifest)
         run: python3 tools/sync_shared.py --check
       - name: Scripts compile
         run: |
           python3 -m py_compile shared/scripts/*.py tools/*.py audit/*.py
           for f in shared/scripts/*.mjs skills/*/scripts/*.mjs; do node --check "$f"; done
-      - name: Regression tests (stale phases, model hashes, timing emit)
+      - name: Regression tests (every fix the audit claims; see tools/selftest.py)
         run: python3 tools/selftest.py
       - name: Skills validate and package
         run: python3 tools/build_dist.py

@@ -18,6 +18,7 @@ scripts/mix.py
 scripts/music.py
 scripts/package.py
 scripts/qa.py
+scripts/segmanifest.mjs
 scripts/servepath.mjs
 scripts/stills.py
 scripts/voice.py

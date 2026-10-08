@@ -186,7 +186,7 @@ function label(text, pos, o = {}) {
     const tw = drawText(ctx, val(o.text ?? text, t), 0, 0, { font: o.font || 'hand', size: o.size || S.size.label, color: o.color || S.ink, align: o.align || 'center', base: o.base, write: P(t, at, dur, Ease.lin), alpha: a, t, boil: o.boil ?? 0.5, halo: o.halo, haloW: o.haloW, seed: text });
     if (o.strikeAt != null && t >= o.strikeAt) { // a pen line through the label (a rejected value)
       const sz = o.size || S.size.label, x0 = o.align === 'left' ? 0 : o.align === 'right' ? -tw : -tw / 2;
-      inkLine(ctx, [[x0 - 10, -sz * 0.28 + 4], [x0 + tw + 10, -sz * 0.34]], { color: o.strikeColor || S.bad, w: 5, prog: P(t, o.strikeAt, 0.25, Ease.out), alpha: a, seed: 'lst' + text, t });
+      inkLine(ctx, [[x0 - 10, -sz * 0.28 + 4], [x0 + tw + 10, -sz * 0.34]], { color: o.strikeColor || textInk(S.bad), w: 5, prog: P(t, o.strikeAt, 0.25, Ease.out), alpha: a, seed: 'lst' + text, t });
     }
     ctx.restore();
   });

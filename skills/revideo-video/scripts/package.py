@@ -45,6 +45,22 @@ def symlinks_under(src):
     return out
 
 
+def unsafe_dest(root, dest, inside):
+    """Why the deliver folder must not be written to, or None. Checked before anything is copied: the folder is
+    emptied and refilled, so a symlink in its path would redirect deletes and writes outside the project.
+    A relative deliver path (the default) must resolve inside the project; an absolute one the user chose with --to
+    may live anywhere, but neither the folder nor its source/ may be a symlink."""
+    sd = os.path.join(dest, "source")
+    for p in (dest, sd):
+        if os.path.islink(p):
+            return f"{p} is a symlink; refusing to delete or write through it"
+    if inside:
+        real_root, real_dest = os.path.realpath(root), os.path.realpath(dest)
+        if os.path.commonpath([real_root, real_dest]) != real_root:
+            return f"the deliver folder resolves outside the project ({real_dest}); refusing to write there"
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
@@ -58,7 +74,11 @@ def main():
         cfg["deliver"] = os.path.abspath(a.to)
         json.dump(st, open(sp, "w"), indent=1, ensure_ascii=False)
     dest = cfg.get("deliver", "deliver")
+    inside = not os.path.isabs(dest)
     dest = dest if os.path.isabs(dest) else os.path.join(root, dest)
+    why = unsafe_dest(root, dest, inside)
+    if why:
+        sys.exit(why)
     final = os.path.join(root, cfg.get("final", f"out/{slug}.mp4"))
     rep = json.load(open(os.path.join(root, "qa", "report.json")))
     if rep.get("video_sha") != sha(final) or not rep.get("pass"):
@@ -86,12 +106,8 @@ def main():
         sys.exit("the scene source holds symlinks, which would copy files from outside the project into the deliverable; "
                  "replace them with real files: " + ", ".join(links[:5]))
     sd = os.path.join(dest, "source")
-    if os.path.islink(sd) or os.path.islink(dest):
-        sys.exit(f"{sd} or its parent is a symlink; refusing to delete through it")
     if os.path.isdir(sd):
-        if os.path.realpath(os.path.dirname(sd)) != os.path.realpath(dest):
-            sys.exit(f"refusing to delete {sd}: it does not sit inside the deliver folder")
-        shutil.rmtree(sd)
+        shutil.rmtree(sd)  # unsafe_dest() already refused a symlinked deliver/ or deliver/source
     shutil.copytree(src, sd, symlinks=True, ignore=lambda d, names: [n for n in names if n in SKIP or n.endswith((".mp4", ".mov"))])
     for f in ("brief.md", "script.json", "timing.json"):
         shutil.copy2(os.path.join(root, f), os.path.join(sd, f))

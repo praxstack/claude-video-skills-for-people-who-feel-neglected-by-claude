@@ -359,7 +359,10 @@ export class Decoder {
         const pr = this.ui.project(typeof k.target === 'function' ? k.target() : k.target);
         const cx = (x0 + pr.x) / 2, cy = Math.min(y0, pr.y) - 120; // arc over the top
         const x = (1 - f) * (1 - f) * x0 + 2 * f * (1 - f) * cx + f * f * pr.x, y = (1 - f) * (1 - f) * y0 + 2 * f * (1 - f) * cy + f * f * pr.y;
-        show(k.fly, Math.min(1, f * 8, (1 - f) * 6), `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${(1.1 - 0.3 * f).toFixed(3)}) rotate(${(Math.sin(f * Math.PI) * -6).toFixed(2)}deg)`);
+        // opaque for the whole flight: a faded chip loses its text contrast on the board (4.5:1 rule), so the flyer
+        // grows from the token's own size, lifts, and shrinks only a little (to 0.88) into its target before it hides
+        const flyScale = 1 + 0.1 * Math.sin(f * Math.PI) - 0.12 * Math.max(0, (f - 0.875) / 0.125);
+        show(k.fly, 1, `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${flyScale.toFixed(3)}) rotate(${(Math.sin(f * Math.PI) * -6).toFixed(2)}deg)`);
       } else show(k.fly, 0);
     }
   }

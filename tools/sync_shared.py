@@ -87,15 +87,14 @@ def main():
                 os.remove(target)
                 print(f"removed orphan {os.path.relpath(target, ROOT)}")
         print(("checked " if check else "synced  ") + sk)
-    if check:
-        if listed != current:
-            print("tools/shared_manifest.txt does not match shared/: run python3 tools/sync_shared.py and commit it")
-            sys.exit(1)
-    else:
+    manifest_off = check and listed != current
+    if not check:
         with open(MANIFEST, "w", encoding="utf-8") as f:
             f.write("# written by tools/sync_shared.py: every path it places in each skill folder; do not edit by hand\n")
             f.write("".join(p + "\n" for p in sorted(current)))
-    if stale or orphans:
+    if manifest_off:
+        print("tools/shared_manifest.txt does not match shared/: run python3 tools/sync_shared.py and commit it")
+    if stale or orphans or manifest_off:
         if stale:
             print("out of date:\n  " + "\n  ".join(stale))
         if orphans:

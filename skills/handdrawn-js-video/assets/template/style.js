@@ -15,17 +15,19 @@ const THEMES = {
     // backdrop
     bg: '#F0E0C1', bgDeep: '#E2C99D', bgLight: '#FCF4E3', fiber: 'rgba(140,100,50,.045)', fiberLight: 'rgba(255,252,240,.16)',
     vignette: 'rgba(90,55,20,.28)', grain: 0.45, deepBlob: 0.6,   // deepBlob scales the dark mottling (text sits on it)
-    // ink and cards (inkFaint is for lines and rings only, never text: it is under 3:1)
-    ink: '#24284A', inkSoft: '#474964', inkFaint: 'rgba(36,40,74,.32)',
+    // ink and cards (inkFaint is for lines and rings only, never text: it is under 3:1; inkSoft is the darkest secondary
+    // ink that still reaches 4.5:1 measured on the darkest paper under a label, so it is nearly the ink itself)
+    ink: '#24284A', inkSoft: '#292A3A', inkFaint: 'rgba(36,40,74,.32)',
     card: '#FCF8EE', cardEdge: '#FFFFFF', cardInk: '#24284A', rule: '#C3D3EC', margin: '#EBA8A4',
     sticky: '#F7D774', kraft: '#D6B98A', tape: 'rgba(240,205,120,.80)',
     shadow: 'rgba(70,45,20,.34)', shadowBlur: 16, shadowY: 9, shadowX: 4, tornEdge: 5,
     // meaning colours
     accent: '#E2603F', cool: '#1F9A86', gold: '#F0B23A', lilac: '#8A6BD0', sky: '#4F86D9',
     good: '#2F9A58', bad: '#D63D35', hl: 'rgba(255,208,70,.55)', glow: 'rgba(255,196,80,.55)',
-    // text in a meaning colour is drawn in its deep shade (drawText swaps it in), so words keep at least 3:1 on the
-    // darkest paper and 4.5:1 on cards and the open paper; shapes (trails, rings, fills) keep the bright colour
-    txt: { accent: '#983117', cool: '#135F53', gold: '#714E09', lilac: '#5A37A8', sky: '#22539E', good: '#1D6037', bad: '#9F2720' },
+    // text in a meaning colour is drawn in its deep shade (drawText swaps it in). Every shade reaches 4.5:1 measured by
+    // legibility.py on the darkest paper a label sits on (the mottled tan under the vignette, about #C0B298); shapes
+    // (trails, rings, fills) keep the bright colour
+    txt: { accent: '#501A0C', cool: '#0A312B', gold: '#3A2805', lilac: '#331F5E', sky: '#122B53', good: '#0F321D', bad: '#541511' },
     node: ['#E2725B', '#2FA58F', '#F2B544', '#8E6FD1', '#4F86D9', '#E58FB0', '#7DBA5A', '#C9824A'],
     nodeInk: ['#24284A', '#24284A', '#24284A', '#24284A', '#24284A', '#24284A', '#24284A', '#24284A'],  // 3.6-7.8:1 on the discs
     burst: ['#E2503A', '#FFD34D'],

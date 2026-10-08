@@ -92,6 +92,30 @@ def measure(np, cv2, img, L, box, scale):
     return {"px": round(px, 1), "contrast": round(contrast, 2), "box": [int(x0), int(y0), int(x1), int(y1)]}
 
 
+def counted(txt, conf, conf_min=0.7, conf_single=0.85):
+    """Whether an OCR result is measured. Every text with a letter or digit counts, single characters included,
+    when the OCR is sure of it; anything it half-recognised (a shape read as a letter at low confidence) does not."""
+    alnum = sum(ch.isalnum() for ch in txt)
+    return alnum > 0 and float(conf) >= (conf_min if alnum >= 2 else conf_single)
+
+
+def judge(px, contrast, min_px=26, min_cr=4.5, min_cr_large=None, large_px=32):
+    """(fails, close calls) for one measured text. A miss is a miss: there is no tolerance below a rule. Within TOL
+    above a rule the text is a close call, because the measurement is good to about 4%."""
+    min_cr_large = min_cr if min_cr_large is None else min_cr_large
+    need_cr = min_cr_large if px >= large_px else min_cr
+    why, near = [], []
+    if px < min_px:
+        why.append(f"{px:.0f} px < {min_px:g}")
+    elif px < min_px * (1 + TOL):
+        near.append(f"{px:.1f} px, just over {min_px:g}")
+    if contrast < need_cr:
+        why.append(f"contrast {contrast}:1 < {need_cr:g}")
+    elif contrast < need_cr * (1 + TOL):
+        near.append(f"contrast {contrast}:1, just over {need_cr:g}")
+    return why, near
+
+
 def check(paths, min_px, min_cr, min_cr_large=None, large_px=32, conf_min=0.7, conf_single=0.85):
     min_cr_large = min_cr if min_cr_large is None else min_cr_large
     np = need("numpy")
@@ -107,26 +131,12 @@ def check(paths, min_px, min_cr, min_cr_large=None, large_px=32, conf_min=0.7, c
         res, _ = eng(p)
         items = []
         for box, txt, conf in res or []:
-            alnum = sum(ch.isalnum() for ch in txt)
-            # a single character (a node digit, a line number) counts when the OCR is sure of it; anything the OCR
-            # half-recognised (a shape read as a letter at low confidence) does not
-            if alnum == 0 or float(conf) < (conf_min if alnum >= 2 else conf_single):
+            if not counted(txt, conf, conf_min, conf_single):
                 continue
             m = measure(np, cv2, img, L, box, scale)
             if not m:
                 continue
-            need_cr = min_cr_large if m["px"] >= large_px else min_cr
-            why, near = [], []
-            # a miss is a miss: no tolerance below a rule. Within TOL above a rule the text is a close call, because
-            # the measurement is good to about 4% (sizes within 3-8% on calibration text, contrast within 4%)
-            if m["px"] < min_px:
-                why.append(f"{m['px']:.0f} px < {min_px:g}")
-            elif m["px"] < min_px * (1 + TOL):
-                near.append(f"{m['px']:.1f} px, just over {min_px:g}")
-            if m["contrast"] < need_cr:
-                why.append(f"contrast {m['contrast']}:1 < {need_cr:g}")
-            elif m["contrast"] < need_cr * (1 + TOL):
-                near.append(f"contrast {m['contrast']}:1, just over {need_cr:g}")
+            why, near = judge(m["px"], m["contrast"], min_px, min_cr, min_cr_large, large_px)
             items.append(dict(m, text=txt, conf=round(float(conf), 2), fail=why, near=near))
         out.append({"image": p, "height": img.shape[0], "texts": items, "fails": [i for i in items if i["fail"]]})
     return out
