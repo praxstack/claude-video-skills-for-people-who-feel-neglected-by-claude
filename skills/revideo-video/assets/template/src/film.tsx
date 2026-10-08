@@ -7,7 +7,7 @@ import {
 } from '@revideo/core';
 import {
   ArrayRow, at, bigO, burst, C, CARD, CodePanel, counter, cue, Decoder, F, Fan, Graph, H, kinetic, L, label,
-  Ladder, lowerThird, now, QuestionCard, S, setupStage, Stage, Table, titleCard, TOTAL, voiceEnd, W, when,
+  Ladder, lowerThird, now, QuestionCard, S, setupStage, Stage, Table, textOf, titleCard, TOTAL, voiceEnd, W, when,
 } from './kit';
 import {CODE_LINES as CL, CPP, DRY, FLIGHTS, GRAPH, KICKER, RUNGS} from './data';
 
@@ -62,7 +62,7 @@ function* problem(st: Stage, g: Graph): ThreadGenerator {
   left.add(kSub);
   // p4: fly 0 -> 1 -> 3: cost ticks to 700 with one stop; the answer lands
   const ro = new Rect({layout: true, direction: 'column', gap: 6, x: -660, y: 250, padding: [14, 22], radius: 14,
-    fill: 'rgba(22,21,27,0.9)', stroke: C.line, lineWidth: 2, opacity: 0, alignItems: 'start'});
+    fill: C.cardSoft, stroke: C.line, lineWidth: 2, opacity: 0, alignItems: 'start'});
   const roRoute = new Txt({text: 'ROUTE  0 → 1 → 3', fontFamily: F.mono, fontWeight: 600, fontSize: S.small, fill: C.ink, letterSpacing: 0.01});
   const roCost = new Txt({text: '', fontFamily: F.mono, fontWeight: 700, fontSize: S.small, fill: C.ink, letterSpacing: 0.01});
   const roStops = new Txt({text: 'STOPS  0', fontFamily: F.mono, fontWeight: 600, fontSize: S.small, fill: C.ink, letterSpacing: 0.01});
@@ -103,7 +103,7 @@ function* problem(st: Stage, g: Graph): ThreadGenerator {
       }),
     )),
     when(cue('p4', 'the answer') - 0.25, all(
-      g.light(0, 1, C.mint), g.light(1, 3, C.mint), g.state(3, 'good'), roCost.fill(C.mint, 0.3),
+      g.light(0, 1, C.mint), g.light(1, 3, C.mint), g.state(3, 'good'), roCost.fill(textOf(C.mint), 0.3),
       burst(st.fx, '700!', {x: 630, y: 175, size: 80, rot: 8}),
       st.cam.to({x: 0, y: 0, zoom: 1.02}, 1.6),
     )),
@@ -122,7 +122,7 @@ function* bruteForce(st: Stage, g: Graph): ThreadGenerator {
   yield* g.place(-470, 30, 0.6);
   const fan = new Fan({levels: 5, branch: 3, width: 1000, step: 96, x: 370, y: -290, hot: 2});
   st.world.add(fan.root);
-  const bo = bigO('n', 'k+1', {size: 112, fill: C.acc});
+  const bo = bigO('n', 'k+1', {size: 112, fill: textOf(C.acc)});
   bo.position([370, 228]);
   bo.opacity(0);
   bo.scale(0.8);

@@ -1,7 +1,7 @@
 // Type helpers: measuring, masked word-rise headlines, mono labels, O(...) with a real superscript.
 import {Node, Rect, Txt} from '@revideo/2d';
 import {all, easeInCubic, easeOutQuart, sequence, ThreadGenerator} from '@revideo/core';
-import {C, F, S} from './theme';
+import {C, F, S, textOf} from './theme';
 
 const mctx = document.createElement('canvas').getContext('2d')!;
 /** Width of `text` in px (fonts must be loaded; project.ts awaits them). */
@@ -11,7 +11,8 @@ export function measure(text: string, size: number, family = F.display, weight =
 }
 
 // Inline colour marks for headlines: *accent*  ~mint~  !rose!  ^muted^
-const MARK: Record<string, string> = {'*': C.acc, '~': C.mint, '!': C.rose, '^': C.muted};
+// (a theme sets them in the hue's solved ink: textOf)
+const MARK: Record<string, string> = {'*': textOf(C.acc), '~': textOf(C.mint), '!': textOf(C.rose), '^': C.muted};
 
 export interface Kinetic {
   root: Node;
@@ -54,7 +55,7 @@ export function kinetic(text: string, o: {
       const clip = new Rect({clip: true, width: ws[i] + size * 0.4, height: h, x: x + ws[i] / 2, y});
       const txt = new Txt({
         text: t.t, fontFamily: family, fontWeight: weight, fontSize: size, fill: t.c, y: h,
-        ...(o.shadow !== false ? {shadowColor: 'rgba(0,0,0,0.5)', shadowBlur: 24, shadowOffset: [0, 8]} : {}),
+        ...(o.shadow !== false ? {shadowColor: C.textShadow, shadowBlur: 24, shadowOffset: [0, 8]} : {}),
       });
       clip.add(txt);
       root.add(clip);

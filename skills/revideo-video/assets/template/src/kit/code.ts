@@ -8,26 +8,29 @@
 //   yield* code.focus(9, 2);               // highlight lines 9-10; the rest turn a quieter (still 7:1) tone
 import {Circle, Node, Rect, Txt} from '@revideo/2d';
 import {all, easeInOutCubic, easeOutCubic, sequence, ThreadGenerator, waitFor} from '@revideo/core';
-import {C, F, S} from './theme';
+import {C, CODE, contrast, drop, F, glow, lineOf, S, THEMED} from './theme';
 import {measure} from './text';
 
+/** Syntax colours (kit/theme.ts `CODE`: the original palette, or a theme's inks). */
 export const CODE_COLORS = {
-  kw: '#FF8A5C',      // keywords
-  type: '#7CC4FF',    // types
-  num: '#7BE3B5',     // numbers
-  str: '#FFC94A',     // strings
-  com: '#A9A296',     // comments (7.5:1 on the panel; quieter than code, still readable)
-  fn: '#FFD27A',      // function names
-  punct: '#B3ACA0',   // operators and brackets
-  id: C.ink,          // identifiers
-  gutter: '#A39D92',  // line numbers
+  kw: CODE.kw,         // keywords
+  type: CODE.type,     // types
+  num: CODE.num,       // numbers
+  str: CODE.str,       // strings
+  com: CODE.com,       // comments (7.5:1 on the panel; quieter than code, still readable)
+  fn: CODE.fn,         // function names
+  punct: CODE.punct,   // operators and brackets
+  id: CODE.id,         // identifiers
+  gutter: CODE.gutter, // line numbers
 };
 /** Context lines (outside the focus) keep their hue but move 60% toward this grey: every token stays >= 7:1. */
-const DIM_TOWARD = '#A39D92', DIM_MIX = 0.6;
+const DIM_TOWARD = CODE.dimToward, DIM_MIX = 0.6;
 const hex = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 export function quiet(c: string) {
   const a = hex(c), b = hex(DIM_TOWARD);
-  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * DIM_MIX).toString(16).padStart(2, '0')).join('');
+  const q = '#' + a.map((v, i) => Math.round(v + (b[i] - v) * DIM_MIX).toString(16).padStart(2, '0')).join('');
+  // a theme's inks sit near 4.6:1, and a mix of two hues can dip under it: fall back to the quiet colour itself
+  return THEMED && contrast(q, C.code) < 4.6 ? DIM_TOWARD : q;
 }
 const KW = new Set(['if', 'else', 'for', 'while', 'return', 'const', 'auto', 'break', 'continue', 'new', 'delete', 'class',
   'struct', 'public', 'private', 'static', 'def', 'in', 'not', 'and', 'or', 'lambda', 'None', 'True', 'False', 'let', 'var',
@@ -82,20 +85,20 @@ export class CodePanel {
     const headH = o.headHeight ?? 58;
     const height = bodyH + headH + 36;
     this.root = new Rect({
-      x: o.x ?? 0, y: o.y ?? 0, width, height, radius: 20, fill: 'rgba(17,16,21,0.96)', stroke: C.line, lineWidth: 2,
-      shadowColor: 'rgba(0,0,0,0.65)', shadowBlur: 60, shadowOffset: [0, 24], clip: true, opacity: 0,
+      x: o.x ?? 0, y: o.y ?? 0, width, height, radius: 20, fill: C.code, stroke: C.line, lineWidth: 2,
+      shadowColor: drop(0.65), shadowBlur: 60, shadowOffset: [0, 24], clip: true, opacity: 0,
     });
     // header: three dots and a file name
-    const head = new Rect({y: -height / 2 + headH / 2, width, height: headH, fill: 'rgba(255,255,255,0.03)'});
-    ['#FF5F57', '#FEBC2E', '#28C840'].forEach((c, i) => head.add(new Circle({size: 14, fill: c, x: -width / 2 + 30 + i * 24, opacity: 0.85})));
+    const head = new Rect({y: -height / 2 + headH / 2, width, height: headH, fill: C.codeHead});
+    CODE.dots.forEach((c, i) => head.add(new Circle({size: 14, fill: c, x: -width / 2 + 30 + i * 24, opacity: 0.85})));
     head.add(new Txt({text: o.title ?? 'solution.cpp', fontFamily: F.mono, fontWeight: 600, fontSize: S.tiny, fill: C.muted,
       x: -width / 2 + 116, offset: [-1, 0], letterSpacing: 0.01}));
     this.root.add(head);
     this.top = -height / 2 + headH + 18 + this.lh / 2;
     this.left = -width / 2;
     this.hl = new Rect({x: 0, y: this.top, width: width - 4, height: this.lh, fill: C.accSoft, opacity: 0});
-    this.hlBar = new Rect({x: -width / 2 + 4, y: this.top, width: 6, height: this.lh, fill: C.acc, opacity: 0,
-      shadowColor: C.acc, shadowBlur: 14});
+    this.hlBar = new Rect({x: -width / 2 + 4, y: this.top, width: 6, height: this.lh, fill: lineOf(C.acc), opacity: 0,
+      shadowColor: glow(C.acc), shadowBlur: 14});
     this.root.add(this.hl);
     this.root.add(this.hlBar);
     this.src.forEach((s, i) => {

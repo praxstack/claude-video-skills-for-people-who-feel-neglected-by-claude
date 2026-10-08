@@ -7,7 +7,7 @@
 //   yield* fan.ringRepeats(3, [1, 4, 7], C.mint);  // circle repeated sub-problems on level 3
 import {Circle, Line, Node} from '@revideo/2d';
 import {all, easeOutCubic, sequence, ThreadGenerator, Vector2} from '@revideo/core';
-import {C} from './theme';
+import {C, glow, lineOf} from './theme';
 
 export class Fan {
   readonly root = new Node({});
@@ -24,7 +24,7 @@ export class Fan {
       const E = new Node({opacity: 0}), D = new Node({opacity: 0});
       const cur: Vector2[] = [];
       if (d === 0) {
-        D.add(new Circle({position: prev[0], size: 26, fill: C.ink, shadowColor: C.ink, shadowBlur: 14}));
+        D.add(new Circle({position: prev[0], size: 26, fill: C.ink, shadowColor: glow(C.ink), shadowBlur: 14}));
         cur.push(prev[0]);
       } else {
         const count = Math.pow(br, d), sp = span / count;
@@ -32,9 +32,9 @@ export class Fan {
           const p = new Vector2(-span / 2 + sp / 2 + i * sp, d * step);
           const par = prev[Math.floor(i / br)];
           const isHot = d > hot;
-          E.add(new Line({points: [par, p], stroke: isHot ? C.acc : C.edge, lineWidth: d > 3 ? 1.4 : 2.4, opacity: d > 3 ? 0.65 : 0.95}));
-          D.add(new Circle({position: p, size: Math.max(7, 22 - d * 3.6), fill: isHot ? C.acc : C.ink,
-            ...(isHot ? {shadowColor: C.acc, shadowBlur: 10} : {})}));
+          E.add(new Line({points: [par, p], stroke: isHot ? lineOf(C.acc) : C.edge, lineWidth: d > 3 ? 1.4 : 2.4, opacity: d > 3 ? 0.65 : 0.95}));
+          D.add(new Circle({position: p, size: Math.max(7, 22 - d * 3.6), fill: isHot ? lineOf(C.acc) : C.ink,
+            ...(isHot ? {shadowColor: glow(C.acc), shadowBlur: 10} : {})}));
           cur.push(p);
         }
       }
@@ -53,7 +53,7 @@ export class Fan {
   }
   /** Rings around some nodes of a level (the same sub-problem solved again and again). */
   *ringRepeats(level: number, idx: number[], color = C.mint): ThreadGenerator {
-    const rings = idx.map(i => new Circle({position: this.points[level][i], size: 10, stroke: color, lineWidth: 3, opacity: 0}));
+    const rings = idx.map(i => new Circle({position: this.points[level][i], size: 10, stroke: lineOf(color), lineWidth: 3, opacity: 0}));
     rings.forEach(r => this.root.add(r));
     yield* sequence(0.1, ...rings.map(r => all(r.opacity(1, 0.2), r.size(40, 0.45, easeOutCubic))));
   }

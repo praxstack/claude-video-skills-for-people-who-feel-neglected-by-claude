@@ -14,7 +14,7 @@ import {
   all, createSignal, delay, easeInCubic, easeInOutCubic, easeOutBack, easeOutCubic, linear, sequence,
   SimpleSignal, ThreadGenerator, tween, Vector2, waitFor,
 } from '@revideo/core';
-import {C, F, S} from './theme';
+import {C, drop, F, glow, hot, lineOf, onOf, S, textOf} from './theme';
 import {clock, onFrame} from './time';
 
 export type Id = string | number;
@@ -67,8 +67,8 @@ export class Graph {
     this.center = new Vector2((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2);
     for (const e of spec.edges) this.makeEdge(e);
     for (const n of spec.nodes) this.makeNode(n);
-    this.token = new Circle({size: 30, fill: C.acc, opacity: 0, shadowColor: C.acc, shadowBlur: 34});
-    this.token.add(new Circle({size: 12, fill: '#FFF6EE'}));
+    this.token = new Circle({size: 30, fill: lineOf(C.acc), opacity: 0, shadowColor: glow(C.acc), shadowBlur: 34});
+    this.token.add(new Circle({size: 12, fill: C.tokenCore}));
     this.fxLayer.add(this.token);
   }
 
@@ -77,13 +77,13 @@ export class Graph {
     const R = this.R;
     const pos = new Vector2(n.x, n.y);
     const group = new Node({position: pos});
-    const ring = new Circle({size: 2 * R + 46, stroke: C.acc, lineWidth: 3, lineDash: [12, 10], opacity: 0});
+    const ring = new Circle({size: 2 * R + 46, stroke: lineOf(C.acc), lineWidth: 3, lineDash: [12, 10], opacity: 0});
     ring.rotation(() => clock() * 24);
-    const halo = new Circle({size: 2 * R + 20, stroke: C.acc, lineWidth: 5, opacity: 0, shadowColor: C.acc, shadowBlur: 28});
+    const halo = new Circle({size: 2 * R + 20, stroke: lineOf(C.acc), lineWidth: 5, opacity: 0, shadowColor: glow(C.acc), shadowBlur: 28});
     const disc = new Circle({
       size: 2 * R, stroke: C.ink, lineWidth: 3, scale: 0, opacity: 0,
-      fill: new Gradient({type: 'linear', from: [0, -R], to: [0, R], stops: [{offset: 0, color: '#2A2730'}, {offset: 1, color: '#131217'}]}),
-      shadowColor: 'rgba(0,0,0,0.65)', shadowBlur: 30, shadowOffset: [0, 12],
+      fill: new Gradient({type: 'linear', from: [0, -R], to: [0, R], stops: [{offset: 0, color: C.discTop}, {offset: 1, color: C.discBottom}]}),
+      shadowColor: drop(0.65), shadowBlur: 30, shadowOffset: [0, 12],
     });
     const label = new Txt({text: n.label ?? String(n.id), fontFamily: F.display, fontWeight: 700, fontSize: R * 0.86, fill: C.ink});
     disc.add(label);
@@ -108,11 +108,11 @@ export class Graph {
     const base = new QuadBezier({p0, p1, p2, stroke: C.edge, lineWidth: 4, end: 0, endArrow: directed, arrowSize: 16});
     base.opacity(() => (base.end() > 0.002 ? 1 : 0));
     const fade = createSignal(1);
-    const hi = new QuadBezier({p0, p1, p2, stroke: C.acc, lineWidth: 8, end: 0, endArrow: directed, arrowSize: 22,
-      lineCap: 'round', shadowColor: C.acc, shadowBlur: 22});
+    const hi = new QuadBezier({p0, p1, p2, stroke: lineOf(C.acc), lineWidth: 8, end: 0, endArrow: directed, arrowSize: 22,
+      lineCap: 'round', shadowColor: glow(C.acc), shadowBlur: 22});
     hi.opacity(() => (hi.end() > 0.002 ? fade() : 0));
     const pulseAt = createSignal(-1);
-    const pulse = new QuadBezier({p0, p1, p2, stroke: '#FFF4E8', lineWidth: 7, lineCap: 'round', shadowColor: C.acc, shadowBlur: 26});
+    const pulse = new QuadBezier({p0, p1, p2, stroke: hot(C.acc), lineWidth: 7, lineCap: 'round', shadowColor: glow(C.acc), shadowBlur: 26});
     pulse.start(() => Math.max(0, Math.min(1, pulseAt() - 0.22)));
     pulse.end(() => Math.max(0, Math.min(1, pulseAt())));
     pulse.opacity(() => (pulseAt() > 0 && pulseAt() < 1.22 ? 1 : 0));
@@ -131,9 +131,9 @@ export class Graph {
       const dist = Math.abs(side.x) * halfW + Math.abs(side.y) * halfH + 8;
       const hold = this.holder(this.tagLayer, m, side.scale(dist), this.tagHolders);
       const tag = new Rect({
-        fill: '#18171C', stroke: C.line, lineWidth: 2, radius: 12,
+        fill: C.tag, stroke: C.line, lineWidth: 2, radius: 12,
         layout: true, padding: [7, 14], alignItems: 'center', justifyContent: 'center', scale: 0, opacity: 0,
-        shadowColor: 'rgba(0,0,0,0.5)', shadowBlur: 14, shadowOffset: [0, 6],
+        shadowColor: drop(0.5), shadowBlur: 14, shadowOffset: [0, 6],
       });
       const tagTxt = new Txt({text: String(e.w), fontFamily: F.mono, fontWeight: 600, fontSize: S.small, fill: C.ink, letterSpacing: 0.01});
       tag.add(tagTxt);
@@ -232,10 +232,10 @@ export class Graph {
     const n = this.node(id);
     const col = s === 'active' ? C.acc : s === 'good' ? C.mint : s === 'bad' ? C.rose : C.ink;
     const on = s === 'active' || s === 'good' || s === 'bad';
-    if (on) n.halo.stroke(col).shadowColor(col);
+    if (on) n.halo.stroke(lineOf(col)).shadowColor(glow(col));
     yield* all(
-      n.disc.stroke(s === 'dim' ? C.dim : col, d),
-      n.label.fill(s === 'dim' ? C.muted : on ? col : C.ink, d),
+      n.disc.stroke(s === 'dim' ? C.dim : lineOf(col), d),
+      n.label.fill(s === 'dim' ? C.muted : on ? textOf(col) : C.ink, d),
       n.halo.opacity(on ? 1 : 0, d),
       n.group.opacity(s === 'dim' ? 0.45 : 1, d),
       on ? n.group.scale(1.1, d * 0.5, easeOutCubic).to(1, d * 0.8) : waitFor(0),
@@ -244,13 +244,13 @@ export class Graph {
   /** Slowly rotating dashed ring around a node (e.g. "this is a stop"). */
   *ring(id: Id, color = C.acc, on = true, d = 0.4): ThreadGenerator {
     const n = this.node(id);
-    if (on) { n.ring.stroke(color); n.ring.scale(1.25); }
+    if (on) { n.ring.stroke(lineOf(color)); n.ring.scale(1.25); }
     yield* all(n.ring.opacity(on ? 1 : 0, d), on ? n.ring.scale(1, d, easeOutCubic) : waitFor(0));
   }
   /** Expanding ring that fades: an arrival, a relaxation landing. */
   *ripple(id: Id, color = C.acc, d = 0.7): ThreadGenerator {
     const n = this.node(id);
-    const r = new Circle({position: n.pos, size: this.R * 2, stroke: color, lineWidth: 5, opacity: 0.9});
+    const r = new Circle({position: n.pos, size: this.R * 2, stroke: lineOf(color), lineWidth: 5, opacity: 0.9});
     this.fxLayer.add(r);
     yield* all(r.size(this.R * 2 + 90, d, easeOutCubic), r.opacity(0, d, easeInCubic), r.lineWidth(1, d));
     r.remove();
@@ -260,11 +260,11 @@ export class Graph {
     const e = this.edge(u, v);
     e.fade(1);
     if (e.hi.end() > 0.99) {
-      yield* all(e.hi.stroke(color, d), e.hi.shadowColor(color, d), e.tag ? e.tag.stroke(color, d) : waitFor(0));
+      yield* all(e.hi.stroke(lineOf(color), d), e.hi.shadowColor(glow(color), d), e.tag ? e.tag.stroke(lineOf(color), d) : waitFor(0));
       return;
     }
-    e.hi.stroke(color).shadowColor(color);
-    yield* all(e.hi.end(1, d, easeInOutCubic), e.tag ? e.tag.stroke(color, d) : waitFor(0));
+    e.hi.stroke(lineOf(color)).shadowColor(glow(color));
+    yield* all(e.hi.end(1, d, easeInOutCubic), e.tag ? e.tag.stroke(lineOf(color), d) : waitFor(0));
   }
   *unlight(u: Id, v: Id, d = 0.3): ThreadGenerator {
     const e = this.edge(u, v);
@@ -275,11 +275,11 @@ export class Graph {
   /** A pulse runs along the edge (a relaxation fires); the target node ripples when it lands. */
   *fire(u: Id, v: Id, color = C.acc, d = 0.55): ThreadGenerator {
     const e = this.edge(u, v);
-    e.pulse.shadowColor(color);
+    e.pulse.stroke(hot(color)).shadowColor(glow(color));
     e.pulseAt(0);
     yield* all(
       e.pulseAt(1.22, d, easeInOutCubic),
-      e.tag ? e.tag.stroke(color, d * 0.4).wait(d * 0.4).to(C.line, d * 0.6) : waitFor(0),
+      e.tag ? e.tag.stroke(lineOf(color), d * 0.4).wait(d * 0.4).to(C.line, d * 0.6) : waitFor(0),
       delay(d * 0.8, this.ripple(v, color, 0.6)),
     );
     e.pulseAt(-1);
@@ -287,18 +287,18 @@ export class Graph {
   /** A glowing token flies the route; edges light behind it. onHop(i) runs as it lands on path[i]. */
   *travel(path: Id[], color = C.acc, perEdge = 0.6, onHop?: (i: number) => ThreadGenerator): ThreadGenerator {
     const tk = this.token;
-    tk.fill(color).shadowColor(color);
+    tk.fill(lineOf(color)).shadowColor(glow(color));
     tk.position(this.posOf(path[0]));
     tk.scale(0.4);
     yield* all(tk.opacity(1, 0.15), tk.scale(1, 0.25, easeOutBack));
     for (let i = 0; i + 1 < path.length; i++) {
       const e = this.edge(path[i], path[i + 1]);
       e.fade(1);
-      e.hi.stroke(color).shadowColor(color);
+      e.hi.stroke(lineOf(color)).shadowColor(glow(color));
       yield* all(
         e.hi.end(1, perEdge, easeInOutCubic),
         tween(perEdge, t => tk.position(e.base.getPointAtPercentage(easeInOutCubic(t)).position)),
-        e.tag ? e.tag.stroke(color, perEdge) : waitFor(0),
+        e.tag ? e.tag.stroke(lineOf(color), perEdge) : waitFor(0),
       );
       tk.position(this.posOf(path[i + 1]));
       const last = i + 2 === path.length;
@@ -321,14 +321,14 @@ export class Graph {
     for (const e of es) {
       e.fade(1);
       e.hi.end(0);
-      e.hi.stroke(color).shadowColor(color);
+      e.hi.stroke(lineOf(color)).shadowColor(glow(color));
     }
     yield* sequence(0.18, ...path.slice(0, -1).map((u, i) => this.edge(u, path[i + 1]).hi.end(1, 0.35, easeInOutCubic)));
     // the cross sits a fifth of the way along the middle edge, clear of its weight tag (at the half)
     const mid = this.pointOn(path[Math.floor((path.length - 1) / 2)], path[Math.floor((path.length - 1) / 2) + 1], 0.22);
     const cross = new Node({position: mid, rotation: -6});
-    const a = new Line({points: [[-38, -38], [38, 38]], stroke: color, lineWidth: 12, lineCap: 'round', end: 0, shadowColor: color, shadowBlur: 20});
-    const b = new Line({points: [[38, -38], [-38, 38]], stroke: color, lineWidth: 12, lineCap: 'round', end: 0, shadowColor: color, shadowBlur: 20});
+    const a = new Line({points: [[-38, -38], [38, 38]], stroke: lineOf(color), lineWidth: 12, lineCap: 'round', end: 0, shadowColor: glow(color), shadowBlur: 20});
+    const b = new Line({points: [[38, -38], [-38, 38]], stroke: lineOf(color), lineWidth: 12, lineCap: 'round', end: 0, shadowColor: glow(color), shadowBlur: 20});
     cross.add(a);
     cross.add(b);
     let note: Rect | null = null, noteHold: Node | null = null;
@@ -343,7 +343,7 @@ export class Graph {
         : [mid, perp.scale(away * 130)];
       noteHold = new Node({position: base.add(off.scale(this.f)), scale: this.f});
       note = new Rect({fill: color, radius: 8, padding: [7, 14], layout: true, scale: 0});
-      note.add(new Txt({text: why, fontFamily: F.mono, fontWeight: 800, fontSize: S.small, fill: C.bg, letterSpacing: 1}));
+      note.add(new Txt({text: why, fontFamily: F.mono, fontWeight: 800, fontSize: S.small, fill: onOf(color), letterSpacing: 1}));
       noteHold.add(note);
       this.fxLayer.add(noteHold);
     }
@@ -390,8 +390,8 @@ export class Graph {
     }[side] as [[number, number], [number, number]];
     const hold = this.holder(this.fxLayer, n.pos.add(anchor), new Vector2(off), this.attachments);
     const r = new Rect({fill: color, radius: 8, padding: [6, 12], layout: true,
-      scale: 0, opacity: 0, shadowColor: 'rgba(0,0,0,0.5)', shadowBlur: 12, shadowOffset: [0, 4]});
-    const t = new Txt({text, fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: C.bg, letterSpacing: 1.5});
+      scale: 0, opacity: 0, shadowColor: drop(0.5), shadowBlur: 12, shadowOffset: [0, 4]});
+    const t = new Txt({text, fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: onOf(color), letterSpacing: 1.5});
     r.add(t);
     hold.add(r);
     return {
@@ -412,8 +412,8 @@ export class Graph {
     if (side.dot(p.sub(this.center)) < 0) side = side.scale(-1);
     const hold = this.holder(this.fxLayer, p, side.scale(-(off || 46)), this.attachments);
     const r = new Rect({fill: color, radius: 8, padding: [5, 10], layout: true,
-      scale: 0, opacity: 0, shadowColor: 'rgba(0,0,0,0.5)', shadowBlur: 12});
-    r.add(new Txt({text, fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: C.bg, letterSpacing: 1}));
+      scale: 0, opacity: 0, shadowColor: drop(0.5), shadowBlur: 12});
+    r.add(new Txt({text, fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: onOf(color), letterSpacing: 1}));
     hold.add(r);
     return {
       root: r,
@@ -430,7 +430,7 @@ export class Graph {
   chip(id: Id, value = '∞', side: 'bottom' | 'top' = 'bottom') {
     const n = this.node(id), dir = side === 'bottom' ? 1 : -1;
     const hold = this.holder(this.fxLayer, n.pos.add([0, dir * this.R]), new Vector2(0, dir * 48), this.attachments);
-    const r = new Rect({fill: '#18171C', stroke: C.line,
+    const r = new Rect({fill: C.tag, stroke: C.line,
       lineWidth: 2, radius: 10, layout: true, padding: [5, 14], minWidth: 92, justifyContent: 'center', scale: 0, opacity: 0});
     const t = new Txt({text: value, fontFamily: F.mono, fontWeight: 700, fontSize: S.small, fill: value === '∞' ? C.muted : C.ink, letterSpacing: 0.01});
     r.add(t);
@@ -441,8 +441,8 @@ export class Graph {
       *out(): ThreadGenerator { yield* r.opacity(0, 0.25); },
       *set(v: string, color = C.mint): ThreadGenerator {
         yield* t.scale(0, 0.12, easeInCubic);
-        t.text(v).fill(color);
-        yield* all(t.scale(1, 0.3, easeOutBack), r.stroke(color, 0.15).wait(0.5).to(C.line, 0.6));
+        t.text(v).fill(textOf(color));
+        yield* all(t.scale(1, 0.3, easeOutBack), r.stroke(lineOf(color), 0.15).wait(0.5).to(C.line, 0.6));
       },
     };
   }
