@@ -59,7 +59,7 @@ function chapterLabels(o = {}) {
       // a short dim of the world across the gap marks the chapter change
       const dim = env(t, c.start - 0.8, c.start + 0.2, 0.3, 0.4) * 0.18;
       if (dim > 0) { ctx.fillStyle = hexA(S.shade, dim * S.shadeK); ctx.fillRect(0, 0, W, H); } // shade toward the theme's deep
-      ctx.save(); ctx.translate(cx - off * (w * cs + 140), cy); ctx.rotate(-0.006 - off * 0.08); ctx.scale(cs * p.sx, cs * p.sy);
+      ctx.save(); ctx.translate(cx - off * (w * cs + 140), cy); ctx.rotate(-0.006 - off * 0.08 + (p.rot || 0)); ctx.scale(cs * p.sx, cs * p.sy);
       drawCard(ctx, -w / 2, -h / 2, w, h, { kind: 'label', tape: 1, seed: 300 + c.n });
       const col = S.node[c.n % S.node.length], ink = S.kind === 'paper' ? S.cardInk : S.ink;
       blit(ctx, discSprite(String(c.n), col, S.nodeInk[c.n % S.node.length], 46), -w / 2 + 82, 0, { t, jit: 'chap' + c.n });
@@ -87,7 +87,7 @@ function titleCard(o) {
   world(o.z ?? 40, (ctx, t) => {
     if (t < at || t > until + 0.6) return;
     const p = pop(t, at, 0.7), off = P(t, until, 0.5, Ease.in);
-    ctx.save(); ctx.translate(x, y - off * 700); ctx.rotate(-0.02 - off * 0.25); ctx.scale(p.sx, p.sy);
+    ctx.save(); ctx.translate(x, y - off * 700); ctx.rotate(-0.02 - off * 0.25 + (p.rot || 0)); ctx.scale(p.sx, p.sy);
     drawCard(ctx, -w / 2, -h / 2, w, h, { kind: 'label', tape: 2, seed: 4242 });
     const ink = S.kind === 'paper' ? S.cardInk : S.ink;
     if (o.kicker) drawText(ctx, o.kicker, -w / 2 + 90, -h / 2 + 80, { size: S.size.label, color: S.accent, write: P(t, at + 0.1, 0.5) });
@@ -162,7 +162,7 @@ function callout(text, pos, o = {}) {
       const a = (k / 12) * TAU + 0.2, r0 = size * (1.3 + Ease.out(u) * 0.9), r1 = r0 + size * 0.5 * (1 - u);
       inkSeg(ctx, x + Math.cos(a) * r0 * 1.2, y + Math.sin(a) * r0 * 0.8, x + Math.cos(a) * r1 * 1.2, y + Math.sin(a) * r1 * 0.8, { color: S.burst[0], w: 4, alpha: 1 - u, seed: k, passes: 1 });
     }
-    blit(ctx, burstSprite(text, size, o.colors || S.burst), x, y, { sx: e.sx, sy: e.sy, rot: rot + Math.sin(t * 2.2) * 0.02, t, jit: 'b' + text });
+    blit(ctx, burstSprite(text, size, o.colors || S.burst), x, y, { sx: e.sx, sy: e.sy, rot: rot + Math.sin(t * 2.2) * 0.02 + (e.rot || 0), t, jit: 'b' + text });
   });
 }
 
@@ -226,7 +226,9 @@ function chip(text, from, to, o = {}) {
     const u = Ease.inOut(clamp((t - at) / dur)), a = at2(from, t), b = at2(to, t);
     const x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u) + (o.arc ?? -140) * Math.sin(Math.PI * u);
     const s = (o.s0 ?? 1) + ((o.s1 ?? 0.85) - (o.s0 ?? 1)) * u, rot = Math.sin(u * Math.PI) * (o.spin ?? -0.25);
-    blit(ctx, tagSprite(text, { size, color: o.color }), x, y, { s: s * (0.6 + 0.4 * Math.min(1, u * 5)), rot, alpha: 1 - P(t, until - 0.08, 0.08) });
+    // the chip pops off its tag; a registry theme pops from 0.92, not 0.6, so its label never drops under 26 px
+    const pop = S.theme ? 0.92 : 0.6;
+    blit(ctx, tagSprite(text, { size, color: o.color }), x, y, { s: s * (pop + (1 - pop) * Math.min(1, u * 5)), rot, alpha: 1 - P(t, until - 0.08, 0.08) });
   });
 }
 

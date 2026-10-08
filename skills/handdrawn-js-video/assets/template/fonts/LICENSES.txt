@@ -3,5 +3,6 @@ Fonts copied from @fontsource packages (npm), latin subset, WOFF:
   caveat-brush-latin-400-normal.woff        @fontsource/caveat-brush@5.3.0   SIL Open Font License 1.1
   jetbrains-mono-latin-400/700-normal.woff  @fontsource/jetbrains-mono@5.3.0 SIL Open Font License 1.1
   caveat-latin-700-normal.woff              @fontsource/caveat@5.3.0         SIL Open Font License 1.1 (whiteboard style)
+  fredoka-latin-600/700-normal.woff         @fontsource/fredoka@5.3.0        SIL Open Font License 1.1 (papercraft-riso style)
 WOFF (not WOFF2) because opentype.js reads WOFF directly; the browser loads the same files with FontFace.
 Glyphs missing from these fonts (→ ← ∞ ≤ ≥ ≠ ✓ ✗ ★) are drawn by kit/type.js as hand strokes.

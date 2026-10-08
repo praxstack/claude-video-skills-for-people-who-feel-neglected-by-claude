@@ -206,6 +206,8 @@ Preview another style without editing with `index.html?style=whiteboard` (the re
 | `chalk` | slate board, chalk strokes, no shadows | strokes through a speckled chalk mask, boil 8 fps, plane as line art | about paper |
 | `blueprint` | drafting blue with a grid, white line work | thinner lines, boil 12 fps | about paper |
 | `whiteboard` | marker on a whiteboard; a dark glass board on dark themes | see below | about 1.4x paper (8.2 vs 11.6 frames/s per worker here) |
+| `papercraft-riso` | cut-paper pieces printed on a risograph: halftone spot inks, out of register, stop-motion drops | see below | about 1.3x paper (7.7 vs 10.0 frames/s per worker here) |
+| `watercolor` | layered watercolor washes with a brush-pen ink line, on cold-press paper | see below | about 2x paper (122 vs 59 ms per frame here) |
 
 `whiteboard` (`kit/styles/whiteboard.js`): the graph draws itself. Every line is a marker stroke with a pressure
 taper (a filled outline, perfect-freehand's idea, no library), revealed along its length when the scene keys it;
@@ -223,6 +225,46 @@ white; on a dark theme it is the theme's ground with glass reflections and light
 hand text at `max(1.12 x size, 0.6 x size + 29)` (the 40 px label size becomes 53 px) and brush text 10% larger,
 and the corner label sits at 0.62. Layouts written for paper still fit; check long lines on notes and cards.
 
+`papercraft-riso` (`kit/styles/papercraft-riso.js`): every node, tag, chip, card and burst is a cut piece of card
+stock with a light edge toward the light (top left), a dark edge away from it, a soft blurred shadow and paper
+fibre. Coloured pieces are printed in halftone: each ink is its own dot screen at its own angle (A 15°, B 75°),
+multiplied over the stock (screened on the dark stock of a dark theme), and 1 to 3 px out of register with the cut,
+so a sliver of bare stock shows on one side and two-ink overprints fringe. Lines are solid ink with a little ink
+starvation; a glowing stroke (the route, a trail) gets a halftone band printed under it, out of register with the
+line. Three spot inks come from the theme: the key (its text ink), ink A (its accent) and ink B (the hue furthest
+from the accent: teal on `original`, gold on Catppuccin). The city palette, the scenery hills and clouds, the
+rules and the tape are A, B and their overprint; `good`, `bad` and `gold` still print as their own drum where a
+scene uses them for meaning, because no three inks reproduce the accent, red and green on every registry theme.
+Text is never halftoned: it prints as solid, registered ink in Fredoka (`fonts/fredoka-latin-600/700-normal.woff`,
+@fontsource/fredoka 5.3.0, OFL), set at 0.95 (hand) and 0.78 (brush) of the size because it is wide; nodes carry a
+pasted stock window for their label, and tags, slips and a burst's middle are plain stock. Live strokes and bands
+shift by a per-shot offset (a new shot at every chapter, never per frame), each piece keeps the register of its own
+print, and small registration marks in the frame corners show the offsets. Motion: pieces drop in from above
+(bigger and a little turned), land with a small overshoot and settle, on 12 fps steps (the `pop` hook returns a
+`rot` that every popping piece applies), boards slide on the same steps (`stepFps`), and nothing jitters, floats or
+boils. The backdrop is a bright stock with a halftone vignette in the key ink that fades out 120 px inside the frame.
+
+`watercolor` (`kit/styles/watercolor.js`): every node, burst, star, hill and cloud is a wash painted with Tyler
+Hobbs' method on plain Canvas 2D: the shape is deformed by recursive midpoint displacement (each vertex has its own
+variance), then about 30 layers, each deformed again, are laid at about 4% opacity (7% on dark themes) through a
+random circle mask, deepening toward the ink in groups of five. Each layer leaves extra pigment along its own edge,
+so the edge pools darker while the outside stays soft; the layers are softened by a sub-pixel blur, then pigment
+lifts off the paper's peaks and settles in its valleys (granulation). Each wash is painted **once** into a cached
+canvas (`cached`) and only drawn after that; never re-paint the layers per frame. Graph nodes bloom: the cached
+wash is revealed through a growing, irregular wet front, then the ink ring is drawn and the label written (the
+`node` hook). State is shown by wash colour: a glowing node (the target) gets a halo wash that blooms behind it (the
+`glow` hook), the highlighted route and the plane's trail get a wash along their length in their colour, painted
+once per edge in a canonical frame and revealed as the line draws, and relaxations are a wet gold stroke. Every
+line is a brush-pen stroke with a pressure taper (perfect-freehand's idea, no library): it lands thin, swells and
+lifts off thin, and it never boils. The paper is cold-press: a tileable height field lit from the top left (the
+tooth) with a few pale background washes. Text pieces (tags, slips, cards, the caption band, chapter labels) are
+deckle-edged scraps of the same paper with a pale wash and a loose ink border, so text stays crisp ink on a light
+ground; a burst's middle is paper left bare inside the wash. Pieces land a touch large and settle, without squash or
+bounce (the `pop` hook, never drawn smaller than their size, so a label is never caught under 26 px); nothing
+jitters, floats or boils. Fonts are the paper ones; flying chips are 40 px (`size.chip`), as in papercraft-riso. On a dark theme the paper is the theme's ground
+and the washes are light pigment on it (like gouache on black paper), dense enough that labels on nodes read in
+the dark ink.
+
 **The style interface** (`kit/styles/index.js`, kept small on purpose; the next styles plug in the same way). A
 style is one file that calls `defineStyle(name, def)` and is listed in `index.html` before `style.js`:
 
@@ -231,10 +273,10 @@ style is one file that calls `defineStyle(name, def)` and is listed in `index.ht
   null. Derive every colour from `P` and `T` with `Colour.mix/alpha/ensure`; never write new colour literals, and
   re-solve text colours with `Colour.ensure` against the style's own surfaces.
 - Optional `font` and `size` merge over `FONT` and `SIZE`. Optional tokens the kit reads: `fontFiles`,
-  `fontSize(font, size)`, `textStroke`, `textBoil`, `backDepth`, `float` (absent = paper behaviour).
+  `fontSize(font, size)`, `textStroke`, `textBoil`, `backDepth`, `float`, `stepFps` (absent = paper behaviour).
 - Optional hooks, each replacing one piece of kit drawing when present: `beginFrame(t)`, `stroke(ctx, pts, o)`
-  (every `inkLine`), `penTip`, `cutout`, `card`, `disc`, `node`, `backdrop`, `overlay`, `plane`, `chapterLabels`.
-  The kit calls them as `if (STYLE.x) return STYLE.x(...)`; the built-in styles define none, which is why `paper`
+  (every `inkLine`), `penTip`, `cutout`, `card`, `disc`, `node`, `glow`, `backdrop`, `overlay`, `plane`,
+  `chapterLabels`, `pop` (the entrance; its optional `rot` is applied by every piece that pops). The kit calls them as `if (STYLE.x) return STYLE.x(...)`; the built-in styles define none, which is why `paper`
   renders pixel for pixel as before. Hooks run inside `renderFrame(t)`: derive everything from `t` and seeds,
   and reset per-frame state in `beginFrame` (never carry it to the next frame).
 

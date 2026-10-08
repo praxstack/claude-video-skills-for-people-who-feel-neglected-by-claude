@@ -96,6 +96,7 @@ function jitter(id, t, amp = S.jitter) {
 }
 // squash-and-stretch pop: scale 0 -> overshoot -> settle, with volume-preserving squash. u = seconds since start.
 function pop(t, t0, d = 0.55) {
+  if (STYLE.pop) return STYLE.pop(t, t0, d); // a style's own entrance (papercraft-riso: a stepped drop, with .rot)
   const u = (t - t0) / d;
   if (u <= 0) return { s: 0, sx: 0, sy: 0 };
   if (u >= 1) return { s: 1, sx: 1, sy: 1 };
@@ -106,7 +107,7 @@ function pop(t, t0, d = 0.55) {
 // pop in at a, shrink out at b (exit faster than enter)
 function popEnv(t, a, b = Infinity, d = 0.55, fo = 0.22) {
   const p = pop(t, a, d), o = 1 - P(t, b, fo, Ease.in);
-  return { s: p.s * o, sx: p.sx * o, sy: p.sy * o, a: clamp(p.s * 3) * o };
+  return { s: p.s * o, sx: p.sx * o, sy: p.sy * o, a: clamp(p.s * 3) * o, rot: p.rot };
 }
 
 // ------------------------------------------------------------------ layers

@@ -23,12 +23,17 @@
 //     overlay(ctx, t)                   // last thing drawn each frame, in screen units (after light and grain)
 //     plane(ctx, o)                     // the travelling token, already placed and rotated
 //     chapterLabels(o)                  // replaces the chapter-label furniture (o as in parts.js chapterLabels)
+//     pop(t, t0, d)                     // replaces core.js pop(): returns {s, sx, sy} and optionally rot (radians),
+//                                       //   which every piece that pops applies (papercraft-riso: a stepped drop)
+//     glow(ctx, x, y, r, color, k, t, t0) // replaces a graph node's glow (r = glow radius, k = its fade, t0 = when it
+//                                       //   starts; watercolor: a halo wash that blooms)
 //   });
 //
 // Palette tokens a style may add beyond the paper set (S reads them; absent means the paper behaviour):
 //   fontFiles {hand, brush}  font files for opentype lettering     fontSize(font, size)  the size a font is drawn at
 //   textStroke  extra outline on settled letters, in em (marker weight)   textBoil  letter shiver multiplier
 //   backDepth  backdrop parallax (1 = locked to the world)          float  graph node bob in px (paper 3)
+//   stepFps  boards move on steps of this rate (stop motion; absent = smooth)
 // Pick a style with STYLE_NAME in style.js (and record it: vstate.py set style=<name>); preview with ?style=<name>.
 'use strict';
 const STYLE_DEFS = {};

@@ -4,6 +4,8 @@
 //   'chalk'     slate chalkboard, chalk strokes drawn on, no shadows
 //   'blueprint' deep blue drafting paper with a grid, white line work
 //   'whiteboard' marker on a whiteboard (a dark glass board on dark themes); the graph draws itself (kit/styles/whiteboard.js)
+//   'papercraft-riso' cut-paper pieces printed in halftone spot inks, stop-motion drops (kit/styles/papercraft-riso.js)
+//   'watercolor' layered washes that bloom in, a brush-pen ink line, cold-press paper (kit/styles/watercolor.js)
 // A preview can override it with index.html?style=chalk (the render always uses STYLE_NAME).
 'use strict';
 const STYLE_NAME = 'paper';
@@ -141,7 +143,7 @@ const Colour = (() => {
 })();
 
 function themeStyle(base, T) {
-  const { mix, alpha: A, lum, ensure, ratio } = Colour, dark = T.tone === 'dark';
+  const { mix, alpha: A, lum, ratio } = Colour, dark = T.tone === 'dark';
   // the paper: dark themes use bg (mottled toward deep and bg2); light themes use deep as the paper and bg (a touch
   // whiter) for the cards, so cut-outs stand off the paper the way cream cards stand off the tan original. Every
   // surface text sits on stays between the theme's own surfaces, where its inks are solved.
@@ -151,23 +153,50 @@ function themeStyle(base, T) {
   // every surface text sits on: the paper, the cards, a highlighted row. The hand fonts and thin mono strokes measure
   // well under their colour's nominal ratio, so text colours get headroom over the theme's 4.6:1 inks
   const surf = [ground, card, hlCard, T.bg2];
+  // the overlay (buildOverlay) lays a white key light, then the vignette, over text and its surface alike, so both
+  // drift toward one colour and the ratio drops (latte's 11:1 code measured 4.1:1 under the original's 0.28 key
+  // light). So the key light is gentler here, and every ink must also reach SEEN on the colours as seen under the
+  // overlay where text sits: off it, under the key light, and toward the left and right edges where the vignette
+  // deepens (about 0.6 of its corner alpha at the code board and the side labels). legibility.py measures thin
+  // strokes about 0.9 of the colour pair's ratio, so SEEN keeps 4.5:1 with a margin
+  const vig = dark ? [T.deep, 0.6] : [mix(T.deep, T.shadow, 0.35), 0.26], key = dark ? 0 : 0.16, SEEN = 5.6;
+  const fx = dark ? [[0, vig[1] * 0.3]] : [[key, 0], [key * 0.75, vig[1] * 0.6], [key * 0.4, vig[1] * 0.75]];
+  const seen = (c, k, v) => mix(mix(c, '#FFFFFF', k), vig[0], v);
+  const ok = (c, ss, target) => Colour.worst(c, ss) >= target
+    && fx.every(([k, v]) => ss.every((s) => ratio(seen(c, k, v), seen(s, k, v)) >= Math.min(target, SEEN)));
+  const ensure = (c, ss, target) => {
+    if (ok(c, ss, target)) return c;
+    const end = lum(c) < ss.reduce((a, s) => a + lum(s), 0) / ss.length ? '#000000' : '#FFFFFF';
+    for (let u = 0.04; u <= 1.0001; u += 0.04) { const m = mix(c, end, u); if (ok(m, ss, target)) return m; }
+    return end;
+  };
   const lift = (c, target) => ensure(c, surf, target);
   const fills = { accent: T.accent, warm: T.warm, good: T.good, bad: T.bad, cool: T.cool, gold: T.gold, violet: T.violet };
   const onOf = Object.fromEntries(Object.entries(fills).map(([k, v]) => [v, T['on' + k[0].toUpperCase() + k.slice(1)]]));
   // ink for a label on a filled shape: the theme's on<Hue> for its own fills, else the best of text / bg / deep
   const inkOn = (fill) => {
-    if (onOf[fill] && ratio(onOf[fill], fill) >= 4.6) return onOf[fill];
-    const c = [T.text, T.bg].sort((a, b) => ratio(b, fill) - ratio(a, fill))[0];
-    return ensure(c, [fill], 6);
+    // (the theme solves on<Hue> to 4.6:1, but brush lettering on a textured fill measures under that: 700! on
+    // latte's gold read 3.9:1, so it is lifted to 6.5:1 like the other inks)
+    const c = onOf[fill] && ratio(onOf[fill], fill) >= 4.6 ? onOf[fill] : [T.text, T.bg].sort((a, b) => ratio(b, fill) - ratio(a, fill))[0];
+    return ensure(c, [fill], 6.5);
   };
   const node = [T.warm, T.cool, T.gold, T.violet, T.accent, T.bad, T.good, mix(T.warm, T.gold, 0.5)];
+  // the burst's inner star carries brush lettering in inkOn: where no ink reaches 6.5:1 on the theme's gold
+  // (tokyonight-day's dark gold: white measured 4.22:1), the star's fill steps toward white or black, whichever
+  // gets a readable ink soonest
+  const burstIn = (() => {
+    const reads = (f) => ok(inkOn(f), [f], 6.5);
+    if (reads(T.gold)) return T.gold;
+    for (let u = 0.04; u <= 0.6001; u += 0.04) for (const end of ['#FFFFFF', '#000000']) { const f = mix(T.gold, end, u); if (reads(f)) return f; }
+    return T.gold;
+  })();
   const edge = dark ? mix(card, T.text, 0.22) : '#FFFFFF';
   const deepInk = (c) => ensure(c, [card, hlCard], 6.5); // code is thin 32 px mono: it measures well under its colour's ratio
   const th = {
     ...base,
     bg: ground, bgDeep: dark ? T.deep : ground, bgLight: dark ? T.bg2 : T.bg,
     fiber: dark ? A('#000000', 0.10) : A(T.shadow, 0.045), fiberLight: dark ? A(T.text, 0.03) : A('#FFFFFF', 0.16),
-    vignette: dark ? A(T.deep, 0.6) : A(mix(T.deep, T.shadow, 0.35), 0.26), grain: dark ? 0.32 : 0.4, deepBlob: dark ? 1 : 0.6,
+    vignette: A(vig[0], vig[1]), grain: dark ? 0.32 : 0.4, deepBlob: dark ? 1 : 0.6,
     grainBlend: dark ? 'screen' : 'multiply', grainSpecks: [A('#FFFFFF', 0.10), A('#000000', 0.10)],
     ink: lift(T.text, 8.5), inkSoft: lift(T.muted, 6.5), inkFaint: A(T.text, 0.32),
     card, cardEdge: edge, cardInk: lift(T.text, 8.5), rule: mix(card, T.accent, dark ? 0.28 : 0.3), margin: mix(card, T.bad, 0.45),
@@ -176,14 +205,14 @@ function themeStyle(base, T) {
     accent: T.accent, cool: T.cool, gold: T.gold, lilac: T.violet, sky: T.accent, warm: T.warm,
     good: T.good, bad: T.bad, hl: A(T.gold, hlA), glow: A(T.gold, dark ? 0.42 : 0.38),
     txt: { accent: lift(T.accentInk, 6), cool: lift(T.coolInk, 6), gold: lift(T.goldInk, 6), lilac: lift(T.violetInk, 6), sky: lift(T.accentInk, 6), good: lift(T.goodInk, 6), bad: lift(T.badInk, 6), warm: lift(T.warmInk, 6) },
-    node, nodeInk: node.map(inkOn), burst: [T.warm, T.gold],
+    node, nodeInk: node.map(inkOn), burst: [T.warm, burstIn],
     syntax: { kw: deepInk(T.accentInk), type: deepInk(T.warmInk), num: deepInk(T.goodInk), str: deepInk(T.violetInk), com: ensure(T.dim, [card], 6), fn: deepInk(T.goldInk), txt: deepInk(T.text) },
     codeDim: ensure(T.dim, [card], 6),
     halo: dark ? A(T.deep, 0.85) : A(card, 0.9), goodSoft: mix(T.good, '#FFFFFF', dark ? 0.5 : 0.8),
     costTag: dark ? mix(card, T.gold, 0.22) : mix(T.gold, '#FFFFFF', 0.72), spark: dark ? mix(T.gold, '#FFFFFF', 0.6) : '#FFFFFF',
     tagHole: dark ? A(T.deep, 0.7) : A(T.text, 0.45), curl: [A(T.shadow, 0), A(T.shadow, dark ? 0.18 : 0.1)], burstHalo: null,
     crease: [dark ? A(T.text, 0.04) : A('#FFFFFF', 0.22), A(dark ? '#000000' : T.shadow, dark ? 0.18 : 0.07)],
-    keyLight: dark ? null : [A('#FFFFFF', 0.28), A('#FFFFFF', 0)], lights: T.lights, lightA: 0.07,
+    keyLight: dark ? null : [A('#FFFFFF', key), A('#FFFFFF', 0)], lights: T.lights, lightA: 0.07,
     shade: dark ? T.deep : T.shadow, shadeK: dark ? 2.4 : 0.8, chipTo: card, chipK: dark ? 0.7 : 0.45,
     hills: dark ? [mix(T.deep, T.good, 0.12), mix(T.deep, T.warm, 0.12)] : [mix(ground, T.good, 0.22), mix(ground, T.warm, 0.2)],
     cloud: dark ? mix(T.bg, T.text, 0.1) : mix(card, '#FFFFFF', 0.5), pipShadow: A(dark ? '#000000' : T.shadow, dark ? 0.35 : 0.25),

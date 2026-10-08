@@ -84,7 +84,7 @@ function graph(spec) {
     if (alpha <= 0.003) return;
     ctx.save(); ctx.globalAlpha *= alpha;
     // glows behind nodes
-    for (const gl of ev.glows) { const k = env(t, gl.at, gl.until, 0.3, 0.4); if (k <= 0) continue; const [x, y] = G.nodeXY(gl.i, t, xf), r = R * s * 2.4; const gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, gl.color); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.save(); ctx.globalAlpha *= k * (0.8 + 0.2 * Math.sin(t * 6)); ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.restore(); }
+    for (const gl of ev.glows) { const k = env(t, gl.at, gl.until, 0.3, 0.4); if (k <= 0) continue; const [x, y] = G.nodeXY(gl.i, t, xf), r = R * s * 2.4; if (STYLE.glow) { STYLE.glow(ctx, x, y, r, gl.color, k, t, gl.at); continue; } const gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, gl.color); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.save(); ctx.globalAlpha *= k * (0.8 + 0.2 * Math.sin(t * 6)); ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.restore(); }
     // edges: ink line drawn on, arrowhead only once fully drawn
     edges.forEach((E, e) => {
       const { t: t0, d } = ev.edgeIn[e], pr = P(t, t0, d, Ease.inOut); if (pr <= 0) return;
@@ -110,7 +110,7 @@ function graph(spec) {
       if (E.w == null || spec.weights === false) return;
       const k = popEnv(t, ev.tagIn[e], Infinity, 0.45); if (k.s <= 0) return;
       const [x, y] = G.tagXY(e, t, xf), ts = tagK(s);
-      blit(ctx, tagSprite(String(E.w), { size: tagSize }), x, y, { sx: k.sx * ts, sy: k.sy * ts, alpha: dimOf(t, 'e', e), t, jit: 'tag' + e });
+      blit(ctx, tagSprite(String(E.w), { size: tagSize }), x, y, { sx: k.sx * ts, sy: k.sy * ts, rot: k.rot, alpha: dimOf(t, 'e', e), t, jit: 'tag' + e });
     });
     // nodes
     nodes.forEach((N, i) => {
@@ -118,7 +118,7 @@ function graph(spec) {
       let lab = N.label; for (const sw of ev.swaps) if (sw.i === i && t >= sw.at) lab = sw.text;
       const [x, y] = G.nodeXY(i, t, xf);
       if (STYLE.node) { STYLE.node(ctx, x, y, R * s, lab, N.color, t, ev.nodeIn[i], dimOf(t, 'n', i)); return; } // drawn on live
-      blit(ctx, discSprite(lab, N.color, N.ink, R), x, y, { sx: k.sx * s, sy: k.sy * s, alpha: dimOf(t, 'n', i), t, jit: 'n' + i });
+      blit(ctx, discSprite(lab, N.color, N.ink, R), x, y, { sx: k.sx * s, sy: k.sy * s, rot: k.rot, alpha: dimOf(t, 'n', i), t, jit: 'n' + i });
     });
     for (const r of ev.rings) {
       const pr = P(t, r.at, 0.5, Ease.inOut), a = 1 - P(t, r.until, 0.3); if (pr <= 0 || a <= 0) continue;
@@ -133,7 +133,7 @@ function graph(spec) {
       const slip = S.kind === 'paper' && m.slip !== false;
       if (slip) {
         const tw = measureText(m.text, m.font, m.size), k = sz / m.size, cxs = al === 'center' ? 0 : al === 'right' ? -tw * k / 2 : tw * k / 2, pp = pop(t, m.at, 0.45);
-        blit(ctx, slipSprite(tw + m.size * 0.55, m.size * 1.12, hashStr(m.text)), px + m.dx + cxs, py + m.dy - sz * 0.3, { sx: k * pp.sx, sy: k * pp.sy, alpha: a, t, jit: 'mk' + m.i + m.text });
+        blit(ctx, slipSprite(tw + m.size * 0.55, m.size * 1.12, hashStr(m.text)), px + m.dx + cxs, py + m.dy - sz * 0.3, { sx: k * pp.sx, sy: k * pp.sy, rot: pp.rot, alpha: a, t, jit: 'mk' + m.i + m.text });
       }
       drawText(ctx, m.text, px + m.dx, py + m.dy, { font: m.font, size: sz, color: m.color, align: al, write: P(t, m.at + 0.1, 0.45, Ease.lin), alpha: a, halo: slip ? null : S.halo, haloW: 8, t, boil: 0.5 });
     }
@@ -227,7 +227,7 @@ function token(G, o = {}) {
         const aa = a0 + da * k, rr = lerp(r0, d, k) + Math.sin(Math.PI * k) * 20;
         cx = nx + Math.cos(aa) * rr; cy = ny + Math.sin(aa) * rr;
       }
-      blit(ctx, tagSprite(f.costPrefix + shown, { size: 34, color: S.kind === 'paper' ? S.costTag : undefined }), cx, cy, { sx: pp.sx, sy: pp.sy, alpha: fade * f.ghost, rot: -0.06, t, jit: 'cost' });
+      blit(ctx, tagSprite(f.costPrefix + shown, { size: 34, color: S.kind === 'paper' ? S.costTag : undefined }), cx, cy, { sx: pp.sx, sy: pp.sy, alpha: fade * f.ghost, rot: -0.06 + (pp.rot || 0), t, jit: 'cost' });
     }
   });
   return T;
