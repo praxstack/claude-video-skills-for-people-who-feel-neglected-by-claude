@@ -18,7 +18,7 @@
 //   Graph / token <i>        route ("0-1-3"), u (0..1 progress along the whole route), in, sum (running total chip)
 import { C, GRAPH_TEXT as GT } from './tokens.js';
 import { layerScale } from './stage.js';
-import { clamp, lerp, mix, css, svg, setAttr, setText } from './util.js';
+import { clamp, lerp, mix, css, svg, setAttr, setText, bestInk } from './util.js';
 
 const BADGE_AT = { tr: [1, -1], tl: [-1, -1], br: [1, 1], bl: [-1, 1], above: [0, -1], below: [0, 1] };
 
@@ -95,9 +95,9 @@ export class Graph {
     const root = svg('svg', { class: 'graph', width: 1920, height: 1080, viewBox: '0 0 1920 1080' }, stage.layer(this.layerName));
     const defs = svg('defs', {}, root), U = (this.uid = this.id.replace(/\W/g, '_')); // gradient ids unique per graph
     defs.innerHTML = `
-      <radialGradient id="g-halo-${U}"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-      <radialGradient id="g-shadow-${U}"><stop offset="0" stop-color="#000" stop-opacity="0.75"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-      <linearGradient id="g-shine-${U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.55" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
+      <radialGradient id="g-halo-${U}"><stop offset="0" stop-color="${C.fire}" stop-opacity="0.9"/><stop offset="0.35" stop-color="${C.fire}" stop-opacity="0.35"/><stop offset="1" stop-color="${C.fire}" stop-opacity="0"/></radialGradient>
+      <radialGradient id="g-shadow-${U}"><stop offset="0" stop-color="${C.shadow}" stop-opacity="${0.75 * C.shadowK}"/><stop offset="1" stop-color="${C.shadow}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="g-shine-${U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.shine}" stop-opacity="0.28"/><stop offset="0.55" stop-color="${C.shine}" stop-opacity="0"/></linearGradient>`;
     this.g = svg('g', {}, root);
     const gEdges = svg('g', {}, this.g), gNodes = svg('g', {}, this.g), gTok = svg('g', {}, this.g);
     for (const e of this.edges) {
@@ -112,11 +112,11 @@ export class Graph {
         strike: svg('g', { transform: `translate(${e.mid[0].toFixed(1)},${e.mid[1].toFixed(1)})`, opacity: 0 }, g),
       };
       const fs = GT.weight.font, w = String(e.w ?? '').length * fs * 0.6 + 40, h = Math.round(fs * 1.6); // the text sits well inside its outline, which glows when the edge is hot
-      e.el.chipBg = svg('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 12, fill: 'rgba(14,10,32,0.94)', 'stroke-width': 2 }, e.el.chip);
+      e.el.chipBg = svg('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 12, fill: css(C.plate, 0.94), 'stroke-width': 2 }, e.el.chip);
       e.el.chipTx = svg('text', { x: 0, y: Math.round(fs * 0.36), 'text-anchor': 'middle', class: 'mono', 'font-size': fs, 'font-weight': 700, fill: C.ink, text: e.w ?? '' }, e.el.chip);
       e.chipH = h;
       svg('circle', { r: 26, fill: `url(#g-halo-${this.uid})`, opacity: 0.55 }, e.el.fire);
-      e.el.fireDot = svg('circle', { r: 9, fill: '#fff' }, e.el.fire);
+      e.el.fireDot = svg('circle', { r: 9, fill: C.fire }, e.el.fire);
       for (const [a, b] of [[-1, -1], [1, -1]]) svg('line', { x1: 26 * a, y1: 26 * b, x2: -26 * a, y2: -26 * b, stroke: C.bad, 'stroke-width': 9, 'stroke-linecap': 'round' }, e.el.strike);
     }
     for (const n of this.nodes) {
@@ -138,9 +138,9 @@ export class Graph {
       };
       // chips are padded generously: text sits well inside its plate (and away from the outline) at every size
       const tf = GT.tag.font, th = Math.round(tf * 1.7), bf = GT.badge.font, bh = Math.round(bf * 1.5);
-      n.el.tagBg = svg('rect', { y: -th / 2, height: th, rx: 9, fill: C.gold, stroke: '#000', 'stroke-width': 3 }, n.el.tag);
-      n.el.tagTx = svg('text', { y: Math.round(tf * 0.36), 'text-anchor': 'middle', class: 'ui', 'font-size': tf, 'font-weight': 900, 'letter-spacing': 2, fill: '#111' }, n.el.tag);
-      n.el.badgeBg = svg('rect', { y: -bh / 2, height: bh, rx: 12, fill: 'rgba(14,10,32,0.95)', 'stroke-width': 3 }, n.el.badge);
+      n.el.tagBg = svg('rect', { y: -th / 2, height: th, rx: 9, fill: C.gold, stroke: C.outline, 'stroke-width': 3 }, n.el.tag);
+      n.el.tagTx = svg('text', { y: Math.round(tf * 0.36), 'text-anchor': 'middle', class: 'ui', 'font-size': tf, 'font-weight': 900, 'letter-spacing': 2, fill: C.onGold }, n.el.tag);
+      n.el.badgeBg = svg('rect', { y: -bh / 2, height: bh, rx: 12, fill: css(C.plate, 0.95), 'stroke-width': 3 }, n.el.badge);
       n.el.badgeTx = svg('text', { y: Math.round(bf * 0.36), 'text-anchor': 'middle', class: 'mono', 'font-size': bf, 'font-weight': 800, fill: C.ink }, n.el.badge);
       Object.assign(n, { tagH: th, badgeH: bh, tagW: 0, badgeW: 0 });
     }
@@ -152,12 +152,12 @@ export class Graph {
       svg('circle', { r: 46, fill: `url(#g-halo-${this.uid})`, opacity: 0.5 }, body);
       const plane = svg('g', {}, body);
       if (this.glyph === 'plane') {
-        svg('path', { d: 'M36,0 C36,-4 31,-6 25,-6 L8,-6 L-9,-36 L-19,-36 L-9,-6 L-25,-6 L-33,-18 L-40,-18 L-35,-3 L-35,3 L-40,18 L-33,18 L-25,6 L-9,6 L-19,36 L-9,36 L8,6 L25,6 C31,6 36,4 36,0 Z', fill: i ? C.cool : C.ink, stroke: '#120c2a', 'stroke-width': 3, 'stroke-linejoin': 'round' }, plane);
-      } else svg('circle', { r: 16, fill: i ? C.cool : C.gold, stroke: '#120c2a', 'stroke-width': 4 }, plane);
+        svg('path', { d: 'M36,0 C36,-4 31,-6 25,-6 L8,-6 L-9,-36 L-19,-36 L-9,-6 L-25,-6 L-33,-18 L-40,-18 L-35,-3 L-35,3 L-40,18 L-33,18 L-25,6 L-9,6 L-19,36 L-9,36 L8,6 L25,6 C31,6 36,4 36,0 Z', fill: i ? C.cool : C.ink, stroke: C.tokenStroke, 'stroke-width': 3, 'stroke-linejoin': 'round' }, plane);
+      } else svg('circle', { r: 16, fill: i ? C.cool : C.gold, stroke: C.tokenStroke, 'stroke-width': 4 }, plane);
       const sum = svg('g', { opacity: 0 }, g);
       const sf = GT.sum.font, sh = Math.round(sf * 1.5);
-      const sumBg = svg('rect', { x: -60, y: -48 - sh, width: 120, height: sh, rx: 14, fill: C.gold, stroke: '#000', 'stroke-width': 3 }, sum);
-      const sumTx = svg('text', { y: Math.round(-48 - sh / 2 + sf * 0.36), 'text-anchor': 'middle', class: 'mono', 'font-size': sf, 'font-weight': 800, fill: '#111' }, sum);
+      const sumBg = svg('rect', { x: -60, y: -48 - sh, width: 120, height: sh, rx: 14, fill: C.gold, stroke: C.outline, 'stroke-width': 3 }, sum);
+      const sumTx = svg('text', { y: Math.round(-48 - sh / 2 + sf * 0.36), 'text-anchor': 'middle', class: 'mono', 'font-size': sf, 'font-weight': 800, fill: C.onGold }, sum);
       this.tok.push({ g, trail, body, plane, sum, sumBg, sumTx });
     }
     return this;
@@ -200,7 +200,7 @@ export class Graph {
       setAttr(el.chip, 'opacity', (clamp(v.label) * clamp((draw - 0.94) / 0.04)).toFixed(3));
       const off = Math.max(34, (e.chipH / 2 + 12) * gw);
       setAttr(el.chip, 'transform', `translate(${(e.mid[0] + e.nrm[0] * off).toFixed(1)},${(e.mid[1] + e.nrm[1] * off).toFixed(1)}) scale(${gw.toFixed(3)})`);
-      setAttr(el.chipBg, 'stroke', css(mix('#3a3260', col, hotness)));
+      setAttr(el.chipBg, 'stroke', css(mix(C.chipStroke, col, hotness)));
       setAttr(el.chipTx, 'fill', css(mix(C.ink, C.inkDim, clamp(v.dim))));
       const f = v.fire;
       if (f > 0.001 && f < 0.999) {
@@ -218,13 +218,15 @@ export class Graph {
       if (s <= 0.001) continue;
       setAttr(el.g, 'transform', `translate(${n.x},${n.y}) scale(${s.toFixed(4)})`);
       const col = this.stateColor(v, C.edge), amt = clamp(Math.max(v.hot, v.good, v.bad));
-      setAttr(el.face, 'fill', css(mix(C.node, col, amt * 0.75)));
-      setAttr(el.face, 'stroke', css(mix('#5b5390', col, Math.max(amt, 0.5 * clamp(v.glow)))));
+      const face = mix(C.node, col, amt * 0.75);
+      setAttr(el.face, 'fill', css(face));
+      setAttr(el.face, 'stroke', css(mix(C.nodeStroke, col, Math.max(amt, 0.5 * clamp(v.glow)))));
       setAttr(el.side, 'fill', css(mix(C.nodeSide, col, amt * 0.45)));
       const haloCol = css(amt > 0.05 ? col : C.gold, 1);
       for (const st of el.stops) setAttr(st, 'stop-color', haloCol);
-      setAttr(el.halo, 'opacity', (0.6 * clamp(v.glow + amt * 0.6)).toFixed(3));
-      setAttr(el.label, 'fill', amt > 0.5 ? '#14102a' : css(mix(C.ink, C.inkDim, clamp(v.dim))));
+      setAttr(el.halo, 'opacity', (0.6 * C.glowK * clamp(v.glow + amt * 0.6)).toFixed(3));
+      // on a hot face: the kit's dark label, or (themed) whichever on-colour or text colour reads best on that face
+      setAttr(el.label, 'fill', amt > 0.5 ? C.labelHot || css(bestInk(face, [C.onAccent, C.onGood, C.ink])) : css(mix(C.ink, C.inkDim, clamp(v.dim))));
       setAttr(el.label, 'transform', `scale(${gn.toFixed(3)})`);
       const rg = v.ring;
       if (rg > 0.001 && rg < 0.999) {

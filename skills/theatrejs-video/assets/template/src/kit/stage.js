@@ -108,12 +108,12 @@ export class Stage {
       const x = R() * w, y = over + R() * H * 0.5, r = 70 + R() * 150;
       const col = [C.accent, C.cool, C.violet, C.gold][i % 4];
       el('div', { class: 'orb', style: { left: x - r + 'px', top: y - r + 'px', width: 2 * r + 'px', height: 2 * r + 'px',
-        background: `radial-gradient(circle, ${css(col, 0.2)} 0%, ${css(col, 0.08)} 45%, ${css(col, 0)} 70%)` } }, outer);
+        background: `radial-gradient(circle, ${css(col, 0.2 * C.orbK)} 0%, ${css(col, 0.08 * C.orbK)} 45%, ${css(col, 0)} 70%)` } }, outer);
     }
     const sharp = canvas(w, h), g = sharp.getContext('2d');
     if (this.opts.backdrop === 'skyline') {
       const base0 = horizon - top;
-      for (const [row, base, hmin, hmax, shade] of [[0, base0 - 6, 70, 230, '#140d30'], [1, base0 + 34, 40, 150, '#0b0820']]) {
+      for (const [row, base, hmin, hmax, shade] of [[0, base0 - 6, 70, 230, C.city[0]], [1, base0 + 34, 40, 150, C.city[1]]]) {
         let x = -20;
         while (x < w) {
           const bw = 70 + R() * 120, bh = hmin + R() * (hmax - hmin);
@@ -127,7 +127,7 @@ export class Stage {
       }
       // fade the band's bottom into the floor
       const fade = g.createLinearGradient(0, base0 + 40, 0, h);
-      fade.addColorStop(0, 'rgba(8,6,22,0)'); fade.addColorStop(1, 'rgba(8,6,22,1)');
+      fade.addColorStop(0, css(C.cityFade, 0)); fade.addColorStop(1, css(C.cityFade, 1));
       g.fillStyle = fade; g.fillRect(0, base0 + 40, w, h);
     }
     const blurred = canvas(w, h), bg = blurred.getContext('2d');
@@ -142,7 +142,7 @@ export class Stage {
     const w = W + 2 * over, hy = over + H * 0.66, h = H + 2 * over - hy;
     const cv = canvas(w, h), g = cv.getContext('2d'), vx = w / 2;
     const fill = g.createLinearGradient(0, 0, 0, h);
-    fill.addColorStop(0, 'rgba(10,6,28,0)'); fill.addColorStop(0.2, 'rgba(10,6,28,0.6)'); fill.addColorStop(1, 'rgba(6,4,18,0.97)');
+    fill.addColorStop(0, css(C.floorTop, 0)); fill.addColorStop(0.2, css(C.floorTop, 0.6)); fill.addColorStop(1, css(C.floorBottom, 0.97));
     g.fillStyle = fill; g.fillRect(0, 0, w, h);
     g.filter = 'blur(1.2px)';
     for (let i = -24; i <= 24; i++) { // lines toward the vanishing point
@@ -173,7 +173,7 @@ export class Stage {
       if (Math.abs(x - w / 2) < W * 0.3 && Math.abs(y - h / 2) < H * 0.3) x = x < w / 2 ? x - W * 0.3 : x + W * 0.3;
       const r = 26 + R() * 70, col = [C.accent, C.cool, C.gold, C.violet][i % 4];
       el('div', { class: 'orb', style: { left: x - r + 'px', top: y - r + 'px', width: 2 * r + 'px', height: 2 * r + 'px',
-        background: `radial-gradient(circle, ${css(col, 0.15)} 0%, ${css(col, 0.11)} 62%, ${css(col, 0)} 72%)` } }, outer);
+        background: `radial-gradient(circle, ${css(col, 0.15 * C.foreK)} 0%, ${css(col, 0.11 * C.foreK)} 62%, ${css(col, 0)} 72%)` } }, outer);
     }
   }
 

@@ -18,6 +18,7 @@ stage (parallax depth layers, a Theatre camera, depth of field) captured frame b
 10. [The 3D variant (Three.js)](#10-the-3d-variant-threejs)
 11. [Gotchas](#11-gotchas)
 12. [Laptop differences](#12-laptop-differences)
+13. [Themes](#13-themes)
 
 ## 1. Setup
 
@@ -288,3 +289,40 @@ skill and keep Theatre as the animation system by binding its objects the way th
   (`python3 -m http.server` in the project folder, then `/source/index.html?play=1`).
 - Studio (section 9) is laptop-only: it needs a browser window and a person dragging keyframes.
 - The 3D variant: `GPU=1 node $S/capture.mjs --page source/index-3d.html --webgl ...` uses the real GPU.
+
+## 13. Themes
+
+The film keeps the kit's own palette (`original`) unless a theme file is emitted. The contract and the list of
+30 themes are in `references/themes.md`.
+
+- **Theme file:** `source/src/kit/theme.js`. The template ships a stub (`export const THEME = null`), which means
+  `original`, pixel for pixel the verified starter look.
+- **Emit:** `python3 $S/vstate.py set theme=<id>`, then
+  `python3 $S/theme.py emit <id> --format js --out source/src/kit/theme.js`, then `npm run build` (the theme is
+  bundled, so every rebuild after a re-emit picks it up). To go back to `original`, copy
+  `$SKILL/assets/template/src/kit/theme.js` over it.
+- **One place:** `tokens.js` imports the theme. `themed()` maps it onto the kit's roles in `C`, `themedMoods()`
+  builds the sky moods, and `cssVars()` builds every CSS variable `style.css` reads. No other file holds a colour.
+
+| Kit role (`C.*`) | Theme token |
+|---|---|
+| `ink`, `inkDim`, `muted` | `text`, `muted`, `dim` |
+| `accent` `good` `bad` `gold` `cool` `violet` (fills: edges when hot, bars, stars, chips, glows) | same names |
+| `*Ink` (captions' numbers and O(...), panel kicks, table labels, ladder O(...), stamps, landed decoder rows) | `<hue>Ink` |
+| `onGold` (tags, sums, title badge, kicks, decoder chips), `onGood` (ANSWER kick), hot node label | `onGold`, `onGood`; the label picks the best of `onAccent`, `onGood`, `text` on its face |
+| `viewport`, sky `top` | `bg`; sky `bottom` is `bg2` tinted 8-12% toward the chapter light |
+| panels, plates, chapter band, stamp | `panel` (0.95 for panels); edges `line2` |
+| `node` face / rim, idle `edge` | `panel` inside a `dim` rim, `dim` (shapes keep about 3:1 on the ground) |
+| `outline` (comic outlines, hard shadows), `shadow` | `shadow` (black on dark themes, a deep text tint on light ones) |
+| scrim, vignette, floor, city fade | `deep` |
+| code tokens: keyword, type, number, comment, string/function, punctuation, operator, line numbers | `violetInk`, `coolInk`, `goldInk`, `dim`, `goodInk`, `muted`, `warmInk`, `dim` |
+| chapter-tag number chip / chapter number | `accent` with `onAccent` / `goldInk` |
+| burst words | the star's `on<Hue>` (a dark word drops the outline) |
+| sky moods dusk, dawn, ember, neon, night | `lights[0..4]` (warm, gold, bad, accent, violet) |
+
+On a light theme (`tone: light`) the grain multiplies (screen on dark), soft shadows drop to 35%, node halos,
+glows and the foreground bokeh are halved or less, the horizon glow becomes a 20% tint of the sky, the scrim and
+the vignette are faint `deep` washes, and the city is a paper cut-out a step darker than the sky. Overlays sit
+above the text, and the solved inks clear 4.5:1 with little margin, so keep any overlay you add faint. Check every
+theme you ship with the review stills and `legibility.py`, as for the original palette.
+

@@ -5,7 +5,7 @@
 // Theatre object  Question:  in, q (line id, hold), a (line id, hold), n (question number), timer (0..1 of the
 //                            think pause elapsed), flip (0 question .. 1 answer)
 import { C } from './tokens.js';
-import { clamp, el, markup, setStyle, setText, svg, setAttr } from './util.js';
+import { clamp, el, markup, setStyle, setText, svg, setAttr, css } from './util.js';
 
 const strip = (s) => s.replace(/^\s*question\s*\d*\s*[:.]\s*/i, '');
 
@@ -19,7 +19,7 @@ export class QuestionCard {
     this.kick = el('div', { class: 'qkick' }, this.front);
     this.qtext = el('div', { class: 'qtext' }, this.front);
     const ring = svg('svg', { class: 'qring', width: 112, height: 112, viewBox: '-56 -56 112 112' }, this.front);
-    svg('circle', { r: 44, fill: 'rgba(0,0,0,0.25)', stroke: 'rgba(255,255,255,0.12)', 'stroke-width': 8 }, ring);
+    svg('circle', { r: 44, fill: css(C.shade, 0.25), stroke: css(C.glass, 0.12), 'stroke-width': 8 }, ring);
     this.arc = svg('circle', { r: 44, fill: 'none', stroke: C.gold, 'stroke-width': 8, 'stroke-linecap': 'round', transform: 'rotate(-90)', 'stroke-dasharray': `${(2 * Math.PI * 44).toFixed(2)} 999` }, ring);
     this.secs = svg('text', { y: 14, 'text-anchor': 'middle', class: 'mono', 'font-size': 40, 'font-weight': 800, fill: C.ink }, ring);
     this.back = el('div', { class: 'qface qback' }, this.root);

@@ -12,8 +12,8 @@ import '../kit/style.css';
 import interVar from 'inter-ui/variable/InterVariable.woff2';
 import jbBold from 'jetbrains-mono/fonts/webfonts/JetBrainsMonoNL-Bold.woff2';
 import bangers from '@fontsource/bangers/files/bangers-latin-400-normal.woff2';
-import { C, FONT, P } from '../kit/tokens.js';
-import { clamp, mix, el } from '../kit/util.js';
+import { C, P, applyCssVars } from '../kit/tokens.js';
+import { clamp, mix, el, hex } from '../kit/util.js';
 import { timeline } from '../theatre/timing.js';
 import { compileFilm, schemaOf } from '../theatre/keys.js';
 import { createRig } from '../theatre/rig.js';
@@ -22,14 +22,13 @@ import shots from '../film/shots.js';
 
 const W3 = (x, y, h = 0) => new THREE.Vector3((x - 960) / 100, h, (y - 540) / 100); // layer px -> world units
 const col = (c) => { const [r, g, b] = mix(c, c, 0); return new THREE.Color(r / 255, g / 255, b / 255); };
+const srgb = (c) => new THREE.Color(hex(c)); // a CSS colour, as THREE.Color(0xrrggbb) reads it (sRGB)
 
 async function boot() {
   for (const [fam, url, weight] of [['Inter Var', interVar, '100 900'], ['JB Mono', jbBold, '400 900'], ['Bangers', bangers, '400']]) {
     const f = new FontFace(fam, `url(${url})`, { weight }); await f.load(); document.fonts.add(f);
   }
-  const r = document.documentElement.style;
-  for (const [k, v] of Object.entries({ ink: C.ink, 'ink-dim': C.inkDim, panel: C.panel, 'panel-edge': C.panelEdge, accent: C.accent, good: C.good, bad: C.bad, gold: C.gold, cool: C.cool })) r.setProperty('--' + k, v);
-  r.setProperty('--font-ui', FONT.ui); r.setProperty('--font-mono', FONT.mono); r.setProperty('--font-comic', FONT.comic);
+  applyCssVars(document.documentElement.style);
 
   const T = timeline(window.TIMING), Wd = world(T), G = Wd.graph;
   let state;
@@ -44,14 +43,14 @@ async function boot() {
   Object.assign(renderer.domElement.style, { position: 'absolute', left: '0px', top: '0px' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x120c2c, 18, 42);
+  scene.fog = new THREE.Fog(srgb(C.three.fog), 18, 42);
   const camera = new THREE.PerspectiveCamera(36, 1920 / 1080, 0.1, 200);
-  scene.add(new THREE.HemisphereLight(0x9b7bff, 0x1a1030, 1.4));
-  const key = new THREE.DirectionalLight(0xffc89a, 2.2); key.position.set(-6, 12, 8); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x5ce1ff, 1.2); rim.position.set(8, 6, -10); scene.add(rim);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x150f30, roughness: 0.9 }));
+  scene.add(new THREE.HemisphereLight(srgb(C.three.hemiSky), srgb(C.three.hemiGround), 1.4));
+  const key = new THREE.DirectionalLight(srgb(C.three.key), 2.2); key.position.set(-6, 12, 8); scene.add(key);
+  const rim = new THREE.DirectionalLight(srgb(C.three.rim), 1.2); rim.position.set(8, 6, -10); scene.add(rim);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: srgb(C.three.floor), roughness: 0.9 }));
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  const grid = new THREE.GridHelper(80, 80, 0x6b4fd8, 0x2a2060); grid.position.y = 0.01; scene.add(grid);
+  const grid = new THREE.GridHelper(80, 80, srgb(C.three.grid), srgb(C.three.grid2)); grid.position.y = 0.01; scene.add(grid);
 
   const label = (text) => { // number sprite
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');

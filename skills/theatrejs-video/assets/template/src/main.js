@@ -9,7 +9,7 @@ import jbMedium from 'jetbrains-mono/fonts/webfonts/JetBrainsMonoNL-Medium.woff2
 import jbBold from 'jetbrains-mono/fonts/webfonts/JetBrainsMonoNL-Bold.woff2';
 import jbExtra from 'jetbrains-mono/fonts/webfonts/JetBrainsMonoNL-ExtraBold.woff2';
 import bangers from '@fontsource/bangers/files/bangers-latin-400-normal.woff2';
-import { C, FONT } from './kit/tokens.js';
+import { applyCssVars } from './kit/tokens.js';
 import { timeline } from './theatre/timing.js';
 import { compileFilm, schemaOf } from './theatre/keys.js';
 import { createRig } from './theatre/rig.js';
@@ -32,13 +32,6 @@ async function loadFonts() {
   await document.fonts.ready;
 }
 
-function cssVars() {
-  const r = document.documentElement.style;
-  const map = { ink: C.ink, 'ink-dim': C.inkDim, panel: C.panel, 'panel-edge': C.panelEdge, accent: C.accent, good: C.good, bad: C.bad, gold: C.gold, cool: C.cool, violet: C.violet };
-  for (const [k, v] of Object.entries(map)) r.setProperty('--' + k, v);
-  r.setProperty('--font-ui', FONT.ui); r.setProperty('--font-mono', FONT.mono); r.setProperty('--font-comic', FONT.comic);
-}
-
 async function loadState(T, W) {
   const want = Q.get('state') || 'theatre-state.json';
   try {
@@ -55,7 +48,7 @@ async function loadState(T, W) {
 async function boot() {
   const TIMING = window.TIMING;
   if (!TIMING) throw new Error('window.TIMING is missing: timing.js did not load (voice.py --emit source/timing.js writes it)');
-  cssVars();
+  applyCssVars(document.documentElement.style); // every colour style.css uses, from tokens.js (and the theme)
   await loadFonts();
   const T = timeline(TIMING);
   const W = world(T);

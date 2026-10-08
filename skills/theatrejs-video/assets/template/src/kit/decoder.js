@@ -57,7 +57,7 @@ export class Decoder {
       setStyle(e, 'opacity', u.toFixed(3));
       setStyle(e, 'transform', `translateX(${(14 * (1 - u)).toFixed(1)}px)`);
       const landed = this.rows[i].to && V[this.flyKey(i)].u >= 0.999;
-      setStyle(e, 'color', landed ? C.good : '');
+      setStyle(e, 'color', landed ? C.goodInk : '');
     });
     setStyle(this.bar, 'opacity', v.hl < -0.5 ? '0' : clamp(v.hl + 1).toFixed(3));
     setStyle(this.bar, 'transform', `translateY(${(Math.max(0, v.hl) * LH).toFixed(1)}px)`);

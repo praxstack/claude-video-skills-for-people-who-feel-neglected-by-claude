@@ -7,6 +7,7 @@
 // Code is 30 to 36 px on screen (quality-bar.md): 30 px with 1.3 line height fits 17 lines of up to ~52 characters
 // beside the graph; reflow long signatures (the code on screen must still be the code you compiled). `dim` keeps
 // every token at 4.5:1 or better; focus a line with `line` (the bar), never by fading the others out.
+import { C } from './tokens.js';
 import { clamp, el, setStyle } from './util.js';
 
 const KW = new Set('auto break case class const constexpr continue default delete do else enum explicit for if inline namespace new nullptr operator private protected public return sizeof static struct switch template this throw try typedef typename using virtual while true false'.split(' '));
@@ -46,7 +47,7 @@ export class CodePanel {
   mount(stage) {
     this.root = el('div', { class: 'panel code', style: { left: this.x + 'px', top: this.y + 'px', width: this.w + 'px' } }, stage.layer(this.layerName));
     const head = el('div', { class: 'code-head' }, this.root);
-    for (const c of ['#FF5F57', '#FEBC2E', '#28C840']) el('i', { style: { background: c } }, head);
+    for (const c of C.traffic) el('i', { style: { background: c } }, head);
     el('span', { class: 'code-file', text: this.file }, head);
     this.body = el('div', { class: 'code-body', style: { fontSize: this.fs + 'px', lineHeight: this.lh + 'px' } }, this.root);
     this.bar = el('div', { class: 'code-bar', style: { height: this.lh + 'px' } }, this.body);
