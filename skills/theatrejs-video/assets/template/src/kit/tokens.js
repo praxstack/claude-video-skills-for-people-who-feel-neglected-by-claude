@@ -6,7 +6,7 @@
 //   python3 $S/theme.py emit <id> --format js --out source/src/kit/theme.js
 // in which case themed() maps the theme's tokens onto the kit's roles.
 import { THEME } from './theme.js';
-import { css, hex, mix } from './util.js';
+import { contrast, css, hex, mix } from './util.js';
 
 export const W = 1920, H = 1080;
 export const SAFE = 96;          // keep text this far from every edge
@@ -89,10 +89,14 @@ const ORIGINAL_MOOD = {
 // Fills stay fills (shapes, bars, glows); text uses text / muted / dim, <hue>Ink, or on<Hue> on a filled chip.
 function themed(t) {
   const L = t.tone === 'light', m = (a, b, u) => hex(mix(a, b, u));
+  // hue inks get a margin over the solved 4.6:1: the foreground bokeh drifts over the panels and veils the text
+  const far = L ? '#000000' : '#FFFFFF', grounds = [t.panel, t.panel2, t.bg, t.bg2];
+  const lift = (c) => { for (let u = 0; u < 0.6; u += 0.02) { const x = m(c, far, u); if (grounds.every((g) => contrast(x, g) >= 5.4)) return x; } return m(c, far, 0.6); };
+  const ink = Object.fromEntries(['accent', 'good', 'bad', 'gold', 'cool', 'violet', 'warm'].map((h) => [h, lift(t[h + 'Ink'])]));
   return {
     ink: t.text, inkDim: t.muted, muted: t.dim,
     accent: t.accent, good: t.good, bad: t.bad, gold: t.gold, cool: t.cool, violet: t.violet,
-    accentInk: t.accentInk, goodInk: t.goodInk, badInk: t.badInk, goldInk: t.goldInk, coolInk: t.coolInk, violetInk: t.violetInk,
+    accentInk: ink.accent, goodInk: ink.good, badInk: ink.bad, goldInk: ink.gold, coolInk: ink.cool, violetInk: ink.violet,
     onGold: t.onGold, onGood: t.onGood, onAccent: t.onAccent, labelHot: null,
     page: t.deep, viewport: t.bg,
     panel: css(t.panel, 0.95), panelEdge: t.line2,
@@ -110,7 +114,7 @@ function themed(t) {
     fire: L ? t.accent : t.text, shine: L ? t.bg : t.text, glowK: L ? 0.5 : 1,
     cellEdge: t.line2,
     outline: t.shadow,
-    ctNumBg: t.accent, ctNumInk: t.onAccent, chapterNum: t.goldInk,
+    ctNumBg: t.accent, ctNumInk: t.onAccent, chapterNum: ink.gold,
     burstDots: Object.fromEntries(['gold', 'good', 'bad', 'accent', 'cool'].map((k) => [k, m(t[k], t.shadow, 0.22)])),
     burstLines: L ? t.shadow : t.text, burstText: t.text, lightest: L ? t.bg : t.text,
     burstInk: { gold: t.onGold, good: t.onGood, bad: t.onBad, accent: t.onAccent, cool: t.onCool },
@@ -119,7 +123,7 @@ function themed(t) {
     capShadow: L ? t.bg : t.shadow, titleGlowA: L ? 0 : 0.3,
     grainBlend: L ? 'multiply' : 'screen', grainOpacity: L ? 0.06 : 0.05,
     codeLn: t.dim,
-    tk: { k: t.violetInk, t: t.coolInk, n: t.goldInk, c: t.dim, s: t.goodInk, f: t.goodInk, i: t.text, p: t.muted, o: t.warmInk },
+    tk: { k: ink.violet, t: ink.cool, n: ink.gold, c: t.dim, s: ink.good, f: ink.good, i: t.text, p: t.muted, o: ink.warm },
     traffic: [t.bad, t.gold, t.good],
     three: { fog: t.bg, hemiSky: t.violet, hemiGround: t.deep, key: t.lights[1], rim: t.cool, floor: t.panel, grid: t.violet, grid2: t.line },
   };
