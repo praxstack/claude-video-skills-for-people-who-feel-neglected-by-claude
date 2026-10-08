@@ -3,11 +3,18 @@
 //   <Burst fr={fr} at={f('p4', 3.1)} text="700!" x={1500} y={330} />
 import React from 'react';
 import {clamp01, ease, EASE, pop, rand} from '../lib/motion';
-import {C, FONT, S} from './tokens';
+import {fit} from './color';
+import {C, FONT, S, THEMED} from './tokens';
 
 export const Burst: React.FC<{
   fr: number; at: number; text: string; x: number; y: number; size?: number; color?: string; ink?: string; hold?: number; rot?: number; seed?: number; spikes?: number;
 }> = ({fr, at, text, x, y, size = 260, color = C.burst, ink = S.burstLine, hold = 50, rot = -8, seed = 3, spikes = 14}) => {
+  // The lettering reads by its outline (light letters, dark outline, or the reverse), so in a theme the outline is
+  // moved until it holds 5.2:1 on the fill (rosepine-dawn's outline read 3.54:1 on its salmon gold; at 4.6:1 the
+  // halftone dots over the fill still took everforest-light's to 4.43:1). fit() leaves a colour that already holds
+  // it unchanged; the original palette is as shipped.
+  const word = S.burstText;
+  const wordLine = THEMED && /^#[0-9a-f]{6}$/i.test(color) && /^#[0-9a-f]{6}$/i.test(ink) ? fit(ink, color, 5.2) : ink;
   if (fr < at || fr > at + hold + 14) return null;
   const k = pop(fr, at, {damping: 9, stiffness: 190, mass: 0.6});
   const out = ease(fr, at + hold, 12, EASE.in);
@@ -44,9 +51,9 @@ export const Burst: React.FC<{
         <polygon points={poly} fill={`url(#ht-${seed})`} />
       </svg>
       <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontFamily: numeric ? FONT.sans : FONT.comic, fontWeight: numeric ? 900 : 400, fontStyle: numeric ? 'italic' : 'normal', fontSize: fs, color: S.burstText,
+        fontFamily: numeric ? FONT.sans : FONT.comic, fontWeight: numeric ? 900 : 400, fontStyle: numeric ? 'italic' : 'normal', fontSize: fs, color: word,
         letterSpacing: numeric ? '-0.02em' : '0.02em', lineHeight: 1, paddingTop: numeric ? 0 : fs * 0.08,
-        WebkitTextStroke: `${Math.max(4, fs * 0.07)}px ${ink}`, paintOrder: 'stroke fill', textShadow: `5px 6px 0 ${ink}`} as React.CSSProperties}>
+        WebkitTextStroke: `${Math.max(4, fs * 0.07)}px ${wordLine}`, paintOrder: 'stroke fill', textShadow: `5px 6px 0 ${wordLine}`} as React.CSSProperties}>
         {text}
       </div>
     </div>
