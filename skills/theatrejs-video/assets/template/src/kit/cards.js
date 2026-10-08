@@ -2,7 +2,9 @@
 //
 //   new TitleCard({ title, subtitle, badge })      Theatre: Title    in (0..1 flips in), out (0..1 flies out)
 //   new ChapterCard({ T })                         Theatre: Chapter  n (chapter number, hold), u (0 off right,
-//                                                  0.5 centred, 1 off left): a diagonal band that covers the cut
+//                                                  0.5 centred, 1 off left): a diagonal band that covers the cut.
+//                                                  It sits in stage.over, above the HUD; R.chapter fades all content
+//                                                  out (Content.in) before it enters, so it never covers anything
 //   new ChapterTag({ T })                          Theatre: ChapterTag n (hold), in (0..1 slides in at top left)
 import { clamp, el, setStyle, setText } from './util.js';
 
@@ -35,7 +37,7 @@ export class ChapterCard {
   constructor({ T, id = 'Chapter' }) { Object.assign(this, { T, id }); }
   objects() { return { [this.id]: { n: 1, u: 0 } }; }
   mount(stage) {
-    this.root = el('div', { class: 'chapter-swipe' }, stage.hud);
+    this.root = el('div', { class: 'chapter-swipe' }, stage.over || stage.hud);
     this.band = el('div', { class: 'chapter-band' }, this.root);
     this.stripe = el('div', { class: 'chapter-stripe' }, this.root);
     // Bangers' 7 reads as a 1: if any chapter number has a 7, set all chapter numerals in Inter Black

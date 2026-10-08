@@ -277,7 +277,7 @@ class Approaches(FilmScene):
         # nothing in this chapter refers to them); settle() in back_home brings them back
         self.chapter_card(also=lambda: [pose(g, (4.8, 2.3), 0.4, weights=False), FadeIn(head),
                                         *lad.show_heads()])
-        self.play(*lad.reveal(0), run_time=0.5)
+        self.play(*lad.reveal(0), run_time=0.3)              # the stage is back ~0.6 s into x1: land before "memo"
         x1 = L["x1"]
         self.until(x1.said("memo") - 0.55)
         self.play(*lad.reveal(1), run_time=0.5)

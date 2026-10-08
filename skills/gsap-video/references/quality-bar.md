@@ -33,6 +33,9 @@ and their trust.
    events (pop on a node appearing, whoosh on chapter change, tick on a counter, chime on the answer).
 7. **Chapter cards and lower thirds.** Each chapter opens with a title card or a lower third in the style
    ("01 · THE PROBLEM", like the reference film's "7:00 AM RISE AND SHINE").
+   A card never sits over content: fade the subject, its labels and the caption fully out (0.25-0.3 s)
+   after the chapter's last word, then bring the card in; the card leaves before the next chapter's
+   content fades back in. Check it with 5 fps frames around every chapter change, not one still.
 
 ## Style recipes that hit the bar
 

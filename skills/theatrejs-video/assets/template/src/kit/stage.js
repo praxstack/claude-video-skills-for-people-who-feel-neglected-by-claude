@@ -9,6 +9,9 @@
 //           dof (0..1 background blur), scrim (0..1 darkens the subject when a card sits in front),
 //           drift (handheld float amplitude, 1 = subtle), shake (impact shake amplitude)
 //   Sky     top, bottom, glow (rgba), glowY (0..1 height of the horizon glow), city (0..1 opacity of the sharp city)
+//   Content in (0..1): the subject and panels layers and the HUD (captions, tag, bursts) fade together. R.chapter
+//           takes it to 0 before the chapter card enters and back to 1 after the card has gone, so the card only
+//           ever crosses the sky and the city. The card itself sits in `stage.over`, above the HUD, and never fades.
 import { W, H, C, P } from './tokens.js';
 import { el, rgb, css, rng, setStyle, rgba } from './util.js';
 
@@ -62,6 +65,7 @@ export class Stage {
     return {
       Camera: { x: 0, y: 0, z: 0, orbit: 0, tilt: 0, roll: 0, dof: 0.6, scrim: 0, drift: 1, shake: 0 },
       Sky: { ...this.sky },
+      Content: { in: 1 },
     };
   }
 
@@ -81,6 +85,7 @@ export class Stage {
       if (name === 'subject') this.scrimEl = el('div', { class: 'scrim' }, this.vp);
     }
     this.hud = el('div', { class: 'hud' }, this.vp);
+    this.over = el('div', { class: 'hud hud-over' }, this.vp); // the chapter card: above everything Content fades
     this.vignette = el('div', { class: 'vignette' }, this.vp);
     this.grain = el('div', { class: 'grain' }, this.vp);
     if (this.opts.grain !== 'off') this.grain.style.backgroundImage = `url(${noiseTile(256, this.opts.seed)})`;
@@ -200,6 +205,9 @@ export class Stage {
       setStyle(this.farBlur, 'opacity', dof.toFixed(3));
       setStyle(this.farSharp, 'opacity', String(Math.max(0, Math.min(1, s.city))));
     }
+    // Content fade (chapter changes): '' at full opacity, so the layers composite as usual between cards
+    const a = Math.min(1, Math.max(0, V.Content.in)), op = a >= 0.999 ? '' : a.toFixed(3);
+    for (const e of [this.L.subject.outer, this.L.panels.outer, this.hud]) setStyle(e, 'opacity', op);
     setStyle(this.scrimEl, 'opacity', Math.max(0, Math.min(1, c.scrim)).toFixed(3));
     setStyle(this.skyEl, 'background',
       `radial-gradient(120% 70% at 50% ${(s.glowY * 100).toFixed(1)}%, ${css(s.glow)} 0%, ${css(s.glow, 0)} 62%), linear-gradient(180deg, ${css(s.top)} 0%, ${css(s.bottom)} 100%)`);

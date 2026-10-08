@@ -1,7 +1,7 @@
 """Cards: title card, chapter card + corner tag, question card with countdown ring, lower third.
 
     chapter_tag(n)                         the "01 · THE PROBLEM" pill pinned top-left (FilmScene adds it)
-    self.chapter_card()                    big card over the chapter gap; collapses into the tag as the voice starts
+    self.chapter_card()                    stage out, big card over the chapter gap, collapse into the tag, stage back in
     self.question("q1", 1)                 question card + countdown ring for the line's `think` seconds
     title_block("Cheapest Flights", "Within K Stops", "LEETCODE 787")    the intro hero
     lower_third("EXAMPLE 1", "k = 1")      a small label box above the caption band (like a time stamp)
@@ -56,9 +56,17 @@ def play_chapter_card(scene, n, title=None, also=()):
     `also`: animations to play during the collapse (move the subject into this chapter's layout under the card),
     or better a function returning them (lambda: [...]) so they are built at that moment, not before the card.
 
-    Timing (chapter gap 0.8 s + lead 0.25 s = about 1.05 s before the voice): the card slides in at once, holds,
-    and starts collapsing 0.25 s before the voice, so it is gone 0.3 s into the first line. That line's caption
-    waits for the collapse (FilmScene.hold_caption), so no caption ever shows under a card.
+    Timing (chapter gap 0.8 s + lead 0.25 s = about 1.05 s before the voice), in four steps that never overlap,
+    so the card never sits over content (the starter's 02-05 cards faded in while the graph was still at 70%, so
+    its edges and node 3 crossed the title, and the graph stayed a 15% ghost behind the card text):
+      1. the stage goes out: an opaque shade (BG_DEEP, under the card layer) covers everything below the card
+         layer over 0.28 s, starting at the segment start (0.35 s after the last word of the previous chapter);
+      2. the card enters (0.42 s) and holds on the empty stage;
+      3. 0.15 s before the voice it collapses into the corner tag (0.45 s); `also` moves the subject into this
+         chapter's layout under the still opaque shade;
+      4. only then the shade lifts (0.3 s) and the subject fades in, about 0.6 s into the first line.
+    That line's caption waits for the collapse (FilmScene.hold_caption), so no caption ever shows under a card.
+    Anything at z >= Z["card"] - 1 (callouts, HUD, captions) is drawn over the shade: keep it off stage then.
 
     Each part moves as one piece (fixes seen in the LC 70 test film and the starter, at every chapter change):
       * the number's glow slides in WITH the number (it was built at the end position while the number slid
@@ -73,8 +81,8 @@ def play_chapter_card(scene, n, title=None, also=()):
     first = scene.lines[0]
     name = title or TM.CHAPTER_NAMES.get(n, f"Chapter {n}")
     fps = scene.fps
-    collapse_at = first.voiceAt - 0.25
-    if scene.left(collapse_at) < 0.6:
+    collapse_at = first.voiceAt - 0.15
+    if scene.left(collapse_at) < 0.75:
         print(f"note: chapter card for {n} has little room before {first.id}", flush=True)
     shade = Rectangle(width=FW * 3, height=FH * 3, stroke_width=0, fill_color=BG_DEEP, fill_opacity=0)
     kicker = T("CHAPTER", SIZE["small"], MUTED, BOLD)
@@ -101,11 +109,19 @@ def play_chapter_card(scene, n, title=None, also=()):
     big.shift(LEFT * slide).set_opacity(0)
     ttl.shift(RIGHT * slide).set_opacity(0)
     scene.until(scene.now() + 1.0 / fps)
-    scene.play(shade.animate.set_fill(opacity=0.84),
-               big.animate.move_to(big_t).set_opacity(1), ttl.animate.move_to(ttl_t).set_opacity(1),
-               FadeIn(kicker, shift=DOWN * 0.15), FadeIn(halo_big, shift=RIGHT * slide),
-               run_time=scene.fit(collapse_at - 0.15, 0.5), rate_func=rate_functions.ease_out_cubic)
-    scene.play(Create(rule), FadeIn(pips, lag_ratio=0.2), run_time=scene.fit(collapse_at, 0.4))
+    # 1. the outgoing stage goes fully out before any card text shows (an opaque shade, measured: nothing of the
+    #    subject is left behind the card; at 0.84 the graph stayed a ghost behind the title)
+    room = scene.left(collapse_at)
+    scene.play(shade.animate.set_fill(opacity=1.0), run_time=scene.fit(collapse_at, min(0.28, 0.33 * room)),
+               rate_func=rate_functions.ease_in_out_sine)
+    # 2. the card enters on the empty stage; the rule and pips draw in the second half of the same move
+    out = rate_functions.ease_out_cubic
+    later = lambda t: out(min(1.0, max(0.0, (t - 0.4) / 0.6)))  # noqa: E731
+    scene.play(big.animate(rate_func=out).move_to(big_t).set_opacity(1),
+               ttl.animate(rate_func=out).move_to(ttl_t).set_opacity(1),
+               FadeIn(kicker, shift=DOWN * 0.15, rate_func=out), FadeIn(halo_big, shift=RIGHT * slide, rate_func=out),
+               Create(rule, rate_func=later), FadeIn(pips, lag_ratio=0.2, rate_func=later),
+               run_time=scene.fit(collapse_at - 0.1, 0.42))
     scene.until(collapse_at)
     new_tag = chapter_tag(n, name if title else None)
     # the card's parts (z card) fly into the tag: its pill must sit under them, not at the HUD layer over them
@@ -142,22 +158,24 @@ def play_chapter_card(scene, n, title=None, also=()):
              UpdateFromAlphaFunc(halo_big, follow, rate_func=linear),
              UpdateFromAlphaFunc(ttl, fly, rate_func=linear), FadeIn(new_tag.lab, rate_func=late),
              FadeIn(new_tag.pill, rate_func=ease), ReplacementTransform(pips, new_tag.pips, rate_func=ease),
-             FadeOut(kicker, rate_func=early), FadeOut(rule, rate_func=early),
-             shade.animate(rate_func=ease).set_fill(opacity=0)]
+             FadeOut(kicker, rate_func=early), FadeOut(rule, rate_func=early)]
     if scene.tag is not None:
         anims.append(FadeOut(scene.tag, rate_func=early))   # the old tag is gone before the new one shows
     extra = list(also()) if callable(also) else list(also)
-    for a in extra:                    # the layout moves under the card ease like the card
+    for a in extra:                    # the layout moves under the shade while the card collapses
         a.rate_func = ease
-    run = 0.55
+    run = 0.45
     scene.hold_caption(first.id, scene.now() + run - 0.1)
+    # 3. the card collapses into the tag; the shade stays opaque, so nothing of the subject shows under the card
     scene.play(*anims, *extra, run_time=run)
-    scene.remove(shade, new_tag.num, new_tag.lab, new_tag.pill, new_tag.pips, halo_big, ttl, kicker, rule)
+    scene.remove(new_tag.num, new_tag.lab, new_tag.pill, new_tag.pips, halo_big, ttl, kicker, rule)
     if scene.tag is not None:
         scene.remove(scene.tag)
     scene.tag = scene.hud(chapter_tag(n, name if title else None))
     scene.add(scene.tag)
-
+    # 4. the card is gone: only now the shade lifts and the chapter's subject fades in, already in its layout
+    scene.play(shade.animate.set_fill(opacity=0), run_time=0.3, rate_func=rate_functions.ease_in_out_sine)
+    scene.remove(shade)
 
 def think_ring(center, radius=0.42, secs_label="THINK"):
     """A countdown ring: returns (group, tracker). Animate tracker 0 -> 1 with rate_func=linear."""

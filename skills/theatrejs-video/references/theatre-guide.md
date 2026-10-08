@@ -121,7 +121,7 @@ Each component is a class with `objects()` (its Theatre objects and defaults), `
 
 | Component (world.js) | Theatre object: props |
 |---|---|
-| `new Stage({ backdrop: 'skyline', floor: true, grain: 'still' })` | `Camera`: x, y (pan), z (dolly in, px), orbit, tilt, roll (deg), dof (0..1 background blur), scrim (darken subject), drift (handheld float), shake. `Sky`: top, bottom, glow (rgba), glowY, city |
+| `new Stage({ backdrop: 'skyline', floor: true, grain: 'still' })` | `Camera`: x, y (pan), z (dolly in, px), orbit, tilt, roll (deg), dof (0..1 background blur), scrim (darken subject), drift (handheld float), shake. `Sky`: top, bottom, glow (rgba), glowY, city. `Content`: in (fades subject, panels and HUD together; R.chapter drives it) |
 | `new Graph({ nodes:[{id,x,y,badgeAt?}], edges:[{from,to,w,bend}], tokens })` | `Graph`: x, y, s, in. `Graph / node <id>`: in, glow, hot, good, bad, dim, ring, tag, tagIn, badge, badgeIn, badgeAt ('tr' \| 'tl' \| 'br' \| 'bl' \| 'above' \| 'below'; '' falls back to the node's data, then 'tr'; `s.set` it per shot to keep a badge clear of a chip or panel). `Graph / edge a-b`: draw, glow, hot, good, bad, dim, fire, strike, label. `Graph / token i`: route ("0-1-3"), u, in, sum (a token leaves from the first node's rim and docks at the last arrowhead, so it never covers a node's number) |
 | `new Decoder({ graph, x, y, rows:[{text, chip?, to:{edge:'0-1'}\|{node:0}}] })` | `Decoder`: in, rows, hl, dim, x, y. `Decoder / fly i`: u (row i's chip lifts off the text it names, flies sideways out of the panel at full opacity and vanishes as it lands). Rows are 32 px |
 | `new Table({ id, x, y, title, cols, rows:[{label, steps:[[...],...]}] })` | `<id>`: in, step (s.set), flash (pulse per step), col, x, y |
@@ -129,13 +129,14 @@ Each component is a class with `objects()` (its Theatre objects and defaults), `
 | `new CodePanel({ code, x, y, fontSize = 30, lineHeight = 1.3 })` | `Code`: in, reveal (lines), line (active line, glides; `code.find('text')`), x, y, dim, tilt. Keep `fontSize` 30 to 36; the active line gets a highlight bar, the others stay readable |
 | `new QuestionCard({ T, x, y, w })` | `Question`: in, q (line id), a (line id), n, timer (0..1 of think), flip |
 | `new TitleCard({ title, subtitle, badge })` | `Title`: in, out |
-| `new ChapterCard({ T })`, `new ChapterTag({ T })` | `Chapter`: n, u (0 → 0.5 covers → 1). `ChapterTag`: n, in |
+| `new ChapterCard({ T })`, `new ChapterTag({ T })` | `Chapter`: n, u (0 → 0.5 covers → 1); it sits in `stage.over`, above the HUD. `ChapterTag`: n, in |
 | `new Bursts({ slots: 2 })` | `Burst i`: in ('back' ease), text (words in Bangers, digits in Inter Black), color (gold/good/bad/accent/cool), x, y (kept inside the safe area), rot, size |
 | `new Caption({ T })` | `Caption`: in. Shows the current line's `cap` itself (markup: `O(...)`, numbers, `^`) |
 
 Layers by depth (px behind the subject; the camera moves each by its depth): `far` 1800 (skyline, glow orbs),
 `floor` 520 (perspective grid), `subject` 0 (graph, decoder, tables, panels by default), `panels` −140,
-`fore` −620 (bokeh), then the screen-space `hud` (captions, bursts, chapter cards, tag). Pass
+`fore` −620 (bokeh), then the screen-space `hud` (captions, bursts, tag) and `over` (the chapter card). The
+`Content` object (in, 0..1) fades the subject and panels layers and the `hud` together; `over` never fades. Pass
 `layer: 'panels'` to put a panel nearer the camera. Text and numbers in panels come from data or `cap`, not
 from Theatre strings, except the few documented string props (route, tag, badge, q, a, text).
 
@@ -163,10 +164,16 @@ it. Add it to `components` in world.js. Keep imports DOM-free at module level (b
   tokens.js) makes the whole frame drop below it (`tag: false` turns this off). Rects: `G.rect([0, 1, 3])`,
   `W.code.rect()`, `R.union(a, b)`; an extra rect in the union reserves empty room (headroom for a burst). Move
   the graph with `s.to('Graph', { x, y, s }, ...)` to make room for panels; it never leaves.
-- **Chapter beat:** `R.chapter(n)` swipes a diagonal band through the silence before chapter n and updates the
-  corner tag once the band has gone; pair it with `R.mood('night'|'ember'|'neon'|'dawn'|'dusk', t)` for a colour
-  arc across the film. It returns `{ t0, end }`: take the old chapter's panels off before `t0` (fading under the
-  band, their edges show past it) and bring the new ones in at `end` or later, so no panel appears behind the band.
+- **Chapter beat:** `R.chapter(n)` uses the silence between chapters, and the card never sits over content:
+  after the last word of chapter n-1, everything on screen (subject, panels, caption, tag, bursts: `Content.in`)
+  fades fully out over 0.28 s; only then does the diagonal band swipe in over the bare sky and city, hold and swipe
+  out; once it has gone, the content fades back in from the first line's slot start (when its caption appears) and
+  is fully back by the first word, with the corner tag showing the new chapter. With the default 0.8 s chapter gap
+  the card is up about 0.85 s. If the silence is shorter, the card borrows from the first line's lead silence, never
+  from a spoken word. Pair it with `R.mood('night'|'ember'|'neon'|'dawn'|'dusk', t)` for a colour arc across the
+  film. It returns `{ t0, end, back, shown }`: move the camera and the graph between `t0` and `back` (nobody sees
+  it; `shots.js` uses `hidden(c)` for the duration), take the old chapter's panels off by `t0` and bring the new
+  ones in at `end` or later.
 - **Decode an input:** `s.to('Decoder', { in: 1, rows: 11 }, ...)`, then per row
   `s.to(\`Decoder / fly ${i}\`, { u: 1 }, T.word(id, '...'), 0.9, 'inOut')` with the edge's `draw` and `label`
   tweened as the chip lands.

@@ -7,7 +7,8 @@
 //   s.fromTo(obj, from, to, t, ...)  reset+tween  s.pulse(obj, prop, t, {...}) up and back down
 //   s.stagger([objs], props, t, dur, gap, ease)   s.cam(props, t, dur, ease)  raw Camera moves
 //   T.at(id, frac)  T.after(id, sec)  T.word(id, 'phrase')  T.start(id)  T.end(id)  T.think(id)  T.chapter(n)
-//   R.* recipes (src/theatre/recipes.js): R.focus(rect) camera framing, R.chapter(n) swipe, R.burst, R.fly a route,
+//   R.* recipes (src/theatre/recipes.js): R.focus(rect) camera framing, R.chapter(n) card (content out, card, content
+//       back: { t0, end, back, shown }; re-frame between t0 and back, while nothing is visible), R.burst, R.fly a route,
 //       R.reject, R.question / R.answer, R.mood (sky), R.reset, R.land
 import { recipes } from '../theatre/recipes.js';
 
@@ -24,6 +25,7 @@ export default function shots(s, T, W) {
     code: { x: -722, y: -72, s: 0.6 },   // the left column of the chapter-5 desk, above the dry-run table
   };
   const place = (p, t, dur = 1.0) => s.to('Graph', p, t, dur, 'inOut');
+  const hidden = (c) => Math.max(0.3, c.back - c.t0 - 0.05); // re-frame while the chapter card is up: done before the content returns
 
   // ------------------------------------------------------------------ 0 · intro: title over a dolly-in
   s.set('Sky', { top: '#0B0820', bottom: '#3A1740', glow: '#FF7A3D' }, 0);
@@ -35,7 +37,7 @@ export default function shots(s, T, W) {
 
   // ------------------------------------------------------------------ 1 · the problem: decode the input
   const c1 = R.chapter(1);
-  // the title is gone by the time the swipe arrives (a title peeking out past the band reads as ghost text)
+  // the title flies out as the content fades, before the card arrives (a title peeking out past the band reads as ghost text)
   s.to('Title', { out: 1 }, Math.max(T.after('i1', 0), c1.t0 - 0.3), 0.3, 'in');
   R.mood('night', T.start('p1'), 2.5);
   const wide = R.union(W.decoder.rect(), G.rect());
@@ -101,7 +103,7 @@ export default function shots(s, T, W) {
   s.to('Decoder', { in: 0 }, c2.t0, 0.4, 'in');
   for (const i of [0, 1, 2, 3]) s.to(node(i), { tagIn: 0, good: 0, glow: 0 }, c2.t0, 0.3, 'in');
   R.reset(ALL, c2.t0 + 0.2);
-  R.focus(G.rect(), c2.t0, 1.0);
+  R.focus(G.rect(), c2.t0, hidden(c2));
   const b = T.at('b1', 0.02);
   R.fly(0, '0-1-3', b, 1.5, { result: 'hot', sum: false, rings: false });
   R.fly(1, '0-1-2-3', b + 0.25, 1.9, { sum: false, rings: false, heat: false, land: false });
@@ -118,8 +120,8 @@ export default function shots(s, T, W) {
   R.mood('night', c3.t0, 1.6);
   for (const i of [0, 1, 2]) R.land(i, c3.t0);
   R.reset(ALL, c3.t0 + 0.2);
-  place(PLACE.question, c3.t0);
-  R.focus(R.union(W.question.rect(), G.rect(null, PLACE.question)), c3.t0, 1.0, { extra: { scrim: 0.3, dof: 1 } });
+  place(PLACE.question, c3.t0, hidden(c3));
+  R.focus(R.union(W.question.rect(), G.rect(null, PLACE.question)), c3.t0, hidden(c3), { extra: { scrim: 0.3, dof: 1 } });
   R.question('q1', 1);
   R.focus(R.union(W.question.rect(), G.rect(null, PLACE.question)), T.think('q1').t, T.think('q1').dur + 0.4, { zoom: 1.06, orbit: -2, ease: 'soft' });
   // answer 1: count flights, not stops
@@ -155,16 +157,17 @@ export default function shots(s, T, W) {
   // ------------------------------------------------------------------ 4 · every approach: the ladder
   const c4 = R.chapter(4);
   R.mood('neon', c4.t0, 1.6);
-  // the panels leave just before the swipe arrives (fading under the band, their edges would show past it)
+  // the panels leave with the content fade, before the card arrives
   const clear4 = Math.max(T.after('a2', 0), c4.t0 - 0.3);
   s.to('Question', { in: 0 }, clear4, 0.3, 'in');
   s.to('Rows', { in: 0 }, clear4, 0.3, 'in');
   s.to(node(1), { badgeIn: 0, good: 0 }, clear4, 0.3, 'in');
   R.reset(ALL, c4.t0);
-  place(PLACE.ladder, c4.t0);
+  place(PLACE.ladder, c4.t0, hidden(c4));
   const ladderWide = R.union(W.ladder.rect(), G.rect(null, PLACE.ladder));
-  R.focus(ladderWide, c4.t0, 1.0, { extra: { scrim: 0, dof: 0.7 } });
-  s.to('Ladder', { in: 1, shown: 1, hl: 0 }, Math.max(T.at('x1') - 0.5, c4.end), 0.6, 'expoOut'); // after the swipe has gone
+  R.focus(ladderWide, c4.t0, hidden(c4), { extra: { scrim: 0, dof: 0.7 } });
+  const ladderIn = Math.max(T.at('x1') - 0.5, c4.end); // after the card has gone, landed before the second rung
+  s.to('Ladder', { in: 1, shown: 1, hl: 0 }, ladderIn, Math.min(0.6, T.at('x1', 0.1) - ladderIn - 0.02), 'expoOut');
   s.to('Ladder', { shown: 2 }, T.at('x1', 0.1), 0.7, 'out');
   s.to('Ladder', { hl: 1 }, T.at('x1', 0.1), 0.5, 'inOut');
   R.focus(ladderWide, T.at('x1'), 2.6, { orbit: -3, zoom: 1.05 });
@@ -178,13 +181,13 @@ export default function shots(s, T, W) {
   // ------------------------------------------------------------------ 5 · C++ and the dry run
   const c5 = R.chapter(5);
   R.mood('night', c5.t0, 1.6);
-  s.to('Ladder', { in: 0 }, Math.max(T.after('x2', 0), c5.t0 - 0.3), 0.3, 'in'); // gone before the swipe arrives
-  place(PLACE.code, c5.t0);
+  s.to('Ladder', { in: 0 }, Math.max(T.after('x2', 0), c5.t0 - 0.3), 0.3, 'in'); // gone before the card arrives
+  place(PLACE.code, c5.t0, hidden(c5));
   const desk = R.union(W.code.rect(), W.table.rect(), G.rect(null, PLACE.code));
   const tight = { pad: 12 }; // the 17-line code panel is the tallest thing in the film: frame it snugly so it stays 30 px
-  R.focus(desk, c5.t0, 1.0, { ...tight, extra: { dof: 0.85 } });
+  R.focus(desk, c5.t0, hidden(c5), { ...tight, extra: { dof: 0.85 } });
   const code = W.code, ln = (txt) => code.find(txt);
-  s.to('Code', { in: 1 }, Math.max(T.start('c1'), c5.end), 0.7, 'expoOut'); // after the swipe: no panel shows behind it
+  s.to('Code', { in: 1 }, Math.max(T.start('c1'), c5.end), 0.7, 'expoOut'); // after the card: no panel shows behind it
   s.to('Code', { reveal: code.lines.length }, Math.max(T.start('c1'), c5.end) + 0.1, 1.4, 'out');
   s.set('Code', { line: ln('dist[src] = 0') }, T.start('c1'));
   s.to('Table', { in: 1 }, T.at('c1', 0.05), 0.6, 'expoOut');

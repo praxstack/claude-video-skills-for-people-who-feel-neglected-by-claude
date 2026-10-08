@@ -9,7 +9,8 @@ Manim Community Edition 0.21.0 (Python, Cairo renderer) draws the film as code. 
 chapter in `source/scenes.py`, built from a kit (`source/kit/`) that already carries the look:
 - a painted backdrop with a world grid,
 - a persistent weighted graph whose active path glows, and a plane token that flies routes,
-- chapter cards that collapse into a corner tag, and question cards with a countdown ring,
+- chapter cards on an emptied stage (the subject fades out first and back in after the card) that collapse into a
+  corner tag, and question cards with a countdown ring,
 - an input decoder whose entries fly into the graph,
 - DP rows, a complexity ladder, a syntax-coloured code panel (no ligatures) and comic bursts,
 - a MovingCameraScene camera that pushes in and breathes during holds.
