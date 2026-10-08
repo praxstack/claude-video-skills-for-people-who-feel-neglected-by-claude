@@ -16,7 +16,7 @@
   K.chrome = function (o = {}) {
     const c = K.layer.chrome;
     const brand = K.el('div', 'brand', c, null,
-      `<span class="tag">${o.tag || ''}</span>${o.tag ? '<span class="sep"></span>' : ''}<span class="name">${o.title || K.T.title || ''}</span>`);
+      `<span class="tag">${K.esc(o.tag || '')}</span>${o.tag ? '<span class="sep"></span>' : ''}<span class="name">${K.esc(o.title || K.T.title || '')}</span>`);
     K.hidden(brand);
     K.show(brand, o.at ?? 0.3, 0.6, { y: -12 });
     chapTag = K.stack(c, { left: 96, top: 136, width: 900, height: 48 }, 'chtag-holder');
@@ -72,7 +72,7 @@
     const count = K.chapters.filter((c) => !skip.has(c.n)).length;
     K.chapters.forEach((c) => {
       const col = tok.light[c.n % tok.light.length];
-      const label = (o.names && o.names[c.n]) || c.name;
+      const label = K.esc((o.names && o.names[c.n]) || c.name); // chapter names come from script.json: text, not markup
       if (skip.has(c.n)) return;
       // the sting lives in the pause before the chapter and is gone 0.45 s after the voice starts (start + 0.7),
       // then hands over to the chapter tag at top left. It never covers content: the old chapter's outs are done

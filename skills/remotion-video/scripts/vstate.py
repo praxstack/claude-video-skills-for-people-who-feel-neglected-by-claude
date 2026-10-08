@@ -122,6 +122,9 @@ def video_facts(path):
     }
 
 
+QA_HARD_CHECKS = ("format", "duration", "loudness", "voice-sync", "black", "flicker")
+
+
 class Gate:
     """Collects pass/fail/warn results for one phase."""
 
@@ -333,6 +336,62 @@ def find_timing_consumer(pr, h):
     return None
 
 
+SOURCE_SKIP_DIRS = ("node_modules", ".git", "media", "build", "dist", "out", "__pycache__", ".venv", "venv", ".cache",
+                    "segments", ".parcel-cache", ".vite", "output", "renders", ".hyperframes", "snapshots")
+SOURCE_SKIP_EXT = (".mp4", ".mov", ".webm", ".pyc")
+
+
+def source_files(pr):
+    """Every file of the scene source that can change what the film looks like (no caches, no renders)."""
+    src = pr.p(pr.cfg("source"))
+    out = []
+    for dp, dn, fn in os.walk(src):
+        dn[:] = sorted(d for d in dn if d not in SOURCE_SKIP_DIRS)
+        for f in sorted(fn):
+            if not f.lower().endswith(SOURCE_SKIP_EXT):
+                out.append(os.path.join(dp, f))
+    return out
+
+
+def source_hash(pr):
+    """Content hash of the scene source: the identity the stills, the render and QA are tied to. An edit to any
+    scene file changes it, whatever the file's mtime says."""
+    h = hashlib.sha256()
+    src = pr.p(pr.cfg("source"))
+    for fp in source_files(pr):
+        h.update(os.path.relpath(fp, src).encode())
+        h.update(b"\0")
+        try:
+            with open(fp, "rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    h.update(chunk)
+        except OSError:
+            pass
+        h.update(b"\0")
+    return h.hexdigest()[:16]
+
+
+def source_newest(pr):
+    return max([mtime(f) for f in source_files(pr)], default=0)
+
+
+def artifact_identity(pr, name, path):
+    """Pin an artifact (the silent render, the final video) to the scene source it was made from. The first time
+    a given file is seen its source hash is recorded; from then on the same file with a different source hash
+    means the scene source was edited after it was made. Returns (ok, detail)."""
+    cur = source_hash(pr)
+    ids = pr.s.setdefault("artifacts", {})
+    fsha = sha(path)
+    rec = ids.get(name)
+    if rec is None or rec.get("sha") != fsha:
+        ids[name] = {"sha": fsha, "source_hash": cur, "at": now()}
+        pr.save()
+        return True, "made from the current scene source (recorded)"
+    if rec.get("source_hash") != cur:
+        return False, f"the scene source changed after this file was made (source {rec.get('source_hash')} -> {cur})"
+    return True, "made from the current scene source"
+
+
 def latest_attest(pr, phase):
     a = [x for x in pr.s.get("attest", []) if x["phase"] == phase]
     return a[-1] if a else None
@@ -355,6 +414,8 @@ def gate_visuals(pr):
          "render at least one still per chapter (plus the busiest moments) into the stills folder")
     newest = max([mtime(f) for f in imgs], default=0)
     g.ok(newest >= mtime(pr.p("timing.json")), "stills are newer than timing.json", "re-render stills after re-voicing")
+    g.ok(newest >= source_newest(pr), "stills are newer than every scene source file",
+         "a scene file changed after the stills were shot: re-shoot the stills, run legibility.py and attest again")
     shots = [f for f in imgs if "sheet" not in os.path.basename(f)]
     leg = None
     try:
@@ -368,11 +429,19 @@ def gate_visuals(pr):
     g.ok(fresh and leg.get("fails", 1) == 0, f"every text in the stills is at least 26 px with 4.5:1 contrast (legibility: {state})",
          f"python3 {SCRIPTS}/legibility.py --project .  then open {pr.cfg('stills')}/legibility/ and enlarge or brighten "
          "every red box (dimmed context must stay readable), re-shoot the stills and run it again")
+    rules = (leg or {}).get("rules", {})
+    strict = (rules.get("min_px", 0) >= 26 and rules.get("min_contrast", 0) >= 4.5
+              and rules.get("min_contrast_large", rules.get("min_contrast", 0)) >= 4.5 and rules.get("tolerance", 1) == 0)
+    g.ok(leg is None or strict, "legibility.py ran with the written rules (26 px, 4.5:1 for every text, no tolerance)",
+         "run legibility.py with its default rules; lower thresholds do not count")
     a = latest_attest(pr, "visuals")
     g.ok(a is not None and iso_to_ts(a["at"]) + 1 >= newest and len(a["text"]) >= 40,
          "you looked at the newest stills and wrote down what you checked (attest visuals)",
          "open every still, fix overlaps/clipped text/ligatures/empty frames, then "
          "vstate.py attest visuals \"<what you checked and fixed>\"")
+    g.ok(a is None or a.get("source_hash") in (None, source_hash(pr)) and iso_to_ts(a.get("at", "")) >= source_newest(pr),
+         "your review of the stills is for the current scene source",
+         "a scene file changed after you attested: re-shoot the stills, run legibility.py and attest visuals again")
     return g
 
 
@@ -395,6 +464,10 @@ def gate_render(pr):
          f"duration {vf['duration']:.2f} s matches the voice timing {t['total']:.2f} s (+/- {tol:.1f})",
          "the scenes are not following timing.json; fix the scene durations, do not stretch the audio")
     g.ok(mtime(path) >= mtime(pr.p("timing.json")), "render is newer than timing.json")
+    g.ok(mtime(path) >= source_newest(pr), "render is newer than every scene source file",
+         "a scene file changed after this render: render again")
+    ok, why = artifact_identity(pr, "silent", path)
+    g.ok(ok, f"render is {why}", "the scene source was edited after this render: render again (then mix and QA again)")
     man = pr.p("build", "segments", "manifest.json")
     if os.path.exists(man):
         m = json.load(open(man))
@@ -427,6 +500,10 @@ def gate_qa(pr):
     final = pr.p(pr.cfg("final"))
     g.ok(os.path.exists(final) and r.get("video_sha") == sha(final), "the QA report is for the current final video",
          "the video changed after QA: run qa.py again")
+    names = {c["name"] for c in r.get("checks", [])}
+    missing = [n for n in QA_HARD_CHECKS if n not in names]
+    g.ok(not missing, "the QA report holds every hard check" + (f" (missing: {', '.join(missing)})" if missing else ""),
+         "run qa.py in full (no --skip-flicker); a report without a check cannot pass the gate")
     for c in r.get("checks", []):
         if c["level"] == "fail":
             g.ok(c["ok"] or c.get("waived"), f"qa: {c['name']}: {c['detail']}" + (" (waived: " + c["waived"] + ")" if c.get("waived") else ""))
@@ -590,6 +667,8 @@ def cmd_attest(pr, a):
     if len(a.text.strip()) < 20:
         sys.exit("say what you looked at and what you found (at least a sentence)")
     entry = {"phase": a.phase, "at": now(), "text": a.text.strip()}
+    if os.path.isdir(pr.p(pr.cfg("source"))):
+        entry["source_hash"] = source_hash(pr)  # the review is for this scene source; an edit after it voids it
     if a.file:
         entry["files"] = a.file
     pr.s.setdefault("attest", []).append(entry)

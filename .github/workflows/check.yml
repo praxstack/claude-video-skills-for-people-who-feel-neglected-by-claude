@@ -12,10 +12,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Shared copies are in sync
+      - name: Validation dependencies (strict YAML parser for the frontmatter check)
+        run: python3 -m pip install "pyyaml==6.0.2"
+      - name: Shared copies are in sync (differing copies, orphans, manifest)
         run: python3 tools/sync_shared.py --check
       - name: Scripts compile
-        run: python3 -m py_compile shared/scripts/*.py tools/*.py && node --check shared/scripts/capture.mjs
+        run: |
+          python3 -m py_compile shared/scripts/*.py tools/*.py audit/*.py
+          for f in shared/scripts/*.mjs skills/*/scripts/*.mjs; do node --check "$f"; done
       - name: Regression tests (stale phases, model hashes, timing emit)
         run: python3 tools/selftest.py
       - name: Skills validate and package

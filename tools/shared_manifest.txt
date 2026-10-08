@@ -1,0 +1,24 @@
+# written by tools/sync_shared.py: every path it places in each skill folder; do not edit by hand
+assets/examples/lc787/brief.md
+assets/examples/lc787/script.json
+assets/examples/mini/brief.md
+assets/examples/mini/script.json
+references/dsa-five-part-format.md
+references/environment.md
+references/lessons-learned.md
+references/quality-bar.md
+references/script-format.md
+references/state-machine.md
+references/voice-and-audio.md
+scripts/captions.py
+scripts/capture.mjs
+scripts/edge_voice_swap.py
+scripts/legibility.py
+scripts/mix.py
+scripts/music.py
+scripts/package.py
+scripts/qa.py
+scripts/servepath.mjs
+scripts/stills.py
+scripts/voice.py
+scripts/vstate.py

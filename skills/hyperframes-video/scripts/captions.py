@@ -24,7 +24,9 @@ def split(cap, limit=84):
         if abs(i - mid) < bd:
             bd, best = abs(i - mid), i
     if best < 0 or bd > len(cap) * 0.28:
-        best = min((i for i, c in enumerate(cap) if c == " "), key=lambda i: abs(i - mid))
+        spaces = [i for i, c in enumerate(cap) if c == " "]
+        # a caption with no space at all (a long identifier, a URL) is cut in the middle rather than crashing
+        best = min(spaces, key=lambda i: abs(i - mid)) if spaces else int(mid)
     return [cap[:best].strip(), cap[best:].strip()]
 
 

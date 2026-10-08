@@ -85,4 +85,11 @@ function preview(renderFrame, t0) {
 }
 
 window.TOTAL = TOTAL;
-window.READY = init().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f66;position:absolute;top:0;left:0;font:20px monospace;white-space:pre-wrap;z-index:9">${String(e.stack || e)}</pre>`); throw e; });
+window.READY = init().catch((e) => {
+  console.error(e);
+  const pre = document.createElement('pre'); // textContent: the stack can quote narration text, which is data, not markup
+  pre.style.cssText = 'color:#f66;position:absolute;top:0;left:0;font:20px monospace;white-space:pre-wrap;z-index:9';
+  pre.textContent = String(e.stack || e);
+  document.body.appendChild(pre);
+  throw e;
+});

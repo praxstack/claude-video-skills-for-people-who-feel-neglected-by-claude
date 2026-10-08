@@ -33,6 +33,18 @@ def sha(path, n=16):
     return h.hexdigest()[:n]
 
 
+def symlinks_under(src):
+    """Symlinks anywhere in the source tree (outside the skipped caches): copying through them would put files
+    from outside the project into a folder meant to be shared."""
+    out = []
+    for dp, dn, fn in os.walk(src):
+        dn[:] = [d for d in dn if d not in SKIP]
+        for n in dn + fn:
+            if os.path.islink(os.path.join(dp, n)):
+                out.append(os.path.relpath(os.path.join(dp, n), src))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
@@ -68,11 +80,19 @@ def main():
         shutil.copy2(os.path.join(root, src), os.path.join(dest, name))
     shutil.copy2(os.path.join(HERE, "edge_voice_swap.py"), os.path.join(dest, "edge_voice_swap.py"))
 
-    sd = os.path.join(dest, "source")
-    if os.path.isdir(sd):
-        shutil.rmtree(sd)
     src = os.path.join(root, cfg.get("source", "source"))
-    shutil.copytree(src, sd, ignore=lambda d, names: [n for n in names if n in SKIP or n.endswith((".mp4", ".mov"))])
+    links = symlinks_under(src)
+    if links:
+        sys.exit("the scene source holds symlinks, which would copy files from outside the project into the deliverable; "
+                 "replace them with real files: " + ", ".join(links[:5]))
+    sd = os.path.join(dest, "source")
+    if os.path.islink(sd) or os.path.islink(dest):
+        sys.exit(f"{sd} or its parent is a symlink; refusing to delete through it")
+    if os.path.isdir(sd):
+        if os.path.realpath(os.path.dirname(sd)) != os.path.realpath(dest):
+            sys.exit(f"refusing to delete {sd}: it does not sit inside the deliver folder")
+        shutil.rmtree(sd)
+    shutil.copytree(src, sd, symlinks=True, ignore=lambda d, names: [n for n in names if n in SKIP or n.endswith((".mp4", ".mov"))])
     for f in ("brief.md", "script.json", "timing.json"):
         shutil.copy2(os.path.join(root, f), os.path.join(sd, f))
     vs = os.path.join(sd, "pipeline")

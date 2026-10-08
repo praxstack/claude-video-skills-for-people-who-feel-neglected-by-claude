@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { resolveUnder } from './servepath.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length ? argv[i + 1] : d; };
@@ -47,10 +48,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const srv = await new Promise((res) => {
   const s = http.createServer((req, rsp) => {
     if (req.url.startsWith('/favicon')) { rsp.writeHead(204); rsp.end(); return; }
-    let p;
-    try { p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { rsp.writeHead(400); rsp.end(); return; }
-    const rel = path.relative(ROOT, p);  // only files inside ROOT (a prefix test let "/..%2Fsource-old/x" through)
-    if (rel.startsWith('..') || path.isAbsolute(rel) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
+    const p = resolveUnder(ROOT, req.url);  // only real files inside ROOT (symlinks resolved on both sides)
+    if (!p) { rsp.writeHead(404); rsp.end(); return; }
     rsp.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' });
     fs.createReadStream(p).pipe(rsp);
   });

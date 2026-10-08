@@ -28,6 +28,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -341,6 +342,25 @@ def emit(path, timing, h):
     write_if_changed(path, txt)
 
 
+ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$")
+
+
+def valid_id(i):
+    """Line ids name files under voice/lines/, so they are restricted to one safe path segment."""
+    return isinstance(i, str) and bool(ID_RE.match(i))
+
+
+def same_request(key, request):
+    """A cached clip is reusable when it was made for the same request (engine, voice, speed, lang as asked),
+    even if the engine that actually served it was a fallback: the key records both."""
+    if "request" in key:
+        return key["request"] == request
+    # keys written before the request was recorded: compare the effective settings
+    return (key.get("voice") == (request["voice"] or key.get("voice")) and key.get("speed") == request["speed"]
+            and (request["engine"] == "auto" or key.get("engine") == request["engine"])
+            and key.get("lang") == request["lang"])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
@@ -372,6 +392,10 @@ def main():
     lang = a.lang or meta.get("lang")
     cache = os.path.join(root, "voice", "lines")
     os.makedirs(cache, exist_ok=True)
+    bad = [ln.get("id") for ln in script["lines"] if not valid_id(ln.get("id"))]
+    if bad:
+        sys.exit(f"script.json: line ids must match {ID_RE.pattern} (they name files under voice/lines/): {bad!r}")
+    request = {"engine": engine_name, "voice": voice, "speed": speed, "lang": lang}
 
     eng, tried = (None, [])
     durs, clips = {}, {}
@@ -380,10 +404,7 @@ def main():
         keyf = p + ".key"
         if os.path.exists(p) and os.path.exists(keyf):
             k = json.load(open(keyf))
-            same_voice = (k.get("voice") == (voice or k.get("voice")) and k.get("speed") == speed
-                          and (a.engine == "auto" or k.get("engine") == a.engine)
-                          and k.get("lang") == lang)
-            if k.get("say") == ln["say"] and (a.only_timing or same_voice):
+            if k.get("say") == ln["say"] and (a.only_timing or same_request(k, request)):
                 x, _ = sf.read(p, dtype="float32")
                 clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
                 engine_used, voice_used = k["engine"], k["voice"]
@@ -395,8 +416,8 @@ def main():
             log(f"voice: {eng.name} {eng.voice_name} speed {speed}")
         x = trim(eng.say(ln["say"]))
         sf.write(p, x, SR)
-        json.dump({"engine": eng.name, "voice": eng.voice_name, "speed": speed, "lang": lang, "say": ln["say"]},
-                  open(keyf, "w"))
+        json.dump({"engine": eng.name, "voice": eng.voice_name, "speed": speed, "lang": lang, "say": ln["say"],
+                   "request": request}, open(keyf, "w"))
         clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
         engine_used, voice_used = eng.name, eng.voice_name
         log(f"  {ln['id']:<14} {durs[ln['id']]:6.2f}s  {ln['say'][:60]}")

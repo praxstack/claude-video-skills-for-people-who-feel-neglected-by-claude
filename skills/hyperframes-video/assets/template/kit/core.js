@@ -56,6 +56,8 @@
 
   // ------------------------------------------------------------------ builders
   const UNITLESS = /opacity|zIndex|fontWeight|lineHeight|flex|order|scale/;
+  /** K.esc(s): text from the script (titles, chapter names, captions) is data; escape it before any html argument. */
+  K.esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   /** HTML element: K.el('div', 'chip mono', parent, {left: 100, top: 40}, 'text'). Numbers become px. */
   K.el = (tag, cls, parent, style, html) => {
     const e = document.createElement(tag);

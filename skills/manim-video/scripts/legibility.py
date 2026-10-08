@@ -9,9 +9,10 @@ each text box itself, so the numbers do not depend on what the OCR thinks the wo
   contrast  WCAG ratio between the text (90th percentile of the ink, toward the extreme) and the background (the
             median of the box's padded border)
 
-Rules (shared/references/quality-bar.md): nothing under 26 px; contrast at least 4.5:1, or 3:1 for text of
-32 px and more (WCAG "large text"). A text fails when it misses a rule by more than 4% (the measurement error);
-within 4% it is listed as a close call.
+Rules (shared/references/quality-bar.md): nothing under 26 px; contrast at least 4.5:1 for every text, large
+or small, dimmed or not. A text fails as soon as it measures under a rule (no tolerance); a text within 4% above
+a rule is listed as a close call, because the measurement itself is good to about 4%, so look at it on the
+full-size still. Single characters (node digits, line numbers) are measured when the OCR is sure of them.
 
 Usage:
   python3 legibility.py --project .                 checks every still in the stills folder, writes
@@ -91,7 +92,8 @@ def measure(np, cv2, img, L, box, scale):
     return {"px": round(px, 1), "contrast": round(contrast, 2), "box": [int(x0), int(y0), int(x1), int(y1)]}
 
 
-def check(paths, min_px, min_cr, min_cr_large, large_px, conf_min=0.7):
+def check(paths, min_px, min_cr, min_cr_large=None, large_px=32, conf_min=0.7, conf_single=0.85):
+    min_cr_large = min_cr if min_cr_large is None else min_cr_large
     np = need("numpy")
     need("rapidocr_onnxruntime", "rapidocr-onnxruntime==1.2.3")
     cv2 = need("cv2", "opencv-python")
@@ -106,24 +108,26 @@ def check(paths, min_px, min_cr, min_cr_large, large_px, conf_min=0.7):
         items = []
         for box, txt, conf in res or []:
             alnum = sum(ch.isalnum() for ch in txt)
-            if float(conf) < conf_min or alnum < 2:
-                continue  # shapes the OCR half-recognised; real labels read with high confidence
+            # a single character (a node digit, a line number) counts when the OCR is sure of it; anything the OCR
+            # half-recognised (a shape read as a letter at low confidence) does not
+            if alnum == 0 or float(conf) < (conf_min if alnum >= 2 else conf_single):
+                continue
             m = measure(np, cv2, img, L, box, scale)
             if not m:
                 continue
             need_cr = min_cr_large if m["px"] >= large_px else min_cr
             why, near = [], []
-            # TOL absorbs measurement error (sizes within 3-8% on calibration text, contrast within 4%):
-            # a failure is a clear miss, a "near" is a close call to look at on the full-size still
-            if m["px"] < min_px * (1 - TOL):
+            # a miss is a miss: no tolerance below a rule. Within TOL above a rule the text is a close call, because
+            # the measurement is good to about 4% (sizes within 3-8% on calibration text, contrast within 4%)
+            if m["px"] < min_px:
                 why.append(f"{m['px']:.0f} px < {min_px:g}")
-            elif m["px"] < min_px:
-                near.append(f"{m['px']:.1f} px, just under {min_px:g}")
-            if m["contrast"] < need_cr * (1 - TOL):
+            elif m["px"] < min_px * (1 + TOL):
+                near.append(f"{m['px']:.1f} px, just over {min_px:g}")
+            if m["contrast"] < need_cr:
                 why.append(f"contrast {m['contrast']}:1 < {need_cr:g}")
-            elif m["contrast"] < need_cr:
-                near.append(f"contrast {m['contrast']}:1, just under {need_cr:g}")
-            items.append(dict(m, text=txt, fail=why, near=near))
+            elif m["contrast"] < need_cr * (1 + TOL):
+                near.append(f"contrast {m['contrast']}:1, just over {need_cr:g}")
+            items.append(dict(m, text=txt, conf=round(float(conf), 2), fail=why, near=near))
         out.append({"image": p, "height": img.shape[0], "texts": items, "fails": [i for i in items if i["fail"]]})
     return out
 
@@ -152,7 +156,8 @@ def main():
     ap.add_argument("--every", type=float, default=5.0)
     ap.add_argument("--min-px", type=float, default=26)
     ap.add_argument("--min-contrast", type=float, default=4.5)
-    ap.add_argument("--min-contrast-large", type=float, default=3.0)
+    ap.add_argument("--min-contrast-large", type=float, default=None,
+                    help="contrast for text of --large-px and more (default: the same 4.5; the gate accepts nothing lower)")
     ap.add_argument("--large-px", type=float, default=32)
     ap.add_argument("--json", action="store_true", help="print the full report as JSON")
     a = ap.parse_args()
@@ -196,7 +201,8 @@ def main():
         newest = max(os.path.getmtime(p) for p in paths)
         json.dump({"checked_at": time.time(), "newest_still": newest, "images": len(paths), "fails": nfail,
                    "rules": {"min_px": a.min_px, "min_contrast": a.min_contrast, "large_px": a.large_px,
-                             "min_contrast_large": a.min_contrast_large},
+                             "min_contrast_large": a.min_contrast_large if a.min_contrast_large is not None else a.min_contrast,
+                             "tolerance": 0},
                    "report": rep}, open(os.path.join(stills, "legibility.json"), "w"), indent=1)
         print(f"marked copies in {os.path.join(stills, 'legibility')}/ (red = breaks a rule, amber = close call); open them")
     sys.exit(1 if nfail else 0)
