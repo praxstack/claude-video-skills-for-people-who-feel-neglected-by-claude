@@ -8,7 +8,8 @@
 // `sub` (a running cost) sits to the right of its node; a cut node gets a rose X badge.
 import React from 'react';
 import {clamp01, ease, EASE, pop} from '../lib/motion';
-import {C, FONT, SIZE} from './tokens';
+import {alpha} from './color';
+import {C, FONT, halo, ink, mark, on, S, sh, SIZE} from './tokens';
 
 export type TNode = {id: string; parent?: string; label: string; sub?: string; at: number; tone?: 'ok' | 'cut' | 'win' | 'dim'; toneAt?: number};
 
@@ -52,7 +53,7 @@ export const Tree: React.FC<{
           const ly = limit.depth * levelH + levelH / 2;
           return (
             <g opacity={k}>
-              <line x1={-40} x2={-40 + (w + 80) * k} y1={ly} y2={ly} stroke={C.rose} strokeWidth={4} strokeDasharray="16 12" />
+              <line x1={-40} x2={-40 + (w + 80) * k} y1={ly} y2={ly} stroke={mark(C.rose)} strokeWidth={4} strokeDasharray="16 12" />
             </g>
           );
         })()}
@@ -63,14 +64,14 @@ export const Tree: React.FC<{
           const k = ease(fr, n.at - 6, 10, EASE.out);
           if (k <= 0) return null;
           const tone = toneOf(n);
-          const col = tone === 'cut' ? C.rose : tone === 'win' ? C.mint : tone === 'dim' ? 'rgba(242,237,228,0.15)' : 'rgba(242,237,228,0.35)';
+          const col = tone === 'cut' ? mark(C.rose) : tone === 'win' ? mark(C.mint) : tone === 'dim' ? alpha(S.tree, 0.15) : alpha(S.tree, 0.35);
           const ex = a.x + (b.x - a.x) * k;
           const ey = a.y + r + (b.y - r - a.y - r) * k;
           return <line key={n.id} x1={a.x} y1={a.y + r} x2={ex} y2={ey} stroke={col} strokeWidth={tone === 'win' ? 6 : 4} strokeLinecap="round" strokeDasharray={tone === 'cut' ? '10 9' : undefined} />;
         })}
       </svg>
       {limit && ease(fr, limit.at, 14) > 0 && (
-        <div style={{position: 'absolute', right: -40, top: limit.depth * levelH + levelH / 2 + 10, fontFamily: FONT.sans, fontWeight: 800, fontSize: SIZE.small, color: C.rose,
+        <div style={{position: 'absolute', right: -40, top: limit.depth * levelH + levelH / 2 + 10, fontFamily: FONT.sans, fontWeight: 800, fontSize: SIZE.small, color: ink(C.rose),
           opacity: ease(fr, limit.at + 8, 10), whiteSpace: 'nowrap'}}>{limit.label}</div>
       )}
       {nodes.map((n) => {
@@ -79,20 +80,21 @@ export const Tree: React.FC<{
         const p = pos[n.id];
         const tone = toneOf(n);
         const col = tone === 'cut' ? C.rose : tone === 'win' ? C.mint : C.ink;
+        const txt = ink(col);
         const tk = n.toneAt ? pop(fr, n.toneAt) : 0;
         return (
           <div key={n.id} style={{position: 'absolute', left: p.x - r, top: p.y - r, width: r * 2, height: r * 2, transform: `scale(${k})`, opacity: tone === 'dim' ? 0.35 : 1}}>
-            <div style={{position: 'absolute', inset: 0, borderRadius: '50%', background: 'radial-gradient(circle at 38% 30%, #3A3D48, #15161B 75%)',
-              border: `3px solid ${tone === 'ok' ? 'rgba(242,237,228,0.3)' : col}`, boxShadow: tone === 'win' ? `0 0 34px ${C.mint}AA` : '0 10px 20px -8px rgba(0,0,0,0.8)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT.mono, fontWeight: 800, fontSize: r * 0.95, color: col}}>{n.label}</div>
+            <div style={{position: 'absolute', inset: 0, borderRadius: '50%', background: `radial-gradient(circle at 38% 30%, ${S.nodeHi}, ${S.treeLo} 75%)`,
+              border: `3px solid ${tone === 'ok' ? alpha(S.tree, 0.3) : mark(col)}`, boxShadow: tone === 'win' ? halo(C.mint, 34, undefined, 'AA') : `0 10px 20px -8px ${sh(0.8)}`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT.mono, fontWeight: 800, fontSize: r * 0.95, color: txt}}>{n.label}</div>
             {n.sub && (
               <div style={{position: 'absolute', left: r * 2 + 10, top: r - 19, fontFamily: FONT.mono, fontWeight: 800, fontSize: SIZE.small, lineHeight: 1.25,
-                color: tone === 'cut' ? C.rose : tone === 'win' ? C.mint : C.amber, whiteSpace: 'nowrap'}}>{n.sub}</div>
+                color: ink(tone === 'cut' ? C.rose : tone === 'win' ? C.mint : C.amber), whiteSpace: 'nowrap'}}>{n.sub}</div>
             )}
             {tone === 'cut' && (
               <svg width={40} height={40} viewBox="-20 -20 40 40" style={{position: 'absolute', left: -8, top: -14, overflow: 'visible', transform: `scale(${clamp01(tk) * 1.1})`}}>
                 <circle r={19} fill={C.rose} stroke={C.bg} strokeWidth={3} />
-                <path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={C.bg} strokeWidth={4.5} strokeLinecap="round" />
+                <path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={on(C.rose)} strokeWidth={4.5} strokeLinecap="round" />
               </svg>
             )}
           </div>

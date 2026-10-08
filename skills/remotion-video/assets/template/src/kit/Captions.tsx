@@ -4,7 +4,7 @@ import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {FPS, TIMING} from '../lib/timing';
 import {clamp01} from '../lib/motion';
-import {C, FONT, SAFE, SIZE} from './tokens';
+import {C, FONT, S, SAFE, SIZE} from './tokens';
 import {RichText} from './Panel';
 
 export const Captions: React.FC<{size?: number}> = ({size = SIZE.caption}) => {
@@ -25,12 +25,12 @@ export const Captions: React.FC<{size?: number}> = ({size = SIZE.caption}) => {
   return (
     <AbsoluteFill style={{pointerEvents: 'none'}}>
       <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 210, opacity: band,
-        background: 'linear-gradient(180deg, rgba(8,8,10,0) 0%, rgba(8,8,10,0.78) 38%, rgba(8,8,10,0.92) 100%)'}} />
+        background: S.capBand}} />
       {/* bottom-anchored at SAFE.bottom (y 984, 96 px above the edge): one line sits at y 929-980, two lines reach up to y 878 */}
       <div style={{position: 'absolute', left: 120, right: 120, top: SAFE.captionTop - 60, bottom: 1080 - SAFE.bottom + 4, display: 'flex', alignItems: 'flex-end', justifyContent: 'center'}}>
         <div style={{opacity: o, transform: `translateY(${(1 - inK) * 10}px)`, maxWidth: 1640, textAlign: 'center', textWrap: 'balance',
           fontFamily: FONT.sans, fontWeight: 600, fontSize: long ? size - 4 : size, lineHeight: 1.28, color: C.ink, letterSpacing: '-0.005em',
-          textShadow: '0 2px 12px rgba(0,0,0,0.9)'} as React.CSSProperties}>
+          textShadow: S.capHalo} as React.CSSProperties}>
           <RichText text={ln.cap} />
         </div>
       </div>

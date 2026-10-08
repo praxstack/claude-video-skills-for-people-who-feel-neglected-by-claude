@@ -13,7 +13,8 @@ import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {FPS, TIMING, chapterAt, toF} from '../lib/timing';
 import {clamp01, ease, EASE, lerp, pop, rand} from '../lib/motion';
-import {C, FONT, SAFE, SIZE} from './tokens';
+import {alpha} from './color';
+import {C, FONT, S, SAFE, SIZE, STING_END, ink, mark, sh} from './tokens';
 
 const num = (n: number) => String(n).padStart(2, '0');
 /** the corner tag's box: its text is centred, so the glyphs start at about SAFE.top */
@@ -75,25 +76,25 @@ export const Sting: React.FC<{fr: number; n: number; name: string; color?: strin
   return (
     <AbsoluteFill style={{pointerEvents: 'none'}}>
       {/* a light dim: the subject under the band keeps 4.5:1 (amber, mint and ink text on it) */}
-      <AbsoluteFill style={{background: 'rgba(5,5,7,0.3)', opacity: dim}} />
+      <AbsoluteFill style={{background: S.stingDim, opacity: dim}} />
       <div style={{position: 'absolute', left: -60, right: -60, top: 350, height: 300, transform: 'rotate(-3.5deg)',
         clipPath: `inset(0 ${(1 - kin) * 100}% 0 ${kout * 100}%)`,
-        background: `linear-gradient(90deg, ${color} 0%, #FF8A3D 60%, ${C.burst} 130%)`, borderTop: `9px solid ${C.bg}`, borderBottom: `9px solid ${C.bg}`,
-        boxShadow: '0 30px 80px rgba(0,0,0,0.6)'}}>
-        <AbsoluteFill style={{backgroundImage: 'radial-gradient(rgba(11,11,13,0.22) 3px, transparent 3.6px)', backgroundSize: '18px 18px'}} />
+        background: `linear-gradient(90deg, ${color} 0%, ${S.stingMid} 60%, ${STING_END} 130%)`, borderTop: `9px solid ${C.bg}`, borderBottom: `9px solid ${C.bg}`,
+        boxShadow: `0 30px 80px ${sh(0.6)}`}}>
+        <AbsoluteFill style={{backgroundImage: `radial-gradient(${S.stingDots} 3px, transparent 3.6px)`, backgroundSize: '18px 18px'}} />
         {Array.from({length: 9}, (_, i) => {
           const y = 20 + rand(i, n) * 240;
           const w = 160 + rand(i, n + 3) * 380;
           const x = ((1 - ((fr - a) / 26 + rand(i, n + 7))) % 1) * 2400 - 300;
-          return <div key={i} style={{position: 'absolute', left: x, top: y, width: w, height: 5, borderRadius: 3, background: 'rgba(255,255,255,0.45)'}} />;
+          return <div key={i} style={{position: 'absolute', left: x, top: y, width: w, height: 5, borderRadius: 3, background: S.stingStreak}} />;
         })}
       </div>
       <div style={{position: 'absolute', left: 0, right: 0, top: 350, height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 44,
         transform: `translate(${tx}px, ${ty}px) rotate(-3.5deg) scale(${ts})`, opacity: clamp01(txt) * (1 - fly)}}>
-        <div style={{fontFamily: FONT.comic, fontSize: 250, lineHeight: 1, color: C.bg, transform: `translateX(${(1 - txt) * -80}px)`,
-          textShadow: `7px 7px 0 ${C.ink}`, paddingTop: 30}}>{num(n)}</div>
+        <div style={{fontFamily: FONT.comic, fontSize: 250, lineHeight: 1, color: S.stingText, transform: `translateX(${(1 - txt) * -80}px)`,
+          textShadow: `7px 7px 0 ${S.stingShadow}`, paddingTop: 30}}>{num(n)}</div>
         <div style={{fontFamily: FONT.sans, fontWeight: 900, fontStyle: 'italic', fontSize: 112, letterSpacing: '-0.02em', textTransform: 'uppercase',
-          color: C.bg, lineHeight: 0.95, maxWidth: 1250, transform: `translateX(${(1 - pop(fr, a + 3)) * 120}px)`}}>{name}</div>
+          color: S.stingText, lineHeight: 0.95, maxWidth: 1250, transform: `translateX(${(1 - pop(fr, a + 3)) * 120}px)`}}>{name}</div>
       </div>
     </AbsoluteFill>
   );
@@ -115,10 +116,10 @@ export const ChapterTag: React.FC = () => {
   if (k <= 0) return null;
   return (
     <div style={{position: 'absolute', left: SAFE.x, top: TAG.top, height: TAG.h, display: 'flex', alignItems: 'center', gap: 16, padding: '0 26px 0 18px',
-      borderRadius: 14, background: 'rgba(14,14,17,0.82)', border: `1.5px solid ${C.line2}`, boxShadow: '0 12px 30px -10px rgba(0,0,0,0.8)',
+      borderRadius: 14, background: S.glass, border: `1.5px solid ${C.line2}`, boxShadow: `0 12px 30px -10px ${sh(0.8)}`,
       opacity: clamp01(k), transform: `translateX(${(1 - k) * -30}px)`}}>
       <div style={{width: 6, alignSelf: 'stretch', margin: '10px 0', borderRadius: 3, background: C.accent}} />
-      <div style={{fontFamily: FONT.comic, fontSize: 40, color: C.accent, lineHeight: 1, paddingTop: 4}}>{num(c.n)}</div>
+      <div style={{fontFamily: FONT.comic, fontSize: 40, color: ink(C.accent), lineHeight: 1, paddingTop: 4}}>{num(c.n)}</div>
       <div style={{fontFamily: FONT.sans, fontWeight: 800, fontSize: SIZE.label, letterSpacing: '0.12em', textTransform: 'uppercase', color: C.ink, lineHeight: 1}}>{c.name}</div>
     </div>
   );
@@ -138,8 +139,8 @@ export const ChapterProgress: React.FC = () => {
         const p = clamp01((t - c.start) / Math.max(0.01, c.end - c.start));
         const on = t >= c.start && t < c.end;
         return (
-          <div key={c.n} style={{width: 64, height: 9, borderRadius: 5, background: 'rgba(242,237,228,0.14)', overflow: 'hidden'}}>
-            <div style={{width: `${p * 100}%`, height: '100%', background: on ? C.accent : 'rgba(255,91,46,0.55)'}} />
+          <div key={c.n} style={{width: 64, height: 9, borderRadius: 5, background: alpha(C.ink, 0.14), overflow: 'hidden'}}>
+            <div style={{width: `${p * 100}%`, height: '100%', background: on ? mark(C.accent) : alpha(mark(C.accent), 0.55)}} />
           </div>
         );
       })}

@@ -3,7 +3,7 @@ import React from 'react';
 import {Span, useF} from '../lib/span';
 import {chapterStart, f, fEnd, fPhrase, fStart, sec} from '../lib/timing';
 import {clamp01, ease, EASE, pop} from '../lib/motion';
-import {C, FONT, SIZE} from '../kit/tokens';
+import {C, FONT, halo, ink, mark, on, S, sh, SIZE} from '../kit/tokens';
 import {Chip, RichText} from '../kit/Panel';
 import {InputDecoder, type InputFly, type InputHL} from '../kit/InputDecoder';
 import {edgeTagWorld, nodeWorld} from '../kit/Graph';
@@ -64,8 +64,8 @@ const EntryLabels: React.FC = () => {
         if (k <= 0) return null;
         return (
           <div key={it.text} style={{position: 'absolute', left: it.p.x, top: it.p.y + it.dy, transform: `translate(-50%, -50%) scale(${k})`,
-            fontFamily: FONT.sans, fontWeight: 900, fontSize: SIZE.small, letterSpacing: '0.1em', color: C.bg, background: it.c, padding: '7px 16px', borderRadius: 12,
-            boxShadow: `0 0 26px ${it.c}88`}}>{it.text}</div>
+            fontFamily: FONT.sans, fontWeight: 900, fontSize: SIZE.small, letterSpacing: '0.1em', color: on(it.c), background: it.c, padding: '7px 16px', borderRadius: 12,
+            boxShadow: halo(it.c, 26, undefined, '88')}}>{it.text}</div>
         );
       })}
     </>
@@ -92,7 +92,7 @@ const StopsAndFare: React.FC = () => {
       <span style={{opacity: show(labelAt), color: big ? C.muted : C.ink, fontSize: big ? 30 : 36, fontFamily: big ? FONT.sans : FONT.mono, letterSpacing: big ? '0.12em' : 0}}>
         {big ? 'TOTAL' : <RichText text={label} num={C.ink} />}
       </span>
-      <span style={{color, opacity: show(at), display: 'inline-block', transform: `scale(${(big ? 0.6 : 0.8) + (big ? 0.4 : 0.2) * show(at)})`, transformOrigin: '100% 60%'}}>{value}</span>
+      <span style={{color: ink(color), opacity: show(at), display: 'inline-block', transform: `scale(${(big ? 0.6 : 0.8) + (big ? 0.4 : 0.2) * show(at)})`, transformOrigin: '100% 60%'}}>{value}</span>
     </div>
   );
   return (
@@ -103,13 +103,13 @@ const StopsAndFare: React.FC = () => {
         </div>
       )}
       {meter > 0 && (
-        <div style={{position: 'absolute', left: 96, top: 548, width: 300, padding: '22px 30px 18px', borderRadius: 22, background: 'rgba(16,17,21,0.93)',
+        <div style={{position: 'absolute', left: 96, top: 548, width: 300, padding: '22px 30px 18px', borderRadius: 22, background: S.card,
           opacity: clamp01(meter) * out, transform: `translateY(${(1 - meter) * 24}px)`,
-          border: `2px solid ${won ? C.mint : C.line2}`, boxShadow: won ? `0 0 44px -8px ${C.mint}` : '0 20px 40px -18px #000'}}>
+          border: `2px solid ${won ? mark(C.mint) : C.line2}`, boxShadow: won ? halo(C.mint, 44, -8) : `0 20px 40px -18px ${sh(1)}`}}>
           <div style={{fontFamily: FONT.sans, fontWeight: 800, fontSize: SIZE.label, letterSpacing: '0.14em', color: C.muted, marginBottom: 6}}>FARE</div>
           {row('0 → 1', '100', r0 + 4, leg1, C.amber)}
           {row('1 → 3', '600', r0 + 8, leg2, C.amber)}
-          <div style={{height: 3, borderRadius: 2, margin: '8px 0 4px', background: won ? C.mint : C.line2, opacity: show(r0 + 12)}} />
+          <div style={{height: 3, borderRadius: 2, margin: '8px 0 4px', background: won ? mark(C.mint) : C.line2, opacity: show(r0 + 12)}} />
           {row('', '700', r0 + 12, total, C.mint, true)}
         </div>
       )}

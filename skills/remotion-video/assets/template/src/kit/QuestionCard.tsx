@@ -7,7 +7,8 @@
 import React from 'react';
 import {clamp01, ease, EASE, lerp, pop, SPRING} from '../lib/motion';
 import {FPS} from '../lib/timing';
-import {C, FONT, SHADOW, SIZE} from './tokens';
+import {alpha} from './color';
+import {C, FONT, halo, ink, mark, S, SHADOW, SIZE} from './tokens';
 
 export const CountdownRing: React.FC<{fr: number; from: number; to: number; size?: number; color?: string}> = ({fr, from, to, size = 104, color = C.accent}) => {
   const p = clamp01((fr - from) / Math.max(1, to - from));
@@ -20,12 +21,12 @@ export const CountdownRing: React.FC<{fr: number; from: number; to: number; size
   return (
     <div style={{position: 'relative', width: size, height: size, transform: `scale(${1 + 0.12 * Math.sin(flash * Math.PI)})`}}>
       <svg width={size} height={size}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="rgba(0,0,0,0.35)" stroke="rgba(242,237,228,0.16)" strokeWidth={8} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={col} strokeWidth={8} strokeLinecap="round"
+        <circle cx={size / 2} cy={size / 2} r={r} fill={S.well} stroke={alpha(C.ink, 0.16)} strokeWidth={8} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={mark(col)} strokeWidth={8} strokeLinecap="round"
           strokeDasharray={`${circ * (done ? 1 : 1 - p)} ${circ}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
       <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontFamily: FONT.mono, fontWeight: 800, fontSize: size * 0.4, color: col}}>{done ? '✓' : Math.ceil(left - 0.001)}</div>
+        fontFamily: FONT.mono, fontWeight: 800, fontSize: size * 0.4, color: ink(col)}}>{done ? '✓' : Math.ceil(left - 0.001)}</div>
     </div>
   );
 };
@@ -46,9 +47,9 @@ export const QuestionCard: React.FC<{
     <div style={{position: 'absolute', left: 960 - width / 2, top: y, width, opacity: clamp01(k) * o,
       transform: `translateY(${(1 - k) * -30 + lerp(0, -8, st)}px) scale(${scale})`, transformOrigin: '50% 0%'}}>
       <div style={{position: 'relative', borderRadius: 30, padding: '30px 160px 36px 52px',
-        background: 'linear-gradient(180deg, rgba(40,36,34,0.95), rgba(22,22,26,0.95))',
-        border: `2px solid ${thinking ? C.accent : C.line2}`, boxShadow: SHADOW.card + `, 0 0 ${40 + glowK * 30}px -10px ${C.accent}${thinking ? '99' : '00'}`}}>
-        <div style={{fontFamily: FONT.sans, fontWeight: 900, fontSize: SIZE.label / Math.max(0.5, scale), letterSpacing: '0.2em', textTransform: 'uppercase', color: C.accent, lineHeight: 1.2}}>{label}</div>
+        background: `linear-gradient(180deg, ${S.qTop}, ${S.qBot})`,
+        border: `2px solid ${thinking ? mark(C.accent) : C.line2}`, boxShadow: SHADOW.card + `, ${halo(C.accent, 40 + glowK * 30, -10, thinking ? '99' : '00')}`}}>
+        <div style={{fontFamily: FONT.sans, fontWeight: 900, fontSize: SIZE.label / Math.max(0.5, scale), letterSpacing: '0.2em', textTransform: 'uppercase', color: ink(C.accent), lineHeight: 1.2}}>{label}</div>
         <div style={{marginTop: 12, fontFamily: FONT.serif, fontStyle: 'italic', fontSize: 70, lineHeight: 1.1, color: C.ink}}>
           {words.map((w, i) => {
             const wk = pop(fr, at + 4 + i * 2, SPRING.calm);

@@ -103,6 +103,9 @@ with a hash; the visuals gate checks your scene code reads the current one.
    exports a `...World` part, which moves with the camera, and a `...Hud` part in screen space for cards,
    bursts and chips. `scenes/index.tsx` lists them.
 
+If the brief names a theme (`references/themes.md`), emit it before the stills:
+`python3 $S/theme.py emit <id> --format ts --out source/src/kit/theme.ts` (guide section 10 has the role mapping).
+
 Every frame number comes from a line id: `f('p3')` (the voice starts p3), `f('p3', 0.4)`,
 `fPhrase('p4', 'seven hundred')`, `fSaid('q1')`, `fThink('q1')`, `fStart`/`fEnd`, `chapterStart(n)`, `sec(0.5)`
 for durations. Never type a frame number or a second count. An unknown id or phrase throws, so a script edit
