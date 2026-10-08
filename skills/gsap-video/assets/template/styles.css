@@ -20,7 +20,7 @@ sup { font-size: 0.62em; vertical-align: 0.62em; line-height: 0; }
 #ui, #fx, #cards, #hud, #caps { inset: 0; pointer-events: none; }
 #ui > *, #fx > *, #cards > * { position: absolute; }
 
-.kicker { font-weight: 750; font-size: 30px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--i-amber); height: 36px; margin-bottom: 16px; white-space: nowrap; }
+.kicker { font-weight: 750; font-size: 30px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--kickerInk, var(--i-amber)); height: 36px; margin-bottom: 16px; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- graph (SVG) */
 .node-label { font-family: var(--font-display); font-weight: 800; font-size: 50px; fill: var(--ink); }
@@ -35,7 +35,7 @@ sup { font-size: 0.62em; vertical-align: 0.62em; line-height: 0; }
 .flag-text { font-family: var(--font-ui); font-weight: 800; font-size: 36px; letter-spacing: 0.08em; fill: var(--on-accent); }
 .badge-text { font-weight: 700; font-size: 32px; }
 .panel-rect { fill: var(--glass); stroke: var(--line); stroke-width: 2; }
-.kicker-svg { font-family: var(--font-ui); font-weight: 750; font-size: 30px; letter-spacing: 0.14em; fill: var(--i-amber); }
+.kicker-svg { font-family: var(--font-ui); font-weight: 750; font-size: 30px; letter-spacing: 0.14em; fill: var(--kickerInk, var(--i-amber)); }
 .decoder-line { font-size: 30px; fill: var(--ink); white-space: pre; }
 .decoder-line .num { fill: var(--i-amber); font-weight: 600; }
 .decoder-line .punct { fill: var(--dim); }
@@ -130,8 +130,8 @@ sup { font-size: 0.62em; vertical-align: 0.62em; line-height: 0; }
 .rung { position: relative; height: 100px; margin-top: 12px; padding: 0 26px; border-radius: 18px; background: var(--rungBg); border: 1.5px solid var(--rungLine); }
 .rung .idx { font-size: 30px; font-weight: 700; color: var(--dim); }
 .rung .nm { font-weight: 750; font-size: 34px; white-space: nowrap; }
-.rung .cx { font-weight: 700; font-size: 32px; color: var(--i-amber); }
-.rung .sp { font-weight: 600; font-size: 30px; color: var(--dim); }
+.rung .cx { font-weight: 700; font-size: 32px; color: var(--rungTime, var(--i-amber)); }
+.rung .sp { font-weight: 600; font-size: 30px; color: var(--rungSpace, var(--dim)); }
 .rung .cost { position: absolute; left: 94px; right: 26px; bottom: 12px; height: 6px; border-radius: 3px; background: var(--costTrack); overflow: hidden; }
 .rung .cost b { display: block; height: 100%; border-radius: 3px; }
 .rung .note { position: absolute; left: 94px; bottom: 20px; font-size: 28px; color: var(--dim); }

@@ -126,6 +126,16 @@ function themed(TK, T) {
   const hi = (al) => `rgba(255,255,255,${dark ? al : Math.min(0.7, al * 6)})`;   // sheens: brighter on light grounds
   // the darkest outline the theme has (comic strokes, chip borders, HUD tag frame)
   const outline = dark ? T.deep : T.text;
+  // hue inks get a margin over the solved 4.6:1: the light pools and glows lift the ground under the text (a gold
+  // kicker read 4.18:1 on github-dimmed's warm glow). Same hue, moved towards the body text.
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const lum = (c) => { const [r, g, b] = hex(c).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const cr = (p, q) => { const x = lum(p), y = lum(q); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const lift = (c, target, under) => { let k = 0, x = c; while (k < 0.7 && under.some((g) => cr(x, g) < target)) { k += 0.04; x = mix(c, T.text, k); } return x; };
+  const grounds = [T.bg, T.bg2, T.panel, T.deep];
+  const hueInk = (c) => lift(c, 5.4, grounds);
+  // a ladder rung's ground: the panel at 35% (30% light), or the focus / pick tint, over the ground
+  const rungUnder = [T.bg, T.bg2, T.deep].flatMap((g) => [mix(g, T.panel, dark ? 0.35 : 0.3), mix(g, T.good, 0.14), mix(g, T.accent, 0.12)]);
   TK.color = {
     bg: T.bg, bg2: T.bg2, panel: T.panel, line: tx(0.16 * lk), ink: T.text, dim: T.muted, faint: T.dim,
     accent: T.accent, mint: T.good, rose: T.bad, amber: T.gold, cyan: T.cool, violet: T.violet, black: outline,
@@ -133,7 +143,8 @@ function themed(TK, T) {
   };
   TK.inks = {
     bg: T.text, bg2: T.text, panel: T.text, line: T.dim, ink: T.text, dim: T.muted, faint: T.dim, black: T.text,
-    accent: T.accentInk, mint: T.goodInk, rose: T.badInk, amber: T.goldInk, cyan: T.coolInk, violet: T.violetInk, warm: T.warmInk,
+    accent: hueInk(T.accentInk), mint: hueInk(T.goodInk), rose: hueInk(T.badInk), amber: hueInk(T.goldInk), cyan: hueInk(T.coolInk),
+    violet: hueInk(T.violetInk), warm: hueInk(T.warmInk),
   };
   TK.ons = {
     bg: T.text, bg2: T.text, panel: T.text, line: T.text, ink: T.bg, dim: T.bg, faint: T.text, black: T.bg,
@@ -159,6 +170,8 @@ function themed(TK, T) {
     cellLine: tx(0.14 * lk), cellShadow: sh(0.4), cellHi: hi(0.05),
     rungBg: a(T.panel, dark ? 0.35 : 0.3), rungLine: tx(0.12 * lk), costTrack: tx(0.08 * lk),
     rungFocus: a(T.accent, 0.12), rungPick: a(T.good, 0.14),
+    rungTime: lift(T.goldInk, 5.6, rungUnder), rungSpace: lift(T.muted, 5.6, rungUnder),   // the rung's O(...) columns
+    kickerInk: lift(T.goldInk, 6.3, grounds),   // kickers sit in the chapter light pools (4.42:1 on github-dimmed's title at 5.4)
     treeEdge: tx(0.45),
     tubeFill: a(T.panel, 0.4), tubeLine: tx(0.34), tick: tx(0.3), bulbLine: tx(0.4), shine: hi(0.55), shineBar: hi(0.1),
     acellLine: tx(0.16 * lk), stackFill: a(T.cool, 0.06), stackTube: tx(0.55), stackShadow: sh(0.35), chipHi: hi(0.22),

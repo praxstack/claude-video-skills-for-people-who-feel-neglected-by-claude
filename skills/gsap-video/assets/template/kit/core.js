@@ -200,8 +200,33 @@
     while (k < 1 && K.contrast(mix(k), bg) < 3) k += 0.05;
     return (visCache[f] = mix(Math.min(1, k)));
   };
-  /** A tint of a fill for a flash under text (themes), or the solid fill (original palette). */
-  K.flashCol = (c) => { const f = K.col(c); return K.FX.flashA && /^#[0-9a-f]{6}$/i.test(f) ? K.rgba(f, K.FX.flashA) : f; };
+  /** Text in a hue on a table cell. Original: the hue's ink. A theme: the solved ink sits near 4.6:1, so on a cell
+   *  it is moved towards the body text until it reads 6.3:1 on the cell, leaving room for the flash tint under it. */
+  const cellCache = {};
+  K.cellInk = (c) => {
+    const i = K.ink(c);
+    if (!TOKENS.theme || !/^#[0-9a-f]{6}$/i.test(i) || !/^#[0-9a-f]{6}$/i.test(K.C.ink)) return i;
+    if (cellCache[i]) return cellCache[i];
+    const mix = (k) => '#' + hex3(i).map((x, j) => Math.round(x + (hex3(K.C.ink)[j] - x) * k).toString(16).padStart(2, '0')).join('');
+    let k = 0;
+    while (k < 1 && [K.C.bg2, K.C.panel].some((b) => K.contrast(mix(k), b) < 6.3)) k = Math.round((k + 0.05) * 100) / 100;
+    return (cellCache[i] = mix(Math.min(1, k)));
+  };
+  /** A tint of a fill for a flash under text (themes), or the solid fill (original palette). In a theme the tint
+   *  is thinned until the hue's cell ink and the body text both keep 4.7:1 on it (the gate is 4.5, measured to 4%) over the cell, panel and ground (a
+   *  cell caught mid-flash read 4.27:1 at 0.3 on tokyonight-storm); where they already do, it is FX.flashA. */
+  const flashCache = {};
+  K.flashCol = (c) => {
+    const f = K.col(c);
+    if (!K.FX.flashA || !/^#[0-9a-f]{6}$/i.test(f)) return f;
+    if (flashCache[f]) return flashCache[f];
+    const mix = (b, a) => '#' + hex3(b).map((x, i) => Math.round(x + (hex3(f)[i] - x) * a).toString(16).padStart(2, '0')).join('');
+    const inks = [K.cellInk(f), K.C.ink].filter((x) => /^#[0-9a-f]{6}$/i.test(x));
+    const under = [K.C.bg2, K.C.panel, K.C.bg].filter((x) => /^#[0-9a-f]{6}$/i.test(x));
+    let a = K.FX.flashA;
+    while (a > 0.04 && under.some((b) => inks.some((i) => K.contrast(i, mix(b, a)) < 4.7))) a = Math.round((a - 0.02) * 100) / 100;
+    return (flashCache[f] = K.rgba(f, a));
+  };
   let uid = 0;
   K.uid = (p = 'k') => `${p}${++uid}`;
 })();

@@ -242,7 +242,7 @@
         evs.forEach((e) => {
           const c = Tb.rows[e.id].cells[e.ci];
           const sp = K.html('span', String(e.v) === '∞' ? 'inf' : '', K.esc(e.v), c.cell);
-          if (e.o.color) sp.style.color = K.ink(e.o.color);
+          if (e.o.color) sp.style.color = K.cellInk(e.o.color);
           if (e.t < 0) { prev = sp; return; }
           K.init(sp, { autoAlpha: 0, y: 34 });
           K.to(sp, { autoAlpha: 1, y: 0, duration: 0.35, ease: 'back.out(1.6)' }, e.t);
