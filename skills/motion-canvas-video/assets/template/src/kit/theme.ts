@@ -94,6 +94,14 @@ export type Palette = typeof ORIGINAL;
 /** Map the registry tokens onto the kit's roles. Fills stay fills; text roles get the solved inks. */
 function themed(t: ThemeTokens): Palette {
   const L = t.tone === 'light';
+  // code inks: the solved 4.6:1 loses about a tenth under the active-line bar (accent at 13%), so they move
+  // towards text until they keep 5.4:1 on the panel and on the bar
+  const bar = mix(t.panel, t.accent, 0.13);
+  const code = (c: string) => {
+    let k = 0, x = c;
+    while (k < 0.6 && (contrast(x, t.panel) < 5.4 || contrast(x, bar) < 5.4)) { k += 0.04; x = mix(c, t.text, k); }
+    return x;
+  };
   return {
     bg: t.bg,
     bgGlow: mix(t.bg, t.lights[0] ?? t.warm, L ? 0.07 : 0.13),
@@ -134,14 +142,14 @@ function themed(t: ThemeTokens): Palette {
     winAmber: t.gold,
     winGreen: t.good,
     recede: t.muted,
-    codeKeyword: t.accentInk,
-    codeType: t.coolInk,
-    codeNumber: t.goldInk,
+    codeKeyword: code(t.accentInk),
+    codeType: code(t.coolInk),
+    codeNumber: code(t.goldInk),
     codeComment: t.dim,
-    codeFunction: t.goodInk,
+    codeFunction: code(t.goodInk),
     codeOperator: t.muted,
     codeVariable: t.text,
-    codeString: t.warmInk,
+    codeString: code(t.warmInk),
   };
 }
 
@@ -209,6 +217,30 @@ export function rgba(hex: string, a: number) {
  */
 export function tint(color: string, a: number) {
   return THEME ? mix(C.bg, color.slice(0, 7), a) : alpha(color, a);
+}
+
+/** WCAG contrast ratio of two #rrggbb colours. */
+export function contrast(a: string, b: string) {
+  const lum = (h: string) => {
+    const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  };
+  const x = lum(a), y = lum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/**
+ * A table cell's tint of `color` under text `ink`. Original: alpha(color, a), as shipped. A theme: opaque (mixed
+ * into the cell colour, as tint() does), so the cell's own glow never shows through under its text, and thinned
+ * until `ink` keeps 4.7:1 on it (the gate is 4.5:1, measured to about 4%). The answer cell on tokyonight-storm
+ * read 4.29:1 with its green glow showing through a 20% tint.
+ */
+export function underText(color: string, a: number, ink: string = C.ink) {
+  if (!THEME || !/^#[0-9a-f]{6}/i.test(color)) return alpha(color, a);
+  const c = color.slice(0, 7);
+  let k = a;
+  while (k > 0.04 && contrast(ink, mix(C.cell, c, k)) < 4.7) k = Math.round((k - 0.02) * 100) / 100;
+  return mix(C.cell, c, k);
 }
 
 /** Colour with alpha: alpha('#FF5B2E', 0.3) -> '#FF5B2E4D'. */
