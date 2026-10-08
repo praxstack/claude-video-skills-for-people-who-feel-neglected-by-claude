@@ -14,7 +14,7 @@ from manim import (DOWN, LEFT, RIGHT, UP, FadeIn, FadeOut, Indicate, LaggedStart
                    VGroup, rate_functions)
 
 from .fx import glow, roll
-from .style import AMBER, DIM, INK, MUTED, PANEL, SIZE, Z
+from .style import AMBER, DIM, INK, MUTED, PANEL, SIZE, Z, ink
 from .text import Mono, T
 
 INF = 10 ** 9
@@ -73,7 +73,7 @@ class ArrayRow(VGroup):
         anims = roll(old, new)
         self.vals.submobjects[i] = new
         self.values[i] = v
-        anims.append(self.cells[i].animate.set_stroke(color, width=3.5).set_fill(PANEL, opacity=1))
+        anims.append(self.cells[i].animate.set_stroke(ink(color), width=3.5).set_fill(PANEL, opacity=1))
         g = glow(self.cells[i], color, width=2, layers=(6, 14), opacities=(0.3, 0.1))
         self.glows.add(g)
         anims.append(FadeIn(g))
@@ -94,12 +94,12 @@ class ArrayRow(VGroup):
         self.glows.add(g)
         return [Transform(new, target, rate_func=rate_functions.ease_in_out_cubic),
                 FadeOut(old, rate_func=lambda t: min(1.0, 2.5 * t)),
-                self.cells[i].animate.set_stroke(color, width=3.5), FadeIn(g)]
+                self.cells[i].animate.set_stroke(ink(color), width=3.5), FadeIn(g)]
 
     def focus(self, i, color=AMBER):
         """Briefly point at a cell (reads): the cell and its value swell a little and a ring in `color` leaves it.
         The value stays readable (a colour Indicate on the filled cell flooded it: 100 on cyan read 1.6:1)."""
-        ring = self.cells[i].copy().set_fill(opacity=0).set_stroke(color, width=5)
+        ring = self.cells[i].copy().set_fill(opacity=0).set_stroke(ink(color), width=5)
         ring.set_z_index(Z["panel_text"] + 1)
         return [Indicate(VGroup(self.cells[i], self.vals[i]), color=None, scale_factor=1.08),
                 FadeOut(ring, scale=1.25, rate_func=rate_functions.ease_out_cubic)]

@@ -13,8 +13,8 @@ from manim import (BOLD, DOWN, LEFT, ORIGIN, RIGHT, UP, Arc, Circle, Create, Fad
 
 from . import timing as TM
 from .fx import glow, soft_shadow
-from .style import (AMBER, BG, BG_DEEP, DIM, FH, FW, INK, MUTED, PANEL, PANEL_HI, SAFE_TOP, SAFE_X, SIZE, Z,
-                    px)
+from .style import (ACCENT, AMBER, BG, BG_DEEP, DIM, FH, FW, INK, MUTED, PANEL, PANEL_HI, SAFE_TOP, SAFE_X, SIZE, Z,
+                    ink, on_fill, px)
 from .text import H, T, Mono, wrap_lines
 
 
@@ -29,13 +29,13 @@ def chapter_count():
 
 
 def chapter_tag(n, name=None):
-    """Top-left pill: amber number, chapter name in caps, progress pips."""
+    """Top-left pill: accent number (AMBER in the original palette), chapter name in caps, progress pips."""
     name = (name or TM.CHAPTER_NAMES.get(n, f"Chapter {n}")).upper()
-    num = H(f"{n:02d}", 36, AMBER, BOLD)
+    num = H(f"{n:02d}", 36, ACCENT, BOLD)
     lab = T(name, SIZE["small"], INK, BOLD)
     total = chapter_count()
     pips = VGroup(*[RoundedRectangle(corner_radius=0.02, width=0.32, height=0.07, stroke_width=0,
-                                     fill_color=AMBER if i == n else (MUTED if i < n else DIM), fill_opacity=1)
+                                     fill_color=ACCENT if i == n else (MUTED if i < n else DIM), fill_opacity=1)
                     for i in range(1, total + 1)]).arrange(RIGHT, buff=0.07)
     row = VGroup(num, lab, pips).arrange(RIGHT, buff=0.24)
     lab.align_to(num, DOWN).shift(UP * 0.01)
@@ -86,20 +86,20 @@ def play_chapter_card(scene, n, title=None, also=()):
         print(f"note: chapter card for {n} has little room before {first.id}", flush=True)
     shade = Rectangle(width=FW * 3, height=FH * 3, stroke_width=0, fill_color=BG_DEEP, fill_opacity=0)
     kicker = T("CHAPTER", SIZE["small"], MUTED, BOLD)
-    big = H(f"{n:02d}", SIZE["hero"] * 1.6, AMBER, BOLD)
+    big = H(f"{n:02d}", SIZE["hero"] * 1.6, ACCENT, BOLD)
     ttl = H(name, SIZE["headline"] * 1.15, INK, BOLD)
     row = VGroup(big, ttl).arrange(RIGHT, buff=0.55).move_to(UP * 0.15)
     if row.width > FW - 2 * px(140):
         row.scale_to_fit_width(FW - 2 * px(140))
     kicker.next_to(ttl, UP, buff=0.18).align_to(ttl, LEFT)
     rule = Line(ttl.get_corner(DOWN + LEFT) + DOWN * 0.22, ttl.get_corner(DOWN + RIGHT) + DOWN * 0.22,
-                stroke_color=AMBER, stroke_width=6)
+                stroke_color=ACCENT, stroke_width=6)
     total = chapter_count()
     pips = VGroup(*[RoundedRectangle(corner_radius=0.03, width=0.62, height=0.1, stroke_width=0,
-                                     fill_color=AMBER if i == n else (MUTED if i < n else DIM), fill_opacity=1)
+                                     fill_color=ACCENT if i == n else (MUTED if i < n else DIM), fill_opacity=1)
                     for i in range(1, total + 1)]).arrange(RIGHT, buff=0.12)
     pips.next_to(rule, DOWN, buff=0.35).align_to(ttl, LEFT)
-    halo_big = glow(big, AMBER, width=1, layers=(6, 14, 26), opacities=(0.28, 0.12, 0.05))
+    halo_big = glow(big, ACCENT, width=1, layers=(6, 14, 26), opacities=(0.28, 0.12, 0.05), text=True)
     _z(shade, Z["card"] - 1)
     for m in (kicker, big, ttl, rule, pips, halo_big):
         _z(m, Z["card"])
@@ -114,6 +114,9 @@ def play_chapter_card(scene, n, title=None, also=()):
     room = scene.left(collapse_at)
     scene.play(shade.animate.set_fill(opacity=1.0), run_time=scene.fit(collapse_at, min(0.28, 0.33 * room)),
                rate_func=rate_functions.ease_in_out_sine)
+    if getattr(scene, "prev_backdrop", None) is not None:      # a theme: the new chapter's key light, under the shade
+        scene.remove(scene.prev_backdrop)
+        scene.prev_backdrop = None
     # 2. the card enters on the empty stage; the rule and pips draw in the second half of the same move
     out = rate_functions.ease_out_cubic
     later = lambda t: out(min(1.0, max(0.0, (t - 0.4) / 0.6)))  # noqa: E731
@@ -182,7 +185,7 @@ def think_ring(center, radius=0.42, secs_label="THINK"):
     tr = ValueTracker(0.0)
     back = Circle(radius=radius, stroke_color=DIM, stroke_width=7).move_to(center)
     arc = always_redraw(lambda: Arc(radius=radius, start_angle=np.pi / 2, angle=-2 * np.pi * max(1e-3, 1 - tr.get_value()),
-                                    stroke_color=AMBER, stroke_width=7).move_arc_center_to(center))
+                                    stroke_color=ink(AMBER), stroke_width=7).move_arc_center_to(center))
     dot = Circle(radius=0.07, stroke_width=0, fill_color=AMBER, fill_opacity=1).move_to(center)
     lab = T(secs_label, SIZE["small"], MUTED, BOLD).next_to(back, DOWN, buff=0.14)
     g = VGroup(back, arc, dot, lab)
@@ -201,14 +204,14 @@ def play_question(scene, line_id, number, text=None):
     shade = _z(Rectangle(width=FW * 3, height=FH * 3, stroke_width=0, fill_color=BG_DEEP, fill_opacity=0),
                Z["grid"] + 1)
     badge = VGroup(Circle(radius=0.44, stroke_width=0, fill_color=AMBER, fill_opacity=1),
-                   H(f"Q{number}", 40, BG, BOLD))
+                   H(f"Q{number}", 40, on_fill(AMBER), BOLD))
     words = wrap_lines(q, 40)
     body = VGroup(*[H(w, SIZE["question"], INK, BOLD) for w in words]).arrange(DOWN, buff=0.12, aligned_edge=LEFT)
     if body.width > 8.6:
         body.scale_to_fit_width(8.6)
     content = VGroup(badge, body).arrange(RIGHT, buff=0.45)
     card = RoundedRectangle(corner_radius=0.24, width=content.width + 2.3, height=max(1.5, content.height + 0.6),
-                            stroke_color=AMBER, stroke_width=2, stroke_opacity=0.55, fill_color=PANEL_HI,
+                            stroke_color=ink(AMBER), stroke_width=2, stroke_opacity=0.55, fill_color=PANEL_HI,
                             fill_opacity=0.97)
     card.move_to([0, 2.05, 0])
     content.move_to(card).align_to(card, LEFT).shift(RIGHT * 0.4)
@@ -234,7 +237,7 @@ def play_question(scene, line_id, number, text=None):
     scene.remove(shade)
 
 
-def title_block(line1, line2, kicker=None, accent=AMBER):
+def title_block(line1, line2, kicker=None, accent=ACCENT):
     """The intro hero: two-line display title (second line in the accent, with a glow) and a kicker."""
     a = H(line1, SIZE["title"] * 1.15, INK, BOLD)
     b = H(line2, SIZE["title"] * 1.15, accent, BOLD)
@@ -247,7 +250,7 @@ def title_block(line1, line2, kicker=None, accent=AMBER):
         kk.next_to(g, UP, buff=0.35).align_to(g, LEFT)
         parts.insert(0, kk)
     out = VGroup(*parts)
-    out.glow = glow(b, accent, width=1, layers=(5, 12, 22), opacities=(0.25, 0.1, 0.04))
+    out.glow = glow(b, accent, width=1, layers=(5, 12, 22), opacities=(0.25, 0.1, 0.04), text=True)
     out.line1, out.line2 = a, b
     return out
 
@@ -259,7 +262,7 @@ def lower_third(label, value=None, color=AMBER):
     if value:
         parts.append(Mono(value, SIZE["small"], INK))
     row = VGroup(*parts).arrange(RIGHT, buff=0.3)
-    box = RoundedRectangle(corner_radius=0.06, width=row.width + 0.42, height=row.height + 0.26, stroke_color=color,
+    box = RoundedRectangle(corner_radius=0.06, width=row.width + 0.42, height=row.height + 0.26, stroke_color=ink(color),
                            stroke_width=1.5, fill_color=BG_DEEP, fill_opacity=0.9).move_to(row)
     g = VGroup(box, row)
     return _z(g, Z["hud"])

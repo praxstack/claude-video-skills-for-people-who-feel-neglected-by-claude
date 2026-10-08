@@ -28,7 +28,7 @@ from manim import (DOWN, LEFT, ORIGIN, RIGHT, UP, MovingCameraScene, RoundedRect
 
 from . import timing as TM
 from .backdrop import backdrop_png, dot_grid
-from .style import (BG_DEEP, DRIFT, FH, FW, INK, CAPTION_BAND, SIZE, Z, fs, px, SANS)
+from .style import (BG_DEEP, DRIFT, FH, FW, INK, CAPTION_BAND, SIZE, THEMED, Z, fs, key_light, px, SANS)
 from .text import balanced_two
 
 STOP_AT = os.environ.get("FILM_STOP_AT")      # render_manim.py --stills: stop at this film time and save the frame
@@ -84,15 +84,28 @@ class FilmScene(MovingCameraScene):
         self.home_width = FW
         self.overruns = []
         self.stop_at = float(STOP_AT) if STOP_AT else None
-        self.camera.background_image = backdrop_png()
+        first = self.lines[0]
+        starts_chapter = ids.index(first.id) == 0 or TM.LINES[ids.index(first.id) - 1].chapter != first.chapter
+        self.prev_backdrop = None
+        if THEMED:
+            # a theme lights each chapter with its own key light (theme `lights`). The previous chapter's backdrop
+            # stays on as an image until the chapter card's shade covers the stage, so the cut shows no jump.
+            self.camera.background_image = backdrop_png(warm=key_light(first.chapter))
+            if starts_chapter and ids.index(first.id) > 0:
+                prev = key_light(TM.LINES[ids.index(first.id) - 1].chapter)
+                if prev != key_light(first.chapter):
+                    from manim import ImageMobject
+                    self.prev_backdrop = ImageMobject(backdrop_png(warm=prev)).set_height(FH).move_to(ORIGIN)
+                    self.prev_backdrop.set_z_index(Z["grid"] - 1)
+                    self.add(self.prev_backdrop)
+        else:
+            self.camera.background_image = backdrop_png()
         self.camera.init_background()
         if self.grid:
             self.world_grid = dot_grid()
             self.add(self.world_grid)
         self._build_captions()
         self.tag = None
-        first = self.lines[0]
-        starts_chapter = ids.index(first.id) == 0 or TM.LINES[ids.index(first.id) - 1].chapter != first.chapter
         show = first.chapter - 1 if starts_chapter else first.chapter
         if show >= 1:
             from .cards import chapter_tag

@@ -14,7 +14,7 @@ from manim import (DOWN, LEFT, RIGHT, UP, FadeIn, Indicate, LaggedStart, Rounded
                    rate_functions)
 
 from .fx import conceal, ripple, soft_shadow, unconceal
-from .style import AMBER, CYAN, DIM, INK, MUTED, PANEL, SIZE, VIOLET, Z
+from .style import AMBER, CYAN, DIM, INK, MUTED, PANEL, SIZE, VIOLET, Z, ink
 from .text import Mono, T
 
 FIELD_COLORS = (CYAN, VIOLET, AMBER)
@@ -43,7 +43,7 @@ class InputDecoder(VGroup):
                 for fi, x in enumerate(e):
                     sx = str(x)
                     fg = VGroup(*glyphs[j:j + len(sx)])
-                    fg.set_color(colors[fi % len(colors)])
+                    fg.set_color(ink(colors[fi % len(colors)]))
                     ent.fields.append(fg)
                     j += len(sx) + 1
                 self.entries.append(ent)
@@ -57,7 +57,7 @@ class InputDecoder(VGroup):
         legend = Mono("[" + ", ".join(fields) + "]", SIZE["small"], MUTED)
         k = 1
         for i, f in enumerate(fields):
-            legend[k:k + len(f)].set_color(colors[i % len(colors)])
+            legend[k:k + len(f)].set_color(ink(colors[i % len(colors)]))
             k += len(f) + 1
         legend.next_to(head, RIGHT, buff=0.4)
         self.legend = legend

@@ -22,14 +22,13 @@ from pygments.style import Style
 from pygments.token import (Comment, Keyword, Name, Number, Operator, Punctuation, String, Text, Token)
 
 from .fx import conceal, soft_shadow, unconceal
-from .style import AMBER, CYAN, DIM, INK, MINT, MONO, PANEL, Z, fs
+from .style import (ACCENT, AMBER, CODE_COMMENT, CODE_FUNC, CODE_IDLE, CODE_KEYWORD, CODE_LINENO, CODE_OP,
+                    CODE_PUNCT, COMIC, CORAL, CYAN, DIM, INK, MINT, MONO, PANEL, PANEL_HI, THEMED, Z, fs, ink)
 
-DIM_OPACITY = 0.78          # inactive lines in focus(); with the colours below the dimmest token stays >= 5:1
-CODE_COMMENT = "#AEB7D5"    # 8.4:1 on PANEL, 5.6:1 dimmed
-CODE_KEYWORD = "#BBA8FF"    # violet lifted for code: 8.2:1, 5.5:1 dimmed
-CODE_PUNCT = "#BCC3DD"
-CODE_OP = "#FFAE90"
-CODE_LINENO = "#8D98BC"     # line numbers: 5.9:1 (they were #4E5A86, 2.5:1)
+DIM_OPACITY = 0.78          # inactive lines in focus(); with the original colours the dimmest token stays >= 5:1
+# Syntax colours are inks (style.py: CODE_* and ink()). A theme's inks sit just over 4.6:1, so dimming them by
+# opacity would break 4.5:1: in a theme, lines out of focus turn CODE_IDLE (muted) instead, and the active
+# line's highlight is PANEL_HI (a surface every ink is solved against) rather than an amber wash.
 
 
 class FilmCodeStyle(Style):
@@ -40,11 +39,11 @@ class FilmCodeStyle(Style):
         Token: INK, Text: INK,
         Comment: f"italic {CODE_COMMENT}", Comment.Single: f"italic {CODE_COMMENT}",
         Comment.Multiline: f"italic {CODE_COMMENT}",
-        Keyword: CODE_KEYWORD, Keyword.Type: CYAN, Keyword.Constant: AMBER,
-        Name: INK, Name.Function: "#9CC8FF", Name.Builtin: CYAN, Name.Class: CYAN,
-        Number: AMBER, Number.Integer: AMBER, Number.Float: AMBER,
+        Keyword: CODE_KEYWORD, Keyword.Type: ink(CYAN), Keyword.Constant: ink(AMBER),
+        Name: INK, Name.Function: CODE_FUNC, Name.Builtin: ink(CYAN), Name.Class: ink(CYAN),
+        Number: ink(AMBER), Number.Integer: ink(AMBER), Number.Float: ink(AMBER),
         Operator: CODE_OP, Punctuation: CODE_PUNCT,
-        String: MINT,
+        String: ink(MINT),
     }
 
 
@@ -67,18 +66,24 @@ class CodePanel(VGroup):
         self.lines = self.code.code_lines
         self.numbers = getattr(self.code, "line_numbers", None)
         self.bg = self.code.background
+        if THEMED and window and len(self.bg.submobjects):      # Manim's window buttons, in the theme's hues
+            for dot, c in zip(self.bg.submobjects[-1], (CORAL, COMIC, MINT)):
+                dot.set_fill(c, opacity=1)
         self.source_lines = source.split("\n")
         self.shown = set(range(len(self.lines)))
         self.shadow = soft_shadow(self.bg)
+        self.hl_color, self.hl_opacity = (PANEL_HI, 1.0) if THEMED else (AMBER, 0.13)
         self.hl = RoundedRectangle(corner_radius=0.08, width=self.bg.width - 0.22, height=0.3, stroke_width=0,
-                                   fill_color=AMBER, fill_opacity=0.13)
-        self.bar = RoundedRectangle(corner_radius=0.03, width=0.07, height=0.3, stroke_width=0, fill_color=AMBER,
-                                    fill_opacity=1)
+                                   fill_color=self.hl_color, fill_opacity=self.hl_opacity)
+        self.bar = RoundedRectangle(corner_radius=0.03, width=0.07, height=0.3, stroke_width=0,
+                                    fill_color=ACCENT, fill_opacity=1)
+        # every glyph's own colour, so a theme's focus() can turn idle lines CODE_IDLE and bring them back
+        self.glyph_colors = [[m.get_fill_color() for m in ln] for ln in self.lines]
         self.hl.set_opacity(0)
         self.bar.set_opacity(0)
         self.add(self.shadow, self.code, self.hl, self.bar)
         self.set_z_index(Z["panel"])
-        self.hl.set_z_index(Z["panel"] + 1)
+        self.hl.set_z_index(Z["panel"] + (0.5 if THEMED else 1))     # a theme's opaque highlight sits under the text
         self.bar.set_z_index(Z["panel"] + 2)
         self.lines.set_z_index(Z["panel_text"])
         if self.numbers is not None:
@@ -119,18 +124,28 @@ class CodePanel(VGroup):
         h = g.height + 0.16
         cy = g.get_center()[1]
         x = self.bg.get_center()[0]
-        anims = [self.hl.animate.set_opacity(0.13).stretch_to_fit_height(h).move_to([x, cy, 0]),
+        anims = [self.hl.animate.set_opacity(self.hl_opacity).stretch_to_fit_height(h).move_to([x, cy, 0]),
                  self.bar.animate.set_opacity(1).stretch_to_fit_height(h).move_to([self.bg.get_left()[0] + 0.12, cy, 0])]
         for k, ln in enumerate(self.lines):
             if len(ln) and k in self.shown:
-                anims.append(ln.animate.set_opacity(1 if i <= k <= j else dim))
+                anims.append(self._line_to(k, i <= k <= j, dim))
         return anims
+
+    def _line_to(self, k, active, dim=DIM_OPACITY):
+        ln = self.lines[k]
+        if CODE_IDLE is None:                       # original palette: idle lines dim by opacity
+            return ln.animate.set_opacity(1 if active else dim)
+        ln.generate_target()                        # a theme: idle lines turn CODE_IDLE, active ones get their colours
+        for m, c in zip(ln.target, self.glyph_colors[k]):
+            m.set_fill(c if active else CODE_IDLE, opacity=1)
+        from manim import MoveToTarget
+        return MoveToTarget(ln)
 
     def unfocus(self):
         anims = [self.hl.animate.set_opacity(0), self.bar.animate.set_opacity(0)]
         for k, ln in enumerate(self.lines):
             if len(ln) and k in self.shown:
-                anims.append(ln.animate.set_opacity(1))
+                anims.append(self._line_to(k, True))
         return anims
 
     def find(self, line, text):

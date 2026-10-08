@@ -9,7 +9,7 @@ import re
 
 from manim import BOLD, MEDIUM, NORMAL, MarkupText, Text, VGroup
 
-from .style import DISPLAY, HAS_LATEX, INK, MONO, SANS, SIZE, fs
+from .style import DISPLAY, HAS_LATEX, INK, MONO, SANS, SIZE, fs, ink
 
 
 def size_of(size):
@@ -17,8 +17,9 @@ def size_of(size):
 
 
 def T(s, size="body", color=INK, weight=NORMAL, font=SANS, **kw):
-    """Plain text. `size` is a SIZE key ("body", "caption"...) or CSS px at 1080p."""
-    return Text(s, font=font, font_size=size_of(size), color=color, weight=weight, **kw)
+    """Plain text. `size` is a SIZE key ("body", "caption"...) or CSS px at 1080p. A hue (AMBER, CYAN...) becomes
+    its text ink (ink(): the hue itself in the original palette, the solved ink in a theme)."""
+    return Text(s, font=font, font_size=size_of(size), color=ink(color), weight=weight, **kw)
 
 
 def H(s, size="headline", color=INK, weight=BOLD, **kw):
@@ -28,7 +29,7 @@ def H(s, size="headline", color=INK, weight=BOLD, **kw):
 
 def Mono(s, size="code", color=INK, weight=NORMAL, **kw):
     """Monospace text for code, arrays and numbers. DejaVu Sans Mono has no programming ligatures."""
-    return Text(s, font=MONO, font_size=size_of(size), color=color, weight=weight, **kw)
+    return Text(s, font=MONO, font_size=size_of(size), color=ink(color), weight=weight, **kw)
 
 
 def escape(s):
@@ -49,9 +50,9 @@ def to_markup(s):
 
 def Rich(s, size="body", color=INK, weight=NORMAL, font=SANS, markup=False, **kw):
     """Text with ^superscripts and _(subscripts): O(n^(k+1)), 10^22, x_(i). Plain characters (<, &) are escaped.
-    Pass markup=True to write Pango markup yourself (<b>, <span foreground='#FFB547'>, <sup>)."""
+    Pass markup=True to write Pango markup yourself (<b>, <span foreground='...'>, <sup>)."""
     m = s if markup else to_markup(s)
-    return MarkupText(m, font=font, font_size=size_of(size), color=color, weight=weight, **kw)
+    return MarkupText(m, font=font, font_size=size_of(size), color=ink(color), weight=weight, **kw)
 
 
 def Formula(tex, fallback, size="body", color=INK, **kw):
@@ -59,7 +60,7 @@ def Formula(tex, fallback, size="body", color=INK, **kw):
     The cloud sandbox has no LaTeX, so the fallback is what renders there."""
     if HAS_LATEX:
         from manim import MathTex
-        return MathTex(tex, font_size=size_of(size) * 1.25, color=color, **kw)
+        return MathTex(tex, font_size=size_of(size) * 1.25, color=ink(color), **kw)
     return Rich(fallback, size, color, **kw)
 
 

@@ -183,7 +183,48 @@ Every method returns a **list of animations**. Unpack it: `self.play(*a, *b, run
 - `burst("700!", size=80)`: tilted comic starburst. `pop(scene, b, hold_until=t)` scales it in with a wobble.
 
 **Look tokens**
-- `BG PANEL PANEL_HI INK MUTED DIM EDGE AMBER CYAN CORAL VIOLET MINT COMIC`, `SIZE`, `Z`, `px`, `fs`.
+- `BG PANEL PANEL_HI INK MUTED DIM EDGE AMBER CYAN CORAL VIOLET MINT COMIC ACCENT`, `SIZE`, `Z`, `px`, `fs`.
+- `ink(AMBER)`: the colour for text or a thin stroke in a hue; `on_fill(AMBER)`: a label on a filled shape.
+  See **Themes** below.
+
+### Themes
+
+With no theme file the film keeps the original palette above, pixel for pixel. A registry theme
+(`references/themes.md`) is one file, `source/kit/theme.py`, which `style.py` imports when it exists:
+
+```bash
+python3 $S/vstate.py set theme=catppuccin-latte
+python3 $S/theme.py emit catppuccin-latte --format py --out source/kit/theme.py
+rm source/kit/theme.py                     # back to the original palette (and vstate.py set theme=original)
+```
+
+The file sits inside `kit/`, so changing the theme changes every segment's key and the next render redoes them.
+Re-render the stills and run `legibility.py` after a switch. `style.py` maps the theme tokens onto the kit's roles:
+
+| Kit role | Theme token |
+|---|---|
+| `BG`, `BG2` (backdrop gradient), `BG_DEEP` (card shade, captions, tag and badge pills) | `bg`, `bg2`, `deep` |
+| `PANEL`, `PANEL_HI` (cells, panels, code; question card, node discs, active code line) | `panel`, `panel2` |
+| `INK`, `MUTED` | `text`, `muted` |
+| `DIM` (grid, strokes, pips to come), `EDGE` (edges at rest) | `line2`; `line2` moved toward `muted` to 3:1 on `bg` |
+| `AMBER`, `CYAN`, `CORAL`, `MINT`, `VIOLET`, `COMIC`, `ACCENT` (chapter numbers, card rule, pips) | `warm`, `cool`, `bad`, `good`, `violet`, `gold`, `accent` |
+| `ink(hue)`: text and thin strokes (weights, tags, lit edges, rings, ripples, trails, cell outlines) | `<hue>Ink` |
+| `on_fill(hue)`: Q badge, INTERVIEW PICK pill | `on<Hue>` |
+| `SHADOW`, `COMIC_INK` (burst outline) | `shadow` |
+| code: comments, punctuation, line numbers, idle lines / keywords / operators / functions | `muted` / `violetInk` / `badInk` / `accentInk` |
+| backdrop key light per chapter / rim light | `lights[chapter % 6]` / `cool` |
+
+- Hues are fills. `T`, `H`, `Mono` and `Rich` turn a hue into its ink by themselves, so `T("START", 32, CYAN)`
+  is right in every theme. Write `ink(CYAN)` yourself for thin strokes and for `set_color` on text, and
+  `on_fill(CYAN)` for a label on a CYAN shape.
+- Light themes (`LIGHT`): the backdrop's vignette fades toward `deep` (never black) and its grain only darkens;
+  `glow()` becomes a narrow tint with a soft `shadow` under it, and glows behind text are left out; halos are
+  tighter; drop shadows use `shadow` at half strength.
+- Code in a theme: idle lines turn `muted` instead of dimming by opacity (a dimmed ink would fall under 4.5:1),
+  and the active line sits on `panel2` with the `accent` bar.
+- Each chapter's backdrop takes its key light from `lights`. The previous chapter's backdrop stays on as an
+  image until the chapter card's shade covers the stage (`play_chapter_card` removes it), so the cut shows no
+  jump. A chapter scene without a chapter card keeps the previous light.
 
 ## 5. Recipes (all from `assets/template/scenes.py`)
 
