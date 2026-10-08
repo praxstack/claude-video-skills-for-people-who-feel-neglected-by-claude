@@ -1,0 +1,27 @@
+0000.4-i1.jpg: 5 texts, 0 failing, 0 close calls
+0003.6-p1.jpg: 11 texts, 0 failing, 1 close calls
+    near 26.1 px, just over 26              "100"
+0006.8-p2.jpg: 15 texts, 0 failing, 0 close calls
+0009.6-p3.jpg: 17 texts, 0 failing, 0 close calls
+0012.6-p4.jpg: 20 texts, 0 failing, 0 close calls
+0018.8-b1.jpg: 9 texts, 0 failing, 0 close calls
+0023.2-q1.jpg: 12 texts, 0 failing, 0 close calls
+0028.1-a1.jpg: 13 texts, 0 failing, 0 close calls
+0030.6-q2.jpg: 12 texts, 0 failing, 0 close calls
+0035.9-a2.jpg: 18 texts, 0 failing, 0 close calls
+0039.6-x1.jpg: 11 texts, 0 failing, 0 close calls
+0043.1-x2.jpg: 15 texts, 0 failing, 0 close calls
+0049.7-c1.jpg: 24 texts, 0 failing, 0 close calls
+0056.7-o1.jpg: 27 texts, 0 failing, 0 close calls
+t0016.60.jpg: 21 texts, 0 failing, 0 close calls
+t0018.60.jpg: 4 texts, 1 failing, 0 close calls
+    FAIL contrast 3.9:1 < 4.5               "BRUTEFORCE"
+t0026.80.jpg: 11 texts, 0 failing, 0 close calls
+t0034.50.jpg: 13 texts, 0 failing, 0 close calls
+t0047.80.jpg: 16 texts, 0 failing, 0 close calls
+t0050.40.jpg: 20 texts, 0 failing, 0 close calls
+t0055.80.jpg: 26 texts, 0 failing, 0 close calls
+t0060.40.jpg: 27 texts, 0 failing, 0 close calls
+
+347 texts in 22 images; 1 break a rule; smallest 26 px
+marked copies in /home/claude/work/runs/motion-canvas/stills/legibility/ (red = breaks a rule, amber = close call); open them

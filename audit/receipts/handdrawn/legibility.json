@@ -1,0 +1,6756 @@
+{
+ "checked_at": 1791442181.0144875,
+ "newest_still": 1791442100.9718373,
+ "images": 31,
+ "fails": 0,
+ "rules": {
+  "min_px": 26,
+  "min_contrast": 4.5,
+  "large_px": 32,
+  "min_contrast_large": 4.5,
+  "tolerance": 0
+ },
+ "report": [
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0000.4-i1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 41.3,
+     "contrast": 6.51,
+     "box": [
+      306,
+      302,
+      522,
+      350
+     ],
+     "text": "LeetCode787",
+     "conf": 0.77,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 123.8,
+     "contrast": 8.4,
+     "box": [
+      582,
+      355,
+      1327,
+      492
+     ],
+     "text": "Cheapest Flights",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 118.3,
+     "contrast": 8.7,
+     "box": [
+      626,
+      474,
+      1289,
+      613
+     ],
+     "text": "Within KStops",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 9.15,
+     "box": [
+      1398,
+      655,
+      1540,
+      714
+     ],
+     "text": "MEDIUM",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.67,
+     "box": [
+      708,
+      961,
+      1210,
+      1017
+     ],
+     "text": "Cheapest Flights Within K Stops.",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0003.6-p1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 49.5,
+     "contrast": 6.0,
+     "box": [
+      172,
+      115,
+      395,
+      172
+     ],
+     "text": "Theproblem",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 6.17,
+     "box": [
+      161,
+      259,
+      260,
+      307
+     ],
+     "text": "n=4",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 6.73,
+     "box": [
+      163,
+      311,
+      564,
+      369
+     ],
+     "text": "flights:[from, to, price]",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.79,
+     "box": [
+      657,
+      963,
+      1258,
+      1015
+     ],
+     "text": "4 cities. Each flight is [from, to, price]",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0006.8-p2.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 49.5,
+     "contrast": 5.94,
+     "box": [
+      172,
+      114,
+      395,
+      173
+     ],
+     "text": "Theproblem",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.19,
+     "box": [
+      913,
+      301,
+      973,
+      341
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 6.74,
+     "box": [
+      159,
+      310,
+      560,
+      369
+     ],
+     "text": "flights:[from, to, price]",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 49.5,
+     "contrast": 6.35,
+     "box": [
+      211,
+      367,
+      379,
+      421
+     ],
+     "text": "[0, 1, 100]",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 50.9,
+     "contrast": 6.61,
+     "box": [
+      212,
+      424,
+      383,
+      477
+     ],
+     "text": "[1, 2, 100]",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 49.5,
+     "contrast": 6.79,
+     "box": [
+      214,
+      481,
+      387,
+      531
+     ],
+     "text": "[2, 0, 100]",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 8.5,
+     "box": [
+      1095,
+      486,
+      1157,
+      527
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 49.5,
+     "contrast": 6.87,
+     "box": [
+      210,
+      536,
+      388,
+      590
+     ],
+     "text": "[1,3, 600]",
+     "conf": 0.81,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 49.5,
+     "contrast": 6.93,
+     "box": [
+      212,
+      591,
+      396,
+      646
+     ],
+     "text": "[2, 3, 200]",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 7.31,
+     "box": [
+      165,
+      653,
+      297,
+      702
+     ],
+     "text": "src = 0",
+     "conf": 0.76,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.64,
+     "box": [
+      944,
+      681,
+      1003,
+      722
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.92,
+     "box": [
+      716,
+      966,
+      1203,
+      1008
+     ],
+     "text": "Start at src = O, end at dst = 3.",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0009.6-p3.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 49.5,
+     "contrast": 5.95,
+     "box": [
+      172,
+      114,
+      395,
+      173
+     ],
+     "text": "The problem",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 38.5,
+     "contrast": 8.36,
+     "box": [
+      1120,
+      146,
+      1243,
+      197
+     ],
+     "text": "a stop?",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.23,
+     "box": [
+      921,
+      301,
+      980,
+      341
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 6.68,
+     "box": [
+      171,
+      315,
+      568,
+      374
+     ],
+     "text": "flights: [from, to, price]",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 49.5,
+     "contrast": 6.27,
+     "box": [
+      220,
+      371,
+      391,
+      425
+     ],
+     "text": "[0, 1, 100]",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 49.5,
+     "contrast": 6.42,
+     "box": [
+      222,
+      426,
+      392,
+      482
+     ],
+     "text": "[1, 2, 100]",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 49.5,
+     "contrast": 6.71,
+     "box": [
+      222,
+      484,
+      397,
+      537
+     ],
+     "text": "[2, 0, 100]",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.67,
+     "box": [
+      1106,
+      494,
+      1164,
+      534
+     ],
+     "text": "100",
+     "conf": 0.71,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 49.5,
+     "contrast": 6.81,
+     "box": [
+      224,
+      540,
+      395,
+      594
+     ],
+     "text": "[1, 3, 600]",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 49.5,
+     "contrast": 6.91,
+     "box": [
+      224,
+      595,
+      403,
+      651
+     ],
+     "text": "[2, 3, 200]",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 7.72,
+     "box": [
+      769,
+      592,
+      835,
+      631
+     ],
+     "text": "src",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 7.29,
+     "box": [
+      176,
+      657,
+      307,
+      706
+     ],
+     "text": "src = 0",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 7.62,
+     "box": [
+      395,
+      652,
+      525,
+      702
+     ],
+     "text": "dst = 3",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 8.65,
+     "box": [
+      950,
+      684,
+      1009,
+      725
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 7.54,
+     "box": [
+      175,
+      712,
+      473,
+      762
+     ],
+     "text": "k = 1 (max stops)",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.8,
+     "box": [
+      688,
+      954,
+      1227,
+      1021
+     ],
+     "text": "k = 1: at most one stop on the way.",
+     "conf": 0.93,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0012.6-p4.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 49.5,
+     "contrast": 5.96,
+     "box": [
+      172,
+      114,
+      395,
+      173
+     ],
+     "text": "The problem",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 6.69,
+     "box": [
+      1116,
+      171,
+      1230,
+      234
+     ],
+     "text": "stop1",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 57.8,
+     "contrast": 6.72,
+     "box": [
+      1583,
+      199,
+      1730,
+      292
+     ],
+     "text": "700!",
+     "conf": 0.71,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.17,
+     "box": [
+      104,
+      283,
+      208,
+      334
+     ],
+     "text": "n=4",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 9.8,
+     "box": [
+      1412,
+      308,
+      1474,
+      348
+     ],
+     "text": "600",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 7.11,
+     "box": [
+      899,
+      325,
+      960,
+      365
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 48.1,
+     "contrast": 6.62,
+     "box": [
+      106,
+      337,
+      527,
+      396
+     ],
+     "text": "flights:  [from, to, price]",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 53.6,
+     "contrast": 6.23,
+     "box": [
+      159,
+      395,
+      338,
+      454
+     ],
+     "text": "[0, 1, 100]",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 6.68,
+     "box": [
+      160,
+      456,
+      339,
+      511
+     ],
+     "text": "[1, 2, 100]",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 6.82,
+     "box": [
+      163,
+      514,
+      343,
+      571
+     ],
+     "text": "[2, 0, 100]",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 8.57,
+     "box": [
+      1093,
+      522,
+      1155,
+      562
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 7.06,
+     "box": [
+      163,
+      575,
+      343,
+      630
+     ],
+     "text": "[1, 3, 600]",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 10.87,
+     "box": [
+      1582,
+      599,
+      1659,
+      654
+     ],
+     "text": "+sp",
+     "conf": 0.7,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 53.6,
+     "contrast": 7.0,
+     "box": [
+      165,
+      631,
+      353,
+      689
+     ],
+     "text": "[2, 3, 200]",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.85,
+     "box": [
+      738,
+      633,
+      809,
+      676
+     ],
+     "text": "src",
+     "conf": 0.71,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 7.7,
+     "box": [
+      344,
+      691,
+      482,
+      744
+     ],
+     "text": "dst = 3",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 7.3,
+     "box": [
+      114,
+      698,
+      251,
+      747
+     ],
+     "text": "src = 0",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 10.71,
+     "box": [
+      1439,
+      712,
+      1505,
+      754
+     ],
+     "text": "200",
+     "conf": 0.71,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 8.86,
+     "box": [
+      931,
+      725,
+      994,
+      768
+     ],
+     "text": "100",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 44.0,
+     "contrast": 7.55,
+     "box": [
+      114,
+      755,
+      426,
+      807
+     ],
+     "text": "k = 1 (max stops)",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.66,
+     "box": [
+      1456,
+      808,
+      1669,
+      873
+     ],
+     "text": "400.2stops",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 10.15,
+     "box": [
+      536,
+      964,
+      1381,
+      1013
+     ],
+     "text": "0 -\u2192 1 \u2192 3 costs 700 with one stop. The answer is 700.",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0018.8-b1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 49.5,
+     "contrast": 6.08,
+     "box": [
+      176,
+      117,
+      381,
+      167
+     ],
+     "text": "Bruteforce",
+     "conf": 0.81,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 78.4,
+     "contrast": 5.36,
+     "box": [
+      814,
+      224,
+      1034,
+      339
+     ],
+     "text": "O(nk+)",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.24,
+     "box": [
+      609,
+      305,
+      687,
+      351
+     ],
+     "text": "+100",
+     "conf": 0.7,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 9.24,
+     "box": [
+      1276,
+      326,
+      1334,
+      365
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 5.56,
+     "box": [
+      825,
+      351,
+      1183,
+      402
+     ],
+     "text": "every route, every time",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 4.9,
+     "box": [
+      105,
+      401,
+      235,
+      462
+     ],
+     "text": "1 flight",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.86,
+     "box": [
+      372,
+      473,
+      448,
+      515
+     ],
+     "text": "+100",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 7.03,
+     "box": [
+      683,
+      471,
+      761,
+      517
+     ],
+     "text": "+600",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.25,
+     "box": [
+      1166,
+      556,
+      1234,
+      596
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 5.24,
+     "box": [
+      106,
+      566,
+      253,
+      625
+     ],
+     "text": "2flights",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 10.46,
+     "box": [
+      1667,
+      613,
+      1731,
+      657
+     ],
+     "text": "200",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 10.03,
+     "box": [
+      1300,
+      626,
+      1358,
+      666
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.09,
+     "box": [
+      260,
+      636,
+      342,
+      683
+     ],
+     "text": "+100",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.68,
+     "box": [
+      513,
+      638,
+      593,
+      680
+     ],
+     "text": "+200",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 5.64,
+     "box": [
+      106,
+      731,
+      253,
+      790
+     ],
+     "text": "3 flights",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.81,
+     "box": [
+      593,
+      961,
+      1323,
+      1015
+     ],
+     "text": "Brute force tries every route: O(n'(k+1) time.",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0023.2-q1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 44.0,
+     "contrast": 6.0,
+     "box": [
+      174,
+      116,
+      344,
+      168
+     ],
+     "text": "Intuition",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 7.69,
+     "box": [
+      613,
+      129,
+      1226,
+      181
+     ],
+     "text": "what is simpler to count than stops?",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.86,
+     "box": [
+      1118,
+      473,
+      1175,
+      513
+     ],
+     "text": "600",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.29,
+     "box": [
+      723,
+      483,
+      780,
+      523
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.15,
+     "box": [
+      866,
+      644,
+      921,
+      681
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.76,
+     "box": [
+      747,
+      800,
+      804,
+      840
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.99,
+     "box": [
+      1139,
+      793,
+      1199,
+      833
+     ],
+     "text": "200",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.96,
+     "box": [
+      603,
+      963,
+      1319,
+      1013
+     ],
+     "text": "Question: what is simpler to count than stops?",
+     "conf": 0.93,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0028.1-a1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 28.9,
+     "contrast": 6.0,
+     "box": [
+      174,
+      119,
+      343,
+      166
+     ],
+     "text": "Intuition",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 7.69,
+     "box": [
+      612,
+      129,
+      1226,
+      181
+     ],
+     "text": "What is simpler to count than stops?",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 7.35,
+     "box": [
+      612,
+      195,
+      1103,
+      246
+     ],
+     "text": "Flights: at most k + 1 of them.",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.27,
+     "box": [
+      1077,
+      389,
+      1137,
+      429
+     ],
+     "text": "600",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 46.8,
+     "contrast": 5.75,
+     "box": [
+      973,
+      441,
+      1130,
+      558
+     ],
+     "text": "flight 2",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 4.93,
+     "box": [
+      660,
+      436,
+      817,
+      567
+     ],
+     "text": "flight 1",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.69,
+     "box": [
+      807,
+      566,
+      868,
+      607
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 59.1,
+     "contrast": 7.22,
+     "box": [
+      1293,
+      565,
+      1767,
+      634
+     ],
+     "text": "kstops-\u2192k+1flights",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.75,
+     "box": [
+      529,
+      659,
+      601,
+      702
+     ],
+     "text": "src",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 9.4,
+     "box": [
+      1097,
+      723,
+      1161,
+      769
+     ],
+     "text": "200",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.24,
+     "box": [
+      683,
+      736,
+      743,
+      776
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.79,
+     "box": [
+      723,
+      962,
+      1195,
+      1016
+     ],
+     "text": "Flights: at most k + 1 of them.",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0030.6-q2.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 45.4,
+     "contrast": 6.03,
+     "box": [
+      174,
+      119,
+      343,
+      166
+     ],
+     "text": "Intuition",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 8.33,
+     "box": [
+      610,
+      126,
+      1366,
+      183
+     ],
+     "text": "why read the old row while writing a new one?",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 6.72,
+     "box": [
+      369,
+      467,
+      427,
+      506
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 5.68,
+     "box": [
+      1375,
+      474,
+      1455,
+      517
+     ],
+     "text": "city 1",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.72,
+     "box": [
+      1515,
+      475,
+      1597,
+      515
+     ],
+     "text": "city2",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 5.57,
+     "box": [
+      1233,
+      477,
+      1313,
+      519
+     ],
+     "text": "city 0",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 5.46,
+     "box": [
+      1654,
+      472,
+      1737,
+      514
+     ],
+     "text": "city3",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.88,
+     "box": [
+      1081,
+      639,
+      1151,
+      678
+     ],
+     "text": "new",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.64,
+     "box": [
+      255,
+      702,
+      322,
+      742
+     ],
+     "text": "src",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.96,
+     "box": [
+      389,
+      775,
+      447,
+      815
+     ],
+     "text": "100",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.97,
+     "box": [
+      539,
+      962,
+      1383,
+      1015
+     ],
+     "text": "Question: why read the old row while writing a new one?",
+     "conf": 0.94,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0035.9-a2.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 45.4,
+     "contrast": 6.02,
+     "box": [
+      175,
+      119,
+      343,
+      166
+     ],
+     "text": "Intuition",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 8.33,
+     "box": [
+      611,
+      125,
+      1366,
+      183
+     ],
+     "text": "why read the old row while writing a new one?",
+     "conf": 0.94,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 7.81,
+     "box": [
+      612,
+      196,
+      1207,
+      250
+     ],
+     "text": "So one round adds exactly one flight.",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.68,
+     "box": [
+      313,
+      454,
+      373,
+      493
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 6.91,
+     "box": [
+      713,
+      446,
+      769,
+      482
+     ],
+     "text": "600",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.81,
+     "box": [
+      1510,
+      460,
+      1596,
+      501
+     ],
+     "text": "city 2",
+     "conf": 0.71,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 5.64,
+     "box": [
+      1365,
+      462,
+      1448,
+      504
+     ],
+     "text": "city1",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 5.54,
+     "box": [
+      1216,
+      464,
+      1301,
+      505
+     ],
+     "text": "city 0",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 5.35,
+     "box": [
+      1656,
+      458,
+      1741,
+      499
+     ],
+     "text": "city3",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 8.33,
+     "box": [
+      1055,
+      533,
+      1122,
+      587
+     ],
+     "text": "old",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.47,
+     "box": [
+      453,
+      612,
+      513,
+      652
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.69,
+     "box": [
+      1057,
+      631,
+      1132,
+      673
+     ],
+     "text": "new",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.22,
+     "box": [
+      1469,
+      725,
+      1719,
+      773
+     ],
+     "text": "reads theold oo",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.87,
+     "box": [
+      337,
+      773,
+      397,
+      814
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.04,
+     "box": [
+      1158,
+      810,
+      1481,
+      870
+     ],
+     "text": "+1FLIGHTPERROUND",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.78,
+     "box": [
+      673,
+      962,
+      1240,
+      1016
+     ],
+     "text": "So one round adds exactly one flight.",
+     "conf": 0.93,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0039.6-x1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 48.1,
+     "contrast": 6.01,
+     "box": [
+      175,
+      116,
+      451,
+      175
+     ],
+     "text": "Every approach",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 9.02,
+     "box": [
+      1207,
+      405,
+      1267,
+      445
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 37.1,
+     "contrast": 7.11,
+     "box": [
+      764,
+      422,
+      933,
+      466
+     ],
+     "text": "O(k.E) time",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 37.1,
+     "contrast": 6.73,
+     "box": [
+      159,
+      434,
+      347,
+      474
+     ],
+     "text": "DFS+memo",
+     "conf": 0.76,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 34.4,
+     "contrast": 8.05,
+     "box": [
+      827,
+      559,
+      936,
+      611
+     ],
+     "text": "0(nk+1)",
+     "conf": 0.76,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.02,
+     "box": [
+      1339,
+      557,
+      1396,
+      597
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 7.15,
+     "box": [
+      161,
+      571,
+      400,
+      618
+     ],
+     "text": "Bruteforce DFS",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.2,
+     "box": [
+      1097,
+      635,
+      1165,
+      675
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.77,
+     "box": [
+      1600,
+      696,
+      1661,
+      736
+     ],
+     "text": "200",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.8,
+     "box": [
+      759,
+      962,
+      1157,
+      1010
+     ],
+     "text": "DFS + memo: O(k\u00b7E) time.",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0043.1-x2.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 46.8,
+     "contrast": 5.96,
+     "box": [
+      175,
+      116,
+      451,
+      175
+     ],
+     "text": "Every approach",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 5.43,
+     "box": [
+      612,
+      210,
+      851,
+      256
+     ],
+     "text": "INTERVIEWPICK",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 48.1,
+     "contrast": 6.79,
+     "box": [
+      720,
+      290,
+      917,
+      340
+     ],
+     "text": "O(k\u00b7E) . O(n)",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 56.4,
+     "contrast": 7.64,
+     "box": [
+      1347,
+      284,
+      1526,
+      350
+     ],
+     "text": "round 2",
+     "conf": 0.81,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.66,
+     "box": [
+      110,
+      300,
+      506,
+      348
+     ],
+     "text": "Bellman-Ford,k+1rounds",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 10.36,
+     "box": [
+      1594,
+      409,
+      1656,
+      452
+     ],
+     "text": "600",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 9.03,
+     "box": [
+      1209,
+      422,
+      1268,
+      462
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 46.8,
+     "contrast": 7.13,
+     "box": [
+      744,
+      442,
+      920,
+      487
+     ],
+     "text": "O(k.E) time",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 37.1,
+     "contrast": 6.81,
+     "box": [
+      113,
+      456,
+      307,
+      495
+     ],
+     "text": "DFS+memo",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 46.8,
+     "contrast": 8.07,
+     "box": [
+      807,
+      581,
+      925,
+      641
+     ],
+     "text": "0(nk+1)",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 10.17,
+     "box": [
+      1345,
+      582,
+      1405,
+      621
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 7.23,
+     "box": [
+      114,
+      597,
+      364,
+      649
+     ],
+     "text": "Brute force DFS",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 9.41,
+     "box": [
+      1092,
+      662,
+      1164,
+      705
+     ],
+     "text": "src",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.88,
+     "box": [
+      555,
+      955,
+      1363,
+      1017
+     ],
+     "text": "Bellman-Ford, k + 1 rounds: O(k-E) time, O(n) space.",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0049.7-c1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 42.6,
+     "contrast": 6.06,
+     "box": [
+      174,
+      117,
+      471,
+      170
+     ],
+     "text": "C++ and dry run",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.33,
+     "box": [
+      1343,
+      194,
+      1401,
+      233
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.76,
+     "box": [
+      159,
+      246,
+      703,
+      289
+     ],
+     "text": "int findCheapestPrice(int n,",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.86,
+     "box": [
+      241,
+      284,
+      796,
+      327
+     ],
+     "text": "vector<vector<int>>& flights,",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 4.93,
+     "box": [
+      244,
+      321,
+      750,
+      364
+     ],
+     "text": "int src,int dst,int k) ",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.93,
+     "box": [
+      1447,
+      329,
+      1505,
+      368
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.86,
+     "box": [
+      204,
+      359,
+      594,
+      403
+     ],
+     "text": "const int INF = 1e9;",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 5.07,
+     "box": [
+      205,
+      397,
+      686,
+      440
+     ],
+     "text": "vector<int> dist(n,INF);",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.35,
+     "box": [
+      1255,
+      397,
+      1323,
+      437
+     ],
+     "text": "src",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.9,
+     "box": [
+      207,
+      437,
+      479,
+      478
+     ],
+     "text": "dist[src] = 0;",
+     "conf": 0.81,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 5.33,
+     "box": [
+      207,
+      468,
+      1019,
+      516
+     ],
+     "text": "for (int round = ; round <= k; ++round) ^",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 5.42,
+     "box": [
+      244,
+      506,
+      1172,
+      553
+     ],
+     "text": "vector<int> next = dist; // read old, write new",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 5.35,
+     "box": [
+      246,
+      549,
+      742,
+      590
+     ],
+     "text": "for (auto& f : flights) ",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 6.1,
+     "box": [
+      1362,
+      577,
+      1445,
+      618
+     ],
+     "text": "city 0",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 5.83,
+     "box": [
+      1471,
+      578,
+      1553,
+      619
+     ],
+     "text": "city 1",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.87,
+     "box": [
+      1577,
+      579,
+      1662,
+      619
+     ],
+     "text": "city2",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 4.73,
+     "box": [
+      282,
+      580,
+      922,
+      629
+     ],
+     "text": "int u = f[0], v = f[1], w = f[2];",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 5.41,
+     "box": [
+      1684,
+      579,
+      1767,
+      620
+     ],
+     "text": "city3",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 7.07,
+     "box": [
+      285,
+      618,
+      1129,
+      666
+     ],
+     "text": "if (dist[u] != INF && dist[u] + w < next[v])",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 34.4,
+     "contrast": 9.56,
+     "box": [
+      1236,
+      640,
+      1319,
+      683
+     ],
+     "text": "start",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.89,
+     "box": [
+      321,
+      660,
+      748,
+      705
+     ],
+     "text": "next[v] = dist[u] + w;",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 9.93,
+     "box": [
+      1236,
+      714,
+      1348,
+      757
+     ],
+     "text": "round 0",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 10.69,
+     "box": [
+      1472,
+      716,
+      1545,
+      763
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 5.39,
+     "box": [
+      247,
+      736,
+      482,
+      781
+     ],
+     "text": "dist = next;",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 8.66,
+     "box": [
+      1235,
+      787,
+      1346,
+      831
+     ],
+     "text": "round 1",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 44.0,
+     "contrast": 8.81,
+     "box": [
+      1471,
+      789,
+      1544,
+      837
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.18,
+     "box": [
+      208,
+      808,
+      996,
+      857
+     ],
+     "text": "return dist[dst] == INF ? -1 : dist[dst];",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 46.8,
+     "contrast": 10.29,
+     "box": [
+      460,
+      955,
+      1457,
+      1016
+     ],
+     "text": "Dry run: [0, 00, 00, 00] \u2192> [0, 100, 00, 00] \u2192 [0, 100, 200, 700].",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/0056.7-o1.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 41.3,
+     "contrast": 6.04,
+     "box": [
+      174,
+      118,
+      472,
+      171
+     ],
+     "text": "C++ and dry run",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 81.2,
+     "contrast": 6.29,
+     "box": [
+      597,
+      117,
+      1335,
+      221
+     ],
+     "text": "kstops\u2192k+1rounds",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 50.9,
+     "contrast": 5.83,
+     "box": [
+      746,
+      223,
+      1191,
+      292
+     ],
+     "text": "copy before you update",
+     "conf": 0.93,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 6.66,
+     "box": [
+      705,
+      399,
+      763,
+      439
+     ],
+     "text": "100",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 9.08,
+     "box": [
+      1209,
+      595,
+      1270,
+      635
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.91,
+     "box": [
+      563,
+      677,
+      630,
+      716
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.48,
+     "box": [
+      732,
+      759,
+      791,
+      800
+     ],
+     "text": "100",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.89,
+     "box": [
+      586,
+      963,
+      1325,
+      1017
+     ],
+     "text": "k stops -\u2192> k + 1 rounds. Copy before you update",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0005.00.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 49.5,
+     "contrast": 5.99,
+     "box": [
+      172,
+      114,
+      394,
+      171
+     ],
+     "text": "Theproblem",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 6.2,
+     "box": [
+      162,
+      259,
+      261,
+      308
+     ],
+     "text": "n=4",
+     "conf": 0.71,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 6.12,
+     "box": [
+      163,
+      309,
+      359,
+      372
+     ],
+     "text": "flights:[F",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.79,
+     "box": [
+      657,
+      963,
+      1258,
+      1015
+     ],
+     "text": "4 cities. Each flight is [from, to, price]",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0007.60.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 49.5,
+     "contrast": 5.94,
+     "box": [
+      171,
+      114,
+      395,
+      173
+     ],
+     "text": "The problem",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 6.12,
+     "box": [
+      159,
+      258,
+      258,
+      307
+     ],
+     "text": "n=4",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 6.72,
+     "box": [
+      158,
+      310,
+      560,
+      369
+     ],
+     "text": "flights:[from, to, price]",
+     "conf": 0.93,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 50.9,
+     "contrast": 6.36,
+     "box": [
+      210,
+      366,
+      379,
+      421
+     ],
+     "text": "[0, 1, 100]",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 49.5,
+     "contrast": 6.42,
+     "box": [
+      211,
+      422,
+      383,
+      477
+     ],
+     "text": "[1, 2, 100]",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 50.9,
+     "contrast": 6.76,
+     "box": [
+      210,
+      480,
+      389,
+      531
+     ],
+     "text": "[2, 0, 100]",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.48,
+     "box": [
+      1097,
+      489,
+      1157,
+      529
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 6.97,
+     "box": [
+      212,
+      537,
+      354,
+      589
+     ],
+     "text": "[1, 3, 60",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.92,
+     "box": [
+      716,
+      966,
+      1203,
+      1008
+     ],
+     "text": "Start at src = O, end at dst = 3.",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0015.50.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 49.5,
+     "contrast": 5.99,
+     "box": [
+      173,
+      115,
+      394,
+      172
+     ],
+     "text": "The problem",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.7,
+     "box": [
+      1117,
+      173,
+      1231,
+      236
+     ],
+     "text": "stop 1",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.19,
+     "box": [
+      105,
+      283,
+      209,
+      334
+     ],
+     "text": "n=4",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 9.73,
+     "box": [
+      1413,
+      309,
+      1475,
+      348
+     ],
+     "text": "600",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 7.23,
+     "box": [
+      900,
+      325,
+      963,
+      368
+     ],
+     "text": "100",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 48.1,
+     "contrast": 6.64,
+     "box": [
+      107,
+      337,
+      527,
+      397
+     ],
+     "text": "flights:[from, to,price]",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 6.37,
+     "box": [
+      160,
+      396,
+      340,
+      454
+     ],
+     "text": "[0, 1, 100]",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 9.67,
+     "box": [
+      1711,
+      412,
+      1781,
+      459
+     ],
+     "text": "700",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 6.68,
+     "box": [
+      161,
+      456,
+      339,
+      511
+     ],
+     "text": "[1, 2, 100]",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 6.86,
+     "box": [
+      164,
+      515,
+      342,
+      569
+     ],
+     "text": "[2, 0, 100]",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 8.65,
+     "box": [
+      1093,
+      523,
+      1156,
+      563
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 53.6,
+     "contrast": 6.8,
+     "box": [
+      164,
+      573,
+      344,
+      630
+     ],
+     "text": "[1, 3, 600]",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 6.97,
+     "box": [
+      166,
+      632,
+      353,
+      689
+     ],
+     "text": "[2, 3, 200]",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.93,
+     "box": [
+      740,
+      635,
+      808,
+      675
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 7.35,
+     "box": [
+      114,
+      697,
+      251,
+      748
+     ],
+     "text": "src = 0",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 7.7,
+     "box": [
+      344,
+      692,
+      482,
+      744
+     ],
+     "text": "dst = 3",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 10.89,
+     "box": [
+      1440,
+      711,
+      1508,
+      753
+     ],
+     "text": "200",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 8.85,
+     "box": [
+      931,
+      725,
+      994,
+      769
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 7.56,
+     "box": [
+      116,
+      757,
+      426,
+      806
+     ],
+     "text": "k=1 (maxstops)",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 6.52,
+     "box": [
+      1457,
+      812,
+      1576,
+      864
+     ],
+     "text": "400.2",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 10.15,
+     "box": [
+      536,
+      964,
+      1381,
+      1013
+     ],
+     "text": "0 -\u2192 1 \u2192 3 costs 700 with one stop. The answer is 700.",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0016.80.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 49.5,
+     "contrast": 5.94,
+     "box": [
+      172,
+      114,
+      395,
+      173
+     ],
+     "text": "The problem",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.74,
+     "box": [
+      1120,
+      167,
+      1231,
+      225
+     ],
+     "text": "stop1",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.18,
+     "box": [
+      107,
+      277,
+      213,
+      329
+     ],
+     "text": "n=4",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 7.18,
+     "box": [
+      902,
+      317,
+      965,
+      360
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 48.1,
+     "contrast": 6.54,
+     "box": [
+      111,
+      332,
+      529,
+      390
+     ],
+     "text": "flights:[from, to, price]",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 6.45,
+     "box": [
+      164,
+      391,
+      342,
+      448
+     ],
+     "text": "[0, 1, 100]",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 53.6,
+     "contrast": 6.32,
+     "box": [
+      165,
+      448,
+      344,
+      507
+     ],
+     "text": "[1, 2, 100]",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 53.6,
+     "contrast": 6.88,
+     "box": [
+      168,
+      510,
+      347,
+      564
+     ],
+     "text": "[2, 0, 100]",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 8.54,
+     "box": [
+      1097,
+      517,
+      1158,
+      557
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 6.82,
+     "box": [
+      168,
+      567,
+      348,
+      625
+     ],
+     "text": "[1, 3, 600]",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 7.25,
+     "box": [
+      169,
+      627,
+      355,
+      682
+     ],
+     "text": "[2, 3, 200]",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.3,
+     "box": [
+      116,
+      690,
+      257,
+      744
+     ],
+     "text": "src = 0",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 7.69,
+     "box": [
+      348,
+      686,
+      484,
+      738
+     ],
+     "text": "dst = 3",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 11.01,
+     "box": [
+      1440,
+      703,
+      1509,
+      750
+     ],
+     "text": "200",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 8.65,
+     "box": [
+      933,
+      721,
+      995,
+      761
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 7.57,
+     "box": [
+      118,
+      749,
+      429,
+      800
+     ],
+     "text": "k = 1 (max stops)",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.47,
+     "box": [
+      117,
+      800,
+      372,
+      864
+     ],
+     "text": "answer = 400",
+     "conf": 0.81,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 59.1,
+     "contrast": 6.62,
+     "box": [
+      1445,
+      801,
+      1678,
+      867
+     ],
+     "text": "-t00-2 steps",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 7.91,
+     "box": [
+      820,
+      796,
+      1083,
+      868
+     ],
+     "text": "TOO MANY STOPS",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 10.15,
+     "box": [
+      536,
+      964,
+      1381,
+      1013
+     ],
+     "text": "0 -\u2192 1 \u2192 3 costs 700 with one stop. The answer is 700.",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0017.50.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 49.5,
+     "contrast": 5.93,
+     "box": [
+      172,
+      114,
+      395,
+      173
+     ],
+     "text": "The problem",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 6.67,
+     "box": [
+      1114,
+      172,
+      1225,
+      228
+     ],
+     "text": "stop1",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 6.21,
+     "box": [
+      104,
+      282,
+      206,
+      332
+     ],
+     "text": "n=4",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 9.69,
+     "box": [
+      1408,
+      307,
+      1470,
+      347
+     ],
+     "text": "600",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 7.08,
+     "box": [
+      896,
+      322,
+      958,
+      362
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 46.8,
+     "contrast": 6.68,
+     "box": [
+      106,
+      335,
+      525,
+      396
+     ],
+     "text": "flights:[from, to, price]",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 53.6,
+     "contrast": 6.21,
+     "box": [
+      157,
+      394,
+      337,
+      453
+     ],
+     "text": "[0, 1, 100]",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 53.6,
+     "contrast": 6.62,
+     "box": [
+      160,
+      454,
+      337,
+      510
+     ],
+     "text": "[1, 2, 100]",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 6.66,
+     "box": [
+      160,
+      511,
+      343,
+      569
+     ],
+     "text": "[2, 0, 100]",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 8.52,
+     "box": [
+      1089,
+      521,
+      1151,
+      561
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 6.79,
+     "box": [
+      161,
+      571,
+      341,
+      629
+     ],
+     "text": "[1, 3, 600]",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 6.94,
+     "box": [
+      162,
+      630,
+      352,
+      687
+     ],
+     "text": "[2, 3, 200]",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.88,
+     "box": [
+      735,
+      628,
+      806,
+      671
+     ],
+     "text": "src",
+     "conf": 0.7,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 7.68,
+     "box": [
+      342,
+      689,
+      479,
+      742
+     ],
+     "text": "dst = 3",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 7.3,
+     "box": [
+      111,
+      695,
+      249,
+      745
+     ],
+     "text": "src = 0",
+     "conf": 0.76,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 10.7,
+     "box": [
+      1436,
+      711,
+      1503,
+      753
+     ],
+     "text": "200",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 8.72,
+     "box": [
+      927,
+      725,
+      988,
+      765
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 7.5,
+     "box": [
+      112,
+      753,
+      423,
+      805
+     ],
+     "text": "k = 1 (max stops)",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 60.5,
+     "contrast": 6.62,
+     "box": [
+      1437,
+      793,
+      1677,
+      878
+     ],
+     "text": "400 - 2 stops",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.62,
+     "box": [
+      115,
+      819,
+      247,
+      864
+     ],
+     "text": "answer",
+     "conf": 0.7,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 49.5,
+     "contrast": 7.86,
+     "box": [
+      813,
+      800,
+      1076,
+      871
+     ],
+     "text": "TOOMANYSTOPS",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 10.15,
+     "box": [
+      536,
+      964,
+      1381,
+      1013
+     ],
+     "text": "0 -\u2192 1 \u2192 3 costs 700 with one stop. The answer is 700.",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0020.60.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 49.5,
+     "contrast": 6.03,
+     "box": [
+      177,
+      116,
+      381,
+      166
+     ],
+     "text": "Brute force",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.18,
+     "box": [
+      606,
+      307,
+      685,
+      348
+     ],
+     "text": "+100",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.97,
+     "box": [
+      1266,
+      319,
+      1329,
+      364
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 5.17,
+     "box": [
+      821,
+      351,
+      1070,
+      400
+     ],
+     "text": "everyroute,eve",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 4.9,
+     "box": [
+      104,
+      399,
+      234,
+      460
+     ],
+     "text": "1 flight",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.82,
+     "box": [
+      371,
+      470,
+      446,
+      512
+     ],
+     "text": "+100",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.11,
+     "box": [
+      679,
+      469,
+      757,
+      512
+     ],
+     "text": "+600",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.22,
+     "box": [
+      1395,
+      472,
+      1457,
+      515
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.32,
+     "box": [
+      1158,
+      549,
+      1230,
+      595
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 5.24,
+     "box": [
+      106,
+      563,
+      253,
+      622
+     ],
+     "text": "2flights",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.5,
+     "box": [
+      1660,
+      612,
+      1721,
+      652
+     ],
+     "text": "200",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.25,
+     "box": [
+      261,
+      635,
+      336,
+      674
+     ],
+     "text": "+100",
+     "conf": 0.77,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 7.66,
+     "box": [
+      511,
+      633,
+      592,
+      676
+     ],
+     "text": "+200",
+     "conf": 0.71,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 5.57,
+     "box": [
+      103,
+      725,
+      234,
+      788
+     ],
+     "text": "3fligh",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.81,
+     "box": [
+      592,
+      961,
+      1323,
+      1015
+     ],
+     "text": "Brute force tries every route: O(n'(k+1) time",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0022.10.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 46.8,
+     "contrast": 6.08,
+     "box": [
+      176,
+      117,
+      381,
+      167
+     ],
+     "text": "Brute force",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 79.8,
+     "contrast": 5.4,
+     "box": [
+      815,
+      225,
+      1035,
+      340
+     ],
+     "text": "0(nk1)",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.23,
+     "box": [
+      611,
+      310,
+      689,
+      352
+     ],
+     "text": "+100",
+     "conf": 0.71,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 9.99,
+     "box": [
+      1650,
+      312,
+      1712,
+      356
+     ],
+     "text": "600",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 9.29,
+     "box": [
+      1279,
+      327,
+      1336,
+      367
+     ],
+     "text": "100",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 5.6,
+     "box": [
+      826,
+      353,
+      1187,
+      404
+     ],
+     "text": "everyroute, every time",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 4.92,
+     "box": [
+      103,
+      400,
+      235,
+      464
+     ],
+     "text": "1 flight",
+     "conf": 0.81,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.86,
+     "box": [
+      372,
+      475,
+      449,
+      517
+     ],
+     "text": "+100",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.08,
+     "box": [
+      684,
+      473,
+      762,
+      518
+     ],
+     "text": "+600",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 10.13,
+     "box": [
+      1410,
+      478,
+      1466,
+      515
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 5.21,
+     "box": [
+      105,
+      568,
+      253,
+      627
+     ],
+     "text": "2flights",
+     "conf": 0.76,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.33,
+     "box": [
+      1167,
+      560,
+      1239,
+      603
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.39,
+     "box": [
+      1672,
+      618,
+      1734,
+      658
+     ],
+     "text": "200",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.36,
+     "box": [
+      262,
+      641,
+      341,
+      683
+     ],
+     "text": "+100",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.58,
+     "box": [
+      515,
+      641,
+      595,
+      683
+     ],
+     "text": "+200",
+     "conf": 0.77,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 5.63,
+     "box": [
+      104,
+      733,
+      254,
+      793
+     ],
+     "text": "3flights",
+     "conf": 0.71,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.81,
+     "box": [
+      593,
+      961,
+      1323,
+      1015
+     ],
+     "text": "Brute force tries every route: O(n'(k+1) time.",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0026.50.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 45.4,
+     "contrast": 6.01,
+     "box": [
+      172,
+      116,
+      344,
+      168
+     ],
+     "text": "Intuition",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 7.69,
+     "box": [
+      612,
+      129,
+      1226,
+      181
+     ],
+     "text": "What is simpler to count than stops?",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 9.24,
+     "box": [
+      1641,
+      253,
+      1721,
+      292
+     ],
+     "text": "think",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 38.5,
+     "contrast": 5.01,
+     "box": [
+      892,
+      359,
+      979,
+      416
+     ],
+     "text": "stop",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.1,
+     "box": [
+      720,
+      483,
+      776,
+      520
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.17,
+     "box": [
+      861,
+      643,
+      918,
+      680
+     ],
+     "text": "100",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.2,
+     "box": [
+      600,
+      724,
+      668,
+      763
+     ],
+     "text": "src",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.65,
+     "box": [
+      739,
+      797,
+      801,
+      839
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.96,
+     "box": [
+      604,
+      964,
+      1319,
+      1013
+     ],
+     "text": "Question: what is simpler to count than stops?",
+     "conf": 0.94,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0033.80.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 45.4,
+     "contrast": 6.0,
+     "box": [
+      174,
+      119,
+      344,
+      166
+     ],
+     "text": "Intuition",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 8.33,
+     "box": [
+      610,
+      126,
+      1366,
+      183
+     ],
+     "text": "Why read the old row while writing a new one?",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 9.24,
+     "box": [
+      1641,
+      253,
+      1721,
+      292
+     ],
+     "text": "think",
+     "conf": 0.77,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.15,
+     "box": [
+      747,
+      460,
+      804,
+      499
+     ],
+     "text": "600",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.83,
+     "box": [
+      1515,
+      475,
+      1598,
+      517
+     ],
+     "text": "city2",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 5.72,
+     "box": [
+      1375,
+      477,
+      1455,
+      520
+     ],
+     "text": "city 1",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.52,
+     "box": [
+      499,
+      626,
+      560,
+      665
+     ],
+     "text": "100",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.86,
+     "box": [
+      1081,
+      642,
+      1152,
+      681
+     ],
+     "text": "new",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.69,
+     "box": [
+      251,
+      700,
+      322,
+      746
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.94,
+     "box": [
+      388,
+      776,
+      447,
+      816
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.97,
+     "box": [
+      539,
+      962,
+      1383,
+      1015
+     ],
+     "text": "Question: why read the old row while writing a new one?",
+     "conf": 0.94,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0038.40.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 45.4,
+     "contrast": 6.02,
+     "box": [
+      172,
+      116,
+      344,
+      168
+     ],
+     "text": "Intuition",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 45.4,
+     "contrast": 8.33,
+     "box": [
+      611,
+      126,
+      1366,
+      183
+     ],
+     "text": "Why read the old row while writing a new one?",
+     "conf": 0.93,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 7.81,
+     "box": [
+      612,
+      196,
+      1207,
+      250
+     ],
+     "text": "So one round adds exactly one flight.",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 6.79,
+     "box": [
+      365,
+      469,
+      423,
+      509
+     ],
+     "text": "100",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.04,
+     "box": [
+      750,
+      463,
+      805,
+      499
+     ],
+     "text": "600",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.72,
+     "box": [
+      1520,
+      475,
+      1603,
+      517
+     ],
+     "text": "city2",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 5.67,
+     "box": [
+      1380,
+      477,
+      1463,
+      520
+     ],
+     "text": "city1",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 5.35,
+     "box": [
+      1662,
+      473,
+      1744,
+      515
+     ],
+     "text": "city3",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.5,
+     "box": [
+      501,
+      626,
+      557,
+      663
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.86,
+     "box": [
+      1084,
+      643,
+      1156,
+      682
+     ],
+     "text": "new",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.64,
+     "box": [
+      250,
+      708,
+      317,
+      747
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 6.21,
+     "box": [
+      1482,
+      734,
+      1723,
+      779
+     ],
+     "text": "readstheoldo",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.7,
+     "box": [
+      767,
+      772,
+      828,
+      812
+     ],
+     "text": "200",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 9.09,
+     "box": [
+      1182,
+      816,
+      1493,
+      872
+     ],
+     "text": "+1FLIGHTPERROUND",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.78,
+     "box": [
+      673,
+      962,
+      1240,
+      1016
+     ],
+     "text": "So one round adds exactly one flight.",
+     "conf": 0.93,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0044.50.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 46.8,
+     "contrast": 5.99,
+     "box": [
+      175,
+      117,
+      451,
+      175
+     ],
+     "text": "Every approach",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 44.0,
+     "contrast": 6.61,
+     "box": [
+      731,
+      283,
+      879,
+      330
+     ],
+     "text": "O(k-E) . 0",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 6.62,
+     "box": [
+      148,
+      290,
+      528,
+      338
+     ],
+     "text": "Bellman-Ford, k+1 rounds",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.02,
+     "box": [
+      1196,
+      408,
+      1255,
+      449
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.28,
+     "box": [
+      1569,
+      397,
+      1626,
+      437
+     ],
+     "text": "600",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 44.0,
+     "contrast": 7.06,
+     "box": [
+      751,
+      426,
+      923,
+      472
+     ],
+     "text": "O(k.E) time",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 6.71,
+     "box": [
+      151,
+      439,
+      337,
+      478
+     ],
+     "text": "DFS+memo",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 34.4,
+     "contrast": 7.97,
+     "box": [
+      815,
+      559,
+      926,
+      618
+     ],
+     "text": "O(nk+1)",
+     "conf": 0.76,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 39.9,
+     "contrast": 7.24,
+     "box": [
+      153,
+      573,
+      392,
+      626
+     ],
+     "text": "BruteforceDFS",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.21,
+     "box": [
+      1086,
+      640,
+      1154,
+      680
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.04,
+     "box": [
+      1220,
+      709,
+      1278,
+      749
+     ],
+     "text": "100",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.88,
+     "box": [
+      555,
+      955,
+      1363,
+      1017
+     ],
+     "text": "Bellman-Ford, k + 1 rounds: O(k-E) time, O(n) space.",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0046.90.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 48.1,
+     "contrast": 5.98,
+     "box": [
+      175,
+      116,
+      451,
+      176
+     ],
+     "text": "Every approach",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 38.5,
+     "contrast": 5.46,
+     "box": [
+      612,
+      210,
+      851,
+      256
+     ],
+     "text": "INTERVIEWPICK",
+     "conf": 0.91,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 46.8,
+     "contrast": 6.82,
+     "box": [
+      720,
+      289,
+      917,
+      340
+     ],
+     "text": "O(k\u00b7E) . O(n)",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 56.4,
+     "contrast": 7.63,
+     "box": [
+      1346,
+      283,
+      1527,
+      350
+     ],
+     "text": "round 2",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.68,
+     "box": [
+      111,
+      300,
+      506,
+      347
+     ],
+     "text": "Bellman-Ford,k+1rounds",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 10.36,
+     "box": [
+      1595,
+      407,
+      1657,
+      451
+     ],
+     "text": "600",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 6.64,
+     "box": [
+      1204,
+      417,
+      1270,
+      464
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 38.5,
+     "contrast": 7.15,
+     "box": [
+      744,
+      441,
+      920,
+      487
+     ],
+     "text": "O(k.E)time",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 38.5,
+     "contrast": 6.8,
+     "box": [
+      113,
+      456,
+      308,
+      495
+     ],
+     "text": "DFS+memo",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 46.8,
+     "contrast": 8.08,
+     "box": [
+      807,
+      581,
+      926,
+      640
+     ],
+     "text": "O(nk+1)",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 10.12,
+     "box": [
+      1345,
+      581,
+      1405,
+      620
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 7.21,
+     "box": [
+      114,
+      596,
+      365,
+      649
+     ],
+     "text": "Bruteforce DFS",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 9.46,
+     "box": [
+      1091,
+      660,
+      1164,
+      704
+     ],
+     "text": "src",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 10.11,
+     "box": [
+      1232,
+      737,
+      1290,
+      777
+     ],
+     "text": "100",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 10.68,
+     "box": [
+      1617,
+      726,
+      1681,
+      769
+     ],
+     "text": "200",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.88,
+     "box": [
+      555,
+      955,
+      1363,
+      1017
+     ],
+     "text": "Bellman-Ford, k + 1 rounds: O(k-E) time, O(n) space.",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0051.00.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 42.6,
+     "contrast": 6.06,
+     "box": [
+      176,
+      118,
+      471,
+      171
+     ],
+     "text": "C++and dry run",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 4.72,
+     "box": [
+      156,
+      230,
+      699,
+      276
+     ],
+     "text": "int findCheapestPrice(int n,",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 4.83,
+     "box": [
+      239,
+      270,
+      794,
+      313
+     ],
+     "text": "vector<vector<int>>& flights,",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 4.89,
+     "box": [
+      239,
+      307,
+      746,
+      351
+     ],
+     "text": "int src, int dst,int k) ",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.94,
+     "box": [
+      1445,
+      312,
+      1503,
+      351
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.84,
+     "box": [
+      202,
+      345,
+      591,
+      389
+     ],
+     "text": "const int INF = 1e9;",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 5.03,
+     "box": [
+      202,
+      383,
+      682,
+      426
+     ],
+     "text": "vector<int> dist(n,INF);",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 4.87,
+     "box": [
+      204,
+      423,
+      478,
+      464
+     ],
+     "text": "dist[src] = 0;",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.26,
+     "box": [
+      203,
+      456,
+      1014,
+      503
+     ],
+     "text": "for (int round = O; round <= k; ++round) {",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 5.71,
+     "box": [
+      241,
+      492,
+      1170,
+      540
+     ],
+     "text": "vector<int> next = dist;// read old, write new",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.0,
+     "box": [
+      244,
+      535,
+      740,
+      577
+     ],
+     "text": "for (auto& f :flights) ",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.77,
+     "box": [
+      1359,
+      561,
+      1444,
+      607
+     ],
+     "text": "city 0",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 8.2,
+     "box": [
+      1575,
+      564,
+      1665,
+      609
+     ],
+     "text": "city 2",
+     "conf": 0.77,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.32,
+     "box": [
+      279,
+      569,
+      917,
+      616
+     ],
+     "text": "int u = f[0], v = f[1], w = f[2];",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 5.5,
+     "box": [
+      1682,
+      566,
+      1767,
+      608
+     ],
+     "text": "city3",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.65,
+     "box": [
+      281,
+      608,
+      999,
+      652
+     ],
+     "text": "if (distu]!= INF && dist[u] + w < n",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 9.51,
+     "box": [
+      1233,
+      625,
+      1319,
+      670
+     ],
+     "text": "start",
+     "conf": 0.71,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 8.36,
+     "box": [
+      1235,
+      702,
+      1345,
+      743
+     ],
+     "text": "roundo",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 10.3,
+     "box": [
+      1233,
+      774,
+      1344,
+      817
+     ],
+     "text": "round 1",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 46.8,
+     "contrast": 10.29,
+     "box": [
+      460,
+      955,
+      1456,
+      1016
+     ],
+     "text": "Dry run: [0, 00, 00, 00] \u2192> [0, 100, 00, 00] \u2192 [0, 100, 200, 700].",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0052.80.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 42.6,
+     "contrast": 6.03,
+     "box": [
+      174,
+      116,
+      473,
+      172
+     ],
+     "text": "C++ and dry run",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.27,
+     "box": [
+      1340,
+      186,
+      1398,
+      225
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.57,
+     "box": [
+      1657,
+      177,
+      1715,
+      216
+     ],
+     "text": "600",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 4.76,
+     "box": [
+      117,
+      240,
+      699,
+      283
+     ],
+     "text": "1 int findCheapestPrice(int n,",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.83,
+     "box": [
+      239,
+      276,
+      794,
+      320
+     ],
+     "text": "vector<vector<int>>& flights,",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 4.91,
+     "box": [
+      241,
+      314,
+      746,
+      357
+     ],
+     "text": "int src,int dst,int k) ",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.88,
+     "box": [
+      202,
+      352,
+      589,
+      395
+     ],
+     "text": "const int INF = 1e9;",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 5.02,
+     "box": [
+      202,
+      390,
+      682,
+      434
+     ],
+     "text": "vector<int> dist(n,INF);",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.47,
+     "box": [
+      1252,
+      389,
+      1321,
+      432
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.91,
+     "box": [
+      204,
+      430,
+      477,
+      471
+     ],
+     "text": "dist[src] = 0;",
+     "conf": 0.81,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.95,
+     "box": [
+      1359,
+      451,
+      1417,
+      490
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.15,
+     "box": [
+      1676,
+      445,
+      1736,
+      484
+     ],
+     "text": "200",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.29,
+     "box": [
+      204,
+      462,
+      1014,
+      509
+     ],
+     "text": "for (int round = ;round <= k; ++round) ",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 5.76,
+     "box": [
+      241,
+      499,
+      1169,
+      546
+     ],
+     "text": "vector<int> next = dist;// read old,write new",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 5.99,
+     "box": [
+      245,
+      541,
+      738,
+      584
+     ],
+     "text": "for (auto& f:flights) ",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.15,
+     "box": [
+      1360,
+      570,
+      1442,
+      611
+     ],
+     "text": "city0",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.68,
+     "box": [
+      1468,
+      568,
+      1552,
+      613
+     ],
+     "text": "city 1",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.84,
+     "box": [
+      1576,
+      571,
+      1661,
+      612
+     ],
+     "text": "city 2",
+     "conf": 0.77,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.38,
+     "box": [
+      280,
+      575,
+      918,
+      622
+     ],
+     "text": "int u = f[0], v = f[1], w = f[2];",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 5.45,
+     "box": [
+      1682,
+      571,
+      1765,
+      612
+     ],
+     "text": "city3",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.96,
+     "box": [
+      283,
+      611,
+      1126,
+      658
+     ],
+     "text": "if (dist[u] != INF && dist[u] + w < next[v])",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 9.52,
+     "box": [
+      1234,
+      632,
+      1317,
+      675
+     ],
+     "text": "start",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.85,
+     "box": [
+      318,
+      653,
+      747,
+      698
+     ],
+     "text": "next[v] = dist[u] + w;",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 8.38,
+     "box": [
+      1234,
+      706,
+      1345,
+      750
+     ],
+     "text": "round o",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 8.8,
+     "box": [
+      1470,
+      711,
+      1544,
+      754
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 5.37,
+     "box": [
+      244,
+      731,
+      478,
+      773
+     ],
+     "text": "dist = next;",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 10.22,
+     "box": [
+      1232,
+      781,
+      1342,
+      822
+     ],
+     "text": "round 1",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.22,
+     "box": [
+      203,
+      801,
+      994,
+      851
+     ],
+     "text": "return dist[dst] == INF ? -1 : dist[dst];",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 46.8,
+     "contrast": 10.29,
+     "box": [
+      460,
+      955,
+      1456,
+      1016
+     ],
+     "text": "Dry run: [0, 00, 00, 00] \u2192> [0, 100, 00, 00] \u2192 [0, 100, 200, 700].",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0055.60.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 42.6,
+     "contrast": 6.1,
+     "box": [
+      176,
+      117,
+      472,
+      170
+     ],
+     "text": "C++ and dry run",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.77,
+     "box": [
+      165,
+      249,
+      708,
+      291
+     ],
+     "text": "int findCheapestPrice(int n,",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.9,
+     "box": [
+      249,
+      287,
+      803,
+      328
+     ],
+     "text": "vector<vector<int>>& flights,",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.94,
+     "box": [
+      249,
+      322,
+      755,
+      367
+     ],
+     "text": "int src,int dst,int k) ",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.94,
+     "box": [
+      1453,
+      331,
+      1510,
+      370
+     ],
+     "text": "100",
+     "conf": 0.71,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 4.9,
+     "box": [
+      209,
+      362,
+      600,
+      405
+     ],
+     "text": "const int INF = 1e9;",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 5.02,
+     "box": [
+      210,
+      399,
+      692,
+      443
+     ],
+     "text": "vector<int> dist(n,INF);",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.52,
+     "box": [
+      1261,
+      399,
+      1329,
+      442
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 4.88,
+     "box": [
+      213,
+      441,
+      485,
+      479
+     ],
+     "text": "dist[src] = 0;",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.07,
+     "box": [
+      1369,
+      461,
+      1425,
+      501
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.15,
+     "box": [
+      1684,
+      452,
+      1744,
+      491
+     ],
+     "text": "200",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 5.32,
+     "box": [
+      212,
+      470,
+      1022,
+      519
+     ],
+     "text": "for (int round = ; round <= k; ++round) ",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 5.42,
+     "box": [
+      250,
+      508,
+      1175,
+      556
+     ],
+     "text": "vector<int> next = dist; // read old, write new",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 5.34,
+     "box": [
+      253,
+      551,
+      751,
+      593
+     ],
+     "text": "for (auto& f : flights) ",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 5.86,
+     "box": [
+      1476,
+      580,
+      1558,
+      622
+     ],
+     "text": "city1",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 8.1,
+     "box": [
+      1581,
+      580,
+      1667,
+      624
+     ],
+     "text": "city 2",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 5.97,
+     "box": [
+      1688,
+      580,
+      1774,
+      624
+     ],
+     "text": "city3",
+     "conf": 0.72,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 4.78,
+     "box": [
+      288,
+      585,
+      926,
+      631
+     ],
+     "text": "int u = f[0], v = f[1], w = f[2];",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 7.08,
+     "box": [
+      291,
+      621,
+      1134,
+      667
+     ],
+     "text": "if (dist[u] != INF && dist[u] + w < next[v])",
+     "conf": 0.84,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 9.59,
+     "box": [
+      1242,
+      642,
+      1324,
+      684
+     ],
+     "text": "start",
+     "conf": 0.76,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 6.88,
+     "box": [
+      327,
+      662,
+      754,
+      708
+     ],
+     "text": "next[v] = dist[u] + w;",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 34.4,
+     "contrast": 10.03,
+     "box": [
+      1241,
+      716,
+      1353,
+      759
+     ],
+     "text": "round 0",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 10.66,
+     "box": [
+      1477,
+      718,
+      1550,
+      765
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 5.39,
+     "box": [
+      252,
+      739,
+      487,
+      784
+     ],
+     "text": "dist = next;",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 8.74,
+     "box": [
+      1242,
+      791,
+      1350,
+      832
+     ],
+     "text": "round 1",
+     "conf": 0.8,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.24,
+     "box": [
+      216,
+      811,
+      1001,
+      858
+     ],
+     "text": "return dist[dst] == INF ? -1 : dist[dst];",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 46.8,
+     "contrast": 10.29,
+     "box": [
+      460,
+      954,
+      1456,
+      1016
+     ],
+     "text": "Dry run: [0, 00, 00, 00] \u2192 [0, 100, 00, 00] \u2192 [0, 100, 200, 700].",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0056.50.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 41.3,
+     "contrast": 6.07,
+     "box": [
+      176,
+      117,
+      470,
+      170
+     ],
+     "text": "C++ and dry run",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 9.44,
+     "box": [
+      1351,
+      198,
+      1409,
+      237
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 4.72,
+     "box": [
+      128,
+      246,
+      712,
+      294
+     ],
+     "text": "1 int findCheapestPrice(int n,",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.83,
+     "box": [
+      251,
+      286,
+      807,
+      329
+     ],
+     "text": "vector<vector<int>>& flights,",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 4.93,
+     "box": [
+      252,
+      322,
+      758,
+      366
+     ],
+     "text": "int src, int dst,int k) ",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.0,
+     "box": [
+      1456,
+      330,
+      1513,
+      369
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 4.85,
+     "box": [
+      213,
+      361,
+      604,
+      404
+     ],
+     "text": "const int INF = 1e9;",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 5.09,
+     "box": [
+      213,
+      398,
+      697,
+      442
+     ],
+     "text": "vector<int> dist(n,INF);",
+     "conf": 0.85,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 4.88,
+     "box": [
+      218,
+      442,
+      489,
+      477
+     ],
+     "text": "distlsrc] = ;",
+     "conf": 0.79,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.0,
+     "box": [
+      1373,
+      460,
+      1430,
+      499
+     ],
+     "text": "100",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 10.14,
+     "box": [
+      1687,
+      452,
+      1746,
+      491
+     ],
+     "text": "200",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 5.32,
+     "box": [
+      215,
+      468,
+      1027,
+      519
+     ],
+     "text": "for (int round = o; round <= k; ++round) {",
+     "conf": 0.87,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 5.44,
+     "box": [
+      252,
+      506,
+      1181,
+      556
+     ],
+     "text": "vector<int> next = dist; // read old, write new",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 5.33,
+     "box": [
+      257,
+      552,
+      750,
+      592
+     ],
+     "text": "for (auto& f :flights) t",
+     "conf": 0.78,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 27.5,
+     "contrast": 6.01,
+     "box": [
+      1479,
+      580,
+      1561,
+      622
+     ],
+     "text": "city1",
+     "conf": 0.82,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 28.9,
+     "contrast": 7.99,
+     "box": [
+      1584,
+      580,
+      1670,
+      624
+     ],
+     "text": "city 2",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 4.76,
+     "box": [
+      291,
+      583,
+      929,
+      631
+     ],
+     "text": "int u = f[0], v = f[1], w = f[2];",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 7.1,
+     "box": [
+      293,
+      619,
+      1138,
+      669
+     ],
+     "text": "if (dist[u] != INF && dist[u] + w < next[v])",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 34.4,
+     "contrast": 9.63,
+     "box": [
+      1245,
+      642,
+      1327,
+      684
+     ],
+     "text": "start",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.88,
+     "box": [
+      331,
+      662,
+      757,
+      707
+     ],
+     "text": "next[v] = dist[u] + w;",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 9.93,
+     "box": [
+      1246,
+      717,
+      1356,
+      757
+     ],
+     "text": "round 0",
+     "conf": 0.77,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 10.63,
+     "box": [
+      1481,
+      718,
+      1554,
+      765
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 5.37,
+     "box": [
+      257,
+      742,
+      489,
+      781
+     ],
+     "text": "dist = next;",
+     "conf": 0.86,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 35.8,
+     "contrast": 8.77,
+     "box": [
+      1245,
+      790,
+      1354,
+      831
+     ],
+     "text": "round 1",
+     "conf": 0.83,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 8.9,
+     "box": [
+      1482,
+      793,
+      1554,
+      837
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 8.73,
+     "box": [
+      1583,
+      793,
+      1664,
+      839
+     ],
+     "text": "200",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 6.21,
+     "box": [
+      218,
+      810,
+      1004,
+      859
+     ],
+     "text": "return dist[dst] == INF ? -1 : dist[dst];",
+     "conf": 0.89,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 46.8,
+     "contrast": 10.29,
+     "box": [
+      460,
+      955,
+      1456,
+      1016
+     ],
+     "text": "Dry run: [0, 00, 00, 00] \u2192> [0, 100, 00, 00] \u2192 [0, 100, 200, 700].",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  },
+  {
+   "image": "/home/claude/work/runs/handdrawn/stills/t0061.80.jpg",
+   "height": 1080,
+   "texts": [
+    {
+     "px": 82.5,
+     "contrast": 6.32,
+     "box": [
+      589,
+      105,
+      1335,
+      209
+     ],
+     "text": "kstops\u2192k+1rounds",
+     "conf": 0.9,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 42.6,
+     "contrast": 6.03,
+     "box": [
+      175,
+      118,
+      471,
+      171
+     ],
+     "text": "C++ and dry run",
+     "conf": 0.81,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 52.3,
+     "contrast": 5.77,
+     "box": [
+      737,
+      212,
+      1187,
+      281
+     ],
+     "text": "copy before you update",
+     "conf": 0.92,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 61.9,
+     "contrast": 9.08,
+     "box": [
+      1406,
+      261,
+      1581,
+      345
+     ],
+     "text": "700V",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 6.65,
+     "box": [
+      696,
+      394,
+      755,
+      434
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 33.0,
+     "contrast": 10.09,
+     "box": [
+      1420,
+      472,
+      1494,
+      520
+     ],
+     "text": "700",
+     "conf": 0.73,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 31.6,
+     "contrast": 7.78,
+     "box": [
+      867,
+      578,
+      927,
+      617
+     ],
+     "text": "100",
+     "conf": 0.75,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 30.3,
+     "contrast": 7.92,
+     "box": [
+      549,
+      671,
+      619,
+      711
+     ],
+     "text": "src",
+     "conf": 0.74,
+     "fail": [],
+     "near": []
+    },
+    {
+     "px": 41.3,
+     "contrast": 9.98,
+     "box": [
+      586,
+      964,
+      1325,
+      1015
+     ],
+     "text": "k stops -\u2192> k + 1 rounds. Copy before you update.",
+     "conf": 0.88,
+     "fail": [],
+     "near": []
+    }
+   ],
+   "fails": []
+  }
+ ]
+}

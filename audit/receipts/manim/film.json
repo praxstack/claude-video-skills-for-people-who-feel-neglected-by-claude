@@ -1,0 +1,11 @@
+{
+ "tool": "manim",
+ "films": [
+  {
+   "file": "lc787-mini-manim.mp4",
+   "bytes": 22721970,
+   "sha256": "9ebb883e767a14480d4350729d911ec4d5ec5077d4ad178982ed6027531ead9b"
+  }
+ ],
+ "missing": []
+}

@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Per-tool legibility numbers, before (audit snapshot) and after (the fixed run), as JSON on stdout."""
-import glob
 import json
 import os
 import sys
 
-A = "/home/claude/work/audit"
-R = "/home/claude/work/runs"
+AUDIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REC = os.path.join(AUDIT, "receipts")  # committed evidence, filled by audit/collect_receipts.py
 TOOLS = ["gsap", "manim", "hyperframes", "remotion", "theatrejs", "threejs", "revideo", "motion-canvas", "handdrawn"]
 
 
@@ -26,6 +25,9 @@ def summarize(path):
         "lowest_contrast_small": round(min((t["contrast"] for t in small), default=0), 2),
         "lowest_contrast": round(min((t["contrast"] for t in texts), default=0), 2),
         "checked_at": d.get("checked_at"),
+        "newest_still": d.get("newest_still"),
+        # the strict rules from the PR review: 4.5:1 at every size, no tolerance
+        "strict": (d.get("rules") or {}).get("min_contrast_large") == 4.5 and (d.get("rules") or {}).get("tolerance") == 0,
     }
     # worst still before
     worst = max(d["report"], key=lambda e: len(e.get("fails", [])), default=None)
@@ -37,7 +39,7 @@ def summarize(path):
 
 def gates(tool):
     try:
-        s = json.load(open(f"{R}/{tool}/.video-state.json"))
+        s = json.load(open(f"{REC}/{tool}/video-state.json"))
     except (OSError, ValueError):
         return None
     ph = s.get("phases", {})
@@ -46,19 +48,26 @@ def gates(tool):
 
 def qa(tool):
     try:
-        d = json.load(open(f"{R}/{tool}/qa/report.json"))
+        d = json.load(open(f"{REC}/{tool}/qa-report.json"))
     except (OSError, ValueError):
         return None
     return {c["name"]: (c["ok"], c["detail"]) for c in d["checks"]} | {"pass": d["pass"], "at": d["at"], "duration": d["probe"]["duration"]}
 
 
+def films(tool):
+    try:
+        return json.load(open(f"{REC}/{tool}/film.json"))["films"]
+    except (OSError, ValueError, KeyError):
+        return []
+
+
 res = {}
 for t in TOOLS:
     res[t] = {
-        "before": summarize(f"{A}/legibility-before/{t}.json"),
-        "after": summarize(f"{R}/{t}/stills/legibility.json"),
+        "before": summarize(f"{AUDIT}/legibility-before/{t}.json"),
+        "after": summarize(f"{REC}/{t}/legibility.json"),
         "gates": gates(t),
         "qa": qa(t),
-        "mp4": sorted(glob.glob(f"{R}/{t}/deliver/*.mp4")),
+        "mp4": [f["file"] for f in films(t)],
     }
 json.dump(res, sys.stdout, indent=1)

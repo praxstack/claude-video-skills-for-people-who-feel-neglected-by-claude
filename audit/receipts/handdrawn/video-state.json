@@ -1,0 +1,213 @@
+{
+ "version": 1,
+ "tool": "handdrawn",
+ "slug": "lc787-mini-handdrawn",
+ "format": "dsa-5part",
+ "created": "2026-10-07T04:14:18+00:00",
+ "phase": "complete",
+ "phases": {
+  "brief": {
+   "status": "done",
+   "at": "2026-10-07T04:14:18+00:00",
+   "warnings": []
+  },
+  "script": {
+   "status": "done",
+   "at": "2026-10-07T04:14:18+00:00",
+   "warnings": [
+    "estimated length 1.0 min (about ±10%) is outside 2.0-8.0 min"
+   ]
+  },
+  "voice": {
+   "status": "done",
+   "at": "2026-10-07T04:15:42+00:00",
+   "warnings": []
+  },
+  "visuals": {
+   "status": "done",
+   "at": "2026-10-08T06:50:54+00:00",
+   "warnings": []
+  },
+  "render": {
+   "status": "done",
+   "at": "2026-10-08T07:29:36+00:00",
+   "warnings": []
+  },
+  "mix": {
+   "status": "done",
+   "at": "2026-10-08T07:29:53+00:00",
+   "warnings": []
+  },
+  "qa": {
+   "status": "done",
+   "at": "2026-10-08T07:31:15+00:00",
+   "warnings": [
+    "qa: length: 1.04 min (target 2.0-8.0)"
+   ]
+  },
+  "deliver": {
+   "status": "done",
+   "at": "2026-10-08T07:31:15+00:00",
+   "warnings": []
+  }
+ },
+ "config": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "min_minutes": 2.0,
+  "max_minutes": 8.0,
+  "deliver": "/home/claude/work/runs/handdrawn/deliver"
+ },
+ "attest": [
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T04:17:13+00:00",
+   "text": "Auditor review of 14 line stills + 4 extra: hand-drawn paper style, graph persistent across chapters, code card ligatures off (!= shown as two glyphs), dry-run table fills. Found: b1 heading O(n^(k+1)) finishes drawing only ~0.5 s before the chapter ends (hold < 1 s); o1 running-total tag shows 100 at dst while plane is mid-leg (resolves to 700 by line end). Starter left unchanged for the baseline test."
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-07T04:25:18+00:00",
+   "text": "Auditor: viewed the 36-tile contact sheet and a phone-size crop of the p4 caption (700 legible). QA report passes all hard checks; length warning expected for the 62 s smoke cut. ASR round trip mean WER 1.4% after the whoosh fix."
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T06:14:16+00:00",
+   "text": "Looked at all 31 stills full size (14 line stills + 17 busiest moments) and 40 chapter-change stills. legibility.py: 89 of 172 failing before -> 0 of 473 failing, 0 close calls, smallest 28 px, lowest contrast 3.15:1 on 38 px text (4.79:1 under 32 px). Fixed: SIZE tokens raised (tags 34, marks 44 on paper slips, chips 34, table heads 32/rows 36, code 32, labels 40); meaning colours lettered in dark text shades; inkSoft/codeDim darkened; code focus by colour-mix + bold instead of alpha; softer vignette and deep blobs; stamps lettered heavier on a cream slip; text caught mid-write retimed to land earlier (MEDIUM, [from,to,price], a stop?, 400 2 stops, old row, a1/a2/b1 labels, copy before you update); re-flowed tree (+70 px, tags beside branches), ladder (y 276, INTERVIEW PICK above the top rung, lands 2 s before exit), code card (y 198), answer ring clear of '='. Chapter labels now pop only in the reserved top-left corner and finish writing before the chapter's caption and first content (the big centre card covered content); fading groups now fade their ink lines (tree lines lingered). b1 heading holds 1.6 s."
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-07T10:13:10+00:00",
+   "text": "Opened qa/contact-sheet.png (36 frames) and all 10 qa/stills full size. qa.py: -16.1 LUFS, true peak -1.4 dBTP, voice sync 14/14, 0 black, 0 frozen, 0 flicker; length 1.04 min is a warning only (mini starter film). Frames: chapter labels sit only in the top-left corner and never over content; captions inside the band; code card 17 lines at 32 px with the focused if-block bold under the highlighter and dimmed lines still readable; dry-run table header chips and row labels readable; INTERVIEW PICK stamp clear above its rung. Seen in motion, by design: the running-total tag counts up (520 shown mid-leg in line-o1), the 700 chip starts its flight on node 3 in line-c1, text writing on in ch0/ch2/ch4 stills. Chapter changes checked in 4x4 sheets from the render for all five chapters: no double images, ghost text or single-frame pops."
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-08T06:50:54+00:00",
+   "text": "Strict legibility (legibility.py, 26 px and 4.5:1 on every text, no tolerance): 39 failing texts in 31 stills before, 0 of 466 failing and 0 close calls after; smallest text 27.5 px ('src'), lowest contrast 4.72:1 (code title). Fixed in the template style.js by darkening the paper text shades (same hues): accent #983117 -> #501A0C, cool #135F53 -> #0A312B, gold #714E09 -> #3A2805, lilac #5A37A8 -> #331F5E, sky #22539E -> #122B53, good #1D6037 -> #0F321D, bad #9F2720 -> #541511, and inkSoft #474964 -> #292A3A (measured theoretical 6.5:1 on the darkest tan under a label, about #C0B298). Strike-through in kit/parts.js now uses the bold text shade instead of the bright red, because the red split the struck label's glyphs and measured 25 px. Re-shot all 31 review stills at the same times. Looked at all 31 stills full size (14 line stills and 17 busiest moments): no clipped, off-frame or overlapping text, captions inside the band, chapter labels in the corner, code glyphs correct (!= drawn as two glyphs), table, tree and ladder labels readable, camera pushes keep the subject in frame. Left unfixed: t0051.00 the flying '100' chip starts on top of its edge tag, so two tags show for a few frames; the caption keeps the ASCII caret in 'O(n^(k+1))' (script text); t0020.60, t0044.50 and t0007.60 are caught mid-write (intended write-on).",
+   "source_hash": "21c44288fe408d75"
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-08T07:31:15+00:00",
+   "text": "Contact sheet (36 tiles, full QA run) and the QA stills ch2-brute-force and line-p4 opened full size: chapter labels in the corner, captions inside the band, legible text (400 · 2 stops, TOO MANY STOPS, dry-run table and code card), camera holds in frame, tiles varied across the film, no double images, ghost text or single-frame pops in the stills. Known and unfixed: the flying edge-tag chip at t51 shows two '100' tags for a few frames. qa.py full: PASS on format, duration, loudness -16.1 LUFS, true peak -1.4 dBTP, voice sync 14/14, 0 black, 0 frozen, 0 flicker; warning only: length 1.04 min for the 62 s starter.",
+   "source_hash": "21c44288fe408d75"
+  }
+ ],
+ "limits": [],
+ "notes": [],
+ "log": [
+  {
+   "at": "2026-10-07T04:14:18+00:00",
+   "kind": "advance",
+   "text": "brief -> script"
+  },
+  {
+   "at": "2026-10-07T04:14:18+00:00",
+   "kind": "advance",
+   "text": "script -> voice"
+  },
+  {
+   "at": "2026-10-07T04:15:42+00:00",
+   "kind": "advance",
+   "text": "voice -> visuals"
+  },
+  {
+   "at": "2026-10-07T04:17:13+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-07T04:20:50+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-07T04:21:02+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-07T04:25:18+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-07T04:25:18+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  },
+  {
+   "at": "2026-10-07T04:55:02+00:00",
+   "kind": "stale",
+   "text": "visuals",
+   "fails": [
+    "every text in the stills is at least 26 px with 4.5:1 contrast (legibility: 89 texts failing)"
+   ]
+  },
+  {
+   "at": "2026-10-07T06:14:16+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-07T10:10:46+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-07T10:11:38+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-07T10:13:10+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-07T10:13:34+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  },
+  {
+   "at": "2026-10-07T15:23:05+00:00",
+   "kind": "stale",
+   "text": "visuals",
+   "fails": [
+    "every text in the stills is at least 26 px with 4.5:1 contrast (legibility: 39 texts failing)"
+   ]
+  },
+  {
+   "at": "2026-10-08T06:50:54+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-08T07:29:36+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-08T07:29:53+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-08T07:31:15+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-08T07:31:15+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  }
+ ],
+ "artifacts": {
+  "silent": {
+   "sha": "d8ac77ed5b65b828",
+   "source_hash": "21c44288fe408d75",
+   "at": "2026-10-08T07:29:36+00:00"
+  }
+ }
+}

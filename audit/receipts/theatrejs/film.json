@@ -1,0 +1,11 @@
+{
+ "tool": "theatrejs",
+ "films": [
+  {
+   "file": "lc787-mini-theatre.mp4",
+   "bytes": 53332997,
+   "sha256": "80c11c92fe94c16d57938adcbe0d2106ca46b62ff293d5b07b41417a76faa8ee"
+  }
+ ],
+ "missing": []
+}

@@ -1,0 +1,32 @@
+0000.4-i1.jpg: 8 texts, 0 failing, 0 close calls
+0003.6-p1.jpg: 9 texts, 1 failing, 0 close calls
+    FAIL contrast 3.28:1 < 4.5              "[1, 2, 100]"
+0006.8-p2.jpg: 15 texts, 0 failing, 0 close calls
+0009.6-p3.jpg: 20 texts, 0 failing, 0 close calls
+0012.6-p4.jpg: 10 texts, 0 failing, 0 close calls
+0018.8-b1.jpg: 12 texts, 0 failing, 0 close calls
+0023.2-q1.jpg: 9 texts, 0 failing, 0 close calls
+0028.1-a1.jpg: 9 texts, 0 failing, 0 close calls
+0030.6-q2.jpg: 13 texts, 0 failing, 0 close calls
+0035.9-a2.jpg: 12 texts, 0 failing, 0 close calls
+0039.6-x1.jpg: 17 texts, 0 failing, 0 close calls
+0043.1-x2.jpg: 20 texts, 0 failing, 0 close calls
+0049.7-c1.jpg: 29 texts, 0 failing, 0 close calls
+0056.7-o1.jpg: 14 texts, 0 failing, 0 close calls
+ch0-intro.jpg: 7 texts, 0 failing, 0 close calls
+ch1-the-problem.jpg: 17 texts, 0 failing, 0 close calls
+ch2-brute-force.jpg: 10 texts, 0 failing, 0 close calls
+ch3-intuition.jpg: 10 texts, 0 failing, 0 close calls
+ch4-every-approach.jpg: 22 texts, 0 failing, 0 close calls
+ch5-c-and-dry-run.jpg: 30 texts, 0 failing, 0 close calls
+t0016.71.jpg: 11 texts, 0 failing, 0 close calls
+t0021.45.jpg: 13 texts, 0 failing, 0 close calls
+t0025.30.jpg: 11 texts, 0 failing, 0 close calls
+t0033.05.jpg: 14 texts, 0 failing, 0 close calls
+t0042.13.jpg: 16 texts, 0 failing, 0 close calls
+t0047.51.jpg: 23 texts, 0 failing, 0 close calls
+t0055.07.jpg: 30 texts, 0 failing, 0 close calls
+t0059.94.jpg: 14 texts, 0 failing, 0 close calls
+
+425 texts in 28 images; 1 break a rule; smallest 30 px
+marked copies in /home/claude/work/runs/threejs/stills/legibility/ (red = breaks a rule, amber = close call); open them

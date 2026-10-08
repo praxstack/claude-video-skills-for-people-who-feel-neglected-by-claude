@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-R = "/home/claude/work/runs"
+REC = os.path.join(os.path.dirname(HERE), "receipts")
 sys.path.insert(0, HERE)
 from notes import TOOLS, PAGE  # noqa: E402
 
@@ -18,7 +18,7 @@ stats = json.loads(subprocess.check_output([sys.executable, os.path.join(HERE, "
 
 def audio(tool):
     try:
-        s = json.load(open(f"{R}/{tool}/audio-eval.json"))["summary"]
+        s = json.load(open(f"{REC}/{tool}/audio-eval.json"))["summary"]
     except (OSError, ValueError, KeyError):
         return None
     return s
@@ -55,7 +55,7 @@ for t in TOOLS:
     row["legib_before"] = b["fails"]
     complete = bool(st["gates"]) and all(v == "done" for v in st["gates"][0].values()) and bool(st["mp4"])
     qa_epoch = datetime.datetime.fromisoformat(st["qa"]["at"]).timestamp() if st.get("qa") else 0
-    if a and a["fails"] == 0 and complete and a["checked_at"] and st["qa"] and a["checked_at"] <= qa_epoch + 1:
+    if a and a["fails"] == 0 and complete and st["qa"] and a.get("strict") and a["newest_still"] and a["newest_still"] <= qa_epoch + 1:
         row["legib_after"] = 0
         row["smallest_after"] = a["smallest_px"]
         row["contrast_after"] = a["lowest_contrast_small"]
@@ -81,8 +81,8 @@ total_before = sum(t["legib_before"] for t in tools)
 total_after = sum(t["legib_after"] or 0 for t in tools if t["legib_after"] is not None)
 data["kpis"] = [
     {"n": "10", "label": "skills audited (router + 9 tool kits)"},
-    {"n": f"{total_before} → {total_after}", "label": f"texts under 26 px or 4.5:1 in the nine starters ({len(fixed)} of 9 kits re-verified end to end)"},
-    {"n": "7 + 5", "label": "code defects and security findings found, fixed and tested"},
+    {"n": f"{total_before} → {total_after}", "label": f"failing texts in the nine starters: before (first, looser gate) and after (strict gate); {len(fixed)} of 9 kits re-verified end to end"},
+    {"n": f'{sum(1 for f in data["findings"] if f["status"] == "fixed")} + {sum(1 for f in data["security"] if f["status"] == "fixed")}', "label": "defects and security findings fixed, each with a test or measurement"},
     {"n": "20/20", "label": "trigger queries routed to the right skill"},
 ]
 json.dump(data, open(os.path.join(HERE, "data.json"), "w"), indent=1)

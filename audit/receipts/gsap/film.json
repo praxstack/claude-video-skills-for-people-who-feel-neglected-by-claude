@@ -1,0 +1,11 @@
+{
+ "tool": "gsap",
+ "films": [
+  {
+   "file": "lc787-mini-gsap.mp4",
+   "bytes": 25604685,
+   "sha256": "77c2e91b68d0a6d9ee37de65e0d1d58be6c67e815310ef8b7eca42c91ba75cd6"
+  }
+ ],
+ "missing": []
+}

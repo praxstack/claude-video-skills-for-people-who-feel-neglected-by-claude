@@ -1,0 +1,11 @@
+{
+ "tool": "threejs",
+ "films": [
+  {
+   "file": "lc787-mini-threejs.mp4",
+   "bytes": 33572911,
+   "sha256": "72666fd8d76490413716d9a53ab27a742bd43fbdbd6d06f71e15fe88b421f891"
+  }
+ ],
+ "missing": []
+}

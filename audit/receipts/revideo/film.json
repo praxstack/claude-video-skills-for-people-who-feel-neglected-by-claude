@@ -1,0 +1,11 @@
+{
+ "tool": "revideo",
+ "films": [
+  {
+   "file": "lc787-mini-revideo.mp4",
+   "bytes": 24674354,
+   "sha256": "8dfdd1ab9bafd9cab5f6fbd5d5a6b4e21f4e919501903443f5cedea45cdf036b"
+  }
+ ],
+ "missing": []
+}

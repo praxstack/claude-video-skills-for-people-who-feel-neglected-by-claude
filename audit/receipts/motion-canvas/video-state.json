@@ -1,0 +1,224 @@
+{
+ "version": 1,
+ "tool": "motion-canvas",
+ "slug": "lc787-mini-mc",
+ "format": "dsa-5part",
+ "created": "2026-10-07T04:20:00+00:00",
+ "phase": "complete",
+ "phases": {
+  "brief": {
+   "status": "done",
+   "at": "2026-10-07T04:20:01+00:00",
+   "warnings": []
+  },
+  "script": {
+   "status": "done",
+   "at": "2026-10-07T04:20:01+00:00",
+   "warnings": [
+    "estimated length 1.0 min (about ±10%) is outside 2.0-8.0 min"
+   ]
+  },
+  "voice": {
+   "status": "done",
+   "at": "2026-10-07T04:20:17+00:00",
+   "warnings": []
+  },
+  "visuals": {
+   "status": "done",
+   "at": "2026-10-08T06:48:48+00:00",
+   "warnings": []
+  },
+  "render": {
+   "status": "done",
+   "at": "2026-10-08T07:52:29+00:00",
+   "warnings": []
+  },
+  "mix": {
+   "status": "done",
+   "at": "2026-10-08T07:52:42+00:00",
+   "warnings": []
+  },
+  "qa": {
+   "status": "done",
+   "at": "2026-10-08T07:53:55+00:00",
+   "warnings": [
+    "qa: length: 1.04 min (target 2.0-8.0)"
+   ]
+  },
+  "deliver": {
+   "status": "done",
+   "at": "2026-10-08T07:53:59+00:00",
+   "warnings": []
+  }
+ },
+ "config": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "min_minutes": 2.0,
+  "max_minutes": 8.0
+ },
+ "attest": [
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T10:12:54+00:00",
+   "text": "Looked at all 22 stills full size (14 line stills + probes at 16.6, 18.6, 26.8, 34.5, 47.8, 50.4, 55.8, 60.4) and every red/amber box in stills/legibility: legibility 108 failing -> 0 failing, 0 close calls (smallest 26.1 px on a pill mid-pop, steady text >= 27.5 px; lowest 5.4:1 below 32 px). Fixed: kit sizes (labels 30, small 28, code 30, captions 40, edge pills 36, values 38, SRC/DST tags 42), dimmed code lines recoloured to grey (>= 5.5:1) instead of 40% alpha, header/caption moved inside the 96 px safe area, C++ signature wrapped to 3 lines, chapter cards timed into the voice gap so they never slide over shown content, flyer no longer doubles its source entry, countdown ring was squashed into an oval with the digit beside it (layout bug) now a proper ring, INTERVIEW PICK tab hung below the last rung instead of overlapping rung 2, dry-run start row settles before round 0 slides out. Checked header/caption 96 px margins, no text overlaps, caption never over the subject, code glyphs (!=, <=, ++, &&) without ligatures. Remaining: faint flyer cross-fade ghost at p1 (3.6 s)."
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-07T10:48:41+00:00",
+   "text": "Contact sheet (36 tiles) and all 10 qa stills (6 chapter + c1, o1, p4, x2): varied frames (title, graph push-ins, tree, question cards with countdown ring, ladder, code + DP table), chapter cards only over outgoing content, header/caption inside safe area, no overlaps, 700! burst reads 700 in Inter digits, code glyphs != <= ++ && correct. Chapter-change sheets at all 6 starts: no double images or single-frame pops. Report: format, duration 62.23 s, -16.1 LUFS / -1.4 dBTP, voice sync 14/14, 0 black, 0 frozen, 0 flicker all PASS; length 1.04 min WARN (the starter mini film is 1 min by design)."
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-08T06:48:48+00:00",
+   "text": "Re-shot the 14 line stills and the 8 probe stills (16.6, 18.6, 26.8, 34.5, 47.8, 50.4, 55.8, 60.4) after the fix; legibility.py strict rules: 355 texts in 22 images, 0 failing, 0 close calls, smallest 27.5 px, lowest contrast 5.4:1 (QUESTION 2, 30.3 px). Fixed the one failure: chapter card 'BRUTE FORCE' at t18.60 measured 3.9:1 because #FFF4EC title sat on the bright accent band (#FF5B2E -> #E0441C -> #B8320F); the band is now deep burnt orange (#B23A12 -> #9A2F0E -> #7C230A), white title 5.9:1 or more across it; the '02' numeral changed from #1A0E08 to #FFF4EC with a dark shadow (the dark numeral would fail on the darker band). Fixed the amber close call: the '100' edge pill at 3.6 s measured 26.1 px mid-pop; edge pill font 36 -> 40 (35.8 px in that frame). Looked at the overview sheet and all 22 stills at full size: text inside the 96 px safe area, captions below the subject, no text overlaps, code glyphs correct (!= <= ++ && without ligatures), the chapter cards read cleanly. Left as is: a faint flyer ghost ('[2,0,100]' dim) behind the 100 pill at 3.6 s (dim, not OCR-detected); the highlight band sits tight under the context line 'vector<int> next = dist;' (text complete, not clipped); the chapter-2 card at 18.6 is drawn while the ch1 graph is still fading behind it, to be judged on the transition strips.",
+   "source_hash": "a960e934e3bc38f6"
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-08T07:10:55+00:00",
+   "text": "Chapter-change fix. Cause: each chapter's clean-up ran until its last word (or after), and the card window opened at last word + 0.05 s, so the old subject faded under the band. Changes: kit/chrome.tsx: the chapter card now starts CLEAR=0.3 s after the previous chapter's last word and the subject (world layer) fades out at that word, then fades back in after the band leaves; band stops are opaque. Scenes ch0 to ch4: the final clean-up starts at voiceEnd(last line) and finishes within 0.25 s (was 0.5 s after the last line, and the card window opened at the last word). Decoder: flying entry fades out by 90% of its flight (kills the 3.6 s ghost; the p1 still at 5.56 s re-checked, clean). Pill font 40. Re-shot all 14 line stills and the 8 probes with the same times, plus 17 chapter-change frames in stills/transitions (outside the gate, reviewed by hand). legibility.py on the 22 gate stills: 353 texts, 0 failing, 0 close calls, smallest 28 px. Looked at at full size: 17.85 s (chapter 1 subject fading, no overlap); 18.2 s (band entering over empty ground); 18.6 s (band opaque, nothing behind it); 19.2 s (subject returns, chapter 2 first line); 22.2 s (chapter 2 clean-up, routes counter fading); 22.95 s (band over empty ground, no labels); 23.4 s (chapter 3 question starts); 38.6 s (chapter 3 clean-up); 38.95 s and 39.3 s (band over empty ground); 39.8 s and 40.4 s (ladder rail label appears); 48.7 s and 49.0 s (chapter 4 clean-up, band over empty ground); 49.4 s (subject back). Left as is: (a) a 2 to 3 px grey glyph sliver below the band's lower edge at about x=150, y=705 in the 38.95 s and 39.3 s frames: source not identified (not in the ladder, which starts at opacity 0); outside the gate set and below the band, so not a text overlap in a settled frame; (b) the last caption of each chapter stays up through the silence until the next chapter's first caption (existing caption behaviour); (c) the 2.6 s title out and the 0.5 s fades are not re-checked after the change beyond the 2.6 s and 2.95 s frames viewed earlier.",
+   "source_hash": "ca460d3ab841cc17"
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-08T07:34:07+00:00",
+   "text": "Contact sheet (36 tiles) and all 10 qa stills (ch0 to ch5 plus p4, x2, c1, o1): varied frames (title with plane arc, graph decode with src/dst tags and the 700! burst in Inter digits, brute-force fan with ROUTES TRIED counter, question cards with countdown ring, complexity ladder with the graph thumbnail, code panel with active-line bar and the DP table, COPY FIRST! burst). The four chapter-card tiles on the sheet (02, 03, 04, 05) show the opaque burnt-orange band over an empty background with no chapter content or labels behind it. Header and captions are inside the safe area, no text overlaps, code glyphs != <= ++ && correct with no ligatures. Report: format, duration 62.23 s, -16.1 LUFS / -1.4 dBTP, voice sync 14/14, 0 black, 0 frozen, 0 flicker all PASS; length 1.04 min WARN (the starter mini film is one minute by design).",
+   "source_hash": "ca460d3ab841cc17"
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-08T07:43:50+00:00",
+   "text": "Chapter-4 sliver fix: kit/ladder.tsx 'FASTER' rail label was created at full opacity when the ladder was added at chapter(4).start - 0.6 (38.97 s), so its bottom showed under the chapter 4 band; it now starts at opacity 0 and fades in with the rail in show(). Re-shot all 14 line stills, the 8 probes (16.6, 18.6, 26.8, 34.5, 47.8, 50.4, 55.8, 60.4) and 19 chapter-change frames in stills/transitions. legibility.py on the 22 gate stills: 353 texts, 0 failing, 0 close calls, smallest 28 px. Looked at full size: t39.30 and t39.60 (card over empty ground, no sliver under the band's lower-left edge) and 0039.6-x1 (FASTER label and rail appear with rungs 1 and 2, inside the safe area, no overlap). The rest of the film is unchanged by this edit (only the ladder's label opacity).",
+   "source_hash": "e42c4012a0fb7239"
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-08T07:53:54+00:00",
+   "text": "Re-render after the ladder label fix. Contact sheet (36 tiles): same varied frames as before; the 04 EVERY APPROACH card tile shows the opaque band over empty ground with no ladder label under its edge; the other card tiles (02, 03, 05) also over empty ground. ch4 qa still: FASTER label and rail visible with the three rungs, pick outline on Bellman-Ford, no overlaps, text inside the safe area. Report: format, duration 62.23 s, -16.1 LUFS / -1.4 dBTP, voice sync 14/14, 0 black, 0 frozen, 0 flicker PASS; length 1.04 min WARN (one-minute starter by design).",
+   "source_hash": "e42c4012a0fb7239"
+  }
+ ],
+ "limits": [],
+ "notes": [],
+ "log": [
+  {
+   "at": "2026-10-07T04:20:01+00:00",
+   "kind": "advance",
+   "text": "brief -> script"
+  },
+  {
+   "at": "2026-10-07T04:20:01+00:00",
+   "kind": "advance",
+   "text": "script -> voice"
+  },
+  {
+   "at": "2026-10-07T04:20:17+00:00",
+   "kind": "advance",
+   "text": "voice -> visuals"
+  },
+  {
+   "at": "2026-10-07T10:12:54+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-07T10:44:52+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-07T10:46:00+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-07T10:48:41+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-07T10:49:11+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  },
+  {
+   "at": "2026-10-07T15:24:51+00:00",
+   "kind": "stale",
+   "text": "visuals",
+   "fails": [
+    "every text in the stills is at least 26 px with 4.5:1 contrast (legibility: 1 texts failing)"
+   ]
+  },
+  {
+   "at": "2026-10-08T06:48:48+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-08T07:10:57+00:00",
+   "kind": "gate-failed",
+   "text": "render",
+   "fails": [
+    "render is newer than every scene source file"
+   ]
+  },
+  {
+   "at": "2026-10-08T07:32:16+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-08T07:32:31+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-08T07:34:07+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-08T07:34:08+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  },
+  {
+   "at": "2026-10-08T07:43:50+00:00",
+   "kind": "stale",
+   "text": "render",
+   "fails": [
+    "render is newer than every scene source file",
+    "render is the scene source changed after this file was made (source ca460d3ab841cc17 -> e42c4012a0fb7239)"
+   ]
+  },
+  {
+   "at": "2026-10-08T07:52:29+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-08T07:52:42+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-08T07:53:55+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-08T07:53:59+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  }
+ ],
+ "artifacts": {
+  "silent": {
+   "sha": "32f39fc88570148c",
+   "source_hash": "e42c4012a0fb7239",
+   "at": "2026-10-08T07:52:29+00:00"
+  }
+ }
+}
