@@ -9,7 +9,7 @@ import { TOTAL } from './kit/time.js';
 import { createStage } from './kit/stage.js';
 import { createOverlay } from './kit/overlay.js';
 import css from './kit/film.css';
-import { C, FONT } from './kit/style.js';
+import { C, FX, FONT, THEME_ID, TONE, inkOf, strokeOf, plateOf } from './kit/style.js';
 import { buildFilm } from './film.js';
 
 import interRegular from 'inter-ui/web/Inter-Regular.woff2';
@@ -43,6 +43,22 @@ function cssVars() {
   set('--f-ui', FONT.ui); set('--f-mono', FONT.mono); set('--f-comic', FONT.comic);
   set('--ink', C.ink); set('--ink-soft', C.inkSoft); set('--ink-faint', C.inkFaint); set('--comment', C.comment); set('--panel', C.panel); set('--panel-line', C.panelLine);
   set('--outline', C.outline); set('--hot', C.hot); set('--good', C.good); set('--bad', C.bad); set('--cool', C.cool); set('--gold', C.gold); set('--token', C.token);
+  // every other overlay colour (film.css holds none): grounds, shadows, inks in a hue, text on fills, syntax
+  set('--page', C.page); set('--vig0', C.vignette[0]); set('--vig1', C.vignette[1]); set('--fade0', C.bottomFade[0]); set('--fade1', C.bottomFade[1]);
+  set('--badge', C.badge); set('--badge-line', C.badgeLine); set('--wtag', C.wtag); set('--wtag-ink', C.wtagInk); set('--cap', C.cap);
+  C.shadow.forEach((v, i) => set(`--sh${i + 1}`, v));
+  set('--halftone', C.halftone); set('--halo1', C.halo[0]); set('--halo2', C.halo[1]);
+  set('--code-bg', C.codeBg); set('--code-bar', C.codeBar); set('--code-hl', C.codeHl);
+  for (const [k, v] of Object.entries(C.syntax)) set(`--syn-${k}`, v);
+  set('--cell', C.cell); set('--cell-line', C.cellLine); set('--rung', C.rung);
+  set('--gold-ink', inkOf(C.gold)); set('--good-ink', inkOf(C.good)); set('--token-ink', inkOf(C.token));
+  set('--on-hot', C.onHot); set('--on-gold', C.onGold); set('--on-good', C.onGood);
+  set('--band-ink', C.bandInk); set('--band-num', C.bandNum); set('--band-stroke', strokeOf(C.bandInk));
+  set('--plate-hot', plateOf(C.hot)); set('--plate-gold', plateOf(C.gold)); set('--plate-good', plateOf(C.good));
+  set('--title-shadow', C.titleShadow); set('--title-stroke', strokeOf(C.ink)); set('--title-stroke2', strokeOf(C.titleInk2));
+  set('--title-ink2', C.titleInk2); set('--title-sub', C.titleSub);
+  set('--stamp-pad', FX.stampPad);
+  document.documentElement.dataset.theme = THEME_ID; document.documentElement.dataset.tone = TONE;
 }
 
 async function init() {
@@ -54,6 +70,7 @@ async function init() {
   const renderFrame = (t) => {
     t = Math.max(0, Math.min(t, TOTAL - 1e-3));
     film.tl.seek(t);
+    stage.apply(t);                                   // theme: the key light follows the chapter
     for (const thing of film.things) thing.apply(t); // camera first (labels project through it), then the 3D actors
     ui.apply(t);
     stage.render();
