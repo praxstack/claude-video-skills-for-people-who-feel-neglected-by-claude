@@ -183,7 +183,7 @@ PAGE = {
          "evidence": "Voice sync dropped silent reference clips from its count, and --skip-flicker removed a check the gate then ignored. Every expected line now counts, and a skipped check fails the qa gate. Test: selftest qa coverage."},
         {"id": "F12", "severity": "medium", "status": "fixed",
          "title": "Four smaller pipeline defects from the review (P2)",
-         "evidence": "Captions longer than 84 characters with no spaces crashed packaging (now split by width); sync_shared --check missed orphan copies after a shared file was deleted (now a manifest plus orphan report); the frontmatter fallback accepted an unterminated quote and CI had no YAML parser (fallback hardened, PyYAML pinned in CI); the Edge voice fallback defeated the voice cache (the cache key is now the full request). Each has a selftest case."},
+         "evidence": "Captions longer than 84 characters with no spaces crashed packaging (now cut in the middle); sync_shared --check missed orphan copies after a shared file was deleted (now a manifest plus orphan report); the frontmatter fallback accepted an unterminated quote and CI had no YAML parser (fallback hardened, PyYAML pinned in CI); the Edge voice fallback defeated the voice cache (the cache key is now the full request). Each has a selftest case."},
     ],
     "security_intro": "Bandit over every Python script, npm audit in the three Node kits, pip-audit over the Python set, a regex "
                       "secret scan over the tree and the full git history, provenance checks on every vendored file, and a read "
