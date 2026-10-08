@@ -225,6 +225,26 @@ def test_legibility(tmp):
     check(L.judge(26.5, 4.6)[0] == [] and L.judge(26.5, 4.6)[1] != [], "26.5 px at 4.6:1 passes as a close call")
     check(L.counted("7", 0.95) and not L.counted("7", 0.6), "a single digit the OCR is sure of is measured; a guess is not")
     check(not L.counted("—", 0.99), "a mark with no letter or digit is not measured")
+    import numpy as np
+    xh = np.array([17.0, 17.0, 16.8, 17.0])  # "src =": every glyph is x-height tall, 30 px JetBrains Mono at 1080p
+    check(abs(L.glyph_px(np, xh, "src =", 1.0) - 30.4) < 0.5, "a text of short letters only is sized by its x-height")
+    check(L.glyph_px(np, xh, "dst", 1.0) < 26, "a text with a tall letter is sized by its tallest glyph")
+    check(L.glyph_px(np, np.array([17.0, 22.0, 17.0]), "src", 1.0) < 31,
+          "short letters with one taller glyph (a misread capital) are not scaled up by the x-height")
+    check(L.glyph_px(np, np.array([11.2, 11.2, 11.0]), "src =", 1.0) < 26, "20 px short letters still fail")
+    import cv2
+    # a pale chip (0.80) with a green outline (0.25) along the OCR box's border, dark glyphs (0.05) inside
+    P = np.full((50, 150), 0.80)
+    P[:3, :] = P[-3:, :] = P[:, :3] = P[:, -3:] = 0.25
+    for x in range(20, 130, 22):
+        P[14:36, x:x + 12] = 0.05
+    m = L.measure(np, cv2, None, P, [[3, 3], [147, 3], [147, 47], [3, 47]], 1.0, "dst = 3")
+    check(m and m["contrast"] > 8, "text inside an outlined chip is measured against the chip, not its outline")
+    P2 = P.copy(); P2[14:36][P2[14:36] == 0.05] = 0.55
+    for x in range(20, 130, 22):
+        P2[14:36, x:x + 12] = 0.55
+    m2 = L.measure(np, cv2, None, P2, [[3, 3], [147, 3], [147, 47], [3, 47]], 1.0, "dst = 3")
+    check(m2 and m2["contrast"] < 4.5, "faint text inside an outlined chip still fails")
     v, pr = make_project(tmp, "leg-rules")
     os.makedirs(pr.p("stills"))
     for i in range(3):
