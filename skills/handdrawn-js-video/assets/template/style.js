@@ -7,6 +7,9 @@
 'use strict';
 const STYLE_NAME = 'paper';
 
+// Pip the mascot (kit/mascot.js). Skin, hair and eyes stay natural in every theme; a registry theme recolours the clothes.
+const PIP_COLOURS = { skin: '#F2C29B', hair: '#3B2A2A', coat: '#2FA58F', coat2: '#28917D', scarf: '#E2725B', hat: '#F2C14E', hat2: '#E0A63A', legs: '#2B2F5E', boots: '#4A2F2F', pack: '#E2725B', rim: '#FFF8EC', eye: '#1A1530', cheek: '#F29B9B', shine: '#fff' };
+
 const FONT = { hand: 'Patrick Hand', brush: 'Caveat Brush', mono: 'JetBrains Mono' };
 
 const THEMES = {
@@ -39,6 +42,14 @@ const THEMES = {
     stroke: { w: 3.6, rough: 1.5, passes: 2, chalk: false },
     boilFps: 10, boilAmp: 1.0, jitter: 0.55,   // line boil changes 10x a second; cut-outs jitter like stop motion
     grainBoil: false,                          // true: grain flickers with the boil (livelier, ~1.5x bigger MP4)
+    // every other colour the kit draws (kept here so nothing in kit/ or scenes.js hard-codes one)
+    warm: '#E2725B', halo: 'rgba(251,243,226,.9)', goodSoft: '#E9F7D8', costTag: '#FFF3C4', spark: '#FFFBEA', sheen: 'rgba(255,255,255,.35)',
+    tagHole: 'rgba(36,40,74,.45)', tapeShine: '#fff', curl: ['rgba(90,60,30,0)', 'rgba(90,60,30,.10)'], burstHalo: '#FFF8E6',
+    crease: ['rgba(255,255,250,.22)', 'rgba(90,60,30,.07)'], keyLight: ['rgba(255,246,220,.30)', 'rgba(255,246,220,0)'],
+    grainSpecks: ['rgba(255,250,235,.10)', 'rgba(20,12,4,.10)'], shade: '#3C2612', shadeK: 1, chipTo: '#FFFFFF', chipK: 0.38,
+    hills: ['#CFC99A', '#E7BE8E'], cloud: '#FBF3E1', pipShadow: 'rgba(40,25,10,.25)',
+    plane: { under: '#D9CBAE', mid: '#ECE3CC', top: '#FCF8EE', crease: 'rgba(90,80,60,.45)', wind: 'rgba(80,60,40,.45)' },
+    capBand: 'rgba(0,0,0,.35)', lineFill: 'rgba(255,255,255,.06)', boardFill: '#000000', grid: '#EAF3FF', smudge: '#E6F0E6',
     mascot: true,
   },
   chalk: {
@@ -58,6 +69,13 @@ const THEMES = {
     codeDim: '#AEB7AE',
     stroke: { w: 3.8, rough: 1.7, passes: 2, chalk: true },
     boilFps: 8, boilAmp: 1.1, jitter: 0,
+    warm: '#E8B98A', halo: 'rgba(0,0,0,.35)', goodSoft: '#E9F7D8', costTag: undefined, spark: '#FFFBEA', sheen: 'rgba(255,255,255,.35)',
+    tagHole: 'rgba(0,0,0,0)', tapeShine: '#fff', curl: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'], burstHalo: null,
+    crease: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'], keyLight: ['rgba(255,255,255,.06)', 'rgba(255,246,220,0)'],
+    grainSpecks: ['rgba(255,250,235,.10)', 'rgba(20,12,4,.10)'], shade: '#000000', shadeK: 1.6, chipTo: '#FFFFFF', chipK: 0.38,
+    hills: ['#CFC99A', '#E7BE8E'], cloud: '#FBF3E1', pipShadow: 'rgba(40,25,10,.25)',
+    plane: { under: '#D9CBAE', mid: '#ECE3CC', top: '#FCF8EE', crease: 'rgba(90,80,60,.45)', wind: 'rgba(80,60,40,.45)' },
+    capBand: 'rgba(0,0,0,.35)', lineFill: 'rgba(255,255,255,.06)', boardFill: '#000000', grid: '#EAF3FF', smudge: '#E6F0E6',
     mascot: false,
   },
   blueprint: {
@@ -77,6 +95,13 @@ const THEMES = {
     codeDim: '#A9C6EA',
     stroke: { w: 2.6, rough: 1.1, passes: 2, chalk: false },
     boilFps: 12, boilAmp: 0.8, jitter: 0,
+    warm: '#E8B98A', halo: 'rgba(0,0,0,.35)', goodSoft: '#E9F7D8', costTag: undefined, spark: '#FFFBEA', sheen: 'rgba(255,255,255,.35)',
+    tagHole: 'rgba(0,0,0,0)', tapeShine: '#fff', curl: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'], burstHalo: null,
+    crease: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'], keyLight: ['rgba(255,255,255,.06)', 'rgba(255,246,220,0)'],
+    grainSpecks: ['rgba(255,250,235,.10)', 'rgba(20,12,4,.10)'], shade: '#000000', shadeK: 1.6, chipTo: '#FFFFFF', chipK: 0.38,
+    hills: ['#CFC99A', '#E7BE8E'], cloud: '#FBF3E1', pipShadow: 'rgba(40,25,10,.25)',
+    plane: { under: '#D9CBAE', mid: '#ECE3CC', top: '#FCF8EE', crease: 'rgba(90,80,60,.45)', wind: 'rgba(80,60,40,.45)' },
+    capBand: 'rgba(0,0,0,.35)', lineFill: 'rgba(255,255,255,.06)', boardFill: '#000000', grid: '#EAF3FF', smudge: '#E6F0E6',
     mascot: false,
   },
 };
@@ -89,10 +114,93 @@ const THEMES = {
 const SIZE = { title: 118, headline: 84, chapter: 88, chapterCorner: 0.56, body: 44, label: 40, small: 34, caption: 42, code: 32, table: 46,
   tag: 34, tagMin: 0.94, mark: 44, markMin: 1, chip: 34, head: 32, rowLabel: 36 };
 
+// ------------------------------------------------------------------ registry themes (scripts/themes.json)
+// source/theme.js sets window.THEME. The shipped file sets it to null: the style keeps its own palette above
+// ('original', untouched). `python3 $S/theme.py emit <id> --format global --out source/theme.js` writes a registry
+// theme there; themeStyle() then maps its tokens onto the style's roles (references/handdrawn-guide.md, "Themes").
+// Fills stay fills; text gets the theme's solved inks; light themes keep the paper look (white cut-outs on a
+// tinted paper, multiply grain, soft shadows instead of glows), dark ones become dark paper with light ink.
+const THEME_ = (typeof window !== 'undefined' && window.THEME) || null;
+const Colour = (() => {
+  const rgb = (h) => { const n = parseInt(h.slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const mix = (a, b, u) => { const p = rgb(a), q = rgb(b); return hex(p.map((v, i) => v + (q[i] - v) * u)); };
+  const alpha = (h, a) => { const [r, g, b] = rgb(h); return `rgba(${r},${g},${b},${a})`; };
+  const lum = (h) => { const [r, g, b] = rgb(h).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const worst = (c, surfaces) => Math.min(...surfaces.map((s) => ratio(c, s)));
+  // move c toward black or white (whichever side its surfaces leave room on) until it reaches `target` on all of them
+  const ensure = (c, surfaces, target) => {
+    if (worst(c, surfaces) >= target) return c;
+    const end = lum(c) < surfaces.reduce((a, s) => a + lum(s), 0) / surfaces.length ? '#000000' : '#FFFFFF';
+    for (let u = 0.04; u <= 1.0001; u += 0.04) { const m = mix(c, end, u); if (worst(m, surfaces) >= target) return m; }
+    return end;
+  };
+  return { rgb, hex, mix, alpha, lum, ratio, worst, ensure };
+})();
+
+function themeStyle(base, T) {
+  const { mix, alpha: A, lum, ensure, ratio } = Colour, dark = T.tone === 'dark';
+  // the paper: dark themes use bg (mottled toward deep and bg2); light themes use deep as the paper and bg (a touch
+  // whiter) for the cards, so cut-outs stand off the paper the way cream cards stand off the tan original. Every
+  // surface text sits on stays between the theme's own surfaces, where its inks are solved.
+  const ground = dark ? T.bg : T.deep;
+  const card = dark ? mix(T.bg, lum(T.panel) >= lum(T.bg) ? T.panel : T.panel2, 0.55) : mix(T.bg, '#FFFFFF', 0.35);
+  const hlA = dark ? 0.14 : 0.38, hlCard = mix(card, T.gold, hlA); // a highlighter swipe on a card (text sits on it)
+  // every surface text sits on: the paper, the cards, a highlighted row. The hand fonts and thin mono strokes measure
+  // well under their colour's nominal ratio, so text colours get headroom over the theme's 4.6:1 inks
+  const surf = [ground, card, hlCard, T.bg2];
+  const lift = (c, target) => ensure(c, surf, target);
+  const fills = { accent: T.accent, warm: T.warm, good: T.good, bad: T.bad, cool: T.cool, gold: T.gold, violet: T.violet };
+  const onOf = Object.fromEntries(Object.entries(fills).map(([k, v]) => [v, T['on' + k[0].toUpperCase() + k.slice(1)]]));
+  // ink for a label on a filled shape: the theme's on<Hue> for its own fills, else the best of text / bg / deep
+  const inkOn = (fill) => {
+    if (onOf[fill] && ratio(onOf[fill], fill) >= 4.6) return onOf[fill];
+    const c = [T.text, T.bg].sort((a, b) => ratio(b, fill) - ratio(a, fill))[0];
+    return ensure(c, [fill], 6);
+  };
+  const node = [T.warm, T.cool, T.gold, T.violet, T.accent, T.bad, T.good, mix(T.warm, T.gold, 0.5)];
+  const edge = dark ? mix(card, T.text, 0.22) : '#FFFFFF';
+  const deepInk = (c) => ensure(c, [card, hlCard], 6.5); // code is thin 32 px mono: it measures well under its colour's ratio
+  const th = {
+    ...base,
+    bg: ground, bgDeep: dark ? T.deep : ground, bgLight: dark ? T.bg2 : T.bg,
+    fiber: dark ? A('#000000', 0.10) : A(T.shadow, 0.045), fiberLight: dark ? A(T.text, 0.03) : A('#FFFFFF', 0.16),
+    vignette: dark ? A(T.deep, 0.6) : A(mix(T.deep, T.shadow, 0.35), 0.26), grain: dark ? 0.32 : 0.4, deepBlob: dark ? 1 : 0.6,
+    grainBlend: dark ? 'screen' : 'multiply', grainSpecks: [A('#FFFFFF', 0.10), A('#000000', 0.10)],
+    ink: lift(T.text, 8.5), inkSoft: lift(T.muted, 6.5), inkFaint: A(T.text, 0.32),
+    card, cardEdge: edge, cardInk: lift(T.text, 8.5), rule: mix(card, T.accent, dark ? 0.28 : 0.3), margin: mix(card, T.bad, 0.45),
+    sticky: mix(card, T.gold, 0.45), kraft: mix(card, T.warm, 0.3), tape: dark ? A(T.gold, 0.42) : A(mix(T.gold, '#FFFFFF', 0.3), 0.75),
+    shadow: dark ? A('#000000', 0.55) : A(T.shadow, 0.28),
+    accent: T.accent, cool: T.cool, gold: T.gold, lilac: T.violet, sky: T.accent, warm: T.warm,
+    good: T.good, bad: T.bad, hl: A(T.gold, hlA), glow: A(T.gold, dark ? 0.42 : 0.38),
+    txt: { accent: lift(T.accentInk, 6), cool: lift(T.coolInk, 6), gold: lift(T.goldInk, 6), lilac: lift(T.violetInk, 6), sky: lift(T.accentInk, 6), good: lift(T.goodInk, 6), bad: lift(T.badInk, 6), warm: lift(T.warmInk, 6) },
+    node, nodeInk: node.map(inkOn), burst: [T.warm, T.gold],
+    syntax: { kw: deepInk(T.accentInk), type: deepInk(T.warmInk), num: deepInk(T.goodInk), str: deepInk(T.violetInk), com: ensure(T.dim, [card], 6), fn: deepInk(T.goldInk), txt: deepInk(T.text) },
+    codeDim: ensure(T.dim, [card], 6),
+    halo: dark ? A(T.deep, 0.85) : A(card, 0.9), goodSoft: mix(T.good, '#FFFFFF', dark ? 0.5 : 0.8),
+    costTag: dark ? mix(card, T.gold, 0.22) : mix(T.gold, '#FFFFFF', 0.72), spark: dark ? mix(T.gold, '#FFFFFF', 0.6) : '#FFFFFF',
+    tagHole: dark ? A(T.deep, 0.7) : A(T.text, 0.45), curl: [A(T.shadow, 0), A(T.shadow, dark ? 0.18 : 0.1)], burstHalo: null,
+    crease: [dark ? A(T.text, 0.04) : A('#FFFFFF', 0.22), A(dark ? '#000000' : T.shadow, dark ? 0.18 : 0.07)],
+    keyLight: dark ? null : [A('#FFFFFF', 0.28), A('#FFFFFF', 0)], lights: T.lights, lightA: 0.07,
+    shade: dark ? T.deep : T.shadow, shadeK: dark ? 2.4 : 0.8, chipTo: card, chipK: dark ? 0.7 : 0.45,
+    hills: dark ? [mix(T.deep, T.good, 0.12), mix(T.deep, T.warm, 0.12)] : [mix(ground, T.good, 0.22), mix(ground, T.warm, 0.2)],
+    cloud: dark ? mix(T.bg, T.text, 0.1) : mix(card, '#FFFFFF', 0.5), pipShadow: A(dark ? '#000000' : T.shadow, dark ? 0.35 : 0.25),
+    plane: dark ? { under: mix(T.text, card, 0.5), mid: mix(T.text, card, 0.3), top: mix(T.text, card, 0.1), crease: A(T.deep, 0.45), wind: A(T.text, 0.45) }
+      : { under: mix(card, T.deep, 0.75), mid: mix(card, T.deep, 0.35), top: card, crease: A(T.shadow, 0.35), wind: A(T.shadow, 0.4) },
+    pip: { coat: T.cool, coat2: mix(T.cool, '#000000', 0.12), scarf: T.warm, pack: T.warm, hat: T.gold, hat2: mix(T.gold, '#000000', 0.1),
+      legs: dark ? mix(T.accent, T.deep, 0.45) : mix(T.accent, T.text, 0.55), boots: mix(T.warm, '#000000', 0.6), rim: edge },
+    glowShadow: dark ? null : A(T.shadow, 0.3),   // light grounds: a glow would read as a smudge, so it becomes a soft shadow
+    inkOn, theme: T,
+  };
+  return th;
+}
+
 const S = (() => {
   let name = STYLE_NAME;
   try { const q = new URLSearchParams(location.search).get('style'); if (q && THEMES[q] && !/render/.test(location.search)) name = q; } catch (e) { /* no location */ }
-  const th = THEMES[name], txtOf = {};
+  const base = THEMES[name], th = THEME_ ? themeStyle(base, THEME_) : base, txtOf = {};
   for (const [k, v] of Object.entries(th.txt || {})) if (th[k]) txtOf[th[k]] = v; // bright colour -> its text shade
-  return Object.assign({ name, font: FONT, size: SIZE, txtOf, codeDim: th.inkSoft }, th);
+  const inkOn = th.inkOn || ((fill, orig) => orig ?? th.nodeInk[0]); // original: each call site keeps its own ink
+  return Object.assign({ name, font: FONT, size: SIZE, txtOf, codeDim: th.inkSoft }, th, { inkOn });
 })();

@@ -13,6 +13,7 @@ real font outlines, cut-outs pop with squash and stretch and jitter like stop mo
 paper plane flying its routes, camera push-ins, torn-paper chapter labels, comic callouts, stamps, an input note
 whose values fly into the graph, a code card with a highlighter, a dry-run table and a complexity ladder.
 Styles: `paper` (default), `chalk`, `blueprint`, switched with one line in `source/style.js`.
+Themes: any of the 30 registry themes (`references/themes.md`) recolours it via `source/theme.js` (guide, "Themes").
 
 Every skill in this family makes the same thing: a finished, narrated MP4 with a natural voice, music and
 effects baked in, built through a state machine that survives interruptions and refuses to deliver anything

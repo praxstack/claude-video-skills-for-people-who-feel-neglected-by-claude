@@ -163,8 +163,9 @@ function table(o) {
       const col = (o.colColors || S.node)[c % S.node.length], cx = lw + c * cw + cw / 2;
       ctx.save(); ctx.translate(cx, hh / 2 + 4); ctx.scale(k.sx, k.sy);
       const chH = Math.round(headSize * 1.32);
-      if (S.kind === 'paper') { pathPts(ctx, rrPts(-cw / 2 + 6, -chH / 2, cw - 12, chH, 6)); ctx.fillStyle = mixHex(col, '#FFFFFF', 0.38); ctx.fill(); }
-      drawText(ctx, s, 0, 0, { size: headSize, color: S.kind === 'paper' ? S.ink : col, align: 'center', base: 'middle', maxW: cw - 18 });
+      const chip = mixHex(col, S.chipTo, S.chipK); // the column's node colour, lightened toward the card
+      if (S.kind === 'paper') { pathPts(ctx, rrPts(-cw / 2 + 6, -chH / 2, cw - 12, chH, 6)); ctx.fillStyle = chip; ctx.fill(); }
+      drawText(ctx, s, 0, 0, { size: headSize, color: S.kind === 'paper' ? S.inkOn(chip, S.ink) : col, align: 'center', base: 'middle', maxW: cw - 18 });
       ctx.restore();
     });
     rows.forEach((s, r) => drawText(ctx, s, 22, hh + r * rh + rh / 2 + labelSize * 0.38, { size: labelSize, color: S.inkSoft, write: P(t, at + 0.3 + r * 0.1, 0.4, Ease.lin), t, maxW: lw - 30 }));

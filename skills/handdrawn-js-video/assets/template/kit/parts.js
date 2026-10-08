@@ -28,7 +28,7 @@ function captionBand(o = {}) {
     const nL = A.ls.length, bh = nL * A.sz * 1.18 + 30, bw = Math.ceil((w + 100) / 40) * 40, cy = H - 92 + (1 - band) * 40;
     ctx.save(); ctx.globalAlpha *= band;
     if (S.kind === 'paper') drawCard(ctx, W / 2 - bw / 2, cy - bh / 2, bw, Math.round(bh / 10) * 10, { kind: 'label', tape: 0, seed: 991 + bw, res: 1 });
-    else { ctx.fillStyle = 'rgba(0,0,0,.35)'; pathPts(ctx, rrPts(W / 2 - bw / 2, cy - bh / 2, bw, bh, 14)); ctx.fill(); }
+    else { ctx.fillStyle = S.capBand; pathPts(ctx, rrPts(W / 2 - bw / 2, cy - bh / 2, bw, bh, 14)); ctx.fill(); }
     const ta = Math.min(P(t, l.start, 0.2, Ease.out), 1 - P(t, l.end - 0.12, 0.12, Ease.in) * (nx ? 1 : 0));
     const ink = S.kind === 'paper' ? S.cardInk : S.ink;
     A.ls.forEach((s, k) => drawText(ctx, s, W / 2, cy - (nL - 1) * A.sz * 0.59 + k * A.sz * 1.18 + A.sz * 0.3 + (1 - ta) * 8, { size: A.sz, color: ink, align: 'center', alpha: ta }));
@@ -57,7 +57,7 @@ function chapterLabels(o = {}) {
       const off = P(t, tOut, 0.3, Ease.in); // slides off to the left, out of the frame, over nothing
       // a short dim of the world across the gap marks the chapter change
       const dim = env(t, c.start - 0.8, c.start + 0.2, 0.3, 0.4) * 0.18;
-      if (dim > 0) { ctx.fillStyle = S.kind === 'paper' ? `rgba(60,38,18,${dim})` : `rgba(0,0,0,${dim * 1.6})`; ctx.fillRect(0, 0, W, H); }
+      if (dim > 0) { ctx.fillStyle = hexA(S.shade, dim * S.shadeK); ctx.fillRect(0, 0, W, H); } // shade toward the theme's deep
       ctx.save(); ctx.translate(cx - off * (w * cs + 140), cy); ctx.rotate(-0.006 - off * 0.08); ctx.scale(cs * p.sx, cs * p.sy);
       drawCard(ctx, -w / 2, -h / 2, w, h, { kind: 'label', tape: 1, seed: 300 + c.n });
       const col = S.node[c.n % S.node.length], ink = S.kind === 'paper' ? S.cardInk : S.ink;
@@ -72,7 +72,7 @@ function chapterLabels(o = {}) {
 function discSprite(label, color, ink, r = 44, font = 'brush') {
   return cached(`disc:${S.name}:${label}:${color}:${r}:${font}`, () => sprite(r * 2 + 60, r * 2 + 60, r + 30, r + 30, (g) => {
     cutout(g, ellipsePts(0, 0, r, r, 44), color, { seed: hashStr(label + color), edge: 4.5, shadow: 9 });
-    if (S.kind === 'paper') { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r * 0.8, -2.6, -1.2); g.stroke(); }
+    if (S.kind === 'paper') { g.strokeStyle = S.sheen; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r * 0.8, -2.6, -1.2); g.stroke(); }
     drawText(g, label, 0, 0, { font, size: r * (label.length > 2 ? 0.8 : 1.15), color: S.kind === 'paper' ? ink : color, align: 'center', base: 'middle' });
   }, 2.5));
 }
@@ -113,7 +113,7 @@ function questionCard(q, a, o = {}) {
     ctx.save(); ctx.translate(0, yy);
     drawCard(ctx, x, 0, cw, Math.round(ch / 10) * 10, { kind: 'note', tape: 2, seed: 500 + n, first: 64, rule: Math.round(sz * 1.22), marginX: 120 });
     const ink = S.kind === 'paper' ? S.cardInk : S.ink;
-    blit(ctx, discSprite('Q' + n, S.accent, S.nodeInk[0], 38), x + 62, 58, { t, jit: 'q' + n });
+    blit(ctx, discSprite('Q' + n, S.accent, S.inkOn(S.accent), 38), x + 62, 58, { t, jit: 'q' + n });
     // written in the first half of the spoken words, so the text has landed while it is still being said
     drawLines(ctx, qLines, x + 150, 62 + sz * 0.3, { size: sz, color: ink, lh: sz * 1.22, write: P(t, vAt(q), Math.min(1.4, Lq.voiceDur * 0.55), Ease.lin), t, seed: 'q' + n });
     if (aLines.length) drawLines(ctx, aLines, x + 150, 62 + sz * 0.3 + qLines.length * sz * 1.22 + 10, { size: sz - 2, color: S.cool, lh: sz * 1.2, write: P(t, vAt(a), Math.min(1.1, La.voiceDur * 0.5), Ease.lin), t, seed: 'a' + n });
@@ -145,7 +145,7 @@ function burstSprite(text, size, colors) {
       const star = (rOut, rIn, seed) => { const r = mulberry32(seed), p = []; for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * TAU, rr = i % 2 ? rIn * (0.9 + r() * 0.2) : rOut * (0.85 + r() * 0.3); p.push([Math.cos(a) * rr * 1.25, Math.sin(a) * rr * 0.85]); } return p; };
       cutout(g, star(R, R * 0.7, hashStr(text)), colors[0], { seed: hashStr(text), edge: 5, shadow: 14 });
       cutout(g, star(R * 0.78, R * 0.58, hashStr(text) + 1), colors[1], { seed: hashStr(text) + 2, edge: 0, shadow: 0, hatch: false });
-      drawText(g, text, 0, 0, { font: 'brush', size, color: S.kind === 'paper' ? S.ink : colors[1], align: 'center', base: 'middle', halo: S.kind === 'paper' ? '#FFF8E6' : null, haloW: 9 });
+      drawText(g, text, 0, 0, { font: 'brush', size, color: S.kind === 'paper' ? S.inkOn(colors[1], S.ink) : colors[1], align: 'center', base: 'middle', halo: S.kind === 'paper' ? S.burstHalo : null, haloW: 9 });
     }, 2);
   });
 }
@@ -239,13 +239,13 @@ function scenery(o = {}) {
     pts.push([w, 330], [0, 330]);
     return sprite(w, 340, 0, 0, (g) => cutout(g, pts, color, { seed, edge: 4, shadow: 14, tex: 1 }), 1);
   });
-  const layers = o.hills || [[0.42, 11, '#CFC99A', 170, 110, 260], [0.68, 12, '#E7BE8E', 215, 80, 190]];
+  const layers = o.hills || [[0.42, 11, S.hills[0], 170, 110, 260], [0.68, 12, S.hills[1], 215, 80, 190]];
   for (const [depth, seed, color, base, amp, wl] of layers) back(depth, 1 + depth, (ctx) => blit(ctx, hill(seed, color, base, amp, wl), -450, H - 330 + (1 - depth) * 40));
   const cloud = (seed, w) => cached(`cloud:${seed}`, () => {
     const r = mulberry32(seed), pts = [];
     for (let i = 0; i <= 5; i++) { const cx = -w / 2 + (i / 5) * w, cr = w * (0.12 + r() * 0.08); for (let a = Math.PI; a <= Math.PI * 2.001; a += Math.PI / 10) pts.push([cx + Math.cos(a) * cr, -4 + Math.sin(a) * cr * (0.9 + r() * 0.4)]); }
     pts.push([w / 2 + 10, 8], [-w / 2 - 10, 8]);
-    return sprite(w + 120, w * 0.6, w / 2 + 60, w * 0.42, (g) => cutout(g, pts, '#FBF3E1', { seed, edge: 3, shadow: 12, tex: 0.8 }), 1);
+    return sprite(w + 120, w * 0.6, w / 2 + 60, w * 0.42, (g) => cutout(g, pts, S.cloud, { seed, edge: 3, shadow: 12, tex: 0.8 }), 1);
   });
   const clouds = o.clouds || [[0.3, 61, 260, 1500, 70, 6], [0.5, 62, 200, 760, 40, 4], [0.38, 63, 230, 1850, 230, 5]];
   for (const [depth, seed, w, x0, y, v] of clouds) back(depth, 3 + depth, (ctx, t) => { const x = ((x0 + t * v + 300) % (W + 700)) - 300; blit(ctx, cloud(seed, w), x, y, { alpha: 0.95 }); });

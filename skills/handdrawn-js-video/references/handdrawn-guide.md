@@ -6,7 +6,7 @@ frame on any worker in any order, and what makes the hand-drawn feel controllabl
 jitter and stroke-on drawing are all functions of `t` and a seed.
 
 Contents: [Setup](#setup) · [Project anatomy](#project-anatomy) · [Timing API](#timing-api) ·
-[Kit catalogue](#kit-catalogue) · [Recipes](#recipes) · [Styles](#styles) · [Rendering](#rendering) ·
+[Kit catalogue](#kit-catalogue) · [Recipes](#recipes) · [Styles](#styles) · [Themes](#themes) · [Rendering](#rendering) ·
 [Gotchas](#gotchas) · [Laptop differences](#laptop-differences)
 
 ## Setup
@@ -45,6 +45,7 @@ Click to play with `voice/narration.wav`; space pauses, left/right seek 2 s, num
 source/
   index.html        canvas #c (1920x1080) + script tags in load order; never needs editing
   timing.js         window.TIMING, written by voice.py --emit source/timing.js (do not edit)
+  theme.js          window.THEME: null (original) or a registry theme emitted by theme.py (see Themes)
   style.js          STYLE_NAME ('paper' | 'chalk' | 'blueprint') and every colour, font, size, boil rate
   scenes.js         THE FILM: buildFilm() declares every element, keyed to line ids. Replace this file.
   main.js           page contract (READY, TOTAL, renderFrame, CAPTURE_SELECTOR) + preview player
@@ -208,6 +209,45 @@ text uses `S.inkSoft` (paper `#292A3A`, nearly the ink, because it must reach 4.
 toward `S.codeDim` (paper `#45475D`, about 8:1 on the card), not faded, and the focused lines turn bold under
 the highlighter. The paper backdrop's vignette is `.28` and its deep blobs are scaled by `deepBlob` 0.6 so the
 open paper never gets dark enough to sink ink text.
+
+## Themes
+
+The 30 registry themes (`references/themes.md`, `python3 $S/theme.py list`) recolour the chosen style. The theme
+file is `source/theme.js`, loaded before `style.js`; the template ships it as `window.THEME = null`, which means
+`original` (the style's own palette, pixel for pixel). To use a theme:
+
+```bash
+python3 $S/vstate.py set theme=catppuccin-mocha
+python3 $S/theme.py emit catppuccin-mocha --format global --out source/theme.js    # back to original: copy the template's theme.js
+```
+
+`themeStyle()` in `style.js` maps the tokens onto the style's roles; scenes and kit only read `S.*`, so nothing
+else changes. Light themes keep the paper look (white cut-outs on a tinted paper); dark themes become dark
+paper: the same cut-outs, torn rims, tape and shadows on the theme's ground, lettered in light ink.
+
+| Kit role | Theme token |
+|---|---|
+| paper `bg`, mottling `bgDeep` / `bgLight` | dark: `bg`, `deep` / `bg2`; light: `deep` (the paper), `deep` / `bg` |
+| `card` (notes, code card, tags, slips, caption band) | dark: between `bg` and `panel`; light: `bg` lifted toward white |
+| `cardEdge` (torn rim) | dark: `card` mixed toward `text`; light: white |
+| `ink`, `cardInk`, `inkSoft`, `inkFaint` | `text`, `text`, `muted`, `text` at .32 (lines only) |
+| `accent`, `cool`, `gold`, `lilac`, `sky`, `good`, `bad`, `warm` (fills) | `accent`, `cool`, `gold`, `violet`, `accent`, `good`, `bad`, `warm` |
+| `txt` (text in a meaning colour) | the matching `<hue>Ink` |
+| `node` (the subject's discs) | `warm`, `cool`, `gold`, `violet`, `accent`, `bad`, `good`, warm+gold |
+| `nodeInk`, `S.inkOn(fill)` (labels on fills: discs, header chips, bursts) | `on<Hue>`, else the better of `text` / `bg` |
+| `syntax`, `codeDim` | the inks (`accentInk` keywords, `warmInk` types, `goodInk` numbers, `violetInk` strings, `goldInk` calls), `dim` |
+| `hl` (highlighter), `glow`, `burst`, `tape` | `gold` at low alpha, `gold`, `warm` + `gold`, `gold` |
+| `shadow`, `vignette`, chapter shade (`shade`) | dark: black, `deep`, `deep`; light: `shadow` at low alpha (never black) |
+| grain | `screen` on dark themes, `multiply` on light ones, lower strength |
+| key light | dark: tinted per chapter from `lights`, eased across each chapter change; light: soft white |
+| glows (`inkLine` `glow`, fire pulses) | dark: glow; light: a soft drop shadow (`glowShadow`), never a smudge |
+| Pip's clothes, the paper plane, hills, clouds | `cool` / `warm` / `gold` / `accent`; plane and clouds from `card` (light) or `text` (dark) |
+
+Text colours get headroom: the hand fonts and the thin 32 px mono measure well under their colour's nominal
+ratio, so `style.js` lifts each text colour (same hue) until it clears 8.5:1 (`ink`), 6.5:1 (`inkSoft`, code)
+or 6:1 (`txt`, on-fill labels) on the paper, the card and a highlighted card row (`Colour.ensure`). Check a theme
+exactly like the original: render the stills, run `legibility.py`, and look at them. The 30 themes were proven
+on the `paper` style (the starter film); `chalk` and `blueprint` take the same mapping but were not measured.
 
 ## Rendering
 
