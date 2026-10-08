@@ -12,7 +12,12 @@
   K.W = T.width || 1920;
   K.H = T.height || 1080;
   K.TOTAL = T.total;
-  K.C = TOKENS.color;
+  K.C = TOKENS.color;      // fills (areas, thick strokes, glows)
+  K.I = TOKENS.inks;       // text and thin strokes in a hue
+  K.O = TOKENS.ons;        // text on a fill of that hue
+  K.U = TOKENS.look;       // every other kit colour, by role
+  K.FX = TOKENS.fx;        // atmosphere numbers and blend modes
+  K.tone = TOKENS.tone || 'dark';
   K.F = TOKENS.font;
   K.Z = TOKENS.size;
   K.SAFE = { l: TOKENS.safe, t: TOKENS.safe, r: K.W - TOKENS.safe, b: K.H - TOKENS.captionBand };
@@ -160,8 +165,43 @@
   };
   K.clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   K.lerp = (a, b, f) => a + (b - a) * f;
-  /** Colour by name ('accent', 'mint'...) or pass any CSS colour through. */
+  /** Colour by name ('accent', 'mint'...) or pass any CSS colour through. This is the FILL: areas, thick strokes. */
   K.col = (c) => (c && K.C[c]) || c || K.C.accent;
+  const nameOf = (c) => (c && K.C[c] ? c : Object.keys(K.C).find((k) => K.C[k] === c));
+  /** The palette name of a colour (name or fill value), or undefined. */
+  K.nameOf = nameOf;
+  /** Text (and thin strokes) in a hue: the theme's solved ink. In the original palette it is the fill itself. */
+  K.ink = (c) => { const n = nameOf(c ?? 'accent'); return n ? K.I[n] : c; };
+  const hex3 = (c) => { const n = parseInt(String(c).slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const lum = (c) => { const v = hex3(c).map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  /** WCAG contrast of two #rrggbb colours. */
+  K.contrast = (p, q) => { const a = lum(p), b = lum(q); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+  /** Text on a filled shape: the theme's on<Hue> for a palette fill, else text or bg, whichever reads better. */
+  K.on = (c) => {
+    const n = nameOf(c ?? 'accent');
+    if (n) return K.O[n];
+    if (!TOKENS.theme || !/^#[0-9a-f]{6}$/i.test(String(c))) return K.C.black;
+    const T = TOKENS.theme;
+    return K.contrast(c, T.text) >= K.contrast(c, T.bg) ? T.text : T.bg;
+  };
+  /** rgba() of a #rrggbb colour. */
+  K.rgba = (c, a) => { const [r, g, b] = hex3(c); return `rgba(${r},${g},${b},${a})`; };
+  /** A hue as a visible STROKE: in a theme, a fill too close to the ground (under 3:1 against bg) is moved
+   *  towards its ink until it reaches 3:1, keeping the hue. In the original palette: the fill, unchanged. */
+  const visCache = {};
+  K.vis = (c) => {
+    const f = K.col(c);
+    if (!K.FX.visStroke || !/^#[0-9a-f]{6}$/i.test(f)) return f;
+    if (visCache[f]) return visCache[f];
+    const bg = TOKENS.theme.bg, ink = K.ink(f);
+    if (K.contrast(f, bg) >= 3 || !/^#[0-9a-f]{6}$/i.test(ink)) return (visCache[f] = f);
+    const mix = (k) => '#' + hex3(f).map((x, i) => Math.round(x + (hex3(ink)[i] - x) * k).toString(16).padStart(2, '0')).join('');
+    let k = 0;
+    while (k < 1 && K.contrast(mix(k), bg) < 3) k += 0.05;
+    return (visCache[f] = mix(Math.min(1, k)));
+  };
+  /** A tint of a fill for a flash under text (themes), or the solid fill (original palette). */
+  K.flashCol = (c) => { const f = K.col(c); return K.FX.flashA && /^#[0-9a-f]{6}$/i.test(f) ? K.rgba(f, K.FX.flashA) : f; };
   let uid = 0;
   K.uid = (p = 'k') => `${p}${++uid}`;
 })();

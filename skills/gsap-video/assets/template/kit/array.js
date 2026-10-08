@@ -24,7 +24,7 @@
   const rgb = (c) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const mix = (a, b, f) => '#' + rgb(a).map((x, i) => Math.round(x + (rgb(b)[i] - x) * f).toString(16).padStart(2, '0')).join('');
   /** cold (cyan) -> mild (cream) -> warm (amber) -> hot (accent); a cream midpoint avoids the muddy cyan/amber mix */
-  const HEAT = () => [[0, K.C.cyan], [0.4, '#EDE6D6'], [0.65, K.C.amber], [1, K.C.accent]];
+  const HEAT = () => [[0, K.C.cyan], [0.4, K.U.heatMid], [0.65, K.C.amber], [1, K.C.accent]];
   K.heat = (f) => { f = K.clamp(f); const S = HEAT(); let k = 1; while (k < S.length - 1 && f > S[k][0]) k++; return mix(S[k - 1][1], S[k][1], (f - S[k - 1][0]) / (S[k][0] - S[k - 1][0])); };
 
   // ------------------------------------------------------------------ channel: many changes, one property set
@@ -175,13 +175,13 @@
     /** Flash bar i's label in a colour, then back to ink. */
     R.flash = (i, t, color = 'accent', hold = 0.35) => {
       const b = B(i);
-      b.lcol.to(t, { fill: K.col(color) }, 0.12);
+      b.lcol.to(t, { fill: K.ink(color) }, 0.12);
       b.lcol.to(t + hold, { fill: K.C.ink }, 0.35);
     };
     /** Tint the label (and keep it) until `until`. */
-    R.tint = (i, t, color, until) => { const b = B(i); b.lcol.to(t, { fill: K.col(color) }, 0.25); if (until !== undefined) b.lcol.to(until, { fill: K.C.ink }, 0.3); };
-    R.idxColor = (i, t, color, until) => { const b = B(i); b.icol.to(t, { fill: K.col(color) }, 0.25); if (until !== undefined) b.icol.to(until, { fill: K.C.dim }, 0.3); };
-    R.cellFlash = (i, t, color = 'mint') => { const b = B(i); b.cstroke.to(t, { stroke: K.col(color), strokeWidth: 4 }, 0.15); b.cstroke.to(t + 0.6, { stroke: 'rgba(242,237,228,0.16)', strokeWidth: 2 }, 0.5); };
+    R.tint = (i, t, color, until) => { const b = B(i); b.lcol.to(t, { fill: K.ink(color) }, 0.25); if (until !== undefined) b.lcol.to(until, { fill: K.C.ink }, 0.3); };
+    R.idxColor = (i, t, color, until) => { const b = B(i); b.icol.to(t, { fill: K.ink(color) }, 0.25); if (until !== undefined) b.icol.to(until, { fill: K.C.dim }, 0.3); };
+    R.cellFlash = (i, t, color = 'mint') => { const b = B(i); b.cstroke.to(t, { stroke: K.vis(color), strokeWidth: 4 }, 0.15); b.cstroke.to(t + 0.6, { stroke: K.U.acellLine, strokeWidth: 2 }, 0.5); };
 
     // answer cell values (events per cell, emitted in time order)
     R.answer = (i, v, t, ao = {}) => { B(i).values.push({ t, v: String(v), color: ao.color, flash: ao.flash ?? true }); return t + 0.35; };
@@ -195,7 +195,7 @@
           if (nx && nx.t - e.t < 0.02) return;   // superseded at once
           const tx = K.svg('text', { x: b.x, y: cellY + ch / 2 + 13, 'text-anchor': 'middle', class: 'acell-text mono' }, b.cell);
           tx.textContent = e.v;
-          tx.style.fill = e.color ? K.col(e.color) : e.v === '0' ? K.C.dim : e.v === '?' ? K.C.faint : K.C.ink;
+          tx.style.fill = e.color ? K.ink(e.color) : e.v === '0' ? K.C.dim : e.v === '?' ? K.C.faint : K.C.ink;
           K.init(tx, { autoAlpha: 0, y: 24 });
           K.to(tx, { autoAlpha: 1, y: 0, duration: 0.32, ease: 'back.out(1.7)' }, e.t);
           if (prev) K.to(prev, { autoAlpha: 0, y: -24, duration: Math.min(0.25, nx ? nx.t - e.t - 0.01 : 0.25), ease: 'power2.in' }, e.t);
@@ -207,7 +207,7 @@
 
     // wait arcs: from waiting day j to the warmer day i, labelled with i - j
     R.arc = (j, i, t, ao = {}) => {
-      const c = K.col(ao.color ?? 'mint'), d = Math.abs(i - j), H = 36 + 22 * d;
+      const c = K.vis(ao.color ?? 'mint'), ci = K.ink(ao.color ?? 'mint'), d = Math.abs(i - j), H = 36 + 22 * d;
       const A = [R.x(j) + 8, arcY], Bp = [R.x(i) - 8, arcY], C = [(A[0] + Bp[0]) / 2, arcY - 2 * H];
       const g = K.svg('g', { 'data-k': `arc ${j}-${i}` }, gArc);
       const path = `M${f1(A[0])},${A[1]} Q${f1(C[0])},${f1(C[1])} ${f1(Bp[0])},${Bp[1]}`;
@@ -228,7 +228,7 @@
         const inner = K.svg('g', {}, pill);
         const w = Math.max(44, K.textW(String(ao.label), '700 28px "JetBrains Mono"') + 24);
         K.svg('rect', { x: -w / 2, y: -21, width: w, height: 42, rx: 21, fill: K.C.panel, stroke: c, 'stroke-width': 3 }, inner);
-        const tx = K.svg('text', { y: 10, 'text-anchor': 'middle', class: 'arc-label mono', fill: c }, inner);
+        const tx = K.svg('text', { y: 10, 'text-anchor': 'middle', class: 'arc-label mono', fill: ci }, inner);
         tx.textContent = String(ao.label);
         K.init(inner, { autoAlpha: 0, scale: 0.3, transformOrigin: '50% 50%' });
         K.pop(inner, t + dd * 0.7, 0.45);
@@ -252,8 +252,8 @@
       const w = K.textW(text, '700 26px "JetBrains Mono"') + 26;
       const g = K.svg('g', { transform: `translate(${R.x(i)},${labY - 62 + (to.dy ?? 0)})`, 'data-k': `tag ${text} ${i}` }, gLab);
       const inner = K.svg('g', {}, g);
-      K.svg('rect', { x: -w / 2, y: -19, width: w, height: 38, rx: 10, fill: to.solid ? c : K.C.panel, stroke: c, 'stroke-width': 2.5 }, inner);
-      const tx = K.svg('text', { y: 9, 'text-anchor': 'middle', class: 'tag-text mono', fill: to.solid ? K.C.black : c }, inner);
+      K.svg('rect', { x: -w / 2, y: -19, width: w, height: 38, rx: 10, fill: to.solid ? c : K.C.panel, stroke: to.solid ? c : K.ink(c), 'stroke-width': 2.5 }, inner);
+      const tx = K.svg('text', { y: 9, 'text-anchor': 'middle', class: 'tag-text mono', fill: to.solid ? K.on(c) : K.ink(c) }, inner);
       tx.textContent = text;
       K.init(inner, { autoAlpha: 0, scale: 0.3, transformOrigin: '50% 50%' });
       K.pop(inner, t, 0.45);
@@ -267,12 +267,13 @@
       const g = K.svg('g', { 'data-k': `marker ${text}` }, gBack);
       const name = Object.keys(K.C).find((k) => K.C[k] === c) || 'accent';
       const top = labY - 44, bot = idxY + 14;
-      K.svg('rect', { x: -62, y: top, width: 124, height: bot - top, rx: 22, fill: c, 'fill-opacity': 0.085, stroke: c, 'stroke-width': 3, 'stroke-opacity': 0.85 }, g);
+      K.svg('rect', { x: -62, y: top, width: 124, height: bot - top, rx: 22, fill: c, 'fill-opacity': 0.085, stroke: K.vis(c), 'stroke-width': 3, 'stroke-opacity': 0.85 }, g);
       K.svg('ellipse', { cx: 0, cy: thermo ? base + 24 : base - 40, rx: 90, ry: 90, fill: `url(#glow-${name})`, opacity: 0.7 }, g);
       if (text) {
         const w = K.textW(text, '800 26px Inter') + 28;
         K.svg('rect', { x: -w / 2, y: top - 40, width: w, height: 36, rx: 9, fill: c }, g);
         const tx = K.svg('text', { x: 0, y: top - 13, 'text-anchor': 'middle', class: 'marker-text' }, g);
+        tx.style.fill = K.on(c);
         tx.textContent = text;
       }
       K.init(g, { autoAlpha: 0, x: R.x(0) });
@@ -294,7 +295,7 @@
     const cx = x + w / 2;
     const S = { x, w, bottom, top, chips: [], stack: [], pushes: 0, pops: 0 };
     const g = K.svg('g', { 'data-k': 'stack' }, K.layer.panels);
-    K.svg('rect', { x: x + 12, y: top + 18, width: w, height: bottom - top, rx: 26, fill: 'rgba(0,0,0,0.35)' }, g);
+    K.svg('rect', { x: x + 12, y: top + 18, width: w, height: bottom - top, rx: 26, fill: K.U.stackShadow }, g);
     K.svg('rect', { x, y: top, width: w, height: bottom - top, rx: 26, class: 'stack-fill' }, g);
     const r = 26;
     const u = K.svg('path', { d: `M${x},${top} L${x},${bottom - r} Q${x},${bottom} ${x + r},${bottom} L${x + w - r},${bottom} Q${x + w},${bottom} ${x + w},${bottom - r} L${x + w},${top}`, class: 'stack-tube' }, g);
@@ -323,12 +324,13 @@
       const c = K.svg('g', { 'data-k': `chip ${i}` }, gChips);
       const fill = o.colorOf ? o.colorOf(v) : K.C.cyan;
       const rect = K.svg('rect', { x: -cw / 2, y: -chh / 2, width: cw, height: chh, rx: 14, fill, stroke: K.C.black, 'stroke-width': 2.5 }, c);
-      K.svg('rect', { x: -cw / 2 + 4, y: -chh / 2 + 4, width: cw - 8, height: 10, rx: 5, fill: 'rgba(255,255,255,0.22)' }, c);
+      K.svg('rect', { x: -cw / 2 + 4, y: -chh / 2 + 4, width: cw - 8, height: 10, rx: 5, fill: K.U.chipHi }, c);
       const tx = K.svg('text', { x: 0, y: 11, 'text-anchor': 'middle', class: 'chip-big mono' }, c);
+      tx.style.fill = K.on(fill);   // the label on the chip's fill (heat colours: text or bg, whichever reads better)
       const [ta, tb] = o.chipText ? o.chipText(i, v) : R.look === 'thermo' ? [`day ${i}`, `${v}${R.unit}`] : [`i ${i}`, `${v}${R.unit}`];
       tx.innerHTML = `<tspan class="chip-day">${K.esc(ta)}</tspan><tspan dx="14">${K.esc(tb)}</tspan>`;
       K.init(c, { autoAlpha: 0, x: R.labelPt(i)[0], y: R.labelPt(i)[1], scale: 1, transformOrigin: '50% 50%' });
-      return { g: c, rect, i, v, fill };
+      return { g: c, rect, tx, i, v, fill };
     }
     /** Push day i (value v) at t: a chip lifts off bar i's label and drops into the next slot. */
     S.push = (i, v, t, po = {}) => {
@@ -358,6 +360,7 @@
       const j = ch.i, k = S.stack.length;
       const sx = cx, sy = S.slotY(k), [ex, ey] = R.cellPt(j);
       K.to(ch.rect, { fill: K.C.mint, duration: 0.15 }, t);
+      K.to(ch.tx, { fill: K.on('mint'), duration: 0.15 }, t);
       K.to(ch.g, { y: sy - 70, duration: 0.3, ease: 'power2.out' }, t + 0.05);
       const path = K.svg('path', { d: `M${f1(sx)},${f1(sy - 70)} C${f1(sx - 120)},${f1(sy - 200)} ${f1(ex + 60)},${f1(ey - 260)} ${f1(ex)},${f1(ey)}`, fill: 'none', stroke: 'none' }, gChips);
       const d = po.d ?? 0.8;

@@ -56,11 +56,15 @@
     const name = (o.name ?? c.name).toUpperCase();
     const color = K.col(o.color ?? TOKENS.moods[Math.min(n, TOKENS.moods.length - 1)].key);
     const el = K.html('div', 'chap', '', K.cards);
-    const slab = K.html('div', 'chap-slab', '', el, { background: `linear-gradient(135deg, ${color}, ${K.shade(color, -0.35)})` });
+    // the label is the fill's on-colour; in a theme the slab's gradient runs AWAY from the label's lightness,
+    // so the solved on-colour only gains contrast across the slab (original: a fixed shade, near-black text)
+    const label = K.on(color);
+    const shadeF = K.FX.slabShade ?? (K.contrast(label, '#000000') > K.contrast(label, '#FFFFFF') ? -0.18 : 0.22);
+    const slab = K.html('div', 'chap-slab', '', el, { background: `linear-gradient(135deg, ${color}, ${K.shade(color, shadeF)})` });
     K.html('div', 'chap-dots', '', slab);
-    const num = K.html('div', 'chap-num', String(n).padStart(2, '0'), slab);
+    const num = K.html('div', 'chap-num', String(n).padStart(2, '0'), slab, { webkitTextStroke: `5px ${label}` });
     const size = K.fit(name, '900 {s}px Inter', 640, 92, 44);
-    const nm = K.html('div', 'chap-name', K.esc(name), slab, { fontSize: `${size}px` });
+    const nm = K.html('div', 'chap-name', K.esc(name), slab, { fontSize: `${size}px`, color: label });
     const streak = K.html('div', 'chap-streak', '', el, { background: `linear-gradient(90deg, transparent, ${color}, transparent)` });
     K.init(slab, { xPercent: -105 });
     K.init([num, nm], { autoAlpha: 0, x: -50 });
@@ -107,8 +111,11 @@
     for (let s = secs; s >= 1; s--) nums.push(K.html('span', '', String(s), qnum));
     const ringSvg = timer.querySelector('svg'), lab = timer.querySelector('.qlab');
     K.init(el, { autoAlpha: 0, y: 30, yPercent: -50 });
-    // words not spoken yet are dimmer but still readable (opacity 0.5 is about 4.5:1 on the card; 0.22 was 2:1)
-    K.init(words.map((x) => x.sp), { opacity: 0.5 });
+    // words not spoken yet are dimmer but still readable (opacity 0.5 is about 4.5:1 on the card; 0.22 was 2:1).
+    // A theme's solved inks have no headroom for opacity, so there the unspoken words are the dim ink instead.
+    const UC = K.FX.unspokenColor;
+    K.init(words.map((x) => x.sp), UC ? { color: UC } : { opacity: K.FX.unspoken });
+    K.init(timer.querySelector('.qring'), { stroke: K.vis('amber') });
     K.init(ring, { drawSVG: '100%' });
     K.init(nums, { autoAlpha: 0 });
     K.init(ringSvg, { autoAlpha: 0.35 });   // the ring waits dimmed; the "think" label stays readable (dim ink)
@@ -116,11 +123,11 @@
     // the card waits for a chapter card on the left to leave (it is placed at finalize, after every card exists)
     const tIn0 = Math.max(line.start, line.voiceAt - 0.3);
     K.onFinalize(() => K.to(el, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'expo.out' }, K.afterCards(tIn0)));
-    words.forEach((wd) => K.to(wd.sp, { opacity: 1, duration: 0.25, ease: 'power1.out' }, line.voiceAt + line.voiceDur * wd.f));
+    words.forEach((wd) => K.to(wd.sp, UC ? { color: K.C.ink, duration: 0.25, ease: 'power1.out' } : { opacity: 1, duration: 0.25, ease: 'power1.out' }, line.voiceAt + line.voiceDur * wd.f));
     const t0 = line.vEnd + 0.05;
     if (think > 0) {
       K.to(ringSvg, { autoAlpha: 1, duration: 0.25 }, t0 - 0.2);
-      K.to(lab, { color: K.C.amber, duration: 0.25 }, t0 - 0.2);
+      K.to(lab, { color: K.ink('amber'), duration: 0.25 }, t0 - 0.2);
       K.to(ring, { drawSVG: '0%', duration: think, ease: 'none' }, t0);
       nums.forEach((nEl, i) => {
         K.set(nEl, { autoAlpha: 1 }, t0 + i * (think / secs));
@@ -157,12 +164,20 @@
       pts.push(`${(Math.cos(a) * rx * k).toFixed(1)},${(Math.sin(a) * ry * k).toFixed(1)}`);
     }
     const W = rx * 2.6, H = ry * 2.6, color = K.col(o.color ?? 'amber');
+    // themes: the words are the fill's solved on-colour, outlined in the opposite lightness (a light word on a
+    // mid-tone fill measured 3.8:1); the original keeps its cream words with the near-black outline
+    let tstyle = '';
+    if (K.FX.calloutOn) {
+      const on = K.on(color), T = TOKENS.theme;
+      const away = K.contrast(on, T.text) > K.contrast(on, T.bg) ? T.text : T.bg;
+      tstyle = ` style="fill:${on};stroke:${away}"`;
+    }
     const el = K.html('div', 'callout', '', K.fx, { left: `${x - W / 2}px`, top: `${y - H / 2}px`, width: `${W}px`, height: `${H}px` });
     el.innerHTML = `<svg width="${W}" height="${H}" viewBox="${-W / 2} ${-H / 2} ${W} ${H}">` +
-      `<polygon points="${pts.join(' ')}" transform="translate(10,14)" fill="#000" opacity="0.55"/>` +
-      `<polygon points="${pts.join(' ')}" fill="${color}" stroke="#0B0B0D" stroke-width="7" stroke-linejoin="round"/>` +
+      `<polygon points="${pts.join(' ')}" transform="translate(10,14)" fill="${K.U.calloutShadow}" opacity="${K.FX.calloutShadowA}"/>` +
+      `<polygon points="${pts.join(' ')}" fill="${color}" stroke="${K.C.black}" stroke-width="7" stroke-linejoin="round"/>` +
       `<polygon points="${pts.join(' ')}" fill="url(#halftone)" opacity="0.9"/>` +
-      `<text class="callout-text" y="${(size * 0.36).toFixed(0)}" font-size="${size}" transform="rotate(-4) skewX(-6)">${spans}</text></svg>`;
+      `<text class="callout-text" y="${(size * 0.36).toFixed(0)}" font-size="${size}" transform="rotate(-4) skewX(-6)"${tstyle}>${spans}</text></svg>`;
     // the halftone pattern lives in the scene SVG's defs; inline SVGs in the same document can use it
     const rot = o.rot ?? -8;
     K.init(el, { autoAlpha: 0, scale: 0.1, rotation: rot - 30 });
@@ -177,7 +192,7 @@
   K.stamp = function (text, t, o = {}) {
     let x = o.x, y = o.y;
     if (o.at) [x, y] = K.cam.toScreen(o.at, t);
-    const el = K.html('div', 'stamp', K.esc(text), K.fx, { left: `${x}px`, top: `${y}px`, fontSize: `${o.size ?? 40}px`, color: K.col(o.color ?? 'rose'), borderColor: K.col(o.color ?? 'rose') });
+    const el = K.html('div', 'stamp', K.esc(text), K.fx, { left: `${x}px`, top: `${y}px`, fontSize: `${o.size ?? 40}px`, color: K.ink(o.color ?? 'rose'), borderColor: K.ink(o.color ?? 'rose') });
     K.init(el, { autoAlpha: 0, scale: 2.4, rotation: o.rot ?? -9, xPercent: -50, yPercent: -50 });
     K.to(el, { autoAlpha: 1, scale: 1, duration: 0.32, ease: 'power4.in' }, t);
     K.to(el, { x: 4, duration: 0.05, ease: 'none' }, t + 0.32);
@@ -189,7 +204,7 @@
 
   /** K.note(text, t, {x, y, w, size, color, until}): a short label in screen space ("k = 1 → at most 1 stop"). */
   K.note = function (text, t, o = {}) {
-    const el = K.html('div', 'note', K.fmt(text), K.ui, { left: `${o.x}px`, top: `${o.y}px`, fontSize: `${o.size ?? 38}px`, borderColor: K.col(o.color ?? 'accent'), maxWidth: `${o.w ?? 760}px` });
+    const el = K.html('div', 'note', K.fmt(text), K.ui, { left: `${o.x}px`, top: `${o.y}px`, fontSize: `${o.size ?? 38}px`, borderColor: K.vis(o.color ?? 'accent'), maxWidth: `${o.w ?? 760}px` });
     K.init(el, { autoAlpha: 0, x: -24 });
     K.to(el, { autoAlpha: 1, x: 0, duration: 0.45, ease: 'expo.out' }, t);
     if (o.until !== undefined) K.to(el, { autoAlpha: 0, duration: 0.3 }, o.until);
@@ -199,7 +214,7 @@
   /** K.resultCard({x, y, w, kicker, big, lines: ['O(k·E) time', ...]}, t, tOut): the answer card. */
   K.resultCard = function (o, t, tOut) {
     const el = K.html('div', 'result', '', K.ui, { left: `${o.x}px`, top: `${o.y}px`, width: `${o.w ?? 560}px` });
-    const parts = [K.html('div', 'kicker', K.esc(o.kicker ?? ''), el), K.html('div', 'big', K.fmt(o.big ?? ''), el, { color: K.col(o.color ?? 'accent') })];
+    const parts = [K.html('div', 'kicker', K.esc(o.kicker ?? ''), el), K.html('div', 'big', K.fmt(o.big ?? ''), el, { color: K.ink(o.color ?? 'accent') })];
     K.html('div', 'rule', '', el);
     (o.lines || []).forEach((l) => parts.push(K.html('div', 'ln', K.fmt(l), el)));
     K.init(el, { autoAlpha: 0, x: 60 });
@@ -229,9 +244,9 @@
     const svg = K.svg('svg', { width: K.W, height: K.H, viewBox: `0 0 ${K.W} ${K.H}`, class: 'tree' }, null);
     K.ui.appendChild(svg);
     const gE = K.svg('g', {}, svg), gN = K.svg('g', {}, svg), gL = K.svg('g', {}, svg);
-    const color = K.col(o.color ?? 'ink');
+    const color = K.vis(o.color ?? 'ink');
     // heat: ['amber', 'accent', 'rose'] colours each level from the first entry (root) to the last (leaves)
-    const heat = (d) => o.heat ? K.col(o.heat[Math.round((d / Math.max(1, levels.length - 1)) * (o.heat.length - 1))]) : color;
+    const heat = (d) => o.heat ? K.vis(o.heat[Math.round((d / Math.max(1, levels.length - 1)) * (o.heat.length - 1))]) : color;
     levels.forEach((lv, d) => lv.forEach((n) => {
       const r = n.r = o.r ? o.r(d, levels.length) : Math.max(4, 30 - d * 6);
       (n.kids || []).forEach((k) => {
@@ -269,7 +284,7 @@
       return times;
     };
     Tr.mark = (path, t, c = 'accent') => {
-      let n = o.root; const col = K.col(c);
+      let n = o.root; const col = K.vis(c);
       K.to(n.disc, { stroke: col, fill: col, fillOpacity: 0.25, duration: 0.3 }, t);
       path.forEach((i, k) => {
         n = n.kids[i];

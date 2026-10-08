@@ -11,6 +11,7 @@ How the GSAP starter film is built, how to write a new film with its kit, and ho
 6. Rendering
 7. Gotchas
 8. Laptop differences
+9. Themes
 
 ## 1. Setup
 
@@ -39,7 +40,8 @@ Node 18+ (tested on 22).
 |---|---|---|
 | `index.html` | loads styles, tokens, vendor scripts, `timing.js`, the kit, `scenes.js`, `main.js` | rarely |
 | `timing.js` | `window.TIMING`, written by `voice.py --emit source/timing.js` (hash on line 1) | never by hand |
-| `tokens.js` | palette, fonts, sizes, safe area, chapter lighting moods | yes: the look |
+| `theme.js` | `window.THEME`: a stub (`null` = the original palette) or a theme emitted by `theme.py` (section 9) | only via `theme.py emit` |
+| `tokens.js` | palette, fonts, sizes, safe area, chapter lighting moods; maps a theme onto the kit's roles | yes: the look |
 | `styles.css` | fonts (@font-face), component styles; screen text is >= 28 px, world text 32-36 px (it shrinks with the camera) | for new components |
 | `scenes.js` | `window.Film.build(K)`: this film's data and every tween | yes: the film |
 | `main.js` | page contract: `READY`, `TOTAL`, `renderFrame(t)`; preview player | no |
@@ -310,3 +312,53 @@ node $S/capture.mjs --page source/index.html --out build/silent.mp4 --prime 0.25
 - Voice: the delivered folder has `edge_voice_swap.py`, which re-voices the finished MP4 with an Edge neural
   voice (for example `en-IN-NeerjaNeural`) on a laptop where edge-tts is reachable; each line keeps its start
   time, so nothing is re-rendered.
+
+## 9. Themes
+
+The film keeps the kit's own dark palette (`original`) unless the brief names one of the 30 registry themes
+(`references/themes.md`, `python3 $S/theme.py list`). To use one:
+
+```bash
+python3 $S/vstate.py set theme=<id>
+python3 $S/theme.py emit <id> --format global --out source/theme.js    # window.THEME = {...}; carries theme-id + sha
+```
+
+`index.html` loads `theme.js` before `tokens.js`. The template ships `theme.js` as a stub (`window.THEME = null`),
+which means `original`: tokens.js then keeps every value as the starter film was verified (its stills are
+bit-identical). To go back, copy the stub from `$SKILL/assets/template/theme.js`. Re-emit after `themes.json`
+changes; the visuals gate checks the sha.
+
+Every kit colour comes from tokens.js, in four maps (all published as CSS variables too):
+
+| Map | CSS | JS | Use |
+|---|---|---|---|
+| `color` (fills) | `--accent` | `K.C.accent`, `K.col('accent')` | areas, thick strokes, glows |
+| `inks` | `--i-accent` | `K.ink('accent')` | text and thin strokes in a hue |
+| `ons` | `--on-accent` | `K.on('accent')` | text on a filled shape of that hue |
+| `look` (roles) | `--glass`, `--codeBg`, ... | `K.U.glass` | every other surface, line, shadow, sheen |
+
+`K.vis(c)` is a hue as a visible stroke: in a theme, a fill under 3:1 against `bg` is moved towards its ink
+until it reaches 3:1 (trails, comets, ripples, borders); `K.flashCol(c)` is a cell flash (a tint in themes).
+In `original`, inks equal fills, every on-colour is the near-black and `K.vis` returns the fill.
+
+Role mapping (`themed()` in tokens.js):
+
+| Kit role | Theme token |
+|---|---|
+| `bg`, `bg2`, `panel` | `bg`, `bg2`, `panel` |
+| `ink` / `dim` / `faint` (text) | `text` / `muted` / `dim` |
+| `accent`, `mint`, `rose`, `amber`, `cyan`, `violet` (+ `warm`) | `accent`, `good`, `bad`, `gold`, `cool`, `violet`, `warm`; their inks and on-colours |
+| `black` (comic outlines, HUD frame) | `deep` on dark themes, `text` on light ones |
+| cards, decoder, meters, code, log, captions | mixes of `bg`, `panel`, `panel2` (`deep`/`bg2` for captions), nearly opaque |
+| code syntax | `kw` violetInk, `ty` coolInk, `nu` warmInk, `st` goodInk, `fn` accentInk, `cm` muted, line numbers `dim` |
+| chapter lights (`moods`) | key `lights[n]`, rim `lights[n+3]`; the chapter slab is that light with its on-colour, its gradient running away from the label |
+| shadows | `shadow` (full on dark grounds, 0.4x on light) |
+
+What changes on a light theme (`tone: light`): the chapter lights and bokeh screen instead of add (they
+lighten, never smudge), grain is dark specks only, the vignette is a gentle `deep` edge, SVG halos are weaker,
+the pool under the subject is white, shadows are soft. On every theme: code lines outside the focus are not
+dimmed (the solved inks have no headroom for opacity; the bar marks the focus), and unspoken question words
+are the `dim` ink instead of half opacity.
+
+Check a theme the same way as the original: shoot the stills and run `legibility.py` (0 failing).
+
