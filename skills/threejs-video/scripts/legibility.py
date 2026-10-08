@@ -97,6 +97,22 @@ def _read(np, cv2, P, bg, box_h, scale, txt):
     return contrast, px
 
 
+def _ground(np, cv2, inner):
+    """Luminance of the ground the glyphs in `inner` stand on: of the two Otsu halves, the one an erosion keeps best."""
+    u8 = np.clip(np.sqrt(inner) * 255, 0, 255).astype(np.uint8)  # sqrt spreads the dark end, where most inks sit
+    _, hi = cv2.threshold(u8, 0, 1, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    k = np.ones((5, 5), np.uint8)
+    best, keep = None, -1.0
+    for m in (hi, 1 - hi):
+        n = int(m.sum())
+        if n < 20:
+            continue
+        kept = cv2.erode(m.astype(np.uint8), k).sum() / n
+        if kept > keep:
+            best, keep = m.astype(bool), kept
+    return float(np.median(inner[best])) if best is not None else float(np.median(inner))
+
+
 def measure(np, cv2, img, L, box, scale, txt=""):
     b = np.array(box, dtype=float)
     x0, y0 = np.floor(b.min(0)).astype(int) - 3
@@ -109,13 +125,15 @@ def measure(np, cv2, img, L, box, scale, txt=""):
     # by more than half of the strongest difference, measured as a contrast ratio
     edge = np.concatenate([P[:2].ravel(), P[-2:].ravel(), P[:, :2].ravel(), P[:, -2:].ravel()])
     first = _read(np, cv2, P, float(np.median(edge)), y1 - y0, scale, txt)
-    # Second look, only for a text that fails: when the OCR box's border runs along a chip's or cell's outline, the
-    # border is the outline, not the ground the glyphs stand on, and the "ink" found against it is the chip's fill
-    # (a dark "dst = 3" on a pale chip with a green outline read 2.84:1 at 60 px). The ground the glyphs stand on is
-    # then the median of the box's inside; when that differs from the border by more than 1.25:1, measure against it.
+    # Second look, only for a text that fails: when the OCR box's border runs along a chip's or cell's outline (or a
+    # tilted stamp leaves the ground in the box's corners), the border is not the ground the glyphs stand on, and the
+    # "ink" found against it is the chip's fill (a dark "dst = 3" on a pale chip with a green outline read 2.84:1 at
+    # 60 px). The ground the glyphs stand on is then found inside the box: split its pixels in two (Otsu) and take the
+    # half that survives an erosion best (glyph strokes are thin; the ground they stand on is not). When that ground
+    # differs from the border by more than 1.25:1, the text is measured against it.
     inner = P[3:-3, 3:-3]
     if first and inner.size >= 20 and (first[0] < 4.5 or first[1] < 26):
-        bg2 = float(np.median(inner))
+        bg2 = _ground(np, cv2, inner)
         bg1 = float(np.median(edge))
         if (max(bg1, bg2) + 0.05) / (min(bg1, bg2) + 0.05) > 1.25:
             second = _read(np, cv2, P, bg2, y1 - y0, scale, txt)
