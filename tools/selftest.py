@@ -368,12 +368,37 @@ def test_frontmatter(tmp):
     check(bool(b.yaml_errors('---\nname: x\ndescription: "unterminated\n---\n')), "with PyYAML, an unterminated quote is rejected")
 
 
+def test_themes(tmp):
+    print("themes")
+    r = subprocess.run([sys.executable, os.path.join(S, "theme.py"), "selftest"], capture_output=True, text=True)
+    check(r.returncode == 0, "theme.py selftest: 30 themes, solved inks pass, every format carries its id line")
+    r = subprocess.run([sys.executable, os.path.join(S, "theme.py"), "check"], capture_output=True, text=True)
+    check(r.returncode == 0 and " 0 below the bar" in r.stdout, "every text token of every theme reaches its target on every surface")
+    v, pr = make_project(tmp, "theme")
+    check(not failed(v.gate_visuals(pr), "theme"), "a film with no theme set keeps its kit's palette and needs no theme file")
+    pr.s["config"]["theme"] = "catppuccin-latte"
+    pr.save()
+    check(failed(v.gate_visuals(pr), "reads the current 'catppuccin-latte' theme"), "a themed film without the emitted theme file fails the visuals gate")
+    out = pr.p("source", "theme.js")
+    subprocess.run([sys.executable, os.path.join(S, "theme.py"), "emit", "catppuccin-latte", "--format", "js", "--out", out],
+                   check=True, capture_output=True)
+    check(not failed(v.gate_visuals(pr), "theme"), "the emitted theme file satisfies the visuals gate")
+    with open(out, encoding="utf-8") as f:
+        txt = f.read()
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(txt.replace("sha: ", "sha: 0"))
+    check(failed(v.gate_visuals(pr), "theme"), "a stale theme file (registry changed since it was emitted) fails the visuals gate")
+    pr.s["config"]["theme"] = "no-such-theme"
+    pr.save()
+    check(failed(v.gate_visuals(pr), "registry"), "an unknown theme id fails instead of silently using the kit palette")
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
         for t in (test_stale_phase, test_download_hash, test_emit, test_fresh_machine, test_whoosh, test_source_identity,
                   test_qa_coverage, test_legibility, test_captions, test_voice_cache, test_packaging, test_file_server,
-                  test_segment_manifest, test_shared_sync, test_frontmatter):
+                  test_segment_manifest, test_shared_sync, test_frontmatter, test_themes):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)
