@@ -9,7 +9,7 @@
 //   yield* lad.pick(2);          // the interview pick glows, the others recede
 import {Gradient, Layout, Line, Node, Rect, Txt, type NodeProps} from '@motion-canvas/2d';
 import {all, delay, easeOutBack, easeOutCubic, type ThreadGenerator} from '@motion-canvas/core';
-import {C, F, S, alpha} from './theme';
+import {C, F, S, alpha, glow, inkOf} from './theme';
 import {Chip} from './fx';
 import {panel} from './cards';
 
@@ -55,17 +55,17 @@ export class Ladder {
     const barMaxW = 170;
     rungs.forEach((r, i) => {
       const costColor = r.cost > 0.75 ? C.bad : r.cost > 0.45 ? C.accent : C.good;
-      const bar = new Rect({width: 0, height: 14, radius: 7, fill: costColor, shadowColor: alpha(costColor, 0.6), shadowBlur: 14});
+      const bar = new Rect({width: 0, height: 14, radius: 7, fill: costColor, shadowColor: glow(costColor, 0.6), shadowBlur: 14});
       const chipT = new Rect({
         layout: true,
         padding: [8, 16],
         radius: 12,
         fill: alpha(C.ink, 0.04),
-        stroke: '#3A3843',
+        stroke: C.stroke,
         lineWidth: 2,
         children: [
           new Txt({fontFamily: F.mono, fontSize: S.label, fill: C.muted, letterSpacing: 0.01, text: 'time\u00A0'}),
-          new Txt({fontFamily: F.mono, fontWeight: 700, fontSize: S.label, fill: costColor, letterSpacing: 0.01, text: r.time}),
+          new Txt({fontFamily: F.mono, fontWeight: 700, fontSize: S.label, fill: inkOf(costColor), letterSpacing: 0.01, text: r.time}),
         ],
       });
       const chipS = new Rect({
@@ -73,7 +73,7 @@ export class Ladder {
         padding: [8, 16],
         radius: 12,
         fill: alpha(C.ink, 0.04),
-        stroke: '#3A3843',
+        stroke: C.stroke,
         lineWidth: 2,
         children: [
           new Txt({fontFamily: F.mono, fontSize: S.label, fill: C.muted, letterSpacing: 0.01, text: 'space\u00A0'}),
@@ -97,7 +97,7 @@ export class Ladder {
             height: 56,
             radius: 28,
             fill: C.cell,
-            stroke: '#3A3843',
+            stroke: C.stroke,
             lineWidth: 2,
             layout: true,
             justifyContent: 'center',
@@ -138,7 +138,7 @@ export class Ladder {
       delay(d * 0.5, r.bar.width(r.barMax, 0.7, easeOutCubic)),
       r.card.stroke(C.accent, 0.2),
     );
-    yield* r.card.stroke('#34323C', 0.6);
+    yield* r.card.stroke(C.border, 0.6);
   }
   /** Mark rung i as the pick: gold outline and glow, a star chip; the others' cost bars recede (their text stays readable). */
   public *pick(i: number, label = '★  INTERVIEW PICK', d = 0.5): ThreadGenerator {
@@ -155,11 +155,11 @@ export class Ladder {
     yield* all(
       r.card.stroke(C.gold, d),
       r.card.lineWidth(3, d),
-      r.card.shadowColor(alpha(C.gold, 0.45), d),
+      r.card.shadowColor(glow(C.gold, 0.45), d),
       r.card.shadowBlur(50, d),
       r.card.scale(1.03, d, easeOutBack),
       delay(0.15, this.star.show()),
-      ...this.rows.filter((_, k) => k !== i).map(o => all(o.bar.opacity(0.35, d), o.card.stroke('#2A2930', d))),
+      ...this.rows.filter((_, k) => k !== i).map(o => all(o.bar.opacity(0.35, d), o.card.stroke(C.hair, d))),
     );
   }
   public *hide(d = 0.35): ThreadGenerator {

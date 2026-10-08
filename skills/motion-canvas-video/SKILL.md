@@ -90,7 +90,9 @@ with a hash; the visuals gate checks your scene code reads the current one.
 
 Write the film in `source/src/scenes/`; keep `source/src/kit/` (`references/motion-canvas-guide.md` lists every
 piece with an example, plus recipes for decoding an input, tracing and rejecting routes, think countdowns, DP
-rows and code walkthroughs). The template's scenes are a working example to copy from.
+rows and code walkthroughs). The template's scenes are a working example to copy from. If the brief names a theme (`references/themes.md`),
+emit it into `source/src/theme-film.ts` first (`references/motion-canvas-guide.md`, section 10, "Themes"); with
+none the kit keeps its `original` palette.
 
 1. `scenes/data.ts`: the subject's layout, the input rows, the ladder rungs, the exact code from the brief and
    the line numbers the walkthrough points at.

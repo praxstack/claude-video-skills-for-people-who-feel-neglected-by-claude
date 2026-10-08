@@ -11,7 +11,7 @@
 // into the "01 · THE PROBLEM" tag at the top left. Start a chapter's content at its first line, not under the card.
 import {Gradient, Line, Node, Rect, Txt} from '@motion-canvas/2d';
 import {all, chain, delay, easeInCubic, easeInOutCubic, easeOutCubic, easeOutExpo, linear, waitFor, type ThreadGenerator} from '@motion-canvas/core';
-import {C, F, FRAME, S, alpha} from './theme';
+import {C, F, FRAME, LIGHT, S, THEME, alpha, glow, inkOf, rgba, shade} from './theme';
 import {CHAPTERS, LINES, TOTAL, waitUntilTime} from './clock';
 import type {World} from './world';
 
@@ -43,6 +43,7 @@ export class Chrome {
   private readonly cardNum: Txt;
   private readonly cardTitle: Txt;
   private readonly cardBand: Rect;
+  private readonly cardStripes: Rect[];
   private readonly o: ChromeOptions;
 
   public constructor(private readonly w: World, o: ChromeOptions = {}) {
@@ -59,9 +60,9 @@ export class Chrome {
         from: [0, -FRAME.captionBand / 2],
         to: [0, FRAME.captionBand / 2],
         stops: [
-          {offset: 0, color: 'rgba(5,5,7,0)'},
-          {offset: 0.35, color: 'rgba(5,5,7,0.78)'},
-          {offset: 1, color: 'rgba(5,5,7,0.92)'},
+          {offset: 0, color: rgba(C.shade, 0)},
+          {offset: 0.35, color: rgba(C.shade, 0.78)},
+          {offset: 1, color: rgba(C.shade, 0.92)},
         ],
       }),
     });
@@ -93,7 +94,7 @@ export class Chrome {
       stroke: C.accent,
       lineWidth: 6,
       end: () => w.time() / TOTAL,
-      shadowColor: C.accent,
+      shadowColor: glow(C.accent),
       shadowBlur: 10,
     });
     layer.add(this.progress);
@@ -102,7 +103,7 @@ export class Chrome {
     }
 
     // chapter tag (lower third, top left)
-    this.tagNum = new Txt({text: '', fontFamily: F.comic, fontSize: 42, fill: C.accent, letterSpacing: 1, offset: [-1, 0]});
+    this.tagNum = new Txt({text: '', fontFamily: F.comic, fontSize: 42, fill: inkOf(C.accent), letterSpacing: 1, offset: [-1, 0]});
     this.tag = new Txt({text: '', x: 70, fontFamily: F.body, fontWeight: 700, fontSize: 30, letterSpacing: 4, fill: C.ink, offset: [-1, 0]});
     this.tagGroup = new Node({position: [-W / 2 + FRAME.safe, FRAME.headerY], opacity: 0, children: [
       new Rect({x: 55, width: 3, height: 38, fill: alpha(C.ink, 0.3)}),
@@ -122,19 +123,25 @@ export class Chrome {
         from: [-W / 2, 0],
         to: [W / 2, 0],
         stops: [
-          // deep burnt orange (not the bright accent): white title text reads at 5.9:1 or more across the band
-          {offset: 0, color: '#B23A12'}, // opaque: nothing behind the band shows through
-          {offset: 0.55, color: '#9A2F0E'},
-          {offset: 1, color: '#7C230A'},
+          // original: deep burnt orange (not the bright accent): white title text reads at 5.9:1 or more across
+          // the band. A theme: the band is a panel (panel2 to panel) with the title in `text`.
+          {offset: 0, color: C.cardA}, // opaque: nothing behind the band shows through
+          {offset: 0.55, color: C.cardB},
+          {offset: 1, color: C.cardC},
         ],
       }),
-      shadowColor: 'rgba(0,0,0,0.6)',
+      shadowColor: shade(0.6),
       shadowBlur: 60,
       shadowOffset: [0, 20],
       rotation: -2.5,
     });
-    this.cardNum = new Txt({x: -560, y: 6, text: '01', fontFamily: F.comic, fontSize: 210, fill: '#FFF4EC', letterSpacing: 2, shadowColor: 'rgba(0,0,0,0.45)', shadowOffset: [5, 5]});
-    this.cardTitle = new Txt({x: -400, y: 4, offset: [-1, 0], text: '', fontFamily: F.display, fontWeight: 800, fontSize: 92, letterSpacing: -1, fill: '#FFF4EC'});
+    this.cardNum = new Txt({x: -560, y: 6, text: '01', fontFamily: F.comic, fontSize: 210, fill: C.cardInk, letterSpacing: 2, shadowColor: shade(0.45), shadowOffset: [5, 5]});
+    this.cardTitle = new Txt({x: -400, y: 4, offset: [-1, 0], text: '', fontFamily: F.display, fontWeight: 800, fontSize: 92, letterSpacing: -1, fill: C.cardInk});
+    // a theme's band carries the chapter's key light (themes.md `lights`) as two edge stripes and the numeral
+    this.cardStripes = THEME
+      ? [-1, 1].map(sd => new Rect({y: sd * (135 - 7), width: W + 200, height: 14, fill: C.accent}))
+      : [];
+    this.cardBand.add(this.cardStripes);
     this.card = new Node({x: -W - 200, rotation: 0, children: [this.cardBand, new Node({rotation: -2.5, children: [this.cardNum, this.cardTitle]})]});
     layer.add(this.card);
   }
@@ -200,6 +207,11 @@ export class Chrome {
       yield* waitUntilTime(win.t0, `chapter ${c.n} card`);
       this.cardNum.text(two(c.n));
       this.cardTitle.text(this.label(c.n, c.name));
+      if (THEME) {
+        const key = THEME.lights[c.n % THEME.lights.length] ?? C.accent;
+        this.cardStripes.forEach(r => r.fill(key));
+        this.cardNum.fill(inkOf(key));
+      }
       this.card.x(-FRAME.w - 200);
       // in fast, hold, out the other side
       this.cardTitle.x(-300);
@@ -231,4 +243,5 @@ export class Chrome {
 }
 
 void easeInOutCubic;
+void LIGHT;
 void linear;

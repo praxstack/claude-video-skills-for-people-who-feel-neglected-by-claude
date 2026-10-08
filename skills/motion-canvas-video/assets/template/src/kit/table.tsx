@@ -13,7 +13,7 @@
 // ascender ('new', 'one') is only x-height tall and legibility.py measures it as about 23 px.
 import {Node, Rect, Txt, type NodeProps} from '@motion-canvas/2d';
 import {all, chain, delay, easeOutBack, easeOutCubic, sequence, waitFor, type ThreadGenerator} from '@motion-canvas/core';
-import {C, F, S, alpha} from './theme';
+import {C, F, S, alpha, glow, inkOf, shade} from './theme';
 
 export interface Cell {
   box: Rect;
@@ -70,11 +70,11 @@ export class Table {
           height: cellH,
           radius: 12,
           fill: C.cell,
-          stroke: '#34323C',
+          stroke: C.border,
           lineWidth: 2,
           opacity: 0,
           scale: 0.85,
-          shadowColor: 'rgba(0,0,0,0.5)',
+          shadowColor: shade(0.5),
           shadowBlur: 16,
           shadowOffset: [0, 6],
           children: [txt],
@@ -125,7 +125,7 @@ export class Table {
       cell.txt.fill(value === '∞' ? C.muted : C.ink, d),
       chain(
         all(cell.box.stroke(color, 0.12), cell.box.fill(alpha(color, 0.24), 0.12), cell.box.scale(1.14, 0.14, easeOutCubic)),
-        all(cell.box.scale(1, 0.3, easeOutCubic), delay(0.35, all(cell.box.stroke('#34323C', 0.6), cell.box.fill(C.cell, 0.6)))),
+        all(cell.box.scale(1, 0.3, easeOutCubic), delay(0.35, all(cell.box.stroke(C.border, 0.6), cell.box.fill(C.cell, 0.6)))),
       ),
     );
   }
@@ -135,17 +135,17 @@ export class Table {
     yield* chain(
       all(cell.box.stroke(color, 0.12), cell.box.fill(alpha(color, 0.18), 0.12)),
       waitFor(hold),
-      all(cell.box.stroke('#34323C', 0.3), cell.box.fill(C.cell, 0.3)),
+      all(cell.box.stroke(C.border, 0.3), cell.box.fill(C.cell, 0.3)),
     );
   }
   /** Keep a cell outlined (the answer). */
   public *mark(r: number, c: number, color: string = C.good, d = 0.3): ThreadGenerator {
     const cell = this.cells[r][c];
-    yield* all(cell.box.stroke(color, d), cell.box.lineWidth(4, d), cell.box.fill(alpha(color, 0.2), d), cell.box.shadowColor(alpha(color, 0.6), d), cell.box.shadowBlur(26, d));
+    yield* all(cell.box.stroke(color, d), cell.box.lineWidth(4, d), cell.box.fill(alpha(color, 0.2), d), cell.box.shadowColor(glow(color, 0.6), d), cell.box.shadowBlur(26, d));
   }
   /** Outline a whole row. */
   public *markRow(r: number, color: string = C.good, d = 0.3): ThreadGenerator {
-    yield* all(this.labels[r].fill(color, d), ...this.cells[r].map(c => all(c.box.stroke(color, d), c.box.lineWidth(3, d))));
+    yield* all(this.labels[r].fill(inkOf(color), d), ...this.cells[r].map(c => all(c.box.stroke(color, d), c.box.lineWidth(3, d))));
   }
   public *hide(d = 0.35): ThreadGenerator {
     yield* this.node.opacity(0, d);

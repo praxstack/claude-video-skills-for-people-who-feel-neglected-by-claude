@@ -23,8 +23,8 @@ import {
   all,
   useThread,
 } from '@motion-canvas/core';
-import {C, FRAME} from './theme';
-import {TOTAL, setFilmThread} from './clock';
+import {C, FRAME, LIGHT, THEME, alpha, mix, rgba} from './theme';
+import {CHAPTERS, TOTAL, setFilmThread} from './clock';
 
 /** A node that paints itself with a plain canvas callback (used for cached backgrounds and grain). */
 export class Painter extends Node {
@@ -53,8 +53,13 @@ export function rng(seed: number) {
 }
 
 const MARGIN = 260; // backdrop overscan for parallax
+const KEY_FADE = 1.2; // seconds a chapter's key light takes to fade in (themes only)
 
-function makeBackdropCanvas() {
+/**
+ * The far layer: ground, soft light and a dot grid. `key` is the warm key light behind the subject (C.bgGlow);
+ * with a theme, each chapter gets its own key light from the theme's `lights` (one canvas per chapter).
+ */
+function makeBackdropCanvas(key: string = C.bgGlow) {
   const w = FRAME.w + 2 * MARGIN;
   const h = FRAME.h + 2 * MARGIN;
   const cv = document.createElement('canvas');
@@ -63,19 +68,28 @@ function makeBackdropCanvas() {
   const g = cv.getContext('2d')!;
   g.fillStyle = C.bg;
   g.fillRect(0, 0, w, h);
+  if (THEME) {
+    // the theme's gradient partner, towards the bottom right
+    const lin = g.createLinearGradient(0, 0, w, h);
+    lin.addColorStop(0, alpha(THEME.bg2, 0));
+    lin.addColorStop(1, alpha(THEME.bg2, 1));
+    g.fillStyle = lin;
+    g.fillRect(0, 0, w, h);
+  }
   const glow = (x: number, y: number, r: number, color: string, a: number) => {
     const grd = g.createRadialGradient(x, y, 0, x, y, r);
     grd.addColorStop(0, color);
-    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    // a theme fades to its own colour (a fade to transparent black greys a light ground)
+    grd.addColorStop(1, rgba(THEME ? color : C.black, 0));
     g.globalAlpha = a;
     g.fillStyle = grd;
     g.fillRect(0, 0, w, h);
     g.globalAlpha = 1;
   };
-  glow(w * 0.45, h * 0.42, 1100, C.bgGlow, 1); // warm key light behind the subject
-  glow(w * 0.45, h * 0.42, 520, C.bgGlow, 0.8); // its hot centre
+  glow(w * 0.45, h * 0.42, 1100, key, 1); // warm key light behind the subject
+  glow(w * 0.45, h * 0.42, 520, key, 0.8); // its hot centre
   glow(w * 0.92, h * 0.08, 900, C.bgCool, 1); // cool rim light, top right
-  glow(w * 0.08, h * 0.95, 700, '#151019', 0.9); // a little colour in the far corner
+  glow(w * 0.08, h * 0.95, 700, C.bgCorner, 0.9); // a little colour in the far corner
   // dot grid that fades towards the edges
   const step = 44;
   for (let y = step / 2; y < h; y += step) {
@@ -92,6 +106,12 @@ function makeBackdropCanvas() {
   }
   g.globalAlpha = 1;
   return cv;
+}
+
+/** The key light for chapter n: the theme's chapter lights, mixed gently into the ground. */
+function chapterKey(n: number) {
+  const L = THEME!.lights;
+  return mix(THEME!.bg, L[((n % L.length) + L.length) % L.length], LIGHT ? 0.07 : 0.13);
 }
 
 function makeGrainCanvas() {
@@ -203,7 +223,9 @@ export interface World {
 export function createWorld(view: View2D): World {
   setFilmThread(useThread()); // background() tasks live on the film's own thread
   const time = createSignal(0);
-  const bgCanvas = makeBackdropCanvas();
+  // with a theme: one backdrop per chapter key light, cross-faded under each chapter card
+  const keyCanvases = THEME ? CHAPTERS.map(c => makeBackdropCanvas(chapterKey(c.n))) : [];
+  const bgCanvas = keyCanvases[0] ?? makeBackdropCanvas();
   const grainCanvas = makeGrainCanvas();
 
   const world = new Node({});
@@ -214,9 +236,24 @@ export function createWorld(view: View2D): World {
     const o = camera.offset().scale(0.18);
     const x = Math.max(-MARGIN, Math.min(MARGIN, o.x));
     const y = Math.max(-MARGIN, Math.min(MARGIN, o.y));
-    ctx.drawImage(bgCanvas, -FRAME.w / 2 - MARGIN + x, -FRAME.h / 2 - MARGIN + y);
+    if (!keyCanvases.length) {
+      ctx.drawImage(bgCanvas, -FRAME.w / 2 - MARGIN + x, -FRAME.h / 2 - MARGIN + y);
+      return;
+    }
+    // chapter key lights: chapter n's light fades in over KEY_FADE s from chapter(n).start - 0.6 (under its card)
+    const t = time();
+    let i = 0;
+    while (i + 1 < CHAPTERS.length && t >= CHAPTERS[i + 1].start - 0.6) i++;
+    const k = i === 0 ? 1 : Math.min(1, (t - (CHAPTERS[i].start - 0.6)) / KEY_FADE);
+    if (k < 1) ctx.drawImage(keyCanvases[i - 1], -FRAME.w / 2 - MARGIN + x, -FRAME.h / 2 - MARGIN + y);
+    ctx.save();
+    ctx.globalAlpha = k;
+    ctx.drawImage(keyCanvases[i], -FRAME.w / 2 - MARGIN + x, -FRAME.h / 2 - MARGIN + y);
+    ctx.restore();
   });
 
+  // dark: darken towards black (original) or the theme's shadow; light: a gentle `deep` edge, never black
+  const vig = LIGHT ? C.shade : C.shadow;
   const vignette = new Rect({
     width: FRAME.w,
     height: FRAME.h,
@@ -224,12 +261,12 @@ export function createWorld(view: View2D): World {
       type: 'radial',
       from: [0, -40],
       to: [0, -40],
-      fromRadius: 380,
+      fromRadius: THEME ? 640 : 380, // themes: clear further out (the vignette veils world-layer text, and the inks have less margin)
       toRadius: 1250,
       stops: [
-        {offset: 0, color: 'rgba(0,0,0,0)'},
-        {offset: 0.65, color: 'rgba(0,0,0,0.28)'},
-        {offset: 1, color: 'rgba(0,0,0,0.72)'},
+        {offset: 0, color: rgba(vig, 0)},
+        {offset: 0.65, color: rgba(vig, LIGHT ? 0.35 : 0.28)},
+        {offset: 1, color: rgba(vig, LIGHT ? 0.85 : 0.72)},
       ],
     }),
   });
@@ -241,11 +278,14 @@ export function createWorld(view: View2D): World {
     ctx.save();
     ctx.translate(-FRAME.w / 2, -FRAME.h / 2);
     ctx.fillStyle = pat;
-    ctx.globalAlpha = 0.55;
+    // original: plain blend; a theme lightens a dark ground (screen) or darkens a light one (multiply), gently
+    if (THEME) ctx.globalCompositeOperation = LIGHT ? 'multiply' : 'screen';
+    ctx.globalAlpha = THEME ? (LIGHT ? 0.4 : 0.45) : 0.55;
     ctx.fillRect(0, 0, FRAME.w, FRAME.h);
     ctx.restore();
   });
 
+  if (THEME) view.fill(C.bg); // the backdrop covers the stage; this only replaces project.meta's background
   const hud = new Node({});
   const top = new Node({});
   const chrome = new Node({});
