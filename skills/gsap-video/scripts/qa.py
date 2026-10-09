@@ -349,7 +349,11 @@ def main():
     check("inputs-unchanged", not moved, (f"{', '.join(moved)} changed while QA ran; run qa.py again" if moved
                                          else "the final, timing.json and timeline.json are the ones checked"))
     hard_ok = all(c["ok"] or c.get("waived") for c in checks if c["level"] == "fail")
-    report = {"video": os.path.relpath(video, root), "video_sha": checked["video"], "at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
+    try:
+        vname = os.path.relpath(video, root)
+    except ValueError:  # on Windows, a --video on another drive than the project has no relative path
+        vname = os.path.abspath(video)
+    report = {"video": vname, "video_sha": checked["video"], "at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
               "probe": p, "checks": checks, "pass": hard_ok, "voice_sync": sync}
     # the timing this film was checked against: package.py makes the captions from it and ships the timeline
     for k in ("timing", "timeline"):

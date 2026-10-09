@@ -59,6 +59,15 @@ def symlinks_under(src):
     return out
 
 
+def within(p, folder):
+    """Whether p is folder or inside it (both real paths). On Windows two drives share no folder, and commonpath
+    raises for them (a project on C: delivered to D:), so paths on different drives are not inside each other."""
+    try:
+        return os.path.commonpath([folder, p]) == folder
+    except ValueError:
+        return False
+
+
 def unsafe_dest(root, dest, inside, src=None):
     """Why the deliver folder must not be written to, or None. Checked before anything is copied: the folder's
     source/ is deleted and refilled and the other deliverables are overwritten, so this refuses
@@ -72,12 +81,12 @@ def unsafe_dest(root, dest, inside, src=None):
         if os.path.islink(p):
             return f"{p} is a symlink; refusing to delete or write through it"
     real_root, real_dest = os.path.realpath(root), os.path.realpath(dest)
-    if inside and os.path.commonpath([real_root, real_dest]) != real_root:
+    if inside and not within(real_dest, real_root):
         return f"the deliver folder resolves outside the project ({real_dest}); refusing to write there"
     for p in (root, src):
-        if p and os.path.commonpath([os.path.realpath(p), real_dest]) == real_dest:
+        if p and within(os.path.realpath(p), real_dest):
             return f"the deliver folder {real_dest} is or holds {os.path.realpath(p)}; deliver to a folder of its own"
-    if src and os.path.commonpath([os.path.realpath(src), real_dest]) == os.path.realpath(src):
+    if src and within(real_dest, os.path.realpath(src)):
         return f"the deliver folder {real_dest} is inside the scene source; deliver to a folder of its own"
     own = real_dest == os.path.join(real_root, "deliver")
     if (not own and os.path.isdir(dest) and os.listdir(dest)
@@ -109,7 +118,7 @@ def main():
                  "deliverable; use a real folder")
     # source/ is shared with the film: a configured source outside the project (an absolute path, or one with "..")
     # would copy that outside folder into the deliverable (and its tree is walked next)
-    if os.path.commonpath([os.path.realpath(root), os.path.realpath(src)]) != os.path.realpath(root):
+    if not within(os.path.realpath(src), os.path.realpath(root)):
         sys.exit(f"the scene source {src} is outside the project, so packaging would copy an outside folder into the "
                  "deliverable; keep the scene in the project (vstate.py set source=source)")
     links = symlinks_under(src)
@@ -139,7 +148,7 @@ def main():
     ins = ("brief.md", "script.json", "script.template.json", "timing.json", "timeline.json", "NOTES.md",
            "qa/contact-sheet.png", "audio/bed.m4a", "voice/narration.wav")
     away = [f for f in ins if os.path.lexists(os.path.join(root, f))
-            and os.path.commonpath([rr, os.path.realpath(os.path.join(root, f))]) != rr]
+            and not within(os.path.realpath(os.path.join(root, f)), rr)]
     if away:
         sys.exit("these project files lead outside the project (symlinks), so packaging would copy outside files into "
                  "the deliverable; replace them with real files: " + ", ".join(away))
@@ -165,6 +174,13 @@ def main():
     pr = vstate.Project(root)
     pr.load()
     silent, rec = pr.p(pr.cfg("silent")), pr.s.get("artifacts", {}).get("silent") or {}
+    # the final's picture must be that render: mix.py --video can mix another file, which the source check below
+    # would never see, so a package of it could not be re-made from source/
+    vid = vstate.mix_video(root, final)
+    if vid is not None and os.path.realpath(os.path.join(root, vid)) != os.path.realpath(silent):
+        sys.exit(f"the final was mixed from {vid}, not the render {pr.cfg('silent')} that source/ makes; mix from that "
+                 "render (mix.py without --video) and run qa.py again, or set silent=<that file> if it is a render of "
+                 "this source, then package")
     if os.path.isfile(silent) and os.path.getmtime(silent) > os.path.getmtime(final):
         sys.exit(f"the render {pr.cfg('silent')} is newer than the final; run mix.py and qa.py again, then package")
     if os.path.isfile(silent) and rec.get("sha") == vstate.sha(silent):

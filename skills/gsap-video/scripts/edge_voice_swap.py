@@ -87,9 +87,17 @@ RATE = 25     # how much faster (percent) the voice itself may speak a line that
 
 
 def room(i):
-    """The seconds line i has before the next line starts (or the film ends)."""
+    """The seconds line i has before the next line starts (or the film ends), less a short breath: 0.12 s, or a
+    quarter of a slot shorter than that. Never more than the real gap, so a line that cannot fit is found."""
     ln = lines[i]
-    return max((lines[i + 1]["start"] if i + 1 < len(lines) else ln["start"] + ln["dur"]) - ln["start"] - 0.12, 0.5)
+    gap = max((lines[i + 1]["start"] if i + 1 < len(lines) else ln["start"] + ln["dur"]) - ln["start"], 0.0)
+    return gap - min(0.12, gap * 0.25)
+
+
+def fit(i):
+    """How much line i must be sped up to end inside its slot (infinite for a slot with no room at all)."""
+    r = room(i)
+    return length(os.path.join(tmp, f"v{i:03d}.wav")) / r if r > 0 else math.inf
 
 
 async def say(i, rate):
@@ -101,20 +109,20 @@ async def say(i, rate):
 
 # how much each line must be sped up to end before the next one starts. A line that needs more than TEMPO is
 # spoken again, faster, by the voice itself; one that still cannot fit stops the swap, since it would overlap the next
-need = [length(os.path.join(tmp, f"v{i:03d}.wav")) / room(i) for i in range(len(lines))]
+need = [fit(i) for i in range(len(lines))]
 for i in [i for i, x in enumerate(need) if x > TEMPO]:
-    rate = min(RATE, math.ceil((need[i] / TEMPO - 1) * 100) + 3)
+    rate = RATE if math.isinf(need[i]) else min(RATE, math.ceil((need[i] / TEMPO - 1) * 100) + 3)
     asyncio.run(say(i, rate))
-    need[i] = length(os.path.join(tmp, f"v{i:03d}.wav")) / room(i)
+    need[i] = fit(i)
     if need[i] > TEMPO and rate < RATE:  # leading and trailing silence does not shrink with the rate: try the most allowed
         asyncio.run(say(i, RATE))
-        need[i] = length(os.path.join(tmp, f"v{i:03d}.wav")) / room(i)
+        need[i] = fit(i)
 tight = [i for i, x in enumerate(need) if x > TEMPO]
 if tight:
     sys.exit(f"{VOICE} speaks too slowly for {len(tight)} line(s): even {RATE}% faster and sped up {TEMPO}x they would run "
              "into the next line, so nothing was written. Try a faster voice. "
              + "; ".join(f"line {i + 1} at {lines[i]['start']:.1f} s (\"{(lines[i].get('say') or lines[i]['text'])[:40]}\") "
-                         f"takes {need[i] * room(i):.1f} s of a {room(i):.1f} s slot" for i in tight))
+                         f"takes {length(os.path.join(tmp, f'v{i:03d}.wav')):.1f} s of a {room(i):.2f} s slot" for i in tight))
 
 inputs, filt = ["-i", VIDEO, "-i", "bed.m4a"], []
 for i, ln in enumerate(lines):

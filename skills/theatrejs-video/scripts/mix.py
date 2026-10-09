@@ -129,7 +129,11 @@ def main():
     # package.py and the mix gate compare these with the files as they are now, so a narration or bed replaced after
     # the mix is caught whatever its modification time
     used["audio/bed.m4a"] = vstate.sha(os.path.join(root, "audio", "bed.m4a"))
-    used[os.path.relpath(video, root)] = video_sha   # the picture: a render swapped in after the mix counts too
+    try:
+        vkey = os.path.relpath(video, root)
+    except ValueError:  # on Windows, a video on another drive than the project has no relative path
+        vkey = os.path.abspath(video)
+    used[vkey] = video_sha   # the picture: a render swapped in after the mix counts too
     json.dump({"final_sha": vstate.sha(out), "inputs": used}, open(os.path.join(root, "audio", "mix.json"), "w"), indent=1)
     print(f"wrote {out}  ({vdur:.1f}s, video {'re-encoded' if reencode else 'copied'} from {vcodec}/{pix})")
 

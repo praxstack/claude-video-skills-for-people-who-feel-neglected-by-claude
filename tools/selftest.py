@@ -33,6 +33,9 @@
   shared sync      removing a shared file leaves no orphan copy that --check accepts (sync_shared.py)
   frontmatter      the no-PyYAML fallback rejects an unterminated quoted value (build_dist.py)
   data refill      motion_fill.py names a re-voice command that works where it ran, a delivered package included
+  review round 31  package.py refuses a final mixed from another video than the render; --only-timing refuses clips
+                   voiced differently; a "Step 1"/"Step 2" swap is two texts; a swap slot is never enlarged; paths on
+                   two Windows drives are not a crash
 
 numpy, ffmpeg and node are needed for some tests; outside CI a missing one skips them with a notice, in CI
 (CI=true) it fails.
@@ -543,6 +546,23 @@ def test_packaging(tmp):
     check(pk.unsafe_dest(root, os.path.join(root, "via", "deliver"), True) is not None, "a relative deliver path through a symlinked folder is refused")
     check(pk.unsafe_dest(root, os.path.join(root, "deliver"), True) is None, "a plain deliver folder is accepted")
     check(pathlib.Path(outside, "secret.txt").exists(), "nothing outside the project was touched")
+    import ntpath
+    try:
+        ntpath.commonpath(["C:\\project", "D:\\share"])
+        two_drives = False
+    except ValueError:
+        two_drives = True
+    real = os.path.commonpath
+    def other_drive(paths):  # as ntpath does for a project on C: and a deliver folder on D:
+        raise ValueError("Paths don't have the same drive")
+    os.path.commonpath = other_drive
+    try:
+        why = pk.unsafe_dest(root, os.path.join(tmp, "share", "film"), False, os.path.join(root, "source"))
+    except ValueError as e:
+        why = f"ValueError: {e}"
+    finally:
+        os.path.commonpath = real
+    check(two_drives and why is None, "a deliver folder on another Windows drive is accepted, not a crash", str(why))
 
 
 def package_project(tmp, name):
@@ -662,6 +682,21 @@ def test_deliver_folder(tmp):
     os.utime(pr8.p("build", "silent.mp4"), ns=(old.st_atime_ns, old.st_mtime_ns))
     check(ok == [] and vst.mix_changed(pr8.root, pr8.p("out", "t.mp4")) == ["build/silent.mp4"],
           "a silent render swapped in after the mix with its old time counts as changed (the mix recorded it)")
+    pr9 = package_project(tmp, "dlv-alt")
+    os.makedirs(pr9.p("build"))
+    for n in ("silent.mp4", "alt.mp4"):
+        pathlib.Path(pr9.p("build", n)).write_bytes(n.encode())
+        os.utime(pr9.p("build", n), (1, 1))  # both older than the final
+    mixed = lambda vid: json.dump({"final_sha": pk.sha(pr9.p("out", "t.mp4")),  # noqa: E731
+                                   "inputs": {f: pk.sha(pr9.p(f)) for f in ("voice/narration.wav", "audio/bed.m4a", vid)}},
+                                  open(pr9.p("audio", "mix.json"), "w"))
+    mixed("build/alt.mp4")
+    r = package(pr9)
+    check(r.returncode != 0 and "mixed from build/alt.mp4" in r.stderr and not os.path.exists(pr9.p("deliver")),
+          "a final mixed from another video (mix.py --video) than the render source/ makes is refused", r.stderr)
+    mixed("build/silent.mp4")
+    r = package(pr9)
+    check(r.returncode == 0, "a final mixed from the configured render is delivered", r.stderr)
     pr6 = package_project(tmp, "dlv-timing")
     rep = json.load(open(pr6.p("qa", "report.json")))
     rep.update(timing_sha=pk.sha(pr6.p("timing.json")), timeline_sha=pk.sha(pr6.p("timeline.json")))
@@ -799,6 +834,18 @@ def test_voice_engines(tmp):
         code = "a traceback"
     check(code == 0 and len(calls) == n + 1 and json.load(open(keyf))["engine"] == "edge-tts"
           and not os.path.exists(keyf + ".tmp"), "a cut-off cache record re-voices its line instead of stopping the run", str(code))
+    k = json.load(open(keyf))
+    json.dump(dict(k, voice="en-US-GuyNeural"), open(keyf, "w"))  # one line left by a change of voice cut short
+    code = voice_run("--only-timing")
+    check(code not in (0, None) and "not all voiced alike" in str(code),
+          "--only-timing refuses clips of one engine in two voices (the voice gate compares only engines)", str(code))
+    keys = [os.path.join(proj, "voice", "lines", f"l{i}.wav.key") for i in range(3)]
+    for kf in keys:
+        k = json.load(open(kf))
+        json.dump(dict(k, voice="en-US-AriaNeural", speed=1.2, request=dict(k["request"], speed=1.2)), open(kf, "w"))
+    code = voice_run("--only-timing")
+    check(code == 0 and json.load(open(tpath))["speed"] == 1.2,
+          "--only-timing over clips voiced alike re-times them and records their own speed", str(code))
     vm = load("voice")
     model = os.path.join(tmp, "model.onnx")
     pathlib.Path(model).write_bytes(b"pinned weights")
@@ -1202,6 +1249,13 @@ def test_moving_text(tmp):
           "a text flying across the frame is not joined into a run")
     check(not any(r["long"] for r in runs if "caption" in r["text"] or "next one" in r["text"]),
           "two captions swapping in one place are two texts, not one run")
+    swap = L.dwell([{"fails": [f("Step 1", [400, 950, 700, 1000])]}, {"fails": [f("Step 2", [400, 950, 700, 1000])]}],
+                   [0.125, 0.375], 0.25, 0.5)
+    check(len(swap) == 2 and not any(r["long"] for r in swap),
+          "a caption swap from 'Step 1' to 'Step 2' in one place is two one-frame texts, not a 0.5 s run")
+    check(not L.same_words("Part A", "Part B") and not L.same_words("Step 10 of 20", "Step 11 of 20")
+          and L.same_words("Step 1", "Ste 1") and L.same_words("Step 1", "Step") and L.same_words("Step 10 of 20", "Step 1O of 20"),
+          "texts whose numbers or lone capitals differ are two texts; a letter or label OCR dropped is still the same text")
     vs = load("vstate")
     check("moving-text" in vs.QA_HARD_CHECKS, "the qa gate requires the moving-text check")
     if not (have("numpy") and have(exe="ffmpeg")):
@@ -1262,7 +1316,7 @@ def test_edge_swap(tmp):
     open(os.path.join(fake, "edge_tts.py"), "w").write(
         "import subprocess\n"
         "class Communicate:\n"
-        "    def __init__(self, text, voice):\n        self.text = text\n"
+        "    def __init__(self, text, voice, rate=None):\n        self.text = text\n"
         "    async def save(self, path):\n"
         "        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=0.4', path], check=True)\n")
     run = os.path.join(tmp, "run")
@@ -1290,6 +1344,15 @@ def test_edge_swap(tmp):
     check(len(starts) == 3 and abs(starts[0] - 0.5) < 0.05 and abs(starts[2] - 2.5) < 0.05,
           "each swapped line starts at its timeline time")
     check(len(starts) == 3 and abs(starts[1] - 1.3) < 0.08, "a swapped line keeps the pause between its sentences")
+    os.remove(out)
+    # two lines 0.3 s apart: a 0.4 s line cannot fit even sped up 1.35x, so nothing is written
+    json.dump([{"id": "a", "start": 0.5, "dur": 0.3, "say": "one", "pause": 0}, {"id": "b", "start": 0.8, "dur": 1.0, "say": "two", "pause": 0}],
+              open(os.path.join(run, "timeline.json"), "w"))
+    r = subprocess.run([sys.executable, "edge_voice_swap.py", "en-IN-NeerjaNeural"], cwd=run, capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=fake))
+    check(r.returncode != 0 and "too slowly" in r.stderr and not os.path.exists(out),
+          "a line that cannot fit a slot shorter than 0.5 s stops the swap instead of running into the next line",
+          r.stderr[-300:])
 
 
 def test_data_refill(tmp):
@@ -1325,6 +1388,21 @@ def test_data_refill(tmp):
     check(r2.returncode == 0 and len(cmd2) > 2 and os.path.samefile(os.path.join(proj, cmd2[1]), os.path.join(mv, "voice.py"))
           and cmd2[cmd2.index("--emit") + 1] == os.path.join("source", "timing.js") and "for the preview" not in r2.stdout,
           "in a project, it gives the skill's voice.py with source/timing.js", r2.stdout + r2.stderr)
+    mf = load("motion_fill", mv)
+    real = os.path.commonpath
+    def other_drive(paths):  # what Windows does when a link in source/ leads to another drive
+        raise ValueError("Paths don't have the same drive")
+    os.path.commonpath = other_drive
+    try:
+        mf.load_sets(src)
+        why = "accepted"
+    except SystemExit as e:
+        why = str(e)
+    except ValueError as e:
+        why = f"ValueError: {e}"
+    finally:
+        os.path.commonpath = real
+    check("leads outside source/" in why, "a data file on another Windows drive is refused with a message, not a crash", why)
     if not cmd:
         return  # no command to run: the check above has failed
     if not (have("numpy") and have("soundfile")):

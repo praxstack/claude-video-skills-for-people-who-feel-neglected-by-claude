@@ -203,8 +203,14 @@ def iou(a, b):
 
 def same_words(a, b):
     """OCR of one text varies a little from frame to frame (a fade drops a letter); two different texts do not
-    read alike."""
+    read alike. A caption swap can read almost alike, though ("Step 1" then "Step 2", "Part A" then "Part B"), so
+    texts whose numbers or lone capitals differ, one for one, are two texts; a label OCR dropped is still tolerated."""
     import difflib
+    import re
+    labels = lambda s: re.findall(r"(?<!\w)(?:\d+(?:[.,:]\d+)*|[A-Z])(?!\w)", str(s))  # noqa: E731
+    la, lb = labels(a), labels(b)
+    if len(la) == len(lb) and la != lb:
+        return False
     norm = lambda s: " ".join(str(s).lower().split())  # noqa: E731
     return difflib.SequenceMatcher(None, norm(a), norm(b)).ratio() >= 0.6
 

@@ -806,6 +806,20 @@ def mix_changed(root, final):
             and os.path.getmtime(os.path.join(root, f)) > os.path.getmtime(final)]
 
 
+def mix_video(root, final):
+    """The video the recorded mix took its picture from (as mix.py named it, relative to the project), or None
+    when there is no record for this final. Every input that is not one of the audio files is the picture."""
+    try:
+        rec = json.load(open(os.path.join(root, "audio", "mix.json")))
+    except (OSError, ValueError):
+        return None
+    used = rec.get("inputs") if isinstance(rec, dict) else None
+    if not isinstance(used, dict) or not os.path.isfile(final) or rec.get("final_sha") != sha(final):
+        return None
+    vids = [f for f in used if f not in MIX_INPUTS]
+    return vids[0] if len(vids) == 1 else None
+
+
 def gate_mix(pr):
     g = Gate("mix")
     path = pr.p(pr.cfg("final"))

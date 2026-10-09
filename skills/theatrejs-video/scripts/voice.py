@@ -445,6 +445,14 @@ def same_request(key, request):
             and key.get("lang") == request["lang"])
 
 
+def made_with(k):
+    """How a cached clip sounds: its engine and voice, speed, language, and the pause between its sentences (0 for a
+    clip from before sentence pauses, voiced as one call)."""
+    req = k.get("request") if isinstance(k.get("request"), dict) else {}
+    got = (k.get("engine"), k.get("voice"), k.get("speed"), k.get("lang"), req.get("sentence_pause") or 0)
+    return tuple(json.dumps(x) if isinstance(x, (list, dict)) else x for x in got)  # a hand-edited record still compares
+
+
 def read_key(path):
     """A clip's cache record, or None when it is missing or unreadable (a run cut off while writing it): the line is
     then voiced again instead of the run stopping."""
@@ -518,7 +526,7 @@ def main():
     request = {"engine": engine_name, "voice": voice, "speed": speed, "lang": lang, "sentence_pause": pause}
 
     eng, tried = (None, [])
-    durs, clips = {}, {}
+    durs, clips, made = {}, {}, {}
     for ln in script["lines"]:
         p = os.path.join(cache, f"{ln['id']}.wav")
         keyf = p + ".key"
@@ -529,7 +537,8 @@ def main():
             if k.get("say") == ln["say"] and robotic_ok and (a.only_timing or same_request(k, request)):
                 x, _ = sf.read(p, dtype="float32")
                 clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
-                engine_used, voice_used = k["engine"], k["voice"]
+                engine_used, voice_used, speed_used = k["engine"], k["voice"], k.get("speed", speed)
+                made.setdefault(made_with(k), []).append(ln["id"])
                 continue
         if a.only_timing:
             sys.exit(f"--only-timing: no usable cached clip for {ln['id']}"
@@ -544,9 +553,16 @@ def main():
         write_key(keyf, {"engine": eng.name, "voice": eng.voice_name, "speed": speed, "lang": lang, "say": ln["say"],
                          "request": request})
         clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
-        engine_used, voice_used = eng.name, eng.voice_name
+        engine_used, voice_used, speed_used = eng.name, eng.voice_name, speed
         log(f"  {ln['id']:<14} {durs[ln['id']]:6.2f}s  {ln['say'][:60]}")
 
+    # --only-timing takes whatever is cached, so clips left by an interrupted change of voice, speed or pause would
+    # make a narration that changes voice or pace between lines (the voice gate compares only engines)
+    if a.only_timing and len(made) > 1:
+        sys.exit("--only-timing: the cached clips were not all voiced alike, so the narration would change voice or pace "
+                 "between lines; run voice.py without --only-timing to voice them again as one. "
+                 + "; ".join(f"{', '.join(ids[:3])}{' ...' if len(ids) > 3 else ''}: {e} {v}, speed {sp}, lang {lg}, "
+                             f"sentence pause {pa}" for (e, v, sp, lg, pa), ids in made.items()))
     engines = sorted({read_key(os.path.join(cache, f"{ln['id']}.wav.key"))["engine"] for ln in script["lines"]})
     if len(engines) > 1:
         log(f"warning: clips come from more than one engine {engines}; the voice gate fails until one engine voices "
@@ -554,7 +570,7 @@ def main():
 
     timing = build_timing(script, durs, a)
     timing["engine"] = engine_used if len(engines) == 1 else "mixed: " + ", ".join(engines)
-    timing["voice"], timing["speed"] = voice_used, speed
+    timing["voice"], timing["speed"] = voice_used, speed_used   # the clips' own speed (--only-timing keeps theirs)
     timing["script_hash"] = hashlib.sha256(open(spath, "rb").read()).hexdigest()[:16]
     # the hash covers what the film is made of. Fallbacks only say how a run reached its engine (a run served from
     # the cache has none), so the hash always counts them as empty: a no-op re-run keeps the hash and the render,

@@ -60,7 +60,11 @@ def load_sets(source):
             sys.exit(f"film.json data.{name}: give a relative path inside source/ or inline rows")
         base = os.path.realpath(source)
         p = os.path.realpath(os.path.join(base, *re.split(r"[/\\]", src)))
-        if os.path.commonpath([base, p]) != base:
+        try:
+            inside = os.path.commonpath([base, p]) == base
+        except ValueError:  # on Windows, a link to another drive shares no folder with source/
+            inside = False
+        if not inside:
             sys.exit(f"film.json data.{name}: {src} leads outside source/")
         with open(p, encoding="utf-8-sig", newline="") as f:  # -sig: a spreadsheet export's BOM, as the browser drops it
             if src.lower().endswith(".json"):  # by the name film.json gives, as the browser decides
@@ -252,8 +256,12 @@ def main():
     # timing.js is beside film.json, and the page plays the narration one folder up
     src = source_of(root)
     voice = os.path.join(os.path.dirname(os.path.abspath(__file__)), "voice.py")
-    q = lambda x: shlex.quote(os.path.relpath(x))  # noqa: E731
-    print(f"next, re-voice: python3 {q(voice)} --project {q(root)} --emit {shlex.quote(os.path.relpath(os.path.join(src, 'timing.js'), root))}")
+    def q(x, start=os.curdir):
+        try:
+            return shlex.quote(os.path.relpath(x, start))
+        except ValueError:  # on Windows, a path on another drive has no relative form
+            return shlex.quote(os.path.abspath(x))
+    print(f"next, re-voice: python3 {q(voice)} --project {q(root)} --emit {q(os.path.join(src, 'timing.js'), root)}")
     if src == root:
         print(f"then, for the preview: cp {q(os.path.join(root, 'voice', 'narration.wav'))} "
               f"{q(os.path.join(root, '..', 'voice', 'narration.wav'))}")
