@@ -9,7 +9,7 @@ Plain JavaScript draws every frame from scratch on one 2D canvas: `renderFrame(t
 (no clock, seeded randomness), so `capture.mjs` can render any frame on any worker and the hand-made texture is
 controlled: lines boil 8-12 times a second (never every frame), edges and letters draw on stroke by stroke from
 real font outlines, cut-outs pop with squash and stretch and jitter like stop motion. The starter film
-(`assets/template/`) is a complete 62 s explainer built from a reusable kit: a persistent hand-drawn graph with a
+(`assets/template/`) is a complete 71 s explainer built from a reusable kit: a persistent hand-drawn graph with a
 paper plane flying its routes, camera push-ins, torn-paper chapter labels, comic callouts, stamps, an input note
 whose values fly into the graph, a code card with a highlighter, a dry-run table and a complexity ladder.
 Styles: `paper` (default), `chalk`, `blueprint`, `whiteboard` (the graph draws itself in marker), `papercraft-riso`
