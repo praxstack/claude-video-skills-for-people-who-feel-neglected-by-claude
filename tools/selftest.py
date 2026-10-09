@@ -351,14 +351,16 @@ def test_source_identity(tmp):
     os.remove(pr.p("source", "smile\U0001F600.mp4"))
     pathlib.Path(pr.p("source", "Take.MP4")).write_bytes(b"take five")
     pathlib.Path(pr.p("source", "scene.js")).write_text('video.src = "take.mp4";\n')
-    on_linux = any(p.endswith("Take.MP4") for p in v.scene_videos(pr.p("source")))
+    on_disk = any(p.endswith("Take.MP4") for p in v.scene_videos(pr.p("source")))
+    alt = pr.p("source", "tAKE.mp4")  # this disk's own rule: macOS and Windows find the file by it, Linux does not
+    disk_folds = os.path.exists(alt) and os.path.samefile(alt, pr.p("source", "Take.MP4"))
     real = os.path.samefile
     os.path.samefile = lambda a, b: real(a, os.path.join(os.path.dirname(b), os.path.basename(a))) if os.path.basename(a).lower() == os.path.basename(b).lower() else real(a, b)  # noqa: E731
     try:  # as Windows and macOS find Take.MP4 when asked for take.mp4
         folded = any(p.endswith("Take.MP4") for p in v.scene_videos(pr.p("source")))
     finally:
         os.path.samefile = real
-    check(folded and not on_linux, "a clip named in other case is found where the disk ignores case, and only there")
+    check(folded and on_disk == disk_folds, "a clip named in other case is found where the disk ignores case, and only there")
     os.remove(pr.p("source", "Take.MP4"))
     pathlib.Path(pr.p("source", "scene.js")).write_text('clip.src = "clip.mp4";\n')  # the scene the checks below edit from
     os.makedirs(pr.p("stills"), exist_ok=True)
