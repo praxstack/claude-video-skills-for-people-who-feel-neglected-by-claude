@@ -10,6 +10,9 @@
                                                   leaves at start + hold (+ 0.3 s), and only then do the subject
                                                   layers fade back in (0.25 s). Content that film.js brings in
                                                   under the card appears with the layers, after the card has gone
+   KIT.cardIn(n) / KIT.cardClear(n)               when chapter n's card enters / has gone (the subject is back):
+                                                  start each chapter's first entrances at cardClear(n), so the
+                                                  subject is on screen before the chapter's voice starts
    KIT.lowerThird(text, t, d, {tone, left, top}) comic lower third ("7:00 AM RISE AND SHINE" style) */
 (function () {
   'use strict';
@@ -70,8 +73,25 @@
     return { el, out };
   };
 
+  /** The sting's times for chapter n: word (subject starts fading out), t0 (card in), tOut (card starts leaving),
+      back (card gone: the subject layers fade back in). */
+  let HOLD = 0.1;
+  function cardTimes(n, hold = HOLD) {
+    const c = K.chapter(n);
+    const prev = K.T.lines.filter((l) => l.chapter < n).pop();
+    const word = prev ? prev.voiceAt + (prev.voiceDur || 0) : c.start - 0.8;
+    const t0 = word + 0.3, tOut = Math.max(c.start + hold, t0 + 0.8);
+    return { word, t0, tOut, back: tOut + 0.3 };
+  }
+  /** When chapter n's card comes in, and when it has gone and the subject returns. Bring the chapter's first
+      content in at K.cardClear(n) (as the card leaves), not at the first line's voiceAt: the voice starts about
+      0.6 s later (voice.py's chapter lead), and the subject must already be on screen when it does. */
+  K.cardIn = (n) => cardTimes(n).t0;
+  K.cardClear = (n) => cardTimes(n).back;
+
   /** One sting per chapter, built from timing.js. */
   K.chapterCards = function (o = {}) {
+    if (o.hold != null) HOLD = o.hold;
     const skip = new Set(o.skip ?? [0]);
     const count = K.chapters.filter((c) => !skip.has(c.n)).length;
     const subj = [K.layer.cam, K.layer.hud]; // the persistent world and the screen-space panels
@@ -82,9 +102,7 @@
       // the card never sits over content: the subject fades out at the previous chapter's last word, the card
       // enters 0.3 s later over empty ground (lights, floor, header and captions stay), and the subject comes back
       // only after the card has left. Then it hands over to the chapter tag at top left.
-      const prev = K.T.lines.filter((l) => l.chapter < c.n).pop();
-      const word = prev ? prev.voiceAt + (prev.voiceDur || 0) : c.start - 0.8;
-      const t0 = word + 0.3, tOut = Math.max(c.start + (o.hold ?? 0.1), t0 + 0.8), back = tOut + 0.3;
+      const { word, t0, tOut, back } = cardTimes(c.n, o.hold);
       tl.fromTo(subj, { opacity: 1 }, { opacity: 0, duration: 0.3, ease: 'power2.in', immediateRender: false }, word);
       tl.fromTo(subj, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'power2.out', immediateRender: false }, back);
       if (chapTag) chapTag.to(tOut + 0.05,

@@ -217,7 +217,10 @@ if (opt('stills')) {
   const kind = opt('stills');
   const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   let shots;
-  if (kind === 'chapters') shots = TIMING.chapters.map(c => [`ch${c.n}-${slug(c.name)}`, c.start + 0.45 * (c.end - c.start)]);
+  // 45% into the chapter, moved off a caption swap (both captions faint for ~0.35 s): to just before it, where the
+  // previous line rests, or, at the chapter's first line (before it is the chapter card), just after it
+  const offSwap = (t) => { const l = TIMING.lines.find((x) => Math.abs(t - x.voiceAt) < 0.3); return !l ? t : TIMING.lines.find((x) => x.chapter === l.chapter) === l ? l.voiceAt + 0.4 : l.voiceAt - 0.35; };
+  if (kind === 'chapters') shots = TIMING.chapters.map(c => [`ch${c.n}-${slug(c.name)}`, offSwap(c.start + 0.45 * (c.end - c.start))]);
   else if (kind === 'lines') shots = TIMING.lines.map(l => [`${l.start.toFixed(1).padStart(6, '0')}-${l.id}`, l.voiceAt + 0.65 * l.voiceDur]);
   else if (kind === 'busy') shots = [...TIMING.lines].sort((a, b) => b.dur - a.dur).slice(0, 8)
     .map(l => [`${l.start.toFixed(1).padStart(6, '0')}-${l.id}`, l.voiceAt + 0.8 * l.voiceDur]);
@@ -233,7 +236,11 @@ if (opt('stills')) {
   await pool(shots, WORKERS, async ([name, t]) => {
     const f = Math.min(FRAMES - 1, Math.max(0, Math.round(t * FPS)));
     const mp4 = path.join(tmp, `still_${f}.mp4`);
-    const r = await renderRange(f, f, mp4);
+    let r = await renderRange(f, f, mp4);
+    // Revideo 0.11 sometimes loses a single-frame render's temp folder ("The thread is not available in the
+    // current context", then ffmpeg cannot open .../visuals.mp4); seen on unchanged projects too, and the same
+    // still renders on its own. One retry, said out loud; a second failure is real.
+    if (!r.ok) { console.error(`  still ${name} failed (${r.why}); retrying once`); r = await renderRange(f, f, mp4); }
     if (!r.ok) { failures++; console.error(`  still ${name} failed: ${r.why}`); return; }
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mp4, '-frames:v', '1', path.join(dir, `${name}.png`)]);
     fs.rmSync(mp4, {force: true});

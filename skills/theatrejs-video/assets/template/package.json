@@ -16,5 +16,8 @@
     "esbuild": "0.28.2",
     "inter-ui": "4.1.1",
     "jetbrains-mono": "1.0.6"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
   }
 }

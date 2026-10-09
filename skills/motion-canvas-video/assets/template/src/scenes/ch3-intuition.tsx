@@ -7,6 +7,7 @@ import {
   QuestionCard,
   Table,
   burst,
+  cardOut,
   chapter,
   line,
   vanish,
@@ -27,8 +28,10 @@ export function* intuition(f: Film) {
   w.hud.add(q.node);
 
   // q1: the route has one stop; is there something simpler to count?
-  yield* waitUntilLine('q1');
+  // the card comes in as the chapter card leaves, so it is up when the voice asks
+  yield* waitUntilTime(cardOut(3));
   yield q.ask(1, 'What is simpler to count than stops?');
+  yield* waitUntilLine('q1');
   const r = g.route([0, 1, 3], C.accent);
   const stop = g.tag(1, 'stop', C.gold, 'top');
   yield* r.fly(1.4);
@@ -74,5 +77,6 @@ export function* intuition(f: Film) {
 
   // cleared within 0.25 s of the last word (the chapter 4 card moves in after that)
   yield* waitUntilTime(voiceEnd('a2'));
-  yield all(q.hide(0.25), t.hide(0.25), g.setValue(0, '', C.ink, 0.25), g.setValue(1, '', C.ink, 0.25), delay(0.3, all(vanish(q.node, 0), vanish(t.node, 0))));
+  // resetAll: a2's fire left the 0 -> 1 edge mint into chapter 4
+  yield all(q.hide(0.25), t.hide(0.25), g.setValue(0, '', C.ink, 0.25), g.setValue(1, '', C.ink, 0.25), g.resetAll(0.25), delay(0.3, all(vanish(q.node, 0), vanish(t.node, 0))));
 }

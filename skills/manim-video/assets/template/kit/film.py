@@ -342,10 +342,10 @@ class FilmScene(MovingCameraScene):
     # ------------------------------------------------------------------ cards (see cards.py for the builders)
     def chapter_card(self, n=None, title=None, also=()):
         """Big chapter card over the chapter gap: the stage goes out (opaque shade), the card enters, collapses
-        into the corner tag as the voice begins, and only then the stage fades back in (the card never sits over
-        content). `also`: a function returning animations to play under the shade during the collapse, e.g.
+        into the corner tag just before the voice begins, and the stage fades back in as it leaves (the card never
+        sits over content; the subject is on screen when the voice starts). `also`: a function returning animations to play under the shade during the collapse, e.g.
         also=lambda: [*g.appear_nodes(), pose(g, ...)] (a function, so they are built when the card collapses).
-        When it returns, the first line of the chapter is already playing: do not beat() that line again."""
+        It returns 0.15 s before the chapter's first word: the next beat can start the first line's motion."""
         from .cards import play_chapter_card
         play_chapter_card(self, n if n is not None else self.lines[0].chapter, title, also)
 

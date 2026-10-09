@@ -9,7 +9,7 @@ One HTML page (DOM + SVG, plus one small background canvas) is animated by a sin
 Every tween sits at a line's time from the voice (`L.p3.voiceAt`, `L.p3.at('each flight')`), never at a
 hard-coded second, and the timeline is padded to exactly `TIMING.total`. `window.renderFrame(t)` seeks the
 timeline, so `capture.mjs` can draw any frame on any worker and screenshot it into an MP4. The starter film
-(`assets/template/`) is a complete 62 s explainer built from a reusable kit: a persistent graph in a world that
+(`assets/template/`) is a complete 71 s explainer built from a reusable kit: a persistent graph in a world that
 the camera frames, an input decoder whose values fly into the graph, chapter slabs and a lower third, question
 cards, comic bursts and stamps, a code panel, a dry-run table, a complexity ladder and a result card. GSAP, its
 plugins and the fonts are vendored from npm into `source/vendor/`, so nothing loads from a CDN at render time.
@@ -165,7 +165,7 @@ node $S/capture.mjs --page source/index.html --out build/silent.mp4 --prime 0.25
 Run the render in the background (it takes longer than a tool call) and poll `tail -n 3 build/render.log`.
 Use `--workers 2 --segment 10` on a machine shared with other jobs (smaller segments lose less if the job is
 killed). Speed measured here (4 CPUs, no GPU): `--bench` gave about 7 frames/s per
-worker on a nearly idle machine and 3-5 under heavy load; with eight other renders sharing it, the 62 s demo
+worker on a nearly idle machine and 3-5 under heavy load; with eight other renders sharing it, the demo's earlier 62 s cut
 (1867 frames) rendered with 2 workers in 4.7-6.2 minutes (6.6-5.2 frames/s at load averages 20-36). A 6-minute
 film with 4 workers on a quiet machine needs roughly 10-20 minutes. The render is
 split into 20 s segments in `build/segments/`; exit code 3 means the `--max-minutes` budget ran out: run the

@@ -4,7 +4,7 @@
   "subtitle": "LeetCode 787 in one minute (pipeline smoke test)",
   "format": "dsa-5part",
   "chapters": ["Intro", "The problem", "Brute force", "Intuition", "Every approach", "C++ and dry run"],
-  "voice": "af_heart", "speed": 1.05, "music": "calm",
+  "voice": "af_heart", "speed": 0.95, "music": "calm",
   "fps": 30, "width": 1920, "height": 1080
  },
  "lines": [

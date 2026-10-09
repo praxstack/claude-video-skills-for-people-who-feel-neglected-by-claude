@@ -10,7 +10,7 @@ function of time: a tiny seekable tween timeline of our own (`source/src/kit/tim
 places every tween at a line's time from the voice (`at('p3')`, `word('p4', 'The answer')`), and
 `window.renderFrame(t)` seeks it, moves the camera rig, renders the scene, and lays out the text. The shared
 `capture.mjs` screenshots each frame (WebGL + text together) on parallel workers into a resumable MP4. The
-starter film (`assets/template/`) is a complete 62 s explainer built from a reusable kit: a 3D graph that rises
+starter film (`assets/template/`) is a complete 71 s explainer built from a reusable kit: a 3D graph that rises
 out of a game board, a mascot token, an orbit camera with a `fit()` solver for "graph left, panel right"
 shots, and every 2D panel a DSA film needs. On this sandbox WebGL runs on the CPU (SwiftShader), so rendering is
 slow but steady (measured speeds in Phase 5); on a laptop with a GPU it is 20-50x faster.
@@ -139,7 +139,7 @@ Run the render in the background (it takes far longer than a tool call) and poll
 Measured on this 4-CPU sandbox with SwiftShader, 2 workers, final quality: 1920x1080 about 0.8 frames/s on a
 quiet machine (bench: 0.61 per worker), so a 6-minute film (10,800 frames) takes about 4 hours, three 100-minute
 budgeted runs; 1280x720 about 1.8 frames/s quiet (1.32 per worker). Under heavy load from other jobs it drops
-2-3x: the 62 s demo at 1280x720 took 51 minutes (0.6 frames/s) with a load average of 20-55. `--q fast` (75%
+2-3x: the demo's earlier 62 s cut at 1280x720 took 51 minutes (0.6 frames/s) with a load average of 20-55. `--q fast` (75%
 render scale; the text stays full resolution) is about 1.6x faster (1080p: 0.97 per worker) and is the sensible
 choice for a long 1080p film without a GPU; `--q draft` (no bloom, no MSAA, writes `build/draft/draft.mp4`) is a
 timing check, never the delivered render. The render is split into 10 s segments in `build/segments/`; exit

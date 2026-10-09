@@ -185,7 +185,10 @@ const probe = (file) => {
 const stillFrames = (spec) => {
   const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const clampF = (x) => Math.max(0, Math.min(total - 1, Math.round(x)));
-  if (spec === 'chapters') return timing.chapters.map((c) => [`ch${c.n}-${slug(c.name)}`, clampF((c.start + 0.45 * (c.end - c.start)) * fps)]);
+  // 45% into the chapter, moved off a caption swap (both captions faint for ~0.35 s): to just before it, where the
+  // previous line rests, or, at the chapter's first line (before it is the chapter card), just after it
+  const offSwap = (t) => { const l = timing.lines.find((x) => Math.abs(t - x.voiceAt) < 0.3); return !l ? t : timing.lines.find((x) => x.chapter === l.chapter) === l ? l.voiceAt + 0.4 : l.voiceAt - 0.35; };
+  if (spec === 'chapters') return timing.chapters.map((c) => [`ch${c.n}-${slug(c.name)}`, clampF(offSwap(c.start + 0.45 * (c.end - c.start)) * fps)]);
   if (spec === 'lines') return timing.lines.map((l) => [`${l.start.toFixed(1).padStart(6, '0')}-${l.id}`, clampF((l.voiceAt + 0.65 * l.voiceDur) * fps)]);
   if (spec === 'busy') return [...timing.lines].sort((a, b) => b.dur - a.dur).slice(0, 8).map((l) => [`busy-${l.id}`, clampF((l.voiceAt + 0.8 * l.voiceDur) * fps)]);
   if (spec.startsWith('f:')) return spec.slice(2).split(',').map((x) => [`f${x.padStart(5, '0')}`, clampF(Number(x))]);

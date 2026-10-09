@@ -8,14 +8,16 @@ import {C} from '../kit/tokens';
 import {Chip} from '../kit/Panel';
 import {Ladder} from '../kit/Ladder';
 import {PLACE} from './data';
+import {BEAT} from './director';
 
+// x1's rung (the chapter's first line) lands just before its words (BEAT.labelLead): the voice starts on a full stage
 const LadderScene: React.FC = () => {
   const fr = useF();
   const o = ease(fr, chapterStart(4), 12) * (1 - ease(fr, fEnd('x2', -0.3), 10)); // after the chapter sting, never under it
   return (
     <Ladder fr={fr} x={96} y={226} w={1080} o={o} rungs={[
       {name: 'Brute-force DFS', time: 'O(n^(k+1))', space: 'O(k)', cost: 1, color: C.rose, at: chapterStart(4), note: 'every route'},
-      {name: 'DFS + memo', time: 'O(k·E)', space: 'O(n·k)', cost: 0.36, color: C.amber, at: f('x1', 0.2), note: 'each (city, flights) once'},
+      {name: 'DFS + memo', time: 'O(k·E)', space: 'O(n·k)', cost: 0.36, color: C.amber, at: f('x1', BEAT.labelLead), note: 'each (city, flights) once'},
       {name: 'Bellman-Ford, k + 1 rounds', time: 'O(k·E)', space: 'O(n)', cost: 0.3, color: C.mint, at: f('x2', 0.1), note: 'one row, k + 1 passes'},
     ]} focus={[[chapterStart(4), 0], [f('x1'), 1], [f('x2'), 2]]} pick={{i: 2, at: fPhrase('x2', 'order n space', 0.3)}} />
   );

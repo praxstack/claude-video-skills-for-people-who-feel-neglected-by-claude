@@ -34,14 +34,35 @@ lines = json.load(open("timeline.json", encoding="utf-8"))
 tmp = tempfile.mkdtemp()
 
 
-SENTENCE = re.compile(r"(?<=[.?!])\s+(?=\S)")  # the same split voice.py made
+# the same split voice.py makes: . ? ! (and closing quotes) before a space, or a full-width 。？！
+SENTENCE_END = re.compile(r"[.?!][\"'\u201d\u2019)\]]*\s+(?=\S)|[\u3002\uff1f\uff01][\u300d\u300f\u201d\u2019\uff09\"']*\s*(?=\S)")
+
+
+# a period after these is not a sentence end ("e.g. a list", "Dr. Rao", "J. K."), so the line is not cut there
+ABBREV = {"mr", "mrs", "ms", "dr", "prof", "st", "jr", "sr", "vs", "etc", "e.g", "i.e", "cf", "approx", "fig", "eq"}
+
+
+def _abbrev(text, end):
+    word = re.search(r"(\S*)$", text[:end]).group(1).lstrip("\"'\u201c\u2018([")
+    return word.lower() in ABBREV or (len(word) == 1 and word.isupper())
+
+
+def sentences(text):
+    out, at = [], 0
+    for m in SENTENCE_END.finditer(text):
+        if text[m.start()] == "." and _abbrev(text, m.start()):
+            continue
+        out.append(text[at:m.end()].strip())
+        at = m.end()
+    out.append(text[at:].strip())
+    return [p for p in out if p]
 
 
 async def tts():
     # one call per sentence, joined by the line's pause, so the pacing matches the film's own voice
     for i, ln in enumerate(lines):
         pause, text = float(ln.get("pause", 0)), (ln.get("say") or ln["text"]).strip()
-        parts = [p for p in SENTENCE.split(text) if p] if pause > 0 else [text]
+        parts = sentences(text) if pause > 0 else [text]
         files = [os.path.join(tmp, f"v{i:03d}-{j:02d}.mp3") for j in range(len(parts))]
         for part, f in zip(parts, files):
             await edge_tts.Communicate(part, VOICE).save(f)

@@ -7,7 +7,7 @@ description: Make a finished, narrated explainer MP4 (natural Kokoro voice, musi
 
 HyperFrames (npm `hyperframes`, pinned 0.8.137) renders an HTML page to MP4: it opens `index.html` in headless
 Chrome, seeks the GSAP timeline registered as `window.__timelines["main"]` frame by frame and encodes with ffmpeg.
-The starter project (`assets/template/`, copied to `<project>/source/`) is a complete 62 s film built from a reusable
+The starter project (`assets/template/`, copied to `<project>/source/`) is a complete 71 s film built from a reusable
 kit: one paused GSAP 3.15 timeline whose every tween sits at a line time from the voice (`KIT.L.p3.voiceAt`,
 `KIT.cue(L.p4, 'the answer')`), never a hard-coded second; a persistent graph in a tilted, drifting world; coloured
 chapter light, a perspective floor, bokeh and grain; chapter stings, captions, question cards, a code panel, tables, a
@@ -154,7 +154,7 @@ tail -n 3 build/render.log        # poll until it prints "wrote .../build/silent
 If it stops at the budget (exit 3, "stopped at the 100-minute budget") or the job is killed, run the same command
 again: finished segments are skipped. A change to the source, the timing or the settings starts the segments over
 (`--force` does it on purpose). Measured here with 2 workers at `-q high`: about 4 frames/s on a quiet 4-CPU machine
-(8 minutes per minute of film) and 1.7 frames/s when eight jobs shared it (the 62 s smoke film took 18.5 minutes), so
+(8 minutes per minute of film) and 1.7 frames/s when eight jobs shared it (the smoke film's earlier 62 s cut took 18.5 minutes), so
 budget up to an hour per 3 minutes of film here and trust the `--bench` ETA.
 
 ```bash

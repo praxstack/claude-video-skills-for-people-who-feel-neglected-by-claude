@@ -29,9 +29,10 @@ export class Caption {
     const ln = this.T.lineAt(t);
     if (ln && this.cur !== ln.id) { this.cur = ln.id; this.text.innerHTML = `<span>${markup(ln.cap)}</span>`; }
     if (!ln) { this.cur = null; this.text.innerHTML = ''; }
-    // each new line rises in over 0.3 s (the old one is replaced at the slot boundary, inside the breath pause)
+    // each new line rises in over 0.3 s (the old one is replaced at the slot boundary, inside the breath pause); it
+    // is at full opacity from its first frame, so no frame shows a half-faded caption (the band's own fade is Caption.in)
     const a = ln ? clamp((t - ln.start) / 0.3) : 0;
-    setStyle(this.text, 'opacity', (0.15 + 0.85 * a).toFixed(3));
+    setStyle(this.text, 'opacity', ln ? '1' : '0');
     setStyle(this.text, 'transform', `translateY(${(10 * (1 - a)).toFixed(1)}px)`);
     for (const { c, fill, seg } of this.segs) {
       const u = clamp((t - c.start) / Math.max(0.01, c.end - c.start));

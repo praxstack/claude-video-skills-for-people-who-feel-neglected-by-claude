@@ -26,11 +26,12 @@ python3 $S/mc.py setup --project .     # copies assets/template to source/ (if a
 - Install time measured here: 9 s with an empty npm cache, 5 s warm; `node_modules` is about 290 MB (66 MB of it
   is the ffmpeg binary the editor's own Render button uses). Node 18+ (tested with 22).
 - Pinned (exact, with `package-lock.json`): `@motion-canvas/core`, `2d`, `ui`, `vite-plugin`, `ffmpeg` 3.17.2;
-  `vite` 5.4.21; `typescript` 5.9.3; `@codemirror/language` 6.12.4, `@lezer/cpp` 1.1.6, `@lezer/highlight`
+  `vite` 6.4.4 (the plugin's peer range says 4.x or 5.x, so the template's `.npmrc` sets
+  `legacy-peer-deps`); `typescript` 5.9.3; `@codemirror/language` 6.12.4, `@lezer/cpp` 1.1.6, `@lezer/highlight`
   1.2.5 (code colours); `@fontsource/inter` 5.3.0, `@fontsource/jetbrains-mono` 5.3.0, `@fontsource/bangers` 5.2.8.
 - Never `npm i @motion-canvas/...` unpinned or `npm create @motion-canvas` (interactive): it pulls Vite 7 and the
   plugin build hangs. Add a package only with an exact version (`npm i -E pkg@x.y.z`), then rerun `mc.py setup`.
-- Browser: `capture.mjs` finds Playwright at `/opt/node22/lib/node_modules/playwright` and Chromium at
+- Browser: `capture.mjs` uses the template's `playwright-core` 1.56.1 (installed by `npm ci`) and Chromium at
   `/opt/pw-browsers/chromium`. Override with `CHROMIUM=/path/to/chrome`. Never run `playwright install` here.
 - Fonts come from `@fontsource` (bundled into the build); Google Fonts is blocked and not needed.
 
@@ -107,14 +108,16 @@ Rules that keep a film in sync:
   all before rendering.
 - `film.tsx` ends with `yield* waitUntilTime(TOTAL)`. The harness warns if the scene length differs from
   `TIMING.total` by more than 2 frames.
-- Chapter cards are drawn by `Chrome` in the silence between chapters (from just after the last word of one to
-  just before the first word of the next, about 1.2 s); move the camera for a chapter at `chapter(n).start - 0.6`
-  so the move happens under the card, and start the chapter's panels at its first line (or as the card leaves,
-  `waitUntilLine(id, -0.12)`), never under the card, or the card slides out over content already on screen.
+- Chapter cards are drawn by `Chrome` in the silence between chapters, mostly in the chapter's first second
+  (voice.py's `chapter_lead`): about 1.2 s, gone 0.4 s before the first word. Move the camera for a chapter at
+  `chapter(n).start - 0.6` so the move happens under the card, and bring the chapter's first panel in as the
+  card leaves, `yield* waitUntilTime(cardOut(n))` (half way through its exit; `cardWindow(n)` has all the
+  times), never under the card, or the card slides out over content already on screen.
 - The card is opaque and moves in CLEAR (0.3 s) after the previous chapter's last word. A chapter's final
   clean-up therefore starts at `voiceEnd(last line)` and finishes within 0.25 s; nothing from the old chapter is
-  left under the band. The subject (the world layer) fades out at that last word and fades back in as the band
-  leaves, so the chapter's camera move happens under the card while the subject is hidden.
+  left under the band. The subject (the world layer) fades out at that last word and fades back in (0.3 s) as the
+  band leaves, so the chapter's camera move happens under the card while the subject is hidden, and the subject
+  is on screen when the chapter's voice starts (qa.py `chapter-entry`).
 
 ## 5. Kit catalogue
 
@@ -257,7 +260,7 @@ python3 $S/mc.py editor --project .                 # the Motion Canvas editor a
   than a slow one), so do not touch `source/` between resumed runs.
 - Run it in the background with a log when the ETA is over 2 minutes:
   `python3 $S/mc.py render --project . > build/render.log 2>&1 &` and poll the log.
-- Measured here (1080p30, 4 CPUs, 2 workers): bench 10.1 frames/s per worker; the 62 s mini film (1867
+- Measured here (1080p30, 4 CPUs, 2 workers): bench 10.1 frames/s per worker; the mini film's earlier 62 s cut (1867
   frames) rendered in 2.4 minutes, so a 6-minute film takes about 15. With six other render jobs on the same
   CPUs it ran at 1.0 to 1.4 frames/s in total (23 to 32 minutes for the mini film): bench first.
 - Stills are rendered by the same harness, so a still is exactly the frame the video will show.
@@ -304,7 +307,7 @@ python3 $S/mc.py editor --project .                 # the Motion Canvas editor a
   hot-reloads the scene. The editor's own Render button also works there (Video (FFmpeg) exporter, output in
   `source/output/`), but `mc.py render` is faster and resumable.
 - Use the local Chrome: `CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"` (macOS) or
-  `npx playwright install chromium`. Playwright: `npm i -D playwright-core` inside `source/` if no global one.
+  `npx playwright install chromium` (inside `source/`, so it matches the pinned playwright-core).
 - More cores: `--workers` defaults to up to 4; on an 8+ core laptop pass `--workers 6`.
 - ffmpeg must be on PATH for capture and mixing (`brew install ffmpeg`).
 

@@ -97,7 +97,7 @@ Inside a `FilmScene` (one per segment, `chapters = [n]` or `span = ("p1", "p7")`
 | `self.now()`, `self.left(t)`, `self.fit(t, rt)` | current film time; seconds until t; run time clipped to fit before t |
 | `self.split(t, n, least=0.3)` | run time for n back-to-back plays that all end by t (whole frames, so n plays never overrun) |
 | `self.hold_caption("x1", t)` | keep line x1's caption hidden until t (the chapter card uses it) |
-| `self.chapter_card(also=lambda: [...])` | card over the chapter gap: the stage goes out under an opaque shade (0.28 s), the card enters on the empty stage, collapses into the corner tag over 0.45 s from 0.15 s before the first line, playing `also` (your layout moves) under the shade, and only then the shade lifts (0.3 s; the subject is back about 0.6 s into the line); that line's caption waits for the collapse |
+| `self.chapter_card(also=lambda: [...])` | card over the chapter gap: the stage goes out under an opaque shade (0.28 s), the card enters on the empty stage, collapses into the corner tag over 0.45 s from 0.6 s before the first line's voice, playing `also` (your layout moves) under the shade, which lifts in the second half of the collapse (the subject is back 0.15 s before the voice); that line's caption waits for the collapse |
 | `self.question("q1", 1)` | question card + countdown ring over the line's `think` seconds; out at the line's end |
 | `self.cam(center, zoom=1.2)`, `self.push(mob, zoom, offset)`, `self.home()` | camera animations (play them) |
 | `self.hud(mob)` | pin mob to the screen (camera moves do not affect it) |
@@ -293,7 +293,7 @@ from it. The cut is then hidden under the chapter card or lands on an identical 
 
 | Command | Does |
 |---|---|
-| `python3 $S/render_manim.py --project . --draft --workers 2` | 854x480 15 fps → `build/draft.mp4` (2-5 min for the 62 s demo) |
+| `python3 $S/render_manim.py --project . --draft --workers 2` | 854x480 15 fps → `build/draft.mp4` (2-5 min for the demo's earlier 62 s cut) |
 | `... --draft --stills lines --from-draft` | the same, plus a still for every line via `stills.py` → `stills/` + `stills/sheet.png` |
 | `... --stills chapters` / `--stills 12.5,40` | full-size stills via `manim -s` with `FILM_STOP_AT=t` (~8 s each quiet, up to 50 s under load) |
 | `... --bench --workers 2` | renders the shortest segment at 1080p, prints fps per worker and the film ETA |
@@ -312,7 +312,7 @@ scenes.py and the class body. Editing one scene re-renders that scene only; edit
 
 **Speed measured here** (4 CPUs)
 - 1080p30 on a quiet machine: 10.7-13.7 frames/s per worker; the LC 70 test (3.95 min) rendered in 5.0 min
-  with 2 workers. Under heavy load (other renders running): 1.0-3.4 frames/s per worker; the 62 s demo took
+  with 2 workers. Under heavy load (other renders running): 1.0-3.4 frames/s per worker; the demo's earlier 62 s cut took
   11.9 min with 2 workers at load ~60.
 - Draft at 480p15: 1.2-11 frames/s per worker, 1.6-4.6 min for the demo.
 - Full-size stills: about 8 s each quiet, up to 50 s under load.
@@ -356,14 +356,15 @@ Text still fading in at a still's moment fails too: land it earlier (before its 
 - **`FILM-OVERRUN`**: the scene is late for a line, and everything after it shifts (the segment end is
   trimmed). Shorten motions or move set-up under the chapter card (`also=`). Fix all of them before the full
   render.
-- **The chapter card eats the first line**: the card holds until 0.15 s before the first line's voice,
-  collapses over 0.45 s, then the stage fades back in over 0.3 s (about 0.6 s into the line). Do not `beat()`
-  the first line again; continue right after `chapter_card()`, and do not key a visual to the first 0.6 s of
-  that line (it would be hidden under the shade).
+- **The chapter card plays in the chapter's first second** (voice.py's `chapter_lead`): it holds until 0.6 s
+  before the first line's voice, collapses over 0.45 s, and the stage fades back in during the second half of
+  the collapse, so the subject is on screen 0.15 s before the voice (qa.py `chapter-entry` warns when it is
+  not). `chapter_card()` returns then: continue right after it (a `beat()` of the first line just waits the
+  last 0.15 s), and put whatever the first words point at into `also=` so it is there when they are spoken.
 - **Card over content at a chapter change** (the starter film, every card 02-05): the card's text faded in
   while the graph was still at about 70%, so edges and node 3 crossed the title, and a 0.84 shade left the
-  graph as a 15% ghost behind the card. `play_chapter_card` now runs stage out, card in, card out, stage in,
-  never overlapping, with an opaque shade; anything at the callout, HUD or caption layer still draws over it.
+  graph as a 15% ghost behind the card. `play_chapter_card` now runs stage out, card in, card out, with an
+  opaque shade that lifts only in the second half of the card's collapse (its title and glow are gone by then); anything at the callout, HUD or caption layer still draws over it.
 - **Weights and node numbers turn tiny when the graph is made small**: a plain `g.scale()` scales the labels
   too (a 0.4 thumbnail had 16 px weights). Use `g.place`/`g.pose`/`g.settle`, which keep them at 32 px.
 - **Double image / ghost number / scrambled title at a chapter change** (the LC 70 test, 164-168 s): a glow

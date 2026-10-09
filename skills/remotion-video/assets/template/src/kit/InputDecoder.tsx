@@ -162,9 +162,12 @@ export const InputDecoder: React.FC<{
         const s1 = fl.scale ?? 1;
         const sc = 1 + (s1 - 1) * p + Math.sin(p * Math.PI) * 0.25;
         const col = fl.color ?? C.amber;
-        const fadeIn = fl.fromEnd ? clamp01(p / 0.08) : 1;
+        // a price leaving the end of its row lifts off at full opacity and grows from 0.9 over 3 frames: faded in on
+        // the eased p it sat near-transparent for 0.2 s, and the faint chips of consecutive entries read as one
+        // unreadable label to qa.py's moving-text check
+        const lift0 = fl.fromEnd ? 0.9 + 0.1 * clamp01((fr - fl.at) / 3) : 1;
         return (
-          <div key={'fl' + i} style={{position: 'absolute', left: px, top: py, transform: `translate(-50%, -50%) scale(${sc})`, opacity: clamp01((1 - p) / 0.12) * fadeIn,
+          <div key={'fl' + i} style={{position: 'absolute', left: px, top: py, transform: `translate(-50%, -50%) scale(${sc * lift0})`, opacity: clamp01((1 - p) / 0.12),
             fontFamily: FONT.mono, fontWeight: 800, fontSize: fs, color: on(col), background: col, padding: '4px 14px', borderRadius: 12, whiteSpace: 'pre',
             boxShadow: `${halo(col, 34, undefined, 'AA')}, 0 16px 30px -10px ${sh(0.8)}`}}>
             {text}

@@ -119,7 +119,8 @@ export const ChapterTag: React.FC = () => {
       borderRadius: 14, background: S.glass, border: `1.5px solid ${C.line2}`, boxShadow: `0 12px 30px -10px ${sh(0.8)}`,
       opacity: clamp01(k), transform: `translateX(${(1 - k) * -30}px)`}}>
       <div style={{width: 6, alignSelf: 'stretch', margin: '10px 0', borderRadius: 3, background: C.accent}} />
-      <div style={{fontFamily: FONT.comic, fontSize: 40, color: ink(C.accent), lineHeight: 1, paddingTop: 4}}>{num(c.n)}</div>
+      {/* accentText, not the plain accent: under the corner vignette #FF5B2E measured 3.6:1 (a theme maps both to the same ink) */}
+      <div style={{fontFamily: FONT.comic, fontSize: 40, color: C.accentText, lineHeight: 1, paddingTop: 4}}>{num(c.n)}</div>
       <div style={{fontFamily: FONT.sans, fontWeight: 800, fontSize: SIZE.label, letterSpacing: '0.12em', textTransform: 'uppercase', color: C.ink, lineHeight: 1}}>{c.name}</div>
     </div>
   );

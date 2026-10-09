@@ -86,7 +86,7 @@ const ORIGINAL_FX = {
   light: { key: 3.4, rim: 2.2, fill: 0.35, hemi: 0.5, exposure: 1.0 },
   bloom: [0.6, 0.45, 1.1],  // strength, radius, threshold
   skyGraded: false,         // themes: the sky shader is tone-mapped like every other material (draft = final)
-  cellMix: [18, 42], rungMix: [5, 20],   // % of a tone in a flashing cell / a highlighted ladder rung
+  cellMix: [18, 30], rungMix: [5, 20],   // % of a tone in a flashing cell (peak 48%: white ink stays >= 4.5:1 on good) / a highlighted ladder rung
   stampPad: '6px 16px 3px',               // the INTERVIEW PICK stamp's padding
 };
 

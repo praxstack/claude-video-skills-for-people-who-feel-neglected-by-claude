@@ -125,7 +125,7 @@ brief is one file: `python3 $S/theme.py emit <id> --format py --out source/kit/t
 python3 $S/render_manim.py --project . --draft --workers 2 --stills lines --from-draft
 ```
 
-   This takes 2-5 min for the 62 s demo, depending on machine load. Only segments whose code changed
+   This takes 2-5 min for the demo's earlier 62 s cut, depending on machine load. Only segments whose code changed
    re-render. The run prints
    `FILM-OVERRUN <Scene>: 0.40 s late for t=...` whenever an animation runs past the line it belongs to. Fix
    every one: use a shorter `run_time`, fewer steps, or start earlier (for example, under the chapter card's
@@ -174,7 +174,7 @@ segments that are done and unchanged, then joins them into `build/silent.mp4` (H
 
 Speed measured here (1080p30, 4 CPUs): 11-14 frames/s per worker on a quiet machine (the LC 70 test, a 3.95 min
 film, rendered in 5 min with 2 workers), but 1-3.4 frames/s per worker when other heavy jobs share the CPUs
-(the 62 s demo took 12 min). Budget about 1.5 min per film minute with 2 quiet workers, and trust `--bench`. Exit code 3 means the budget was reached: run the same command
+(the demo's earlier 62 s cut took 12 min). Budget about 1.5 min per film minute with 2 quiet workers, and trust `--bench`. Exit code 3 means the budget was reached: run the same command
 again to continue. After editing one scene, the same command re-renders only that scene.
 
 ```bash

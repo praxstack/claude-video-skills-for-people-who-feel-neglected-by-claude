@@ -16,9 +16,9 @@
   "subtitle": "LeetCode 787",
   "format": "dsa-5part",
   "chapters": ["Intro", "The problem", "Brute force", "Intuition", "Every approach", "C++ and dry run"],
-  "voice": "af_heart", "speed": 1.0, "music": "calm",
+  "voice": "af_heart", "speed": 0.95, "music": "calm",
   "fps": 30, "width": 1920, "height": 1080,
-  "lead": 0.25, "pad": 0.35, "chapter_gap": 0.8
+  "lead": 0.25, "pad": 0.35, "chapter_gap": 0.8, "chapter_lead": 1.0, "sentence_pause": 0.3
  },
  "lines": [
   {"id": "p3", "chapter": 1, "scene": "inputs",
@@ -43,7 +43,7 @@
 | `say_ok` | `true` skips that symbol check for one line, when the engine reads the symbol correctly (say why in the brief). |
 | `think` | Seconds of silence after the line so the viewer can try first. Use 2 to 3 s on every intuition question. |
 | `min` | Minimum slot length when the picture needs more time than the words (a long route animation). |
-| `lead`, `pad` | Per-line overrides of the silence before/after the voice. |
+| `lead`, `pad` | Per-line overrides of the silence before/after the voice (a line's own `lead` also wins over `chapter_lead`). |
 | `sfx` | Optional effect cues relative to the line's voice start: whoosh, pop, chime, tick, click, thud, rise. `music.py` reads them from `script.json`. Any edit to `script.json`, sfx included, marks the voice phase stale (the gate hashes the script), so re-run `voice.py` after it (cached clips make that quick). |
 | `meta.voice/speed` | Kokoro voice (af_heart, am_michael, bf_emma, am_adam...) and speed (1.0 to 1.1 reads well). |
 | `meta.music` | calm, piano, pulse or none. |
@@ -65,6 +65,8 @@
 
 ```
 slot(line) = max(lead + spoken + pad + think, min)        chapter change adds chapter_gap
+lead       = max(lead, chapter_lead) on a chapter's first line (default 1.0 s: the card plays before the voice)
+spoken     = the line's sentences, each trimmed, joined by sentence_pause (default 0.3 s) of silence
 voiceAt    = start + lead                                 the moment the voice begins
 end        = start + slot
 total      = last end + outro_tail

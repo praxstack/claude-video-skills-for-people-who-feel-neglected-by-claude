@@ -59,7 +59,13 @@
     // the label is the fill's on-colour; in a theme the slab's gradient runs AWAY from the label's lightness,
     // so the solved on-colour only gains contrast across the slab (original: a fixed shade, near-black text)
     const label = K.on(color);
-    const shadeF = K.FX.slabShade ?? (K.contrast(label, '#000000') > K.contrast(label, '#FFFFFF') ? -0.18 : 0.22);
+    let shadeF = K.FX.slabShade ?? (K.contrast(label, '#000000') > K.contrast(label, '#FFFFFF') ? -0.18 : 0.22);
+    // a dark label must still read at 5:1 where the name sits on the darkened gradient (the original -0.35
+    // left black text at 4.2:1 on the violet slab): ease the shade back toward the slab colour until it does
+    const hexOf = (c) => '#' + c.match(/\d+/g).map((v) => (+v).toString(16).padStart(2, '0')).join('');
+    if (shadeF < 0 && K.contrast(label, '#000000') < K.contrast(label, '#FFFFFF')) {
+      while (shadeF < 0 && K.contrast(label, hexOf(K.shade(color, shadeF))) < 5) shadeF = Math.min(0, shadeF + 0.01);
+    }
     const slab = K.html('div', 'chap-slab', '', el, { background: `linear-gradient(135deg, ${color}, ${K.shade(color, shadeF)})` });
     K.html('div', 'chap-dots', '', slab);
     const num = K.html('div', 'chap-num', String(n).padStart(2, '0'), slab, { webkitTextStroke: `5px ${label}` });
