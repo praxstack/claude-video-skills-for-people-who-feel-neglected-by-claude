@@ -244,9 +244,10 @@ def sample(video, fps, outdir, start=None, end=None):
     cmd = ["ffmpeg", "-v", "error"] + (["-ss", str(start)] if start is not None else []) + ["-i", video]
     if end is not None:
         cmd += ["-t", str(end - (start or 0))]
-    cmd += ["-vf", f"fps={fps}", "-q:v", "2", os.path.join(outdir, "f%05d.jpg")]
+    # PNG, not JPEG: JPEG's 4:2:0 chroma blurs coloured text into its ground (a 5.16:1 label measured 4.39:1)
+    cmd += ["-vf", f"fps={fps}", os.path.join(outdir, "f%05d.png")]
     subprocess.run(cmd, check=True)
-    paths = sorted(glob.glob(os.path.join(outdir, "f*.jpg")))
+    paths = sorted(glob.glob(os.path.join(outdir, "f*.png")))
     t0 = start or 0.0
     return paths, [t0 + (i + 0.5) / fps for i in range(len(paths))]
 
@@ -310,9 +311,9 @@ def main():
         sys.exit(1 if long_ else 0)
     elif a.video:
         tmp = tempfile.mkdtemp(prefix="legib-")
-        subprocess.run(["ffmpeg", "-v", "error", "-i", a.video, "-vf", f"fps=1/{a.every}", "-q:v", "2",
-                        os.path.join(tmp, "t%04d.jpg")], check=True)
-        paths = sorted(glob.glob(os.path.join(tmp, "*.jpg")))
+        subprocess.run(["ffmpeg", "-v", "error", "-i", a.video, "-vf", f"fps=1/{a.every}",
+                        os.path.join(tmp, "t%04d.png")], check=True)   # PNG: see sample()
+        paths = sorted(glob.glob(os.path.join(tmp, "*.png")))
     else:
         paths = a.images
     if not paths:
