@@ -46,7 +46,7 @@
     const fit = () => {
       const s = Math.min(innerWidth / K.W, (innerHeight - 64) / K.H);
       Object.assign(document.documentElement.style, { width: '100%', height: '100%' });
-      Object.assign(document.body.style, { width: '100%', height: '100%', background: '#000' });
+      Object.assign(document.body.style, { width: '100%', height: '100%', background: TOKENS.chrome.letterbox });
       Object.assign(K.stageEl.style, { transform: `scale(${s})`, transformOrigin: '0 0' });
     };
     fit();

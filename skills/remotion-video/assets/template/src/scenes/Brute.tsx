@@ -4,7 +4,7 @@ import React from 'react';
 import {Span, useF} from '../lib/span';
 import {f, fEnd, fPhrase, fStart, sec} from '../lib/timing';
 import {clamp01, ease, pop} from '../lib/motion';
-import {C} from '../kit/tokens';
+import {C, mark} from '../kit/tokens';
 import {Chip, BigO} from '../kit/Panel';
 import {Tree, treeLayout, type TNode} from '../kit/Tree';
 import {Burst} from '../kit/Burst';
@@ -42,7 +42,7 @@ const BruteTree: React.FC = () => {
             const p = pos[id];
             const tx = p.x + (i - 2.5) * 34 * fan;
             const ty = p.y + 84 + 56 * fan;
-            return <line key={id + i} x1={p.x} y1={p.y + 84} x2={tx} y2={ty} stroke={C.rose} strokeWidth={3} opacity={0.45 * fan} strokeDasharray="6 6" />;
+            return <line key={id + i} x1={p.x} y1={p.y + 84} x2={tx} y2={ty} stroke={mark(C.rose)} strokeWidth={3} opacity={0.45 * fan} strokeDasharray="6 6" />;
           }),
         )}
       </svg>

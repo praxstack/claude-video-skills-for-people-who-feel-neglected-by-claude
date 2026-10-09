@@ -4,7 +4,10 @@
 // Each board has place(keys) with keys [[t, x, y, rot, alpha]] so it can slide in, move, and leave.
 'use strict';
 function placed(keys, x, y) { return keys || [[0, x, y, 0, 1]]; }
-function placeAt(keys, t) { const [x, y, r, a] = track(t, keys, Ease.inOut); return { x, y, r, a }; }
+function placeAt(keys, t) {
+  if (S.stepFps) t = Math.floor(t * S.stepFps + 1e-6) / S.stepFps; // a stop-motion style moves boards on its own steps
+  const [x, y, r, a] = track(t, keys, Ease.inOut); return { x, y, r, a };
+}
 // slide a board in from `from` ([dx, dy]) at `at`, out to `to` at `out`
 function slideKeys(x, y, at, out = Infinity, from = [-900, 0], to = [-900, 0], rot = -0.015) {
   const k = [[at, x + from[0], y + from[1], rot - 0.06, 0], [at + 0.01, x + from[0], y + from[1], rot - 0.06, 1], [at + 0.7, x, y, rot, 1]];
@@ -161,10 +164,11 @@ function table(o) {
     cols.forEach((s, c) => {
       const k = pop(t, at + 0.2 + c * 0.08, 0.45); if (k.s <= 0) return;
       const col = (o.colColors || S.node)[c % S.node.length], cx = lw + c * cw + cw / 2;
-      ctx.save(); ctx.translate(cx, hh / 2 + 4); ctx.scale(k.sx, k.sy);
+      ctx.save(); ctx.translate(cx, hh / 2 + 4); if (k.rot) ctx.rotate(k.rot); ctx.scale(k.sx, k.sy);
       const chH = Math.round(headSize * 1.32);
-      if (S.kind === 'paper') { pathPts(ctx, rrPts(-cw / 2 + 6, -chH / 2, cw - 12, chH, 6)); ctx.fillStyle = mixHex(col, '#FFFFFF', 0.38); ctx.fill(); }
-      drawText(ctx, s, 0, 0, { size: headSize, color: S.kind === 'paper' ? S.ink : col, align: 'center', base: 'middle', maxW: cw - 18 });
+      const chip = mixHex(col, S.chipTo, S.chipK); // the column's node colour, lightened toward the card
+      if (S.kind === 'paper') { pathPts(ctx, rrPts(-cw / 2 + 6, -chH / 2, cw - 12, chH, 6)); ctx.fillStyle = chip; ctx.fill(); }
+      drawText(ctx, s, 0, 0, { size: headSize, color: S.kind === 'paper' ? S.inkOn(chip, S.ink) : col, align: 'center', base: 'middle', maxW: cw - 18 });
       ctx.restore();
     });
     rows.forEach((s, r) => drawText(ctx, s, 22, hh + r * rh + rh / 2 + labelSize * 0.38, { size: labelSize, color: S.inkSoft, write: P(t, at + 0.3 + r * 0.1, 0.4, Ease.lin), t, maxW: lw - 30 }));
@@ -206,7 +210,7 @@ function ladder(o) {
     for (const r of rungs) {
       const k = pop(t, r.at, 0.55); if (k.s <= 0) continue;
       const y = (n - 1 - r.i) * (rh + gap);
-      ctx.save(); ctx.translate(w / 2, y + rh / 2); ctx.scale(k.sx, k.sy); ctx.translate(-w / 2, -rh / 2);
+      ctx.save(); ctx.translate(w / 2, y + rh / 2); if (k.rot) ctx.rotate(k.rot); ctx.scale(k.sx, k.sy); ctx.translate(-w / 2, -rh / 2);
       drawCard(ctx, 0, 0, w, rh, { kind: 'label', tape: 0, seed: 800 + r.i, t, jit: 'rung' + r.i });
       drawText(ctx, r.name, 30, 48, { size: 40, color: ink, write: P(t, r.at + 0.15, 0.6, Ease.lin), t });
       drawText(ctx, r.cx, w - 30, 48, { size: 38, color: r.color || S.accent, align: 'right', write: P(t, r.at + 0.5, 0.6, Ease.lin), t });
@@ -218,7 +222,7 @@ function ladder(o) {
     for (const q of picks) {
       const k = pop(t, q.at, 0.6); if (k.s <= 0) continue;
       const y = (n - 1 - q.i) * (rh + gap) + rh / 2;
-      ctx.save(); ctx.translate(w + 70, y); ctx.scale(k.sx, k.sy); ctx.rotate(Math.sin(t * 2) * 0.08);
+      ctx.save(); ctx.translate(w + 70, y); ctx.scale(k.sx, k.sy); ctx.rotate(Math.sin(t * 2) * 0.08 + (k.rot || 0));
       blit(ctx, cached('pickstar', () => sprite(140, 140, 70, 70, (g) => { const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? 22 : 50; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); } cutout(g, pts, S.gold, { seed: 9, edge: 4, shadow: 10 }); }, 2)), 0, 0);
       ctx.restore();
       // the stamp sits on the open paper just above its rung (the board's top 86 px must be clear of other things)

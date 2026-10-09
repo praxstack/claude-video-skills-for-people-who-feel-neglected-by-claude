@@ -15,9 +15,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Test dependencies (strict YAML parser; numpy, soundfile and ffmpeg for the audio tests)
+      - name: Test dependencies (strict YAML parser; numpy, soundfile and ffmpeg for the audio tests; OpenCV for the legibility measure)
         run: |
-          python3 -m pip install "pyyaml==6.0.2" "numpy==2.2.6" "soundfile==0.14.0"
+          python3 -m pip install "pyyaml==6.0.2" "numpy==2.2.6" "soundfile==0.14.0" "opencv-python-headless==4.10.0.84"
           command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
           ffmpeg -version | head -1
       - name: Shared copies are in sync (differing copies, orphans, manifest)

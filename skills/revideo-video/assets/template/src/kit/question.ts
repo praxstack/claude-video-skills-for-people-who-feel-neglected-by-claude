@@ -8,7 +8,7 @@
 //   yield* at(voiceEnd('q1')); yield* q.countdown(L.q1.think - 0.1); yield* q.resolve();
 import {Circle, Line, Node, Rect, Txt} from '@revideo/2d';
 import {all, delay, easeInCubic, easeOutCubic, ThreadGenerator, tween} from '@revideo/core';
-import {C, F, inkOf, S} from './theme';
+import {C, drop, F, glow, inkOf, lineOf, S} from './theme';
 import {at, L, voiceEnd} from './time';
 
 export class QuestionCard {
@@ -29,10 +29,10 @@ export class QuestionCard {
     this.root = new Node({x: o.x ?? 0, y: this.y0, opacity: 0});
     this.panel = new Rect({
       layout: true, direction: 'row', alignItems: 'center', gap: 36, padding: [30, 40, 30, 0],
-      width, radius: 24, fill: 'rgba(22,21,27,0.94)', stroke: C.line, lineWidth: 2,
-      shadowColor: 'rgba(0,0,0,0.6)', shadowBlur: 50, shadowOffset: [0, 20],
+      width, radius: 24, fill: C.card, stroke: C.line, lineWidth: 2,
+      shadowColor: drop(0.6), shadowBlur: 50, shadowOffset: [0, 20],
     });
-    const bar = new Rect({width: 10, height: 150, fill: C.acc, radius: [0, 6, 6, 0], shrink: 0});
+    const bar = new Rect({width: 10, height: 150, fill: lineOf(C.acc), radius: [0, 6, 6, 0], shrink: 0});
     const col = new Rect({layout: true, direction: 'column', gap: 10, grow: 1});
     this.kicker = new Txt({text: o.kicker ?? `QUESTION ${o.n}`, fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: inkOf(C.acc), letterSpacing: 3});
     this.text = new Txt({text: o.text, fontFamily: F.display, fontWeight: 700, fontSize: S.h3, lineHeight: S.h3 * 1.18, fill: C.ink,
@@ -47,10 +47,10 @@ export class QuestionCard {
     this.root.add(this.panel);
     const ring = new Node({x: width / 2 - 40 - 75});
     this.track = new Circle({size: 128, stroke: C.dim, lineWidth: 10});
-    this.arc = new Circle({size: 128, stroke: C.sky, lineWidth: 10, lineCap: 'round', startAngle: -90, endAngle: 270,
-      shadowColor: C.sky, shadowBlur: 16, opacity: 0});
+    this.arc = new Circle({size: 128, stroke: lineOf(C.sky), lineWidth: 10, lineCap: 'round', startAngle: -90, endAngle: 270,
+      shadowColor: glow(C.sky), shadowBlur: 16, opacity: 0});
     this.digit = new Txt({text: '', fontFamily: F.mono, fontWeight: 800, fontSize: 54, fill: C.ink, letterSpacing: 0.01});
-    this.check = new Line({points: [[-26, 2], [-8, 22], [28, -20]], stroke: C.mint, lineWidth: 10, lineCap: 'round', lineJoin: 'round',
+    this.check = new Line({points: [[-26, 2], [-8, 22], [28, -20]], stroke: lineOf(C.mint), lineWidth: 10, lineCap: 'round', lineJoin: 'round',
       end: 0, opacity: 0}); // a zero-length round-capped line still draws a dot: keep it hidden until resolve()
     ring.add(this.track);
     ring.add(this.arc);
@@ -90,9 +90,9 @@ export class QuestionCard {
   }
   /** Ring fills mint with a check mark (the answer is coming). */
   *resolve(): ThreadGenerator {
-    this.arc.stroke(C.mint).shadowColor(C.mint);
+    this.arc.stroke(lineOf(C.mint)).shadowColor(glow(C.mint));
     this.check.opacity(1);
     yield* all(this.arc.endAngle(270, 0.4, easeOutCubic), delay(0.15, this.check.end(1, 0.3, easeOutCubic)),
-      this.panel.stroke(C.mint, 0.3));
+      this.panel.stroke(lineOf(C.mint), 0.3));
   }
 }

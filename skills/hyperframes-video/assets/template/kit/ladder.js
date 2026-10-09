@@ -35,9 +35,9 @@
     LD.focus = (i, t, tone = 'accent', d = 0.35) => {
       const col = K.tone(tone);
       rungs.forEach((r, k) => {
-        if (k === i) tl.to(r.e, { opacity: 1, scale: 1.03, borderColor: col, boxShadow: `0 0 0 3px ${col}55, 0 24px 60px rgba(0,0,0,0.55)`, duration: d, ease: 'power2.out' }, t);
+        if (k === i) tl.to(r.e, { opacity: 1, scale: 1.03, borderColor: col, boxShadow: `0 0 0 3px ${col}55, 0 24px 60px ${K.shade(0.55)}`, duration: d, ease: 'power2.out' }, t);
         // the others step back (tok.dimOpacity keeps their text above 4.5:1); the focus is the border, glow and scale
-        else tl.to(r.e, { opacity: tok.dimOpacity, scale: 1, borderColor: tok.color.line, boxShadow: '0 24px 60px rgba(0,0,0,0.55)', duration: d }, t);
+        else tl.to(r.e, { opacity: tok.dimOpacity, scale: 1, borderColor: tok.color.line, boxShadow: `0 24px 60px ${K.shade(0.55)}`, duration: d }, t);
       });
     };
     LD.unfocus = (t, d = 0.35) => tl.to(rungs.map((r) => r.e), { opacity: 1, scale: 1, duration: d }, t);
@@ -49,7 +49,7 @@
     LD.pick = (i, t, label = 'INTERVIEW PICK', tone = 'good') => {
       const col = K.tone(tone);
       // straddles the rung's bottom edge at the right, clear of its cost bar and of the rung above
-      const s = K.el('div', 'stamp', rungs[i].e, { right: 28, top: rh - 30, zIndex: 2, color: col, borderColor: col, background: '#0d0c10' }, label);
+      const s = K.el('div', 'stamp', rungs[i].e, { right: 28, top: rh - 30, zIndex: 2, color: K.ink(tone), borderColor: col, background: tok.color.slab }, label);
       tl.fromTo(s, { opacity: 0, scale: 2.4, rotation: -16 }, { opacity: 1, scale: 1, rotation: -6, duration: 0.32, ease: 'power3.in', immediateRender: false }, t);
       K.shake(rungs[i].e, t + 0.3, 5, 0.3);
       return s;

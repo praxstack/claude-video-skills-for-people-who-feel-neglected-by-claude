@@ -8,9 +8,14 @@ canvas{display:block;width:100vw;height:56.25vw;max-height:100vh;max-width:177.7
 <body>
 <canvas id="c" width="1920" height="1080"></canvas>
 <div id="hud"></div>
-<!-- order matters: timing and style first, then the kit, then the film, then main -->
+<!-- order matters: timing, theme and style first, then the kit, then the film, then main -->
 <script src="vendor/opentype.min.js"></script>
 <script src="timing.js"></script>
+<script src="theme.js"></script>   <!-- window.THEME: null = the style's own palette -->
+<script src="kit/styles/index.js"></script>   <!-- the style interface; then one file per extra style -->
+<script src="kit/styles/whiteboard.js"></script>
+<script src="kit/styles/papercraft-riso.js"></script>
+<script src="kit/styles/watercolor.js"></script>
 <script src="style.js"></script>
 <script src="kit/core.js"></script>
 <script src="kit/ink.js"></script>

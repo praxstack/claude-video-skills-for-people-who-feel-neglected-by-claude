@@ -68,7 +68,8 @@ the rest and say which defaults you picked. Write `brief.md` with these sections
   (resolution, fps, where to deliver).
 
 `$SKILL/assets/examples/lc787/brief.md` is a complete example. For this skill the natural Style is the toy
-diorama of the template (palette and fonts in `source/src/kit/style.js`); say so in the brief.
+diorama of the template (palette and fonts in `source/src/kit/style.js`); say so in the brief. A registry theme
+(`references/themes.md`) is one emit into `source/src/theme.js`: see the guide's Themes section.
 
 ## Phase 2: script
 

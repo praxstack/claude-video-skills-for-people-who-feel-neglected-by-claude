@@ -5,7 +5,7 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {clamp01, ease, EASE, pop, SPRING} from '../lib/motion';
-import {C, FONT, SIZE} from './tokens';
+import {C, FONT, halo, ink, mark, on, S, SIZE} from './tokens';
 
 const PLANE = 'M 18 0 L 6 -3.4 L -1 -16 L -7 -16 L -2.4 -3.4 L -11 -2.8 L -14.5 -9 L -18 -9 L -15.5 0 L -18 9 L -14.5 9 L -11 2.8 L -2.4 3.4 L -7 16 L -1 16 L 6 3.4 Z';
 
@@ -24,19 +24,19 @@ export const TitleCard: React.FC<{fr: number; from: number; to: number; kicker?:
       <svg width={1920} height={1080} style={{position: 'absolute', left: 0, top: 0}}>
         {Array.from({length: 90}, (_, i) => i / 89).filter((u) => u <= arcP).map((u, i) => {
           const a = arc(u);
-          return <circle key={i} cx={a.x} cy={a.y} r={3.2} fill={C.amber} opacity={0.12 + 0.5 * (u / Math.max(arcP, 0.01))} />;
+          return <circle key={i} cx={a.x} cy={a.y} r={3.2} fill={mark(C.amber)} opacity={0.12 + 0.5 * (u / Math.max(arcP, 0.01))} />;
         })}
         {arcP > 0 && arcP < 1 && (
           <g transform={`translate(${q.x} ${q.y}) rotate(${ang})`}>
             <circle r={40} fill={C.accent} opacity={0.25} />
-            <path d={PLANE} fill="#FFFFFF" transform="scale(2.1)" />
+            <path d={PLANE} fill={S.plane} transform="scale(2.1)" />
           </g>
         )}
       </svg>
       <div style={{position: 'absolute', left: 0, right: 0, top: 0, bottom: 120, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
         {kicker && (
           <div style={{opacity: clamp01(pop(fr, from)), transform: `translateY(${(1 - pop(fr, from)) * 20}px)`, marginBottom: 34,
-            fontFamily: FONT.mono, fontWeight: 800, fontSize: 30, letterSpacing: '0.12em', textTransform: 'uppercase', color: C.bg,
+            fontFamily: FONT.mono, fontWeight: 800, fontSize: 30, letterSpacing: '0.12em', textTransform: 'uppercase', color: on(C.amber),
             background: C.amber, padding: '8px 22px', borderRadius: 10}}>{kicker}</div>
         )}
         {lines.map((ln, li) => (
@@ -46,7 +46,7 @@ export const TitleCard: React.FC<{fr: number; from: number; to: number; kicker?:
               const isAcc = accent && w === accent;
               return (
                 <span key={w + wi} style={{display: 'inline-block', opacity: clamp01(k), transform: `translateY(${(1 - k) * 50}px)`,
-                  color: isAcc ? C.accent : C.ink, textShadow: isAcc ? `0 0 40px ${C.accent}88` : '0 10px 40px rgba(0,0,0,0.6)'}}>{w}</span>
+                  color: isAcc ? ink(C.accent) : C.ink, textShadow: isAcc ? halo(C.accent, 40, undefined, '88') : S.title}}>{w}</span>
               );
             })}
           </div>

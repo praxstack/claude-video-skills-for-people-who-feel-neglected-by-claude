@@ -84,6 +84,8 @@ with a hash; the visuals gate checks your scene code reads the current one.
 
 Build the film in `source/src/` (`references/revideo-guide.md` has the kit catalogue, timing API and recipes):
 
+0. Theme (only if the brief names one): `python3 $S/theme.py emit <id> --format ts --out source/src/theme-active.ts`
+   (`references/revideo-guide.md`, Themes; with no theme the stub there keeps the original palette).
 1. `data.ts`: the facts from brief.md (the subject's nodes and edges, the input as text, the code exactly as
    compiled, the dry-run rows, the approaches with time and space).
 2. `film.tsx`: one generator per chapter. Every beat waits for its line: `at(L.p3.voiceAt)`,

@@ -11,8 +11,19 @@ from manim import (DOWN, LEFT, RIGHT, UP, FadeIn, GrowFromEdge, Line, ManimColor
                    interpolate_color, rate_functions)
 
 from .fx import conceal, glow, unconceal
-from .style import BG, CORAL, DIM, INK, MINT, MUTED, PANEL, AMBER, SIZE, Z
+from .style import BG, COMIC, CORAL, DIM, INK, MINT, MUTED, PANEL, AMBER, SIZE, THEMED, Z, ink, on_fill
 from .text import H, Rich, T
+
+
+def _cost_color(cost):
+    """Bar colour: CORAL (costly) to MINT (cheap). A theme goes through COMIC (its gold) on the way, because a
+    straight mix of its red and green is a muddy grey in the middle."""
+    k = 1 - max(0.0, min(1.0, cost))
+    if not THEMED:
+        return interpolate_color(ManimColor(CORAL), ManimColor(MINT), k)
+    if k < 0.5:
+        return interpolate_color(ManimColor(CORAL), ManimColor(COMIC), k * 2)
+    return interpolate_color(ManimColor(COMIC), ManimColor(MINT), k * 2 - 1)
 
 
 class Ladder(VGroup):
@@ -24,7 +35,7 @@ class Ladder(VGroup):
         rail_h = len(rungs) * (rung_h + gap)
         for i, (name, tc, sc, cost) in enumerate(rungs):
             y = i * (rung_h + gap)
-            col = interpolate_color(ManimColor(CORAL), ManimColor(MINT), 1 - max(0.0, min(1.0, cost)))
+            col = _cost_color(cost)
             nm = T(name, size, INK, "BOLD")
             if nm.width > name_w:
                 nm.scale_to_fit_width(name_w)
@@ -82,10 +93,10 @@ class Ladder(VGroup):
 
     def pick(self, i, label="INTERVIEW PICK"):
         r = self.rungs[i]
-        box = RoundedRectangle(corner_radius=0.2, width=r.width + 0.5, height=r.height + 0.36, stroke_color=MINT,
+        box = RoundedRectangle(corner_radius=0.2, width=r.width + 0.5, height=r.height + 0.36, stroke_color=ink(MINT),
                                stroke_width=3, fill_opacity=0).move_to(r)
         gl = glow(box, MINT, width=3, layers=(8, 18), opacities=(0.28, 0.1))
-        tag = T(label, SIZE["small"], BG, "BOLD")
+        tag = T(label, SIZE["small"], on_fill(MINT), "BOLD")
         pill = RoundedRectangle(corner_radius=0.16, width=tag.width + 0.4, height=tag.height + 0.24, stroke_width=0,
                                 fill_color=MINT, fill_opacity=1)
         badge = VGroup(pill, tag.move_to(pill)).next_to(box, UP, buff=-0.18).align_to(box, LEFT).shift(RIGHT * 0.3)

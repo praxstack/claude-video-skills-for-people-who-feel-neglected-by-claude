@@ -98,7 +98,8 @@ stamped with a hash; the visuals gate checks that your scene code reads the curr
 ## Phase 4: visuals
 
 Write the film in `source/scenes.py`. The demo there implements `examples/mini` line by line; it is the
-pattern to copy. Keep `source/kit/`, and change the look in `source/kit/style.py`. The guide
+pattern to copy. Keep `source/kit/`, and change the look in `source/kit/style.py` (a registry theme from the
+brief is one file: `$S/theme.py emit <id> --format py --out source/kit/theme.py`; guide, **Themes**). The guide
 (`references/manim-guide.md`) has the timing API, the kit catalogue and recipes for these moments:
 - decode an input,
 - trace a route, or reject an illegal one,

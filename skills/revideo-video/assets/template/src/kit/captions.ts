@@ -21,7 +21,7 @@ export class Captions {
     this.txt = new Txt({
       text: '', fontFamily: F.text, fontWeight: 500, fontSize: S.caption, lineHeight: 54, fill: C.ink,
       textWrap: true, maxWidth: 1560, textAlign: 'center',
-      shadowColor: 'rgba(0,0,0,0.8)', shadowBlur: 12, shadowOffset: [0, 3],
+      shadowColor: C.captionShadow, shadowBlur: 12, shadowOffset: [0, 3],
     });
     this.box.add(this.txt);
     this.root.add(this.box);

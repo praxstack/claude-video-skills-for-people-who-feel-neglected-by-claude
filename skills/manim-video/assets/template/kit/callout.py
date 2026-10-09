@@ -8,7 +8,7 @@ Pair it with an sfx cue in script.json ("sfx": [{"at": 2.1, "kind": "pop"}]).
 import numpy as np
 from manim import (DOWN, RIGHT, UP, FadeIn, FadeOut, LineJointType, Polygon, Rotate, VGroup, rate_functions)
 
-from .style import COMIC, COMIC_INK, CORAL, Z
+from .style import COMIC, COMIC_INK, CORAL, THEMED, Z
 from .text import H
 
 
@@ -25,6 +25,8 @@ def starburst(radius=1.0, spikes=13, inner=0.62, jitter=0.12, seed=4):
 def burst(word, fill=COMIC, ink=COMIC_INK, text_color=CORAL, size=72, tilt=-0.14, seed=4, pad=1.0):
     """A comic burst sized to its word. Returns a VGroup (shadow, star, word)."""
     w = H(word, size, text_color, "HEAVY")
+    if THEMED:                       # a theme: the word keeps the bright fill (H() gave it the ink); its dark
+        w.set_fill(text_color)       # outline (COMIC_INK) carries the contrast on the star
     w.set_stroke(ink, width=7, background=True)
     for m in w.get_family():
         m.joint_type = LineJointType.ROUND                 # no miter spikes on the outline

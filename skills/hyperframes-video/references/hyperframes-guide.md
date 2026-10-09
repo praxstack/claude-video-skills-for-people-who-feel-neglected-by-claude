@@ -205,6 +205,45 @@ Other CLI tools that help while building: `npx hyperframes validate` (JS errors,
 `npx hyperframes snapshot . --at 3.5,12 --no-end` (raw stills), `npx hyperframes preview` (studio). Run them inside
 `source/` with the environment above.
 
+## 6b. Themes
+
+The film's colours come from `source/theme.js` (loaded by `index.html` before `kit/tokens.js`). The template ships a
+stub (`window.THEME = null`): the kit keeps its own palette, the verified dark editorial look (`original`). For a
+registry theme (`references/themes.md`, `python3 $S/theme.py list`):
+
+```bash
+python3 $S/vstate.py set theme=rosepine-dawn
+python3 $S/theme.py emit rosepine-dawn --format global --out source/theme.js
+```
+
+then re-shoot the stills and run `legibility.py` as usual. Put the stub back (or `vstate.py set theme=original`) to
+return to the original palette. Never hand-edit `theme.js`; re-emit it after `themes.json` changes.
+
+`kit/tokens.js` maps the theme onto the kit's roles; everything else reads those roles (`tok.color.*`, the CSS
+variables, `K.tone` / `K.ink` / `K.on` / `K.tint` / `K.shade` in `kit/core.js`), so no kit file holds a colour:
+
+| Kit role | Theme token |
+|---|---|
+| `bg`, `bg2`, `panel`, `panel2`, `line`, `line2`, `deep` | same names |
+| `slab` (sting slabs, lower thirds, stamps) | `panel` |
+| `edge` (idle edges, node rims) | `line2`, moved toward `text` until 3:1 on `bg` |
+| `ink`, `mute`, `dim` (text) | `text`, `muted`, `dim` |
+| `accent`, `good`, `bad`, `cool`, `gold`, `violet`, `warm` (fills: shapes, routes, borders) | same names; `badDeep` = `bad` |
+| `K.ink(tone)` (text in a hue: values, captions' emphasis, the brand tag, notes' highlights) | `<hue>Ink`; `accentText` = `accentInk` |
+| `K.on(tone)` (tags, lit node numbers, the Q badge, the check, the reject label, burst words) | `on<Hue>` |
+| `light[]` chapter key lights, `rim[]`, `lightInk[]` (sting number, chapter tag) | `lights`, `lights` turned by three, the matching `<hue>Ink` |
+| code syntax kw / ty / nu / fn / st / op / comment, line numbers | `accentInk` / `coolInk` / `goldInk` / `goodInk` / `violetInk` / `muted` / `dim`, `dim` |
+| mascot, node discs, traffic-light dots, burst highlight | shaded from `accent`; `panel`/`panel2`/`line2`; `bad`/`warm`/`good`; the burst fill |
+| shadows, caption band, vignette | `shadow`; `deep` |
+
+Dark themes run the chapter lights at 0.7 strength (the header text sits in the key light, and theme `muted` has less
+margin than the original's). Light themes (`tone: light`) also switch: grain `multiply` at 0.05 (dark: `screen` 0.04), chapter lights at 0.55 and
+bokeh at 0.6 strength, route glows about half as strong, drop shadows a soft `shadow` tint at 0.4 strength, the
+decoder copy in flight gets a soft shadow instead of a glow, the caption halo becomes `bg`, the vignette a gentle
+`deep` edge. In every theme the vignette shades only the ground (`#bg`), not the subject and text above it. In any theme, inks clear 4.6:1 only at full strength, so the step-back opacity (`tok.dimOpacity`) rises
+until every ink still clears 4.6:1 (usually 1: focus is then the highlight bar and border alone), and highlights under
+text (`K.tint`: code cursor, decoder token, marked cell) are only as strong as the inks on them allow.
+
 ## 7. Gotchas
 
 | Symptom | Cause | Fix |

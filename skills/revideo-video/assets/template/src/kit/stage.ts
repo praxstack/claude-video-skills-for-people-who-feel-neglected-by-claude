@@ -11,8 +11,8 @@ import {Circle, Img, Node, Rect, Txt, View2D, Gradient} from '@revideo/2d';
 import {
   all, createSignal, easeInOutCubic, easeOutCubic, SimpleSignal, ThreadGenerator, Vector2, waitFor,
 } from '@revideo/core';
-import {C, F, H, S, W} from './theme';
-import {clock, onFrame, resetFrameUpdaters, rng, ticker, TIMING} from './time';
+import {C, F, H, lightIndexOf, S, TEX, THEMED, W} from './theme';
+import {CARD, CHAPTERS, clock, onFrame, resetFrameUpdaters, rng, ticker, TIMING} from './time';
 
 // Grain: 0 = static (default). n > 0 = a new speck pattern every n frames: livelier, but the MP4 grows
 // about 6x (measured: 3.3 Mbit/s static, 18 at n = 3, 23 at n = 1), because moving noise defeats H.264.
@@ -68,7 +68,8 @@ export class Camera {
 export interface Stage {
   view: View2D;
   backdrop: Node;
-  pool: Img;
+  /** The light pool (a theme: one image per chapter key light inside this node, shown one at a time). */
+  pool: Node;
   drift: Node;
   camNode: Node;
   world: Node;
@@ -107,21 +108,38 @@ export function setupStage(view: View2D, o: StageOptions = {}): Stage {
   // ---- backdrop: gradient, light pool, parallax dot grid, dust motes
   const backdrop = new Node({});
   root.add(backdrop);
-  backdrop.add(new Img({src: bgTex(W, H, C.bgWarm, '#0F0E10', C.bg), width: W, height: H}));
+  backdrop.add(new Img({src: bgTex(W, H, C.bgWarm, C.bgMid, C.bgEdge), width: W, height: H}));
   // the light pool lags the camera (parallax); positions are rounded so the texture is drawn 1:1 (fast)
-  const pool = new Img({src: poolTex(1500), width: 1500, height: 1500, opacity: 0.9});
+  let pool: Node;
+  if (!THEMED) {
+    pool = new Img({src: poolTex(1500), width: 1500, height: 1500, opacity: 0.9});
+  } else {
+    // a theme: the pool takes the chapter's key light (theme `lights`), switched while the chapter card covers
+    // the frame; hidden images (opacity 0) are not drawn, so this costs no more than one pool
+    pool = new Node({});
+    const imgs = TEX.poolRgb.map(rgb => new Img({src: poolTex(1500, rgb), width: 1500, height: 1500, opacity: 0}));
+    imgs.forEach(i => pool.add(i));
+    const starts = CHAPTERS.filter(c => c.n > 0 && CARD[c.n]).map(c => [CARD[c.n].coveredAt, c.n] as [number, number]);
+    onFrame(() => {
+      const t = clock();
+      let n = 0;
+      for (const [at, cn] of starts) if (t >= at) n = cn;
+      const k = lightIndexOf(n);
+      imgs.forEach((im, i) => im.opacity(i === k ? 0.9 : 0));
+    });
+  }
   backdrop.add(pool);
   const grid = new Node({});
   backdrop.add(grid);
   // dot grid: one tiled image row/column set, moved with a parallax factor of the camera
   const dots = dotsTex();
   const tile = 64;
-  grid.add(new Img({src: tiledDots(dots, 40, 23), width: 40 * tile, height: 23 * tile, opacity: 0.07}));
+  grid.add(new Img({src: tiledDots(dots, 40, 23), width: 40 * tile, height: 23 * tile, opacity: TEX.dotsOpacity}));
   const motes = new Node({});
   backdrop.add(motes);
   // the vignette darkens the backdrop only: drawn over the corners of the frame, it took a lower third or a
   // HUD chip from 6:1 down to 2:1, so every layer with text sits above it
-  backdrop.add(new Img({src: vignetteTex(W, H, 0.62), width: W, height: H}));
+  backdrop.add(new Img({src: vignetteTex(W, H), width: W, height: H}));
   const mr = rng(11);
   for (let i = 0; i < 34; i++) {
     const x0 = (mr() - 0.5) * W, y0 = (mr() - 0.5) * H, sp = 6 + mr() * 14, ph = mr() * 10, sz = 2 + mr() * 3.5;
@@ -159,7 +177,7 @@ export function setupStage(view: View2D, o: StageOptions = {}): Stage {
   const overlay = new Node({});
   root.add(overlay);
   // film grain: one speck texture drawn 1:1 at a whole-pixel offset (cheap); see GRAIN_HOLD for animating it
-  const grain = new Img({src: grainTex(2048, 1152), width: 2048, height: 1152, opacity: 0.4});
+  const grain = new Img({src: grainTex(2048, 1152), width: 2048, height: 1152, opacity: TEX.grainOpacity});
   overlay.add(grain);
   if (GRAIN_HOLD > 0) onFrame(() => {
     const r = rng(Math.floor(clock() * TIMING.fps / GRAIN_HOLD + 1e-6) * 7919 + 13);

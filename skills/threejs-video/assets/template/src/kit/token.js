@@ -5,7 +5,7 @@
 //   props: route [ids] (set it), u 0..route.length-1 (tween it: one unit per flight), on 0..1, jump (tween 0->1 =
 //          one happy hop), hop (arc height while flying), shake 0..1 (a "no" wobble), x/y/z (extra offset)
 import * as THREE from 'three';
-import { C } from './style.js';
+import { C, FX } from './style.js';
 import { rbox, std } from './stage.js';
 import { clamp } from './time.js';
 
@@ -15,9 +15,9 @@ export class Token {
     const g = new THREE.Group(); stage.scene.add(g); this.g = g;
     const body = new THREE.Group(); g.add(body); this.body = body;
     const mat = ghost
-      ? new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.6), transparent: true, opacity: 0.5, depthWrite: false })
+      ? new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(FX.ghost), transparent: true, opacity: FX.ghostOpacity, depthWrite: false })
       : std(color, { roughness: 0.4 });
-    const eyeM = ghost ? new THREE.MeshBasicMaterial({ color: '#1a1030', transparent: true, opacity: 0.6 }) : std('#1a1030', { roughness: 0.3 });
+    const eyeM = ghost ? new THREE.MeshBasicMaterial({ color: C.eye, transparent: true, opacity: 0.6 }) : std(C.eye, { roughness: 0.3 });
     const torso = new THREE.Mesh(rbox(1.15, 0.92, 0.98, 0.24), mat); torso.position.y = 0.62; body.add(torso);
     this.eyes = [-0.24, 0.24].map((x) => { const e = new THREE.Mesh(rbox(0.14, 0.3, 0.06, 0.05, 2), eyeM); e.position.set(x, 0.7, 0.5); body.add(e); return e; });
     this.feet = [-0.3, 0.3].map((x) => { const f = new THREE.Mesh(rbox(0.26, 0.2, 0.34, 0.08, 2), mat); f.position.set(x, 0.1, 0.05); body.add(f); return f; });

@@ -6,7 +6,7 @@ frame on any worker in any order, and what makes the hand-drawn feel controllabl
 jitter and stroke-on drawing are all functions of `t` and a seed.
 
 Contents: [Setup](#setup) · [Project anatomy](#project-anatomy) · [Timing API](#timing-api) ·
-[Kit catalogue](#kit-catalogue) · [Recipes](#recipes) · [Styles](#styles) · [Rendering](#rendering) ·
+[Kit catalogue](#kit-catalogue) · [Recipes](#recipes) · [Styles](#styles) · [Themes](#themes) · [Rendering](#rendering) ·
 [Gotchas](#gotchas) · [Laptop differences](#laptop-differences)
 
 ## Setup
@@ -22,6 +22,7 @@ cp -r $SKILL/assets/template source        # in the project folder
 | opentype.js (glyph outlines for stroke-on lettering) | 2.0.0 | `source/vendor/opentype.min.js` (MIT) |
 | @fontsource/patrick-hand (body hand lettering) | 5.3.0 | `source/fonts/patrick-hand-latin-400-normal.woff` |
 | @fontsource/caveat-brush (titles, headlines, callouts) | 5.3.0 | `source/fonts/caveat-brush-latin-400-normal.woff` |
+| @fontsource/caveat 700 (the whiteboard style's lettering) | 5.3.0 | `source/fonts/caveat-latin-700-normal.woff` |
 | @fontsource/jetbrains-mono 400 + 700 (code, table digits) | 5.3.0 | `source/fonts/jetbrains-mono-latin-*.woff` |
 | Playwright (only `capture.mjs` uses it) | 1.56.1 | global, `/opt/node22/lib/node_modules/playwright` |
 | Chromium | 1194 | `/opt/pw-browsers/chromium` (found automatically) |
@@ -45,7 +46,9 @@ Click to play with `voice/narration.wav`; space pauses, left/right seek 2 s, num
 source/
   index.html        canvas #c (1920x1080) + script tags in load order; never needs editing
   timing.js         window.TIMING, written by voice.py --emit source/timing.js (do not edit)
-  style.js          STYLE_NAME ('paper' | 'chalk' | 'blueprint') and every colour, font, size, boil rate
+  theme.js          window.THEME: null (original) or a registry theme emitted by theme.py (see Themes)
+  style.js          STYLE_NAME ('paper' | 'chalk' | 'blueprint' | 'whiteboard') and every colour, font, size, boil rate
+  kit/styles/       the style interface (index.js) and one file per extra style (whiteboard.js); see Styles
   scenes.js         THE FILM: buildFilm() declares every element, keyed to line ids. Replace this file.
   main.js           page contract (READY, TOTAL, renderFrame, CAPTURE_SELECTOR) + preview player
   kit/core.js       maths, easing, seeded noise, timing API, boil, pop, layers, camera
@@ -184,12 +187,98 @@ world point so labels and callouts follow the map.
 
 ## Styles
 
-`style.js` holds three themes; scenes only use `S.*` tokens, so switching is one line (`STYLE_NAME`):
+A style is how things are drawn: strokes, fills, textures, labels and motion. It is its own axis, independent of
+the theme (the colours): every style works with `original` and with the 30 registry themes, and one `scenes.js`
+serves every style, because scenes only call the kit and read `S.*` tokens.
 
-- `paper` (default): warm paper, cut-out cards and nodes with torn white rims and drop shadows, washi tape,
-  hand lettering, Pip in a paper plane, parallax hills and clouds, line boil 10 fps, stop-motion jitter.
-- `chalk`: slate board, every shape drawn in chalk strokes, no shadows, boil 8 fps, plane as line art.
-- `blueprint`: drafting blue with a grid, white line work, boil 12 fps.
+**Pick one** in the brief's Style section, record it, and set it in the film:
+
+```bash
+python3 $S/vstate.py set style=whiteboard          # the record; the default is paper
+sed -i "s/^const STYLE_NAME = .*/const STYLE_NAME = 'whiteboard';/" source/style.js
+```
+
+Preview another style without editing with `index.html?style=whiteboard` (the render always uses `STYLE_NAME`).
+
+| Style | Looks like | What it changes | Cost here (4 shared cores) |
+|---|---|---|---|
+| `paper` (default) | warm paper, cut-outs with torn white rims and drop shadows, washi tape, Pip in a paper plane, parallax hills and clouds | the baseline: boil 10 fps, stop-motion jitter | baseline |
+| `chalk` | slate board, chalk strokes, no shadows | strokes through a speckled chalk mask, boil 8 fps, plane as line art | about paper |
+| `blueprint` | drafting blue with a grid, white line work | thinner lines, boil 12 fps | about paper |
+| `whiteboard` | marker on a whiteboard; a dark glass board on dark themes | see below | about 1.4x paper (8.2 vs 11.6 frames/s per worker here) |
+| `papercraft-riso` | cut-paper pieces printed on a risograph: halftone spot inks, out of register, stop-motion drops | see below | about 1.3x paper (7.7 vs 10.0 frames/s per worker here) |
+| `watercolor` | layered watercolor washes with a brush-pen ink line, on cold-press paper | see below | about 2x paper (122 vs 59 ms per frame here) |
+
+`whiteboard` (`kit/styles/whiteboard.js`): the graph draws itself. Every line is a marker stroke with a pressure
+taper (a filled outline, perfect-freehand's idea, no library), revealed along its length when the scene keys it;
+graph nodes are drawn on too (ring, then hachure, then the label written). A marker follows the tip of whatever is
+being drawn or written and is hidden between strokes. Glowing strokes (the highlighted route, the plane's trail)
+become a hachured band; nodes, bursts and stars are hachure-filled. Labels are Caveat Bold
+(`fonts/caveat-latin-700-normal.woff`, @fontsource/caveat 5.3.0, OFL) with a thin outline for marker weight. The
+board carries faint ghosting of old marker and is locked to the world (`backDepth: 1`), so drawings never slide on
+it during camera drift; boards are sheets held by magnets; settled strokes boil by under a pixel at 10 fps (3
+frames at 30 fps) and strokes being drawn hold still; nothing jitters or floats. Chapter changes are an eraser
+that wipes the old corner label off and sweeps the board, then the new label is drawn in the corner with the pen
+(written by the chapter start, like paper's). On a light theme the board is the theme's paper lifted toward
+white; on a dark theme it is the theme's ground with glass reflections and light inks. Sizes: Caveat's x-height is
+0.37 em (Patrick Hand 0.48), and `legibility.py` measures a lower-case word by its x-height, so `fontSize` draws
+hand text at `max(1.12 x size, 0.6 x size + 29)` (the 40 px label size becomes 53 px) and brush text 10% larger,
+and the corner label sits at 0.62. Layouts written for paper still fit; check long lines on notes and cards.
+
+`papercraft-riso` (`kit/styles/papercraft-riso.js`): every node, tag, chip, card and burst is a cut piece of card
+stock with a light edge toward the light (top left), a dark edge away from it, a soft blurred shadow and paper
+fibre. Coloured pieces are printed in halftone: each ink is its own dot screen at its own angle (A 15°, B 75°),
+multiplied over the stock (screened on the dark stock of a dark theme), and 1 to 3 px out of register with the cut,
+so a sliver of bare stock shows on one side and two-ink overprints fringe. Lines are solid ink with a little ink
+starvation; a glowing stroke (the route, a trail) gets a halftone band printed under it, out of register with the
+line. Three spot inks come from the theme: the key (its text ink), ink A (its accent) and ink B (the hue furthest
+from the accent: teal on `original`, gold on Catppuccin). The city palette, the scenery hills and clouds, the
+rules and the tape are A, B and their overprint; `good`, `bad` and `gold` still print as their own drum where a
+scene uses them for meaning, because no three inks reproduce the accent, red and green on every registry theme.
+Text is never halftoned: it prints as solid, registered ink in Fredoka (`fonts/fredoka-latin-600/700-normal.woff`,
+@fontsource/fredoka 5.3.0, OFL), set at 0.95 (hand) and 0.78 (brush) of the size because it is wide; nodes carry a
+pasted stock window for their label, and tags, slips and a burst's middle are plain stock. Live strokes and bands
+shift by a per-shot offset (a new shot at every chapter, never per frame), each piece keeps the register of its own
+print, and small registration marks in the frame corners show the offsets. Motion: pieces drop in from above
+(bigger and a little turned), land with a small overshoot and settle, on 12 fps steps (the `pop` hook returns a
+`rot` that every popping piece applies), boards slide on the same steps (`stepFps`), and nothing jitters, floats or
+boils. The backdrop is a bright stock with a halftone vignette in the key ink that fades out 120 px inside the frame.
+
+`watercolor` (`kit/styles/watercolor.js`): every node, burst, star, hill and cloud is a wash painted with Tyler
+Hobbs' method on plain Canvas 2D: the shape is deformed by recursive midpoint displacement (each vertex has its own
+variance), then about 30 layers, each deformed again, are laid at about 4% opacity (7% on dark themes) through a
+random circle mask, deepening toward the ink in groups of five. Each layer leaves extra pigment along its own edge,
+so the edge pools darker while the outside stays soft; the layers are softened by a sub-pixel blur, then pigment
+lifts off the paper's peaks and settles in its valleys (granulation). Each wash is painted **once** into a cached
+canvas (`cached`) and only drawn after that; never re-paint the layers per frame. Graph nodes bloom: the cached
+wash is revealed through a growing, irregular wet front, then the ink ring is drawn and the label written (the
+`node` hook). State is shown by wash colour: a glowing node (the target) gets a halo wash that blooms behind it (the
+`glow` hook), the highlighted route and the plane's trail get a wash along their length in their colour, painted
+once per edge in a canonical frame and revealed as the line draws, and relaxations are a wet gold stroke. Every
+line is a brush-pen stroke with a pressure taper (perfect-freehand's idea, no library): it lands thin, swells and
+lifts off thin, and it never boils. The paper is cold-press: a tileable height field lit from the top left (the
+tooth) with a few pale background washes. Text pieces (tags, slips, cards, the caption band, chapter labels) are
+deckle-edged scraps of the same paper with a pale wash and a loose ink border, so text stays crisp ink on a light
+ground; a burst's middle is paper left bare inside the wash. Pieces land a touch large and settle, without squash or
+bounce (the `pop` hook, never drawn smaller than their size, so a label is never caught under 26 px); nothing
+jitters, floats or boils. Fonts are the paper ones; flying chips are 40 px (`size.chip`), as in papercraft-riso. On a dark theme the paper is the theme's ground
+and the washes are light pigment on it (like gouache on black paper), dense enough that labels on nodes read in
+the dark ink.
+
+**The style interface** (`kit/styles/index.js`, kept small on purpose; the next styles plug in the same way). A
+style is one file that calls `defineStyle(name, def)` and is listed in `index.html` before `style.js`:
+
+- `palette(P, T, Colour)` (required) returns the whole `S` token set. `P` is the base palette (`paper` unless
+  `def.base` says otherwise), already recoloured by `themeStyle` when a registry theme is on; `T` is the theme or
+  null. Derive every colour from `P` and `T` with `Colour.mix/alpha/ensure`; never write new colour literals, and
+  re-solve text colours with `Colour.ensure` against the style's own surfaces.
+- Optional `font` and `size` merge over `FONT` and `SIZE`. Optional tokens the kit reads: `fontFiles`,
+  `fontSize(font, size)`, `textStroke`, `textBoil`, `backDepth`, `float`, `stepFps` (absent = paper behaviour).
+- Optional hooks, each replacing one piece of kit drawing when present: `beginFrame(t)`, `stroke(ctx, pts, o)`
+  (every `inkLine`), `penTip`, `cutout`, `card`, `disc`, `node`, `glow`, `backdrop`, `overlay`, `plane`,
+  `chapterLabels`, `pop` (the entrance; its optional `rot` is applied by every piece that pops). The kit calls them as `if (STYLE.x) return STYLE.x(...)`; the built-in styles define none, which is why `paper`
+  renders pixel for pixel as before. Hooks run inside `renderFrame(t)`: derive everything from `t` and seeds,
+  and reset per-frame state in `beginFrame` (never carry it to the next frame).
 
 Change `S.node` for the subject's palette, `S.accent/good/bad/gold` for meaning, `grainBoil` (grain flicker, bigger files), `SIZE` for type sizes (quality
 bar: headline 72-96, body 40-48, captions 38-44, code 30-36), `boilFps` (8-12), `jitter`, `stroke.rough`.
@@ -208,6 +297,45 @@ text uses `S.inkSoft` (paper `#292A3A`, nearly the ink, because it must reach 4.
 toward `S.codeDim` (paper `#45475D`, about 8:1 on the card), not faded, and the focused lines turn bold under
 the highlighter. The paper backdrop's vignette is `.28` and its deep blobs are scaled by `deepBlob` 0.6 so the
 open paper never gets dark enough to sink ink text.
+
+## Themes
+
+The 30 registry themes (`references/themes.md`, `python3 $S/theme.py list`) recolour the chosen style. The theme
+file is `source/theme.js`, loaded before `style.js`; the template ships it as `window.THEME = null`, which means
+`original` (the style's own palette, pixel for pixel). To use a theme:
+
+```bash
+python3 $S/vstate.py set theme=catppuccin-mocha
+python3 $S/theme.py emit catppuccin-mocha --format global --out source/theme.js    # back to original: copy the template's theme.js
+```
+
+`themeStyle()` in `style.js` maps the tokens onto the style's roles; scenes and kit only read `S.*`, so nothing
+else changes. Light themes keep the paper look (white cut-outs on a tinted paper); dark themes become dark
+paper: the same cut-outs, torn rims, tape and shadows on the theme's ground, lettered in light ink.
+
+| Kit role | Theme token |
+|---|---|
+| paper `bg`, mottling `bgDeep` / `bgLight` | dark: `bg`, `deep` / `bg2`; light: `deep` (the paper), `deep` / `bg` |
+| `card` (notes, code card, tags, slips, caption band) | dark: between `bg` and `panel`; light: `bg` lifted toward white |
+| `cardEdge` (torn rim) | dark: `card` mixed toward `text`; light: white |
+| `ink`, `cardInk`, `inkSoft`, `inkFaint` | `text`, `text`, `muted`, `text` at .32 (lines only) |
+| `accent`, `cool`, `gold`, `lilac`, `sky`, `good`, `bad`, `warm` (fills) | `accent`, `cool`, `gold`, `violet`, `accent`, `good`, `bad`, `warm` |
+| `txt` (text in a meaning colour) | the matching `<hue>Ink` |
+| `node` (the subject's discs) | `warm`, `cool`, `gold`, `violet`, `accent`, `bad`, `good`, warm+gold |
+| `nodeInk`, `S.inkOn(fill)` (labels on fills: discs, header chips, bursts) | `on<Hue>`, else the better of `text` / `bg` |
+| `syntax`, `codeDim` | the inks (`accentInk` keywords, `warmInk` types, `goodInk` numbers, `violetInk` strings, `goldInk` calls), `dim` |
+| `hl` (highlighter), `glow`, `burst`, `tape` | `gold` at low alpha, `gold`, `warm` + `gold`, `gold` |
+| `shadow`, `vignette`, chapter shade (`shade`) | dark: black, `deep`, `deep`; light: `shadow` at low alpha (never black) |
+| grain | `screen` on dark themes, `multiply` on light ones, lower strength |
+| key light | dark: tinted per chapter from `lights`, eased across each chapter change; light: soft white |
+| glows (`inkLine` `glow`, fire pulses) | dark: glow; light: a soft drop shadow (`glowShadow`), never a smudge |
+| Pip's clothes, the paper plane, hills, clouds | `cool` / `warm` / `gold` / `accent`; plane and clouds from `card` (light) or `text` (dark) |
+
+Text colours get headroom: the hand fonts and the thin 32 px mono measure well under their colour's nominal
+ratio, so `style.js` lifts each text colour (same hue) until it clears 8.5:1 (`ink`), 6.5:1 (`inkSoft`, code)
+or 6:1 (`txt`, on-fill labels) on the paper, the card and a highlighted card row (`Colour.ensure`). Check a theme
+exactly like the original: render the stills, run `legibility.py`, and look at them. The 30 themes were proven
+on the `paper` style (the starter film); `chalk` and `blueprint` take the same mapping but were not measured.
 
 ## Rendering
 

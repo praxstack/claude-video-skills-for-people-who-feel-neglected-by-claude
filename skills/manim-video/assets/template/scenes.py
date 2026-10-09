@@ -15,6 +15,9 @@ Rules that keep the film in sync and continuous:
     labels in capitals, dimmed things still >= 4.5:1, and text lands before the moment a still is taken
     (start a reveal ~0.4 s before the word it belongs to, so it has landed when the word is spoken).
   * Unpack animation lists into self.play(*a, *b); never wrap sub-mobject animations in AnimationGroup.
+  * Colours come from kit/style.py only (a theme remaps them). AMBER, CYAN... are fills: T/H/Mono/Rich turn them
+    into text inks by themselves; for a thin stroke or a set_color on text write ink(AMBER); for a label on a
+    filled shape write on_fill(AMBER).
 
 Render one segment as a draft:  ../.venv/bin/manim render -ql scenes.py Problem
 Render the film:                 python3 <skill>/scripts/render_manim.py --project ..
@@ -90,7 +93,7 @@ class Intro(FilmScene):
         hero.move_to(UP * 0.35)
         hero.glow.move_to(hero.line2)
         arc = ArcBetweenPoints([-8.2, -2.75, 0], [8.2, -1.55, 0], angle=-PI / 9)   # passes under the title
-        trail = DashedVMobject(arc.copy().set_stroke(AMBER, 3), num_dashes=70)
+        trail = DashedVMobject(arc.copy().set_stroke(ink(AMBER), 3), num_dashes=70)
         plane = Token(scale=1.15)
         plane.move_to(arc.get_start())
 
@@ -136,7 +139,7 @@ class Problem(FilmScene):
         self.play(*g.mark(3, AMBER, "END"), *dec.show_more(1), run_time=0.45)
 
         p3 = L["p3"]
-        ring = DashedVMobject(Circle(radius=0.62, color=CORAL, stroke_width=4), num_dashes=26).move_to(g.c(1))
+        ring = DashedVMobject(Circle(radius=0.62, color=ink(CORAL), stroke_width=4), num_dashes=26).move_to(g.c(1))
         stop = T("STOP", SIZE["small"], CORAL, "BOLD").next_to(ring, UP, buff=0.08)
         self.until(p3.voiceAt - 0.45)
         self.play(*dec.show_more(2), Create(ring), FadeIn(stop), run_time=0.5)
@@ -201,12 +204,12 @@ class Brute(FilmScene):
         lab = T("TIME", SIZE["small"], MUTED, "BOLD").next_to(o, UP, buff=0.14)
         bad, marks = reject(g, 2, 3)                       # 0 -> 1 -> 2 -> 3 has two stops: k = 1 rules it out
         # the rejected leaf gets a small coral cross at its shoulder, so its number stays readable
-        cross = VGroup(Line(LEFT, RIGHT), Line(UP, DOWN)).rotate(PI / 4).scale(0.13).set_stroke(CORAL, 6)
+        cross = VGroup(Line(LEFT, RIGHT), Line(UP, DOWN)).rotate(PI / 4).scale(0.13).set_stroke(ink(CORAL), 6)
         cross.move_to(nodes["e"].get_corner(UR) + RIGHT * 0.06).set_z_index(Z["token"])
         self.play(*[GrowFromCenter(nodes[k]) for k in ("d", "e")], *[Create(links[k]) for k in ("d", "e")],
                   g.fire(2, 0, AMBER), FadeIn(o, scale=1.4, rate_func=rate_functions.ease_out_back), FadeIn(lab),
                   run_time=0.4)
-        self.play(*bad, nodes["e"][0].animate.set_stroke(CORAL), Create(cross), run_time=0.4)
+        self.play(*bad, nodes["e"][0].animate.set_stroke(ink(CORAL)), Create(cross), run_time=0.4)
         tree = VGroup(*nodes.values(), *links.values(), o, lab, cross)
         back_home(self, g, extra=[tree, marks], run_time=0.4)
 
@@ -227,10 +230,10 @@ class Intuition(FilmScene):
         tok = Token(scale=0.85)
         badges = []
         eq = Rich("≤ k stops  ⇔  ≤ k+1 flights", 44, INK, "BOLD").move_to([0, 2.45, 0])
-        eq[0:7].set_color(CORAL)
+        eq[0:7].set_color(ink(CORAL))
 
         def badge(i, u, v):
-            b = VGroup(Circle(radius=0.29, stroke_color=CYAN, stroke_width=3, fill_color=BG_DEEP, fill_opacity=1),
+            b = VGroup(Circle(radius=0.29, stroke_color=ink(CYAN), stroke_width=3, fill_color=BG_DEEP, fill_opacity=1),
                        H(str(i + 1), 34, CYAN))
             b.move_to(g.beside(u, v, b))
             badges.append(b)

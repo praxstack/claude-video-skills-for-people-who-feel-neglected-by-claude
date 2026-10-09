@@ -115,7 +115,7 @@ function initTextures() {
   for (let i = 0; i < 5000; i++) { const x = r() * N, y = r() * N, s = 0.8 + r() * 1.6; g.fillStyle = r() < 0.5 ? S.fiber : S.fiberLight; wrapDraw(N, (dx, dy) => g.fillRect(x + dx, y + dy, s, s)); }
   // film grain tile (fixed on screen; S.grainBoil moves it on boil frames, which costs ~1.5x the file size)
   TEX.grain = makeCanvas(N, N); g = TEX.grain.getContext('2d'); r = mulberry32(11);
-  for (let i = 0; i < 14000; i++) { const x = r() * N, y = r() * N; g.fillStyle = r() < 0.5 ? 'rgba(255,250,235,.10)' : 'rgba(20,12,4,.10)'; wrapDraw(N, (dx, dy) => g.fillRect(x + dx, y + dy, 1.4, 1.4)); }
+  for (let i = 0; i < 14000; i++) { const x = r() * N, y = r() * N; g.fillStyle = r() < 0.5 ? S.grainSpecks[0] : S.grainSpecks[1]; wrapDraw(N, (dx, dy) => g.fillRect(x + dx, y + dy, 1.4, 1.4)); }
   // chalk mask: colour with speckled holes (used as strokeStyle/fillStyle in the chalk style)
   TEX.chalkHoles = makeCanvas(256, 256); g = TEX.chalkHoles.getContext('2d'); r = mulberry32(13);
   g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'destination-out';
@@ -141,6 +141,7 @@ function buildBackdrop() {
   const pw = W + BACK.pad * 2, ph = H + BACK.pad * 2;
   BACK.c = makeCanvas(pw, ph);
   const g = BACK.c.getContext('2d'), r = mulberry32(21);
+  if (STYLE.backdrop) return STYLE.backdrop(g, pw, ph, r);
   g.fillStyle = S.bg; g.fillRect(0, 0, pw, ph);
   // mottling: big soft blobs of a deeper and a lighter tone
   for (let i = 0; i < 70; i++) {
@@ -153,7 +154,7 @@ function buildBackdrop() {
   const pat = g.createPattern(TEX.fiber, 'repeat'); g.fillStyle = pat; g.fillRect(0, 0, pw, ph); g.fillRect(0, 0, pw, ph);
   if (S.kind === 'blueprint') {
     for (const [step, a] of [[40, 0.07], [200, 0.16]]) {
-      g.strokeStyle = `rgba(234,243,255,${a})`; g.lineWidth = step > 40 ? 1.6 : 1;
+      g.strokeStyle = hexA(S.grid, a); g.lineWidth = step > 40 ? 1.6 : 1;
       for (let x = (BACK.pad % step); x < pw; x += step) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, ph); g.stroke(); }
       for (let y = (BACK.pad % step); y < ph; y += step) { g.beginPath(); g.moveTo(0, y); g.lineTo(pw, y); g.stroke(); }
     }
@@ -162,35 +163,49 @@ function buildBackdrop() {
     g.lineCap = 'round';
     for (let i = 0; i < 26; i++) {
       const x = r() * pw, y = r() * ph, L = 200 + r() * 500, a = (r() - 0.5) * 0.6;
-      g.strokeStyle = `rgba(230,240,230,${0.018 + r() * 0.03})`; g.lineWidth = 40 + r() * 90;
+      g.strokeStyle = hexA(S.smudge, 0.018 + r() * 0.03); g.lineWidth = 40 + r() * 90;
       g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + L / 2, y + (r() - 0.5) * 120, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke();
     }
   }
   if (S.kind === 'paper') { // two faint fold creases
     for (const [x0, y0, x1, y1] of [[pw * 0.33, 0, pw * 0.36, ph], [0, ph * 0.58, pw, ph * 0.55]]) {
-      g.strokeStyle = 'rgba(255,255,250,.22)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-      g.strokeStyle = 'rgba(90,60,30,.07)'; g.lineWidth = 6; g.beginPath(); g.moveTo(x0 + 4, y0 + 3); g.lineTo(x1 + 4, y1 + 3); g.stroke();
+      g.strokeStyle = S.crease[0]; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      g.strokeStyle = S.crease[1]; g.lineWidth = 6; g.beginPath(); g.moveTo(x0 + 4, y0 + 3); g.lineTo(x1 + 4, y1 + 3); g.stroke();
     }
   }
 }
 function drawBackdrop(ctx, cam) {
-  ctx.save(); applyCam(ctx, cam, 0.35); ctx.drawImage(BACK.c, -BACK.pad, -BACK.pad); ctx.restore();
+  ctx.save(); applyCam(ctx, cam, S.backDepth ?? 0.35); ctx.drawImage(BACK.c, -BACK.pad, -BACK.pad); ctx.restore();
 }
 function buildOverlay() {
   BACK.light = makeCanvas(W, H);
   const g = BACK.light.getContext('2d');
-  const warm = g.createRadialGradient(W * 0.3, H * 0.18, 0, W * 0.3, H * 0.18, W * 0.75);
-  warm.addColorStop(0, S.kind === 'paper' ? 'rgba(255,246,220,.30)' : 'rgba(255,255,255,.06)'); warm.addColorStop(1, 'rgba(255,246,220,0)');
-  g.fillStyle = warm; g.fillRect(0, 0, W, H);
+  if (S.keyLight) { // the key light, top left (a registry dark theme draws it per chapter instead: drawKeyLight)
+    const warm = g.createRadialGradient(W * 0.3, H * 0.18, 0, W * 0.3, H * 0.18, W * 0.75);
+    warm.addColorStop(0, S.keyLight[0]); warm.addColorStop(1, S.keyLight[1]);
+    g.fillStyle = warm; g.fillRect(0, 0, W, H);
+  }
   const vg = g.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 1.08);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, S.vignette);
   g.fillStyle = vg; g.fillRect(0, 0, W, H);
 }
+// dark registry themes: a faint key light tinted by the chapter's colour from the theme's `lights`, eased across the
+// chapter change (drawn per frame: one gradient fill)
+function drawKeyLight(ctx, t) {
+  const L6 = S.lights, chs = TIMING_.chapters; if (!L6 || !L6.length || S.keyLight) return;
+  const c = chapterAt(t), i = c ? chs.indexOf(c) : 0, k = c ? P(t, c.start - 0.8, 1.0) : 1;
+  const col = mixHex(L6[Math.max(0, i - 1) % L6.length], L6[i % L6.length], i > 0 ? k : 1);
+  const gr = ctx.createRadialGradient(W * 0.3, H * 0.18, 0, W * 0.3, H * 0.18, W * 0.75);
+  gr.addColorStop(0, hexA(col, S.lightA ?? 0.07)); gr.addColorStop(1, hexA(col, 0));
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+}
 function drawOverlay(ctx, t) {
+  drawKeyLight(ctx, t);
   ctx.drawImage(BACK.light, 0, 0);
   const pat = cached('grainpat', () => ctx.createPattern(TEX.grain, 'repeat')), k = S.grainBoil ? boilKey(t) : 0;
   pat.setTransform(new DOMMatrix().translate(rnd(5, k) * 512, rnd(6, k) * 512));
-  ctx.save(); ctx.globalAlpha = S.grain; ctx.fillStyle = pat; ctx.fillRect(0, 0, W, H); ctx.restore();
+  ctx.save(); ctx.globalAlpha = S.grain; if (S.grainBlend) ctx.globalCompositeOperation = S.grainBlend; ctx.fillStyle = pat; ctx.fillRect(0, 0, W, H); ctx.restore();
+  if (STYLE.overlay) STYLE.overlay(ctx, t);
 }
 
 // ------------------------------------------------------------------ rough strokes
@@ -212,6 +227,7 @@ function roughen(p, seed, amp, ends = true) {
 // The one stroke function. o: {color, w, prog (0..1 drawn), from (0..1), alpha, seed, t (boil), amp, passes,
 // dash, dashOffset, glow (colour), tip (pen blob while drawing), cap, ends (overshoot)}
 function inkLine(ctx, pts, o = {}) {
+  if (STYLE.stroke) return STYLE.stroke(ctx, pts, o);
   const prog = o.prog ?? 1, from = o.from ?? 0;
   const base = ctx.globalAlpha; // inherit the group's fade (a board sliding out, a tree fading): multiply, never reset
   if (prog - from <= 0.001 || pts.length < 2 || base * (o.alpha ?? 1) <= 0.003) return;
@@ -226,11 +242,16 @@ function inkLine(ctx, pts, o = {}) {
     ctx.lineWidth = k ? Math.max(1, w * 0.5) : w;
     ctx.strokeStyle = S.stroke.chalk ? chalkStyle(ctx, color) : color;
     if (o.dash) { ctx.setLineDash(o.dash); ctx.lineDashOffset = o.dashOffset || 0; }
-    if (o.glow && k === 0) { ctx.shadowColor = o.glow; ctx.shadowBlur = o.glowBlur ?? 16; }
-    pathPts(ctx, part, false); ctx.stroke(); ctx.shadowBlur = 0;
+    if (o.glow && k === 0) glowOrShadow(ctx, o.glow, o.glowBlur ?? 16);
+    pathPts(ctx, part, false); ctx.stroke(); ctx.shadowBlur = 0; if (o.glow && S.glowShadow) { ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; }
     if (k === 0 && o.tip && prog < 0.999) { const e = part[part.length - 1]; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(e[0], e[1], w * 0.9, 0, TAU); ctx.fill(); }
   }
   ctx.restore();
+}
+// a glow on a dark ground; on a light registry theme it reads as a smudge, so it becomes a soft drop shadow
+function glowOrShadow(ctx, color, blur) {
+  if (S.glowShadow) { ctx.shadowColor = S.glowShadow; ctx.shadowBlur = Math.min(blur, 8); ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 4; }
+  else { ctx.shadowColor = color; ctx.shadowBlur = blur; }
 }
 const inkSeg = (ctx, x1, y1, x2, y2, o = {}) => inkLine(ctx, [[x1, y1], [x2, y2]], o);
 // hand-drawn ellipse: one loop that overlaps itself a little, starting at a random angle
@@ -273,10 +294,11 @@ function hatch(ctx, poly, o = {}) {
 // A cut-out piece: drop shadow, torn white rim, coloured body with paper fibre. In chalk/blueprint styles the
 // same call draws a chalk or line-work version, so scenes never branch on the style.
 function cutout(g, pts, color, o = {}) {
+  if (STYLE.cutout) return STYLE.cutout(g, pts, color, o);
   const seed = o.seed ?? 1;
   if (S.kind !== 'paper') {
     const body = o.smooth ? pts : tear(pts, 0.6, seed + 3, 6);
-    pathPts(g, body); g.fillStyle = S.kind === 'chalk' ? hexA(color, 0.16) : 'rgba(255,255,255,.06)'; g.fill();
+    pathPts(g, body); g.fillStyle = S.kind === 'chalk' ? hexA(color, 0.16) : S.lineFill; g.fill();
     if (S.kind === 'chalk' && o.hatch !== false) hatch(g, body, { color, alpha: 0.32, gap: 9, seed });
     inkLine(g, [...body, body[0]], { color: o.line || color, w: S.kind === 'chalk' ? 3.2 : 2.4, seed, ends: false, amp: 0.8 });
     return body;
@@ -312,7 +334,7 @@ function tapeStrip(g, x, y, w, rot, seed) {
   g.save(); g.translate(x, y); g.rotate(rot);
   const p = tear(rrPts(-w / 2, -15, w, 30, 1), 1.6, seed, 4);
   pathPts(g, p); g.fillStyle = S.tape; g.fill();
-  g.globalAlpha = 0.25; g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(-w / 2 + 6, -9); g.lineTo(w / 2 - 6, -9); g.stroke();
+  g.globalAlpha = 0.25; g.strokeStyle = S.tapeShine; g.lineWidth = 1; g.beginPath(); g.moveTo(-w / 2 + 6, -9); g.lineTo(w / 2 - 6, -9); g.stroke();
   g.restore();
 }
 
@@ -324,6 +346,7 @@ function cardSprite(w, h, o = {}) {
   const key = `card:${S.name}:${w}x${h}:${kind}:${seed}:${torn}:${o.tape ?? 2}:${o.color || ''}:${o.rule || ''}`;
   return cached(key, () => sprite(w + 80, h + 80, 40, 40, (g) => {
     const color = o.color || (kind === 'sticky' ? S.sticky : kind === 'kraft' ? S.kraft : S.card);
+    if (STYLE.card) return STYLE.card(g, w, h, kind, color, seed, o);
     let pts;
     if (torn === 'all') pts = tear(rrPts(0, 0, w, h, 2), 3.2, seed, 7);
     else if (torn === 'top') { const top = []; for (let x = 0; x <= w; x += 9) top.push([x, (rnd(seed, x) - 0.5) * 7]); pts = [...top, [w, h], [0, h]]; }
@@ -337,14 +360,14 @@ function cardSprite(w, h, o = {}) {
         g.strokeStyle = S.margin; g.lineWidth = 2; g.beginPath(); g.moveTo(o.marginX || 60, 0); g.lineTo(o.marginX || 60, h); g.stroke();
       }
       // a soft curl shadow along the bottom edge
-      const cg = g.createLinearGradient(0, h - 26, 0, h); cg.addColorStop(0, 'rgba(90,60,30,0)'); cg.addColorStop(1, 'rgba(90,60,30,.10)');
+      const cg = g.createLinearGradient(0, h - 26, 0, h); cg.addColorStop(0, S.curl[0]); cg.addColorStop(1, S.curl[1]);
       g.fillStyle = cg; g.fillRect(0, h - 26, w, 26);
       g.restore();
       const nt = o.tape ?? 2;
       if (nt === 1) tapeStrip(g, w / 2, -2, Math.min(130, w * 0.4), (rnd(seed, 9) - 0.5) * 0.2, seed + 50);
       if (nt === 2) { tapeStrip(g, w * 0.12, -2, Math.min(110, w * 0.25), -0.32, seed + 51); tapeStrip(g, w * 0.88, -2, Math.min(110, w * 0.25), 0.28, seed + 52); }
     } else {
-      pathPts(g, pts); g.fillStyle = hexA(S.kind === 'chalk' ? '#000000' : '#000000', S.kind === 'chalk' ? 0.16 : 0.14); g.fill();
+      pathPts(g, pts); g.fillStyle = hexA(S.boardFill, S.kind === 'chalk' ? 0.16 : 0.14); g.fill();
       inkRect(g, 2, 2, w - 4, h - 4, { color: S.cardEdge, w: S.kind === 'chalk' ? 3 : 2, seed, alpha: 0.85 });
       if (S.kind === 'blueprint') for (const [cx, cy] of [[0, 0], [w, 0], [0, h], [w, h]]) { g.strokeStyle = S.cardEdge; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 7, 0, TAU); g.stroke(); }
       if (kind === 'note') { g.strokeStyle = S.rule; g.lineWidth = 1.4; for (let y = o.first || 90; y < h - 8; y += o.rule || 50) { g.beginPath(); g.moveTo(8, y); g.lineTo(w - 8, y); g.stroke(); } }
@@ -362,7 +385,7 @@ function tagSprite(label, o = {}) {
     return sprite(w + 70, h + 50, w / 2 + 35, h / 2 + 25, (g) => {
       const pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2], [-w / 2 - 14, 0]];
       cutout(g, pts, o.color || S.card, { seed: hashStr(label), edge: 3, shadow: 7, tex: 0.5, hatch: false, line: o.ink || S.ink });
-      if (S.kind === 'paper') { g.fillStyle = 'rgba(36,40,74,.45)'; g.beginPath(); g.arc(-w / 2 - 3, 0, 3.4, 0, TAU); g.fill(); }
+      if (S.kind === 'paper') { g.fillStyle = S.tagHole; g.beginPath(); g.arc(-w / 2 - 3, 0, 3.4, 0, TAU); g.fill(); }
       drawText(g, label, 7, size * 0.36, { font: f, size, color: o.ink || (S.kind === 'paper' ? S.cardInk : S.ink), align: 'center' });
     }, 2.5);
   });

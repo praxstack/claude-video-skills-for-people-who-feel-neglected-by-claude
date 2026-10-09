@@ -10,15 +10,33 @@ import numpy as np
 from manim import (DOWN, UP, Circle, FadeIn, FadeOut, Indicate, LineJointType, RoundedRectangle, VGroup, VMobject,
                    rate_functions)
 
-from .style import SHADOW, Z
+from .style import LIGHT, SHADOW, SHADOW_K, Z, ink
 
 
-def glow(mob, color, width=None, layers=(10, 20, 34), opacities=(0.32, 0.14, 0.06)):
+def glow(mob, color, width=None, layers=(10, 20, 34), opacities=(0.32, 0.14, 0.06), text=False):
     """Translucent wide-stroke copies of `mob` (a line, arc or outline). Put it behind `mob`.
 
-    For filled shapes use halo() instead."""
+    For filled shapes use halo() instead. On a light theme a glow reads as a smudge, so it becomes a narrow tint
+    of the colour with a soft `SHADOW` under it, and a glow behind text (text=True) is left out (it would sit
+    under the words and cut their contrast)."""
     base_w = width if width is not None else max(2.0, mob.get_stroke_width())
     g = VGroup()
+    if LIGHT:
+        if text:
+            g.set_z_index(Z["glow"])
+            return g
+        specs = [(color, layers[0] * 0.6, opacities[0] * 0.55, 0.0)]
+        specs += [(SHADOW, w * 0.7, o * 0.35, -0.03) for w, o in zip(layers[1:], opacities[1:])]
+        for col, w, o, dy in specs:
+            c = mob.copy().clear_updaters()
+            c.set_fill(opacity=0)
+            c.set_stroke(col, width=base_w + w, opacity=o)
+            c.shift([0, dy, 0])
+            for m in c.get_family():
+                m.joint_type = LineJointType.ROUND
+            g.add(c)
+        g.set_z_index(Z["glow"])
+        return g
     for w, o in zip(layers, opacities):
         c = mob.copy().clear_updaters()
         c.set_fill(opacity=0)
@@ -33,6 +51,8 @@ def glow(mob, color, width=None, layers=(10, 20, 34), opacities=(0.32, 0.14, 0.0
 def halo(center, radius, color, layers=5, spread=0.55, opacity=0.18):
     """Soft radial light around a point: concentric translucent discs."""
     g = VGroup()
+    if LIGHT:                    # a light ground: a tinted disc, a little tighter (a wide wash reads as a stain)
+        spread, opacity = spread * 0.7, opacity * 0.75
     for i in range(layers):
         r = radius * (1 + spread * (i + 1) / layers)
         g.add(Circle(radius=r, stroke_width=0, fill_color=color, fill_opacity=opacity * (1 - i / layers) ** 1.5)
@@ -50,14 +70,14 @@ def soft_shadow(mob, offset=(0.06, -0.12), spread=0.05, layers=4, opacity=0.34, 
         k = (i + 1) / layers
         g.add(RoundedRectangle(corner_radius=corner_radius + spread * i, width=w + 2 * spread * i * 2,
                                height=h + 2 * spread * i * 2, stroke_width=0, fill_color=SHADOW,
-                               fill_opacity=opacity * (1 - k) + 0.04).move_to(c))
+                               fill_opacity=(opacity * (1 - k) + 0.04) * SHADOW_K).move_to(c))
     g.set_z_index(getattr(mob, "z_index", 0) - 1)
     return g
 
 
 def disc_shadow(center, radius, offset=(0.04, -0.09), opacity=0.4):
     g = VGroup(*[Circle(radius=radius * (1 + 0.12 * i), stroke_width=0, fill_color=SHADOW,
-                        fill_opacity=opacity * (1 - i / 3) * 0.6)
+                        fill_opacity=opacity * (1 - i / 3) * 0.6 * SHADOW_K)
                  .move_to(np.array(center) + np.array([offset[0], offset[1], 0])) for i in range(3)])
     return g
 
@@ -65,7 +85,7 @@ def disc_shadow(center, radius, offset=(0.04, -0.09), opacity=0.4):
 def ripple(mob, color, scale=1.9, width=6):
     """An expanding ring that fades: 'look here'."""
     r = max(mob.width, mob.height) / 2 + 0.03
-    ring = Circle(radius=r, stroke_color=color, stroke_width=width).move_to(mob.get_center())
+    ring = Circle(radius=r, stroke_color=ink(color), stroke_width=width).move_to(mob.get_center())
     ring.set_z_index(Z["token"])
     return FadeOut(ring, scale=scale, rate_func=rate_functions.ease_out_cubic)
 
@@ -73,7 +93,7 @@ def ripple(mob, color, scale=1.9, width=6):
 def pulse(mob, color=None, scale=1.15):
     """Scale + colour flash. The colour goes on fills too: use it on text or strokes, not on a filled cell with
     text on it (the cell floods and its text vanishes; ArrayRow.focus rings the cell instead)."""
-    return Indicate(mob, color=color, scale_factor=scale) if color else Indicate(mob, scale_factor=scale)
+    return Indicate(mob, color=ink(color), scale_factor=scale) if color else Indicate(mob, scale_factor=scale)
 
 
 def roll(old, new, direction=UP, shift=0.32):

@@ -15,6 +15,7 @@ replaces `src/scenes/` and keeps `src/kit/`.
 7. Rendering
 8. Gotchas (symptom, fix)
 9. Laptop differences
+10. Themes
 
 ## 1. Setup
 
@@ -142,9 +143,10 @@ Layers from `createWorld(view)`: `w.world` (moved by the camera: the subject), `
 | small fx | `pop(node)`, `appear(node)`, `vanish(node)`, `bump(node)`, `ripple(layer, at, color)`, `floatUp(layer, text, at)`, `drawArrow(layer, a, b)` | `yield floatUp(w.top, '+100', pointIn(w.top, g.root, g.along(0, 1)))` |
 | coordinates | `posIn(layer, node)`, `pointIn(layer, fromNode, p)` | place a hud/top item over a moving world point |
 
-Style tokens live in `theme.ts`: `C` (bg, panel, ink, muted, accent #FF5B2E, good, bad, cool, gold), `F`
-(display/body Inter, mono JetBrains Mono, comic Bangers), `S` sizes, `FRAME` safe area. Change the palette there,
-not in scenes.
+Style tokens live in `theme.ts`: `C` (bg, panel, ink, muted, accent #FF5B2E, good, bad, cool, gold, and the
+kit's other roles), `F` (display/body Inter, mono JetBrains Mono, comic Bangers), `S` sizes, `FRAME` safe area.
+Change the palette there (or pick a registry theme, section 10), not in scenes. Text in a hue uses `inkOf(C.good)`,
+never `C.good` itself (the same colour with `original`, the solved ink with a theme).
 
 Legibility (the visuals gate runs `legibility.py` on the stills: nothing under 26 px, 4.5:1 contrast):
 
@@ -305,3 +307,38 @@ python3 $S/mc.py editor --project .                 # the Motion Canvas editor a
   `npx playwright install chromium`. Playwright: `npm i -D playwright-core` inside `source/` if no global one.
 - More cores: `--workers` defaults to up to 4; on an 8+ core laptop pass `--workers 6`.
 - ffmpeg must be on PATH for capture and mixing (`brew install ffmpeg`).
+
+## 10. Themes
+
+The film's palette is `original` (the dark editorial look above, unchanged) unless `source/src/theme-film.ts`
+holds a registry theme (`references/themes.md`). The template ships that file as a stub (`export const THEME =
+null`), which means `original`.
+
+```bash
+python3 $S/vstate.py set theme=tokyonight-day
+python3 $S/theme.py emit tokyonight-day --format ts --out source/src/theme-film.ts
+python3 $S/mc.py stills --project . && python3 $S/legibility.py --project .
+```
+
+Back to `original`: copy `$SKILL/assets/template/src/theme-film.ts` over it and `vstate.py set theme=original`.
+`kit/theme.ts` imports the file and maps the tokens onto the kit's roles (`themed()`); scenes keep using `C`:
+
+| Kit role (`C.`) | Theme token |
+|---|---|
+| `bg`; backdrop key light `bgGlow` / rim `bgCool` / corner `bgCorner` | `bg` (+ a `bg2` gradient); `bg` mixed 13% (dark) or 7% (light) towards `lights[n]`, `cool`, `violet` |
+| `panel`, `panelHi` (top of a panel's gradient), `cell` | `panel`; `panel2` (dark) or `panel` lightened towards `bg` (light); between `panel` and `panel2` |
+| `line`, `hair`, `border`, `stroke`, `edge`, `grid` | `line`, `line2` and `dim` mixed (idle edges and node rings stay visible on light grounds) |
+| node disc `nodeHi`/`nodeLo`, `pill` | `panel2`/`deep` (dark), `panel` lightened/`panel2` (light); `panel` |
+| `ink`, `muted`, `dim` | `text`, `muted`, `dim` |
+| `accent`, `accent2`, `good`, `bad`, `cool`, `gold` (fills, strokes, glows) | `accent`, `warm`, `good`, `bad`, `cool`, `gold` |
+| text in a hue: `inkOf(c)`, chips and pills: `lift(c)` | `<hue>Ink`; `<hue>Ink` moved towards `text` (k + 0.25) |
+| on a fill (burst lettering, the fan's root): `onFill(c, original)` | `on<Hue>` |
+| `shade` (caption band), `shadow` (drop shadows: `shade(a)`) | `deep`; `shadow` (light themes at about a third of the alpha) |
+| chapter card band `cardA..C` + `cardInk` | `panel2` to `panel`, title in `text`; two edge stripes and the numeral in the chapter's key light (`lights[n]`, its ink) |
+| code: syntax colours, `recede` | `accentInk` (keywords), `coolInk`, `goldInk`, `dim` (comments), `goodInk`, `muted`, `text`, `warmInk`; `muted` |
+
+What changes on a theme besides the colours: each chapter has its own backdrop key light from `lights`, which
+cross-fades under the chapter card. On light themes coloured glows become soft shadows (`glow()`), grain
+multiplies (dark themes: screen), and the vignette is a gentle `deep` edge. The vignette's clear centre is wider
+(640 px), because it lies over the world layer and the solved inks have less margin than the original palette.
+Chip fills are opaque tints (`tint()`) so a chip's shadow never shows through under its text.

@@ -33,12 +33,12 @@
       const g = K.svg('radialGradient', Object.assign({ id, cx: '38%', cy: '32%', r: '75%' }, attrs), d);
       stops.forEach(([o, c, a]) => K.svg('stop', { offset: o, 'stop-color': c, 'stop-opacity': a ?? 1 }, g));
     };
-    rad('gNode', [['0%', '#3B3846'], ['70%', '#1E1C25'], ['100%', '#151419']]);
+    rad('gNode', [['0%', C.node[0]], ['70%', C.node[1]], ['100%', C.node[2]]]);
     TONES.forEach((tn) => rad('gTint-' + tn, [['0%', K.tone(tn)], ['55%', K.tone(tn), 0.82], ['100%', K.tone(tn), 0.55]]));
-    rad('gShadow', [['0%', '#000', 0.6], ['100%', '#000', 0]], { cx: '50%', cy: '50%', r: '50%' });
+    rad('gShadow', [['0%', `rgb(${tok.fx.shadow})`, 0.6 * tok.fx.shadowK], ['100%', `rgb(${tok.fx.shadow})`, 0]], { cx: '50%', cy: '50%', r: '50%' });
     const m = K.svg('linearGradient', { id: 'gMascot', x1: '0', y1: '0', x2: '0', y2: '1' }, d);
-    K.svg('stop', { offset: '0%', 'stop-color': '#FF8A55' }, m);
-    K.svg('stop', { offset: '100%', 'stop-color': '#E8461C' }, m);
+    K.svg('stop', { offset: '0%', 'stop-color': C.mascot.top }, m);
+    K.svg('stop', { offset: '100%', 'stop-color': C.mascot.bot }, m);
   }
 
   K.graph = function (spec) {
@@ -55,9 +55,9 @@
       const g = K.svg('g', { transform: `translate(${n.x},${n.y})` }, L.node);
       const body = K.svg('g', {}, g);
       const halo = K.svg('circle', { r: R + 15, fill: 'none', stroke: C.accent, 'stroke-width': 4, opacity: 0 }, body);
-      const base = K.svg('circle', { r: R, fill: 'url(#gNode)', stroke: C.line2, 'stroke-width': 3.5 }, body);
+      const base = K.svg('circle', { r: R, fill: 'url(#gNode)', stroke: C.edge, 'stroke-width': 3.5 }, body);
       const tints = {};
-      const gloss = K.svg('ellipse', { cx: -R * 0.22, cy: -R * 0.42, rx: R * 0.5, ry: R * 0.22, fill: '#fff', opacity: 0.12 }, body);
+      const gloss = K.svg('ellipse', { cx: -R * 0.22, cy: -R * 0.42, rx: R * 0.5, ry: R * 0.22, fill: C.gloss, opacity: 0.12 }, body);
       const nfs = Math.round(R * 0.82);
       const label = K.text(body, 0, 2, n.label ?? String(n.id), { 'font-size': nfs, 'font-weight': 700, fill: C.ink, style: `font-size:${K.wfs(nfs, tok.size.node)}` });
       const shadow = K.svg('ellipse', { cx: n.x, cy: n.y + R * 1.05, rx: R * 1.1, ry: R * 0.3, fill: 'url(#gShadow)' }, L.shadow);
@@ -80,8 +80,8 @@
       const d = bend ? `M${sx},${sy} Q${cx},${cy} ${ex},${ey}` : `M${sx},${sy} L${ex},${ey}`;
       const ang = (Math.atan2(u2[1], u2[0]) * 180) / Math.PI;
       const tipx = ex + (u2[0] / l2) * 11, tipy = ey + (u2[1] / l2) * 11;
-      const path = K.svg('path', { d, stroke: C.line2, 'stroke-width': 4.5, fill: 'none', 'stroke-linecap': 'round' }, L.edge);
-      const arrow = K.svg('path', { d: 'M2,0 L-20,-11 L-14,0 L-20,11 Z', fill: C.line2, transform: `translate(${tipx},${tipy}) rotate(${ang})` }, L.edge);
+      const path = K.svg('path', { d, stroke: C.edge, 'stroke-width': 4.5, fill: 'none', 'stroke-linecap': 'round' }, L.edge);
+      const arrow = K.svg('path', { d: 'M2,0 L-20,-11 L-14,0 L-20,11 Z', fill: C.edge, transform: `translate(${tipx},${tipy}) rotate(${ang})` }, L.edge);
       const mx = bend ? 0.25 * sx + 0.5 * cx + 0.25 * ex : (sx + ex) / 2, my = bend ? 0.25 * sy + 0.5 * cy + 0.25 * ey : (sy + ey) / 2;
       const cg = K.svg('g', { transform: `translate(${mx},${my})` }, L.chip);
       const fs = spec.chipSize || tok.size.world;
@@ -90,7 +90,7 @@
       const chip = K.svg('g', {}, cz);
       const txt = e.label ?? (e.w != null ? String(e.w) : '');
       const w = txt.length * fs * tok.mono + 30, h = fs * 1.6;
-      const rect = K.svg('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: h / 2, fill: C.panel2, stroke: C.line2, 'stroke-width': 2.5 }, chip);
+      const rect = K.svg('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: h / 2, fill: C.chip, stroke: C.line2, 'stroke-width': 2.5 }, chip);
       const text = K.text(chip, 0, 1.5, txt, { 'font-size': fs, 'font-weight': 700, fill: C.ink, class: 'mono' });
       if (!txt) chip.setAttribute('display', 'none');
       K.drawable(path);
@@ -137,8 +137,8 @@
       const prev = tint(n, n.tone), next = tint(n, tone);
       if (prev) tl.to(prev, { opacity: 0, duration: d }, t);
       if (next) tl.to(next, { opacity: 1, duration: d }, t);
-      tl.to(n.label, { attr: { fill: tone ? '#140c08' : C.ink }, duration: d }, t);
-      tl.to(n.base, { attr: { stroke: tone ? K.tone(tone) : C.line2 }, duration: d }, t);
+      tl.to(n.label, { attr: { fill: tone ? K.on(tone, 'onAccent') : C.ink }, duration: d }, t);
+      tl.to(n.base, { attr: { stroke: tone ? K.tone(tone) : C.edge }, duration: d }, t);
       tl.to(n.halo, { attr: { stroke: K.tone(tone || 'accent') }, opacity: tone ? 0.55 : 0, duration: d }, t);
       n.tone = tone;
     };
@@ -150,16 +150,17 @@
     G.lightAll = (t, tone = null, d = 0.35) => Object.keys(G.nodes).forEach((k) => G.light(G.nodes[k].id, t, tone, d));
     G.pulse = (nid, t, s = 1.18) => K.pulse(N(nid).body, t, s);
     G.edgeTone = (i, t, tone, d = 0.35) => {
-      const e = G.edges[i], c = tone ? K.tone(tone) : C.line2;
+      const e = G.edges[i], c = tone ? K.tone(tone) : C.edge;
       tl.to(e.path, { attr: { stroke: c }, duration: d }, t);
       tl.to(e.arrow, { attr: { fill: c }, duration: d }, t);
-      tl.to(e.rect, { attr: { stroke: c }, duration: d }, t);
-      tl.to(e.text, { attr: { fill: tone ? c : C.ink }, duration: d }, t);
+      tl.to(e.rect, { attr: { stroke: tone ? c : C.line2 }, duration: d }, t);
+      tl.to(e.text, { attr: { fill: tone ? K.ink(tone) : C.ink }, duration: d }, t);
     };
+    const GLOW = tok.fx.glow, FIRE = tok.fx.fireGlow; // halo strengths (softer on light grounds, where a glow reads as a smudge)
     function glowPaths(parent, d, color, width = 5) {
       return [
-        K.svg('path', { d, stroke: color, 'stroke-width': width * 4.2, fill: 'none', 'stroke-linecap': 'round', opacity: 0.13 }, parent),
-        K.svg('path', { d, stroke: color, 'stroke-width': width * 2.2, fill: 'none', 'stroke-linecap': 'round', opacity: 0.32 }, parent),
+        K.svg('path', { d, stroke: color, 'stroke-width': width * 4.2, fill: 'none', 'stroke-linecap': 'round', opacity: GLOW[0] }, parent),
+        K.svg('path', { d, stroke: color, 'stroke-width': width * 2.2, fill: 'none', 'stroke-linecap': 'round', opacity: GLOW[1] }, parent),
         K.svg('path', { d, stroke: color, 'stroke-width': width, fill: 'none', 'stroke-linecap': 'round' }, parent),
       ];
     }
@@ -168,7 +169,7 @@
       const g = K.svg('g', {}, L.route);
       const ps = glowPaths(g, e.d, K.tone(tone), 6);
       K.drawable(ps);
-      tl.set(ps, { opacity: (k) => [0.18, 0.42, 1][k] }, t);
+      tl.set(ps, { opacity: (k) => [FIRE[0], FIRE[1], 1][k] }, t);
       tl.fromTo(ps, { drawSVG: '0% 0%' }, { drawSVG: '0% 45%', duration: d * 0.4, ease: 'power1.in', immediateRender: false }, t);
       tl.to(ps, { drawSVG: '100% 100%', duration: d * 0.6, ease: 'power2.out' }, t + d * 0.4);
       tl.set(ps, { opacity: 0 }, t + d + 0.02);
@@ -190,11 +191,11 @@
         const dd = (d * e.len) / tot;
         const ps = glowPaths(g, e.d, color, o.width || 6);
         K.drawable(ps);
-        tl.set(ps, { opacity: (j) => [0.13, 0.32, 1][j] }, at);
+        tl.set(ps, { opacity: (j) => [GLOW[0], GLOW[1], 1][j] }, at);
         tl.fromTo(ps, { drawSVG: '0%' }, { drawSVG: '100%', duration: dd, ease: k === 0 ? 'power2.in' : k === segs.length - 1 ? 'power2.out' : 'none', immediateRender: false }, at);
         if (o.tint !== false) G.edgeTone(e.i, at, tone);
         if (o.lightNodes) { G.light(ids[k], at, tone); G.light(ids[k + 1], at + dd, tone); G.ring(ids[k + 1], at + dd * 0.9, tone); }
-        const fl = K.svg('path', { d: e.d, stroke: '#fff', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round', 'stroke-dasharray': '2 22', opacity: 0 }, g);
+        const fl = K.svg('path', { d: e.d, stroke: C.spark, 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round', 'stroke-dasharray': '2 22', opacity: 0 }, g);
         flows.push(fl);
         all.push(...ps);
         at += dd;
@@ -213,7 +214,7 @@
           K.shake(g, tc + 0.1, 10, 0.45);
           if (label) {
             const m = segs[Math.floor(segs.length / 2)];
-            const x = K.el('div', 'chip mono', html, { left: m.mx, top: m.my - 64, background: bad, color: '#160608', borderColor: bad, fontWeight: 700, fontSize: K.wfs(tok.size.chip), padding: '0.25em 0.65em' }, label);
+            const x = K.el('div', 'chip mono', html, { left: m.mx, top: m.my - 64, background: bad, color: K.on('bad', 'onReject'), borderColor: bad, fontWeight: 700, fontSize: K.wfs(tok.size.chip), padding: '0.25em 0.65em' }, label);
             gsap.set(x, { xPercent: -50, yPercent: -50 });
             K.hidden(x); K.pop(x, tc + 0.15);
             h.label = x;
@@ -226,10 +227,10 @@
     };
 
     G.tag = (nid, text, t, tone = 'accent', side = 'top', o = {}) => {
-      const n = N(nid), col = K.tone(tone);
+      const n = N(nid), col = K.pill(tone);
       // anchored by the edge that faces the node, so a tag that grows with a pulled-back camera grows away from it
       const off = { top: [0, -(R + 22)], bottom: [0, R + 22], left: [-(R + 26), 0], right: [R + 26, 0] }[side];
-      const e = K.el('div', 'chip mono', html, { left: n.x + off[0] + (o.dx || 0), top: n.y + off[1] + (o.dy || 0), background: col, borderColor: col, color: '#140c08', fontWeight: 700, fontSize: K.wfs(o.size || tok.size.chip), letterSpacing: '0.08em', padding: '0.2em 0.55em' }, text);
+      const e = K.el('div', 'chip mono', html, { left: n.x + off[0] + (o.dx || 0), top: n.y + off[1] + (o.dy || 0), background: col, borderColor: col, color: K.on(tone, 'onAccent'), fontWeight: 700, fontSize: K.wfs(o.size || tok.size.chip), letterSpacing: '0.08em', padding: '0.2em 0.55em' }, text);
       gsap.set(e, { xPercent: side === 'left' ? -100 : side === 'right' ? 0 : -50, yPercent: side === 'top' ? -100 : side === 'bottom' ? 0 : -50 });
       K.hidden(e);
       K.pop(e, t, 0.45, 0.4);
@@ -237,7 +238,7 @@
     };
     /** A badge beside an edge, pushed away from the graph's centre so it never sits on the weight chip. */
     G.edgeTag = (i, text, t, tone = 'accent', o = {}) => {
-      const e = G.edges[i], col = K.tone(tone);
+      const e = G.edges[i], col = K.pill(tone);
       const ns = Object.values(G.nodes), gx = ns.reduce((s, n) => s + n.x, 0) / ns.length, gy = ns.reduce((s, n) => s + n.y, 0) / ns.length;
       let vx = e.mx - gx, vy = e.my - gy;
       const vl = Math.hypot(vx, vy) || 1;
@@ -247,7 +248,7 @@
       const W = (text.length * fs * tok.mono * 1.06 + 1.1 * fs + String(e.w ?? '').length * cfs * tok.mono + 30) / 2, H = (fs * 1.2 + 0.4 * fs + 4 + cfs * 1.6) / 2;
       const off = o.offset ?? Math.min(ux > 0.05 ? W / ux : 1e9, uy > 0.05 ? H / uy : 1e9) + 20;
       const grow = K.wgrow(Math.min(fs, cfs));
-      const el = K.el('div', 'chip mono', html, { left: `calc(${e.mx}px + ${((vx / vl) * off).toFixed(1)}px * ${grow})`, top: `calc(${e.my}px + ${((vy / vl) * off).toFixed(1)}px * ${grow})`, background: col, borderColor: col, color: '#140c08', fontWeight: 700, fontSize: K.wfs(fs), letterSpacing: '0.06em', padding: '0.2em 0.55em' }, text);
+      const el = K.el('div', 'chip mono', html, { left: `calc(${e.mx}px + ${((vx / vl) * off).toFixed(1)}px * ${grow})`, top: `calc(${e.my}px + ${((vy / vl) * off).toFixed(1)}px * ${grow})`, background: col, borderColor: col, color: K.on(tone, 'onAccent'), fontWeight: 700, fontSize: K.wfs(fs), letterSpacing: '0.06em', padding: '0.2em 0.55em' }, text);
       gsap.set(el, { xPercent: -50, yPercent: -50 });
       K.hidden(el);
       K.pop(el, t, 0.45, 0.4);
@@ -266,7 +267,7 @@
         n.val.el.style.fontWeight = 700;
         n.val.el.style.justifyContent = side === 'left' ? 'flex-end' : 'flex-start';
       }
-      return n.val.to(t, htmlText, { color: K.tone(o.tone || 'ink'), align: (o.side || 'right') === 'left' ? 'flex-end' : 'flex-start', mode: o.mode || 'flip' });
+      return n.val.to(t, htmlText, { color: K.ink(o.tone || 'ink'), align: (o.side || 'right') === 'left' ? 'flex-end' : 'flex-start', mode: o.mode || 'flip' });
     };
     G.dim = (t, op = 0.28, keep = [], d = 0.4) => {
       const ks = new Set(keep.map(String));
@@ -288,15 +289,15 @@
     function mascot() {
       if (M) return M;
       const g = K.svg('g', { class: 'mascot' }, L.tok);
-      const sh = K.svg('ellipse', { cx: 0, cy: 6, rx: 30, ry: 8, fill: '#000', opacity: 0.35 }, g);
+      const sh = K.svg('ellipse', { cx: 0, cy: 6, rx: 30, ry: 8, fill: `rgb(${tok.fx.shadow})`, opacity: 0.35 * tok.fx.shadowK }, g);
       const body = K.svg('g', {}, g);
-      K.svg('rect', { x: -34, y: -60, width: 68, height: 60, rx: 15, fill: 'url(#gMascot)', stroke: '#7a2108', 'stroke-width': 2.5 }, body);
-      K.svg('rect', { x: -25, y: -54, width: 34, height: 9, rx: 4.5, fill: '#fff', opacity: 0.28 }, body);
+      K.svg('rect', { x: -34, y: -60, width: 68, height: 60, rx: 15, fill: 'url(#gMascot)', stroke: C.mascot.line, 'stroke-width': 2.5 }, body);
+      K.svg('rect', { x: -25, y: -54, width: 34, height: 9, rx: 4.5, fill: C.gloss, opacity: 0.28 }, body);
       const eyes = K.svg('g', {}, body);
-      K.svg('rect', { x: -18, y: -42, width: 11, height: 19, rx: 4, fill: '#1a0d07' }, eyes);
-      K.svg('rect', { x: 7, y: -42, width: 11, height: 19, rx: 4, fill: '#1a0d07' }, eyes);
-      K.svg('rect', { x: -30, y: -4, width: 16, height: 8, rx: 3, fill: '#a3300d' }, body);
-      K.svg('rect', { x: 14, y: -4, width: 16, height: 8, rx: 3, fill: '#a3300d' }, body);
+      K.svg('rect', { x: -18, y: -42, width: 11, height: 19, rx: 4, fill: C.mascot.eye }, eyes);
+      K.svg('rect', { x: 7, y: -42, width: 11, height: 19, rx: 4, fill: C.mascot.eye }, eyes);
+      K.svg('rect', { x: -30, y: -4, width: 16, height: 8, rx: 3, fill: C.mascot.foot }, body);
+      K.svg('rect', { x: 14, y: -4, width: 16, height: 8, rx: 3, fill: C.mascot.foot }, body);
       K.hidden(g);
       M = { g, body, eyes, sh, at: null };
       return M;

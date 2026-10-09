@@ -15,8 +15,9 @@ import {
   type PossibleVector2,
   type ThreadGenerator,
 } from '@motion-canvas/core';
-import {C, F, S, alpha, lift} from './theme';
+import {C, F, S, alpha, glow, inkOf, lift, onFill, shade, tint} from './theme';
 import {rng} from './world';
+import {LIGHT as LIGHT_SHADOW} from './theme';
 
 /** Scale a node in from 0 with an overshoot (the node should start at scale 0). */
 export function* pop(node: Node, d = 0.45): ThreadGenerator {
@@ -56,10 +57,10 @@ export class Chip {
       layout: true,
       padding: [8, 18],
       radius: 999,
-      fill: alpha(color, 0.14),
+      fill: tint(color, 0.14),
       stroke: alpha(color, 0.85),
       lineWidth: 2,
-      shadowColor: alpha(color, 0.35),
+      shadowColor: glow(color, 0.35),
       shadowBlur: 18,
       scale: 0,
       ...rest,
@@ -77,8 +78,8 @@ export class Chip {
     if (color) {
       this.txt.fill(lift(color));
       this.node.stroke(alpha(color, 0.85));
-      this.node.fill(alpha(color, 0.14));
-      this.node.shadowColor(alpha(color, 0.35));
+      this.node.fill(tint(color, 0.14));
+      this.node.shadowColor(glow(color, 0.35));
     }
     yield* all(this.txt.text(text, 0.25), bump(this.node, 1.08));
   }
@@ -96,7 +97,7 @@ export class Counter {
       fontFamily: F.mono,
       fontWeight: 700,
       fontSize,
-      fill: color,
+      fill: inkOf(color),
       letterSpacing: 0.01,
     });
     this.node = new Rect({
@@ -109,7 +110,7 @@ export class Counter {
       fill: alpha(C.panel, 0.92),
       stroke: C.line,
       lineWidth: 2,
-      shadowColor: 'rgba(0,0,0,0.55)',
+      shadowColor: shade(0.55),
       shadowBlur: 30,
       shadowOffset: [0, 10],
       opacity: 0,
@@ -132,7 +133,7 @@ export class Counter {
     yield* this.node.opacity(0, d);
   }
   public color(c: string) {
-    this.num.fill(c);
+    this.num.fill(inkOf(c));
   }
 }
 
@@ -183,7 +184,7 @@ export interface BurstOptions {
 export function* burst(layer: Node, text: string, o: BurstOptions): ThreadGenerator {
   const size = o.size ?? 150;
   const color = o.color ?? C.gold;
-  const ink = o.ink ?? '#1A1206';
+  const ink = o.ink ?? onFill(color, C.burstInk);
   const seed = o.seed ?? text.length * 31 + Math.round(size);
   const digits = /\d/.test(text);
   const family = digits ? F.display : F.comic;
@@ -227,8 +228,8 @@ export function* burst(layer: Node, text: string, o: BurstOptions): ThreadGenera
     lines.add(l);
   }
   g.add(lines);
-  g.add(new Line({points: pts, closed: true, fill: '#000000', position: [10, 12], opacity: 0.85}));
-  g.add(new Line({points: pts, closed: true, fill: color, stroke: '#14100A', lineWidth: 6, lineJoin: 'round'}));
+  g.add(new Line({points: pts, closed: true, fill: C.shadow, position: [10, 12], opacity: LIGHT_SHADOW ? 0.3 : 0.85}));
+  g.add(new Line({points: pts, closed: true, fill: color, stroke: C.burstLine, lineWidth: 6, lineJoin: 'round'}));
   g.add(label);
   layer.add(g);
   yield* all(
@@ -256,11 +257,11 @@ export function stamp(layer: Node, text: string, o: {at: PossibleVector2; color?
     stroke: color,
     lineWidth: 5,
     fill: alpha(C.bg, 0.9),
-    shadowColor: alpha(color, 0.45),
+    shadowColor: glow(color, 0.45),
     shadowBlur: 24,
     opacity: 0,
     scale: 1.8,
-    children: [new Txt({text, fontFamily: F.comic, fontSize: o.fontSize ?? 54, fill: color, letterSpacing: 3})],
+    children: [new Txt({text, fontFamily: F.comic, fontSize: o.fontSize ?? 54, fill: inkOf(color), letterSpacing: 3})],
   });
   layer.add(node);
   return {
@@ -286,7 +287,7 @@ export {delay};
 /** A small label that rises and fades from a point ("+100" when a cost is paid). */
 export function* floatUp(layer: Node, text: string, at: PossibleVector2, color: string = C.good, d = 1.0): ThreadGenerator {
   const p = new Vector2(at);
-  const t = new Txt({position: p, text, fontFamily: F.mono, fontWeight: 700, fontSize: 32, fill: color, letterSpacing: 0.01, shadowColor: alpha(color, 0.6), shadowBlur: 12, opacity: 0, scale: 0.7});
+  const t = new Txt({position: p, text, fontFamily: F.mono, fontWeight: 700, fontSize: 32, fill: inkOf(color), letterSpacing: 0.01, shadowColor: glow(color, 0.6), shadowBlur: 12, opacity: 0, scale: 0.7});
   layer.add(t);
   yield* all(t.opacity(1, 0.15), t.scale(1, 0.3, easeOutBack), t.y(p.y - 70, d, easeOutCubic), delay(d * 0.6, t.opacity(0, d * 0.4)));
   t.remove();

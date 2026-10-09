@@ -7,9 +7,10 @@
 // Theatre objects  Burst <i>:  in (0..1, use the 'back' ease to overshoot), text, color (gold|good|bad|accent|cool),
 //                              x, y (centre, px), rot (degrees), size (1 = 120 px text)
 import { C, FONT } from './tokens.js';
-import { clamp, svg, setAttr, rng, SVGNS } from './util.js';
+import { clamp, svg, setAttr, rng, SVGNS, contrast, hex, mix } from './util.js';
 
-const COLORS = { gold: [C.gold, '#E0A800'], good: [C.good, '#3FB98A'], bad: [C.bad, '#C92A4A'], accent: [C.accent, '#C93A12'], cool: [C.cool, '#1E9DC4'] };
+// star fill and its halftone dots (a darker shade of the same hue), per burst colour
+const COLORS = Object.fromEntries(['gold', 'good', 'bad', 'accent', 'cool'].map((k) => [k, [C[k], C.burstDots[k]]]));
 
 export class Bursts {
   constructor({ id = 'Burst', slots = 2 } = {}) { Object.assign(this, { id, slots }); }
@@ -32,13 +33,13 @@ export class Bursts {
       const R = rng(31 + i);
       for (let k = 0; k < 22; k++) {
         const a = (k / 22) * Math.PI * 2 + R() * 0.12, r0 = 1.05 + R() * 0.15, r1 = 1.3 + R() * 0.25;
-        svg('line', { x1: Math.cos(a) * r0, y1: Math.sin(a) * r0, x2: Math.cos(a) * r1, y2: Math.sin(a) * r1, stroke: '#fff', 'stroke-width': 0.035, 'stroke-linecap': 'round' }, lines);
+        svg('line', { x1: Math.cos(a) * r0, y1: Math.sin(a) * r0, x2: Math.cos(a) * r1, y2: Math.sin(a) * r1, stroke: C.burstLines, 'stroke-width': 0.035, 'stroke-linecap': 'round' }, lines);
       }
-      const shadow = svg('polygon', { fill: '#000', opacity: 0.85 }, g);
-      const star = svg('polygon', { stroke: '#000', 'stroke-width': 9, 'stroke-linejoin': 'round' }, g);
+      const shadow = svg('polygon', { fill: C.outline, opacity: 0.85 }, g);
+      const star = svg('polygon', { stroke: C.outline, 'stroke-width': 9, 'stroke-linejoin': 'round' }, g);
       const tone = svg('polygon', { fill: `url(#halftone-${i})`, opacity: 0.35 }, g);
-      const tx2 = svg('text', { 'text-anchor': 'middle', class: 'comic', fill: '#000' }, g);
-      const tx = svg('text', { 'text-anchor': 'middle', class: 'comic', fill: '#fff', stroke: '#000', 'stroke-width': 10, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g);
+      const tx2 = svg('text', { 'text-anchor': 'middle', class: 'comic', fill: C.outline }, g);
+      const tx = svg('text', { 'text-anchor': 'middle', class: 'comic', fill: C.burstText, stroke: C.outline, 'stroke-width': 10, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g);
       this.items.push({ g, lines, shadow, star, tone, tx, tx2, base, dot, R: rng(57 + i), text: null });
     }
     return this;
@@ -67,6 +68,12 @@ export class Bursts {
         setAttr(it.shadow, 'points', pts); setAttr(it.shadow, 'transform', 'translate(14,16)');
         const [c1, c2] = COLORS[v.color] || COLORS.gold;
         setAttr(it.star, 'fill', c1); setAttr(it.base, 'fill', c1); setAttr(it.dot, 'fill', c2);
+        if (C.burstInk) { // themed: the star's own on-colour; a light word keeps the dark outline, a dark one sits on the star
+          const ink = C.burstInk[v.color] || C.burstInk.gold;
+          const light = contrast(ink, C.outline) >= 3;
+          setAttr(it.tx, 'fill', ink); setAttr(it.tx, 'stroke', light ? C.outline : c1);
+          if (!light) setAttr(it.dot, 'fill', hex(mix(c1, C.lightest, 0.3))); // under a dark word the dots lighten the star, never darken it
+        }
         for (const t of [it.tx, it.tx2]) { runs(t, v.text); setAttr(t, 'font-size', fs.toFixed(0)); setAttr(t, 'y', (fs * 0.36).toFixed(1)); }
         setAttr(it.tx2, 'transform', `translate(${(fs * 0.05).toFixed(1)},${(fs * 0.06).toFixed(1)})`);
         setAttr(it.lines, 'transform', `scale(${w.toFixed(1)},${h.toFixed(1)})`);

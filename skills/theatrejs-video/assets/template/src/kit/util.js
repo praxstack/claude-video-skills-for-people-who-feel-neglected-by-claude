@@ -5,17 +5,28 @@ export const lerp = (a, b, u) => a + (b - a) * u;
 export const smooth = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
 export const fmt = (x, d = 2) => Number(x).toFixed(d);
 
-// colours: '#rrggbb' or {r,g,b,a} (Theatre rgba, 0..1) -> mixable [r,g,b,a] in 0..255 / 0..1
+// colours: '#rrggbb', '#rgb' or {r,g,b,a} (Theatre rgba, 0..1) -> mixable [r,g,b,a] in 0..255 / 0..1
 export function rgb(c) {
   if (Array.isArray(c)) return c;
   if (typeof c === 'object') return [c.r * 255, c.g * 255, c.b * 255, c.a ?? 1];
-  const h = c.replace('#', '');
+  let h = c.replace('#', '');
+  if (h.length === 3) h = [...h].map((x) => x + x).join(''); // '#fff'
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), 1];
 }
 export const mix = (a, b, u) => { const A = rgb(a), B = rgb(b); return A.map((x, i) => lerp(x, B[i], clamp(u))); };
 export const css = (c, alpha) => { const [r, g, b, a] = rgb(c); return `rgba(${r | 0},${g | 0},${b | 0},${fmt(alpha ?? a, 3)})`; };
 /** '#ff5b2e' -> Theatre rgba {r,g,b,a} */
 export const rgba = (hex, a = 1) => { const [r, g, b] = rgb(hex); return { r: r / 255, g: g / 255, b: b / 255, a }; };
+/** any colour -> '#rrggbb' (for mixes that must stay hex, e.g. Theatre string defaults) */
+export const hex = (c) => '#' + rgb(c).slice(0, 3).map((x) => Math.round(clamp(x, 0, 255)).toString(16).padStart(2, '0')).join('');
+/** WCAG contrast ratio of two colours */
+export function contrast(a, b) {
+  const L = (c) => { const v = rgb(c).slice(0, 3).map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const x = L(a), y = L(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+/** the candidate with the highest contrast on `ground` (a label on a shape whose fill is a mix of several hues) */
+export const bestInk = (ground, candidates) => candidates.reduce((best, c) => (contrast(c, ground) > contrast(best, ground) ? c : best));
 
 // deterministic pseudo-random numbers (same seed, same film)
 export function rng(seed = 1) {

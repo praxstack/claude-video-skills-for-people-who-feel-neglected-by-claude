@@ -5,7 +5,7 @@ import {
   all, createSignal, delay, easeInBack, easeInCubic, easeInOutCubic, easeOutBack, easeOutCubic, sequence,
   ThreadGenerator, tween, Vector2, waitFor,
 } from '@revideo/core';
-import {C, F, inkOf} from './theme';
+import {burstInkOf, C, drop, F, glow, inkOf, lineOf} from './theme';
 import {onFrame, rng} from './time';
 import {measure} from './text';
 import type {Stage} from './stage';
@@ -22,7 +22,7 @@ export function* burst(parent: Node, text: string, o: {
   x?: number; y?: number; size?: number; color?: string; ink?: string; rot?: number; hold?: number; seed?: number;
   rays?: boolean;
 } = {}): ThreadGenerator {
-  const size = o.size ?? 104, color = o.color ?? C.gold, ink = o.ink ?? '#1A0E08';
+  const size = o.size ?? 104, color = o.color ?? C.gold, ink = o.ink ?? burstInkOf(color);
   const r = rng(o.seed ?? text.length * 7 + 3);
   // Bangers' 7 reads as a 1 ("700!" looked like "100!"): text with digits is set in Inter Display, heavy
   const digits = /\d/.test(text), face = digits ? F.display : F.comic, weight = digits ? 800 : 400;
@@ -40,8 +40,8 @@ export function* burst(parent: Node, text: string, o: {
     return pts;
   };
   const back = new Line({points: star(1.08, 1.12), closed: true, fill: C.acc, x: 10, y: 12, lineJoin: 'round'});
-  const front = new Line({points: star(1, 1), closed: true, fill: color, stroke: '#140A05', lineWidth: 7, lineJoin: 'round',
-    shadowColor: 'rgba(0,0,0,0.55)', shadowBlur: 26, shadowOffset: [0, 10]});
+  const front = new Line({points: star(1, 1), closed: true, fill: color, stroke: C.burstLine, lineWidth: 7, lineJoin: 'round',
+    shadowColor: drop(0.55), shadowBlur: 26, shadowOffset: [0, 10]});
   const word = new Txt({text, fontFamily: face, fontWeight: weight, fontStyle: digits ? 'italic' : 'normal', fontSize: size, fill: ink,
     y: size * 0.04, letterSpacing: digits ? 0 : 1});
   const rays = new Node({});
@@ -49,7 +49,7 @@ export function* burst(parent: Node, text: string, o: {
     const a = (i / 12) * Math.PI * 2 + r() * 0.2;
     const d0 = new Vector2(Math.cos(a) * rx * 1.25, Math.sin(a) * ry * 1.3);
     const d1 = d0.scale(1.45);
-    rays.add(new Line({points: [d0, d1], stroke: color, lineWidth: 6, lineCap: 'round', end: 0}));
+    rays.add(new Line({points: [d0, d1], stroke: lineOf(color), lineWidth: 6, lineCap: 'round', end: 0}));
   }
   root.add(rays);
   root.add(back);
@@ -88,8 +88,8 @@ export function* fly(st: Stage, text: string, from: Node | Vector2, to: Node | V
   const a = from instanceof Vector2 ? from : st.screenPos(from);
   const b = to instanceof Vector2 ? to : st.screenPos(to);
   const size = o.size ?? 34, d = o.d ?? 0.8;
-  const pill = new Rect({position: a, layout: true, padding: [4, 12], radius: 10, fill: 'rgba(24,23,28,0.95)',
-    stroke: o.color ?? C.acc, lineWidth: 2, shadowColor: o.color ?? C.acc, shadowBlur: 22});
+  const pill = new Rect({position: a, layout: true, padding: [4, 12], radius: 10, fill: C.pill,
+    stroke: lineOf(o.color ?? C.acc), lineWidth: 2, shadowColor: glow(o.color ?? C.acc), shadowBlur: 22});
   pill.add(new Txt({text, fontFamily: o.family ?? F.mono, fontWeight: 700, fontSize: size, fill: inkOf(o.color ?? C.acc), letterSpacing: 0.01}));
   st.top.add(pill);
   const ctrl = a.add(b).scale(0.5).add([0, -(o.arc ?? 160)]);

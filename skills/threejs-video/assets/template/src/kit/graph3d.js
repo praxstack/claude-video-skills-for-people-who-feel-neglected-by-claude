@@ -13,7 +13,7 @@
 //                 and the flags of the node ids in flags): feed to cam.fit()
 //   Tween the props with the Timeline (tl.to(g.e(0, 1), { draw: 1 }, at('p1'), 0.6)); g.apply(t) runs each frame.
 import * as THREE from 'three';
-import { C, GLOW, FONT } from './style.js';
+import { C, GLOW, FONT, FX, faceInkOf } from './style.js';
 import { rbox, std, matte } from './stage.js';
 import { clamp, E, mixHex } from './time.js';
 
@@ -22,7 +22,7 @@ const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 function faceTexture(label, color, h) {
   const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h); const x = c.getContext('2d');
   x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
-  x.fillStyle = 'rgba(26,16,48,0.88)'; x.font = `400 ${label.length > 2 ? 110 : 150}px ${FONT.comic}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = faceInkOf(color); x.font = `400 ${label.length > 2 ? 110 : 150}px ${FONT.comic}`; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText(label, 128, c.height * 0.36);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
@@ -77,7 +77,7 @@ export class Graph {
     // a little sand island with a few trees: the city's lot on the map
     const isl = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.75, 0.22, 40), matte(C.island));
     isl.position.y = 0.11; isl.receiveShadow = true; g.add(isl);
-    const treeM = matte(C.tree, { flatShading: true }), trunkM = matte('#8a5a3c');
+    const treeM = matte(C.tree, { flatShading: true }), trunkM = matte(C.trunk);
     [[2.05, 2.4], [1.95, 2.95], [2.1, 3.6]].forEach(([r, a], k) => {
       const ang = a + i * 0.9, tr = new THREE.Group(); tr.position.set(Math.cos(ang) * r, 0.22, Math.sin(ang) * r);
       const s = 0.55 + 0.18 * ((i + k) % 3); tr.scale.setScalar(s);
@@ -85,17 +85,17 @@ export class Graph {
       const top = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.2, 7), treeM); top.position.y = 1.0; tr.add(top);
       tr.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.add(tr);
     });
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.62, 0.28, 40), matte(mixHex(col, '#fff4e4', 0.55)));
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.62, 0.28, 40), matte(mixHex(col, C.pad, 0.55)));
     pad.position.y = 0.36; pad.castShadow = pad.receiveShadow = true; g.add(pad);
     const ringM = new THREE.MeshBasicMaterial({ color: col, transparent: true });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.09, 8, 56), ringM); ring.rotation.x = Math.PI / 2; ring.position.y = 0.52; g.add(ring);
     const face = faceTexture(String(d.label ?? d.id), col, h / w);
-    const side = std('#ffffff', { map: face, roughness: 0.42 });
+    const side = std(C.white, { map: face, roughness: 0.42 });
     const plain = std(col, { roughness: 0.42 });
     const body = new THREE.Mesh(rbox(w, h, w, 0.3, 3), [side, side, plain, plain, side, side]);
     body.castShadow = body.receiveShadow = true; g.add(body);
     // a soft light disc under the block that glows with the node (reads as light spill on the board)
-    const spillM = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const spillM = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, blending: FX.additive ? THREE.AdditiveBlending : THREE.NormalBlending });
     const spill = new THREE.Mesh(new THREE.CircleGeometry(3.2, 40), spillM); spill.rotation.x = -Math.PI / 2; spill.position.y = 0.24; g.add(spill);
     const n = { id: d.id, i, x, z, h, base: 0.5, g, pad, ring, ringM, body, side, plain, col, spill, spillM };
     n.p = { rise: 1, glow: 0, tone: col, dim: 0, lift: 0, value: '', valueOn: 0, valueTone: '', tag: '', tagOn: 0, tagTone: C.gold };
@@ -121,12 +121,12 @@ export class Graph {
       for (let i = 0; i < n; i++) { const u = Math.floor(i / (RAD + 1)) / SEG, k = 0.4 + 0.6 * E.inOutSine(clamp(Math.min(u, 1 - u) / 0.14)); col.set([k, k, k], i * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     }
-    const haloM = new THREE.MeshBasicMaterial({ color: C.edge, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const haloM = new THREE.MeshBasicMaterial({ color: C.edge, transparent: true, opacity: 0, depthWrite: false, blending: FX.additive ? THREE.AdditiveBlending : THREE.NormalBlending });
     const halo = new THREE.Mesh(new THREE.TubeGeometry(curve, SEG, 0.3, RAD, false), haloM);
     const arrowM = new THREE.MeshBasicMaterial({ color: C.edge, transparent: true });
     const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.66, 16), arrowM);
     const AT = 0.88; arrow.position.copy(curve.getPoint(AT)); arrow.quaternion.setFromUnitVectors(v3(0, 1, 0), curve.getTangent(AT));
-    const beadM = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    const beadM = new THREE.MeshBasicMaterial({ color: C.white });
     const bead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), beadM);
     tube.castShadow = true;
     this.stage.scene.add(tube, halo, arrow, bead);
@@ -144,12 +144,12 @@ export class Graph {
       n.body.scale.set(1, Math.max(0.001, r), 1); n.body.position.y = n.base + (n.h * r) / 2 + p.lift;
       const padS = 1;
       const glow = Math.max(0, p.glow);
-      n.ringM.color.set(p.tone).multiplyScalar(0.9 + glow * 1.6); n.ringM.opacity = clamp(padS) * (1 - 0.6 * p.dim);
-      n.spillM.opacity = 0.22 * clamp(glow); n.spillM.color.set(p.tone);
+      n.ringM.color.set(p.tone).multiplyScalar(FX.ring[0] + glow * FX.ring[1]); n.ringM.opacity = clamp(padS) * (1 - 0.6 * p.dim);
+      n.spillM.opacity = FX.spill * clamp(glow); n.spillM.color.set(p.tone);
       const base = mixHex(n.col, C.dim, 0.75 * p.dim);
-      n.plain.color.set(base); n.side.color.set(mixHex('#ffffff', C.dim, 0.75 * p.dim));
-      n.plain.emissive.set(p.tone); n.plain.emissiveIntensity = 0.35 * glow;
-      n.side.emissive.set(p.tone); n.side.emissiveIntensity = 0.12 * glow;
+      n.plain.color.set(base); n.side.color.set(mixHex(C.white, C.dim, 0.75 * p.dim));
+      n.plain.emissive.set(p.tone); n.plain.emissiveIntensity = FX.emissive[0] * glow;
+      n.side.emissive.set(p.tone); n.side.emissiveIntensity = FX.emissive[1] * glow;
       n.badge.on = p.valueOn * clamp(r); n.badge.text = p.value; n.badge.tone = p.valueTone;
       n.flag.on = p.tagOn * clamp(r); n.flag.text = p.tag; n.flag.tone = p.tagTone;
     }
@@ -162,15 +162,15 @@ export class Graph {
       const h0 = Math.round(0.12 * e.SEG) * e.per, h1 = Math.min(n, Math.round(0.84 * e.SEG) * e.per);
       e.halo.geometry.setDrawRange(h0, Math.max(0, h1 - h0));
       const fade = 1 - 0.72 * clamp(p.dim);
-      e.tubeM.color.set(p.dim > 0.5 ? mixHex(p.tone, C.dim, 0.6) : p.tone).multiplyScalar(p.glow);
+      e.tubeM.color.set(p.dim > 0.5 ? mixHex(p.tone, C.dim, 0.6) : p.tone).multiplyScalar(FX.hdr ? p.glow : Math.min(1, p.glow));
       e.tubeM.opacity = fade;
-      e.haloM.color.set(p.tone); e.haloM.opacity = 0.2 * clamp(p.glow - 1) * fade;
+      e.haloM.color.set(p.tone); e.haloM.opacity = FX.halo * clamp(p.glow - 1) * fade;
       e.arrowM.color.copy(e.tubeM.color); e.arrowM.opacity = fade;
       const ap = clamp((p.draw - (e.AT - 0.06)) / 0.08);
       e.arrow.visible = ap > 0.001; e.arrow.scale.setScalar(E.outBack(ap) || 0.001);
       const f = p.fire;
       e.bead.visible = f > 0 && f < 1;
-      if (e.bead.visible) { e.bead.position.copy(e.curve.getPoint(f)); e.beadM.color.set(p.tone).multiplyScalar(3.2); e.bead.scale.setScalar(0.7 + Math.sin(f * Math.PI) * 0.6); }
+      if (e.bead.visible) { e.bead.position.copy(e.curve.getPoint(f)); e.beadM.color.set(FX.beadMix ? mixHex(p.tone, C.ink, FX.beadMix) : p.tone).multiplyScalar(FX.bead); e.bead.scale.setScalar(0.7 + Math.sin(f * Math.PI) * 0.6); }
       e.tag.on = p.labelOn * clamp((p.draw - 0.4) / 0.3); e.tag.text = p.label; e.tag.tone = p.labelTone;
       e.tag.scale = 1 + 0.28 * p.labelPop;   // tl.pulse(g.e(a, b), { labelPop: 1 }, t) when the label changes
     }

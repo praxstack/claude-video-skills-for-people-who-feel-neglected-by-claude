@@ -27,7 +27,7 @@ import {
   waitFor,
   type ThreadGenerator,
 } from '@motion-canvas/core';
-import {C, F, alpha, lift} from './theme';
+import {C, F, alpha, glow, inkOf, lift, shade} from './theme';
 import {background} from './clock';
 import {Chip, bump, ripple} from './fx';
 
@@ -122,7 +122,7 @@ export class Graph {
   private addNode(spec: GraphNodeSpec) {
     const R = this.R;
     const p = new Vector2(spec.x, spec.y);
-    const halo = new Circle({size: 2 * R + 34, fill: alpha(C.accent, 0.16), opacity: 0, shadowBlur: 50, shadowColor: C.accent});
+    const halo = new Circle({size: 2 * R + 34, fill: alpha(C.accent, 0.16), opacity: 0, shadowBlur: 50, shadowColor: glow(C.accent)});
     const circle = new Circle({
       size: 2 * R,
       fill: new Gradient({
@@ -132,13 +132,13 @@ export class Graph {
         fromRadius: 0,
         toRadius: R * 1.9,
         stops: [
-          {offset: 0, color: '#2C2A33'},
-          {offset: 1, color: '#121116'},
+          {offset: 0, color: C.nodeHi},
+          {offset: 1, color: C.nodeLo},
         ],
       }),
-      stroke: '#3A3843',
+      stroke: C.stroke,
       lineWidth: 3,
-      shadowColor: 'rgba(0,0,0,0.65)',
+      shadowColor: shade(0.65),
       shadowBlur: 28,
       shadowOffset: [0, 12],
     });
@@ -196,7 +196,7 @@ export class Graph {
 
   private addEdge(spec: GraphEdgeSpec) {
     const curve = this.makeCurve(spec, {
-      stroke: '#55525C',
+      stroke: C.edge,
       lineWidth: 4,
       endArrow: this.directed,
       arrowSize: 16,
@@ -212,11 +212,11 @@ export class Graph {
       layout: true,
       padding: [8, 16], // room between the digits and a highlighted (coloured) border
       radius: 12,
-      fill: '#17161B',
-      stroke: '#3A3843',
+      fill: C.pill,
+      stroke: C.stroke,
       lineWidth: 2,
       scale: 0,
-      shadowColor: 'rgba(0,0,0,0.5)',
+      shadowColor: shade(0.5),
       shadowBlur: 14,
       shadowOffset: [0, 5],
       children: [pillTxt],
@@ -295,12 +295,12 @@ export class Graph {
   public *highlightNode(id: NodeId, color: string = C.accent, d = 0.35): ThreadGenerator {
     const n = this.node(id);
     n.halo.fill(alpha(color, 0.16));
-    n.halo.shadowColor(color);
-    yield* all(n.circle.stroke(color, d), n.circle.lineWidth(5, d), n.halo.opacity(1, d), n.label.fill(color, d));
+    n.halo.shadowColor(glow(color));
+    yield* all(n.circle.stroke(color, d), n.circle.lineWidth(5, d), n.halo.opacity(1, d), n.label.fill(inkOf(color), d));
   }
   public *resetNode(id: NodeId, d = 0.35): ThreadGenerator {
     const n = this.node(id);
-    yield* all(n.circle.stroke('#3A3843', d), n.circle.lineWidth(3, d), n.halo.opacity(0, d), n.label.fill(C.ink, d));
+    yield* all(n.circle.stroke(C.stroke, d), n.circle.lineWidth(3, d), n.halo.opacity(0, d), n.label.fill(C.ink, d));
   }
   /**
    * Dim every node and edge except the given nodes (and the edges between them). Shapes fade to `dimTo`;
@@ -315,14 +315,14 @@ export class Graph {
       }),
       ...this.edges.map(e => {
         const k = keep.has(String(e.spec.from)) && keep.has(String(e.spec.to));
-        return all(e.curve.opacity(e.drawn ? (k ? 1 : dimTo) : 0, d), e.pillTxt.fill(k ? C.ink : C.muted, d), e.pill.stroke(k ? '#3A3843' : '#2A2930', d));
+        return all(e.curve.opacity(e.drawn ? (k ? 1 : dimTo) : 0, d), e.pillTxt.fill(k ? C.ink : C.muted, d), e.pill.stroke(k ? C.stroke : C.hair, d));
       }),
     );
   }
   public *unfocus(d = 0.4): ThreadGenerator {
     yield* all(
       ...[...this.nodes.values()].map(n => all(n.circle.opacity(1, d), n.label.fill(C.ink, d))),
-      ...this.edges.map(e => all(e.curve.opacity(e.drawn ? 1 : 0, d), e.pillTxt.fill(C.ink, d), e.pill.stroke('#3A3843', d))),
+      ...this.edges.map(e => all(e.curve.opacity(e.drawn ? 1 : 0, d), e.pillTxt.fill(C.ink, d), e.pill.stroke(C.stroke, d))),
     );
   }
   public *highlightEdge(from: NodeId, to: NodeId, color: string = C.accent, d = 0.3): ThreadGenerator {
@@ -332,7 +332,7 @@ export class Graph {
     yield* all(
       e.curve.stroke(color, d),
       e.curve.lineWidth(7, d),
-      e.curve.shadowColor(color, d),
+      e.curve.shadowColor(glow(color), d),
       e.curve.shadowBlur(18, d),
       e.pill.stroke(color, d),
       e.pillTxt.fill(ink, d),
@@ -341,10 +341,10 @@ export class Graph {
   public *resetEdge(from: NodeId, to: NodeId, d = 0.4): ThreadGenerator {
     const e = this.edge(from, to);
     yield* all(
-      e.curve.stroke('#55525C', d),
+      e.curve.stroke(C.edge, d),
       e.curve.lineWidth(4, d),
       e.curve.shadowBlur(0, d),
-      e.pill.stroke('#3A3843', d),
+      e.pill.stroke(C.stroke, d),
       e.pillTxt.fill(C.ink, d),
     );
   }
@@ -364,7 +364,7 @@ export class Graph {
     }
     const first = v.opacity() < 0.5;
     if (first) v.text(text);
-    yield* all(v.opacity(1, d), first ? waitFor(0) : v.text(text, d), v.fill(color, d), bump(v, 1.3, 0.45));
+    yield* all(v.opacity(1, d), first ? waitFor(0) : v.text(text, d), v.fill(inkOf(color), d), bump(v, 1.3, 0.45));
   }
 
   /** A chip pinned to a node: g.tag(0, 'src', C.cool, 'top'). Call .show() / .hide() / .set(). */
@@ -392,7 +392,7 @@ export class Graph {
       stroke: color,
       lineWidth: 10,
       lineCap: 'round',
-      shadowColor: color,
+      shadowColor: glow(color),
       shadowBlur: 22,
       start: () => Math.max(0, p() - 0.32),
       end: () => Math.min(1, p()),
@@ -437,7 +437,7 @@ export class Route {
         stroke: color,
         lineWidth: 9,
         lineCap: 'round',
-        shadowColor: color,
+        shadowColor: glow(color),
         shadowBlur: 24,
         end: () => Math.max(0, Math.min(1, this.progress() - k)),
         opacity: () => (this.progress() > k ? 1 : 0),
@@ -452,9 +452,9 @@ export class Route {
       return this.segments[i].getPointAtPercentage(f);
     };
     if (tokenKind === 'plane') {
-      this.token = new Line({points: PLANE, closed: true, fill: C.ink, stroke: color, lineWidth: 2, shadowColor: color, shadowBlur: 22, scale: 1.25});
+      this.token = new Line({points: PLANE, closed: true, fill: C.ink, stroke: color, lineWidth: 2, shadowColor: glow(color), shadowBlur: 22, scale: 1.25});
     } else if (tokenKind === 'dot') {
-      this.token = new Circle({size: 26, fill: C.ink, shadowColor: color, shadowBlur: 22});
+      this.token = new Circle({size: 26, fill: C.ink, shadowColor: glow(color), shadowBlur: 22});
     } else {
       this.token = new Node({});
     }
@@ -487,7 +487,7 @@ export class Route {
     this.progress(this.segments.length);
   }
   public *recolor(color: string, d = 0.35): ThreadGenerator {
-    yield* all(...this.segments.map(s => all(s.stroke(color, d), s.shadowColor(color, d))));
+    yield* all(...this.segments.map(s => all(s.stroke(color, d), s.shadowColor(glow(color), d))));
   }
   public *dim(to = 0.25, d = 0.35): ThreadGenerator {
     yield* all(...this.segments.map(s => s.lineWidth(to < 0.5 ? 5 : 9, d)), this.fadeTo(to, d));
@@ -508,7 +508,7 @@ export class Route {
     const s = this.g.R * 0.62;
     const cross = new Node({position: p, scale: 1.9, opacity: 0, rotation: -14});
     for (const k of [1, -1]) {
-      cross.add(new Line({points: [[-s, -s * k], [s, s * k]], stroke: C.bad, lineWidth: 15, lineCap: 'round', shadowColor: C.bad, shadowBlur: 18}));
+      cross.add(new Line({points: [[-s, -s * k], [s, s * k]], stroke: C.bad, lineWidth: 15, lineCap: 'round', shadowColor: glow(C.bad), shadowBlur: 18}));
     }
     this.g.tokenLayer.add(cross);
     this.marks.push(cross);

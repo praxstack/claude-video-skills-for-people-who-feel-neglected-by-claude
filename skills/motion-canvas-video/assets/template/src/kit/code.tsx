@@ -14,11 +14,11 @@
 // draw them as separate characters; the panel always sets letterSpacing 0.01.
 import {Circle, Code, Node, Rect, Txt, lines as codeLines, type NodeProps} from '@motion-canvas/2d';
 import {Color, Vector2, all, createSignal, easeInOutCubic, easeOutCubic, type ThreadGenerator} from '@motion-canvas/core';
-import {C, F, S, alpha, cpp} from './theme';
+import {C, F, S, alpha, cpp, glow} from './theme';
 import {panel} from './cards';
 
-/** the grey that unfocused code recedes to (5.1:1 on the panel by itself) */
-const RECEDE = '#938E86';
+/** the grey that unfocused code recedes to (original: 5.1:1 on the panel by itself; a theme: `muted`) */
+const RECEDE = C.recede;
 
 export class CodePanel {
   public readonly node: Rect;
@@ -38,11 +38,11 @@ export class CodePanel {
     const left = -width / 2 + this.padX;
     const topY = -height / 2 + this.padTop;
     // window chrome
-    this.node.add(new Circle({position: [-width / 2 + 30, -height / 2 + 30], size: 14, fill: '#FF5F57'}));
-    this.node.add(new Circle({position: [-width / 2 + 54, -height / 2 + 30], size: 14, fill: '#FEBC2E'}));
-    this.node.add(new Circle({position: [-width / 2 + 78, -height / 2 + 30], size: 14, fill: '#28C840'}));
+    this.node.add(new Circle({position: [-width / 2 + 30, -height / 2 + 30], size: 14, fill: C.winRed}));
+    this.node.add(new Circle({position: [-width / 2 + 54, -height / 2 + 30], size: 14, fill: C.winAmber}));
+    this.node.add(new Circle({position: [-width / 2 + 78, -height / 2 + 30], size: 14, fill: C.winGreen}));
     this.node.add(new Txt({position: [0, -height / 2 + 30], text: title, fontFamily: F.mono, fontSize: S.small, fill: C.muted, letterSpacing: 0.01}));
-    this.node.add(new Rect({position: [0, -height / 2 + 56], width: width - 4, height: 2, fill: '#2A2930'}));
+    this.node.add(new Rect({position: [0, -height / 2 + 56], width: width - 4, height: 2, fill: C.hair}));
     // active-line bar (behind the code)
     this.bar = new Rect({
       x: 0,
@@ -54,7 +54,7 @@ export class CodePanel {
       lineWidth: 1.5,
       opacity: 0,
     });
-    this.bar.add(new Rect({x: () => -(width - 16) / 2 + 3, width: 6, height: () => this.bar.height() - 6, radius: 3, fill: C.accent, shadowColor: C.accent, shadowBlur: 12}));
+    this.bar.add(new Rect({x: () => -(width - 16) / 2 + 3, width: 6, height: () => this.bar.height() - 6, radius: 3, fill: C.accent, shadowColor: glow(C.accent), shadowBlur: 12}));
     this.node.add(this.bar);
     this.code = new Code({
       highlighter,

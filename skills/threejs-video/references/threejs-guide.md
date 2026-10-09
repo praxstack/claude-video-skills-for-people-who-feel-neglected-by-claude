@@ -10,9 +10,10 @@ voice. This guide covers the template in `assets/template/` (copied to `<project
 3. [Timing API](#timing-api)
 4. [Kit catalogue](#kit-catalogue)
 5. [Recipes](#recipes)
-6. [Rendering](#rendering)
-7. [Gotchas](#gotchas)
-8. [Laptop differences](#laptop-differences)
+6. [Themes](#themes)
+7. [Rendering](#rendering)
+8. [Gotchas](#gotchas)
+9. [Laptop differences](#laptop-differences)
 
 ## Setup
 
@@ -37,7 +38,8 @@ an installed Chrome on a laptop; `CHROME=/path/to/chrome` overrides). `film3d.mj
 | File | What it is | Edit it? |
 |---|---|---|
 | `src/film.js` | THE SCENES: graph data, code, named camera shots, one block per chapter of tweens | yes, this is the film |
-| `src/kit/style.js` | palette `C`, glow levels `GLOW`, fonts `FONT`, sizes | to change the look |
+| `src/kit/style.js` | palette `C`, glow levels `GLOW`, light/glow drawing `FX`, ink helpers, fonts `FONT`, sizes | to change the look |
+| `src/theme.js` | the theme: the shipped stub (`THEME = null`, the original palette) or a file from `theme.py emit` | via `theme.py` only |
 | `src/timing.js` | `window.TIMING`, written by `voice.py --emit` (stamped with the timing hash) | never by hand |
 | `src/kit/time.js` | timing helpers (`at`, `word`, ...), easings, `rand(seed)`, the `Timeline` | rarely |
 | `src/kit/stage.js` | renderer, quality presets, lights, the set (desk, board, toys, skyline, bokeh) | to change the world |
@@ -212,6 +214,42 @@ impacts (bursts).
 
 **A new 3D prop**: build meshes with `rbox`/`std`/`matte`, add them to `stage.scene`, keep a `p` object of
 props, and push an object with `apply(t)` into `things`; tween its props on `tl`.
+
+## Themes
+
+The film's colours come from `src/theme.js`. The template ships a stub (`export const THEME = null`), which means
+`original`: the palette in `style.js` exactly as the starter film was verified. To use a registry theme
+(`references/themes.md`, `python3 $S/theme.py list`):
+
+```bash
+python3 $S/vstate.py set theme=github-light
+python3 $S/theme.py emit github-light --format js --out source/src/theme.js     # ES module, bundled by build.mjs
+```
+
+`style.js` imports it and derives every role from the tokens (`themed()`); no other file holds a colour (film.css
+reads CSS variables that `main.js` sets from `C`). Back to the original: copy `src/theme.js` from the template.
+
+| Kit role | Token |
+|---|---|
+| sky (zenith, upper, horizon, warm band, below), fog | dark: `deep`, `bg2`+`violet`, `warm`; light: `bg2`+`accent`, `bg2`, `bg`, `bg`+`warm`, `deep` |
+| desk, board, grid, sand islands, skyline, toys | `panel`/`panel2`/`deep` tinted with `warm`, `accent`, `gold`, `line2`, `good` |
+| node blocks `C.node[0..7]` | `cool gold violet accent warm good bad violet` (pushed to 3:1 on the board when a pastel fill would vanish) |
+| `hot` `good` `bad` `cool` `gold` / mascot `token` | `accent` `good` `bad` `cool` `gold` / `warm` (fills: arcs, glows, rings, bars) |
+| idle arc `edge`, dimmed `dim` | dark: `text`, `line`; light: `muted`, `line2` |
+| key light per chapter | `lights[n]` (a 12-30% tint of white), cross-faded behind each chapter banner; rim `accent`, fill `warm` |
+| text `ink` / `inkSoft` / `inkFaint` / code comments | `text` / `muted` / `dim` / `dim` |
+| panels, captions, badges, code panel | `panel` at 93-97% opacity, borders `line`/`line2`; code highlight `accent` at 10-16% |
+| text in a hue (badge values, chip numbers, table heads, tree notes, title line 2) | `<hue>Ink` via `inkOf(tone)` |
+| text on a fill (flags, tags, stamp, flyers, bursts, chapter band, tree nodes, block numbers) | `on<Hue>` via `onOf(tone)`, on a plate `plateOf(tone)` (the fill pushed to 6.2:1 against its on-colour) |
+| syntax `k ty nu op fnc`, decoder keys | `violetInk accentInk goldInk warmInk goodInk`, `accentInk` |
+| shadows, vignette, bottom fade, page | `shadow` (light themes at about 40% of the dark alpha), `deep`, `bg` |
+
+Light themes (`tone: light`) also switch `FX`: no HDR glow (an active arc keeps its fill colour and gains a
+translucent halo instead of blooming to white), normal instead of additive blending for halos, spills and bokeh
+(tinted fills, not smudges), dark beads on the arcs, no bloom pass, lower key and rim light with more hemisphere
+fill, a lighter bottom fade, and the outlines become a soft grey. Comic strokes take the colour opposite their text (`strokeOf`), so dark letters get
+a light ring and light letters a dark one. With any theme the sky shader is tone-mapped like the other materials,
+so draft stills match the final look. Check a theme like any palette: stills, `legibility.py`, and look.
 
 ## Rendering
 

@@ -49,10 +49,10 @@ export class Table {
         // a changed cell flashes with a mint tint, border, glow and text; the tint stays dark enough that the
         // text keeps 4.5:1 at every moment of the flash (a bright fill with a text colour switch dips to 3.7:1)
         setStyle(e, 'transform', `scale(${(1 + 0.16 * k).toFixed(4)})`);
-        setStyle(e, 'background', k > 0.001 ? `rgba(123,227,181,${(0.08 + 0.22 * k).toFixed(3)})` : '');
-        setStyle(e, 'borderColor', k > 0.001 ? css(mix('#4a4470', C.good, Math.min(1, k * 2))) : '');
-        setStyle(e, 'boxShadow', k > 0.001 ? `0 0 ${(26 * k).toFixed(1)}px rgba(123,227,181,${(0.45 * k).toFixed(3)})` : '');
-        setStyle(e, 'color', String(val) === '∞' ? C.inkDim : css(mix(C.ink, C.good, k)));
+        setStyle(e, 'background', k > 0.001 ? css(C.good, +(0.08 + 0.22 * k * C.flashK).toFixed(3)) : '');
+        setStyle(e, 'borderColor', k > 0.001 ? css(mix(C.cellEdge, C.good, Math.min(1, k * 2))) : '');
+        setStyle(e, 'boxShadow', k > 0.001 ? `0 0 ${(26 * k).toFixed(1)}px ${css(C.good, +(0.45 * k * C.glowK * C.flashK).toFixed(3))}` : '');
+        setStyle(e, 'color', String(val) === '∞' ? C.inkDim : css(mix(C.ink, C.flashInk, k)));
       });
     });
     setStyle(this.colBar, 'opacity', v.col < -0.5 ? '0' : clamp(v.col + 1).toFixed(3));

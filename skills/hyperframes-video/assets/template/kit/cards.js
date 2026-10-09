@@ -76,7 +76,7 @@
     const count = K.chapters.filter((c) => !skip.has(c.n)).length;
     const subj = [K.layer.cam, K.layer.hud]; // the persistent world and the screen-space panels
     K.chapters.forEach((c) => {
-      const col = tok.light[c.n % tok.light.length];
+      const col = tok.light[c.n % tok.light.length], ink = tok.lightInk[c.n % tok.lightInk.length]; // the light as fill / as text
       const label = K.esc((o.names && o.names[c.n]) || c.name); // chapter names come from script.json: text, not markup
       if (skip.has(c.n)) return;
       // the card never sits over content: the subject fades out at the previous chapter's last word, the card
@@ -88,9 +88,10 @@
       tl.fromTo(subj, { opacity: 1 }, { opacity: 0, duration: 0.3, ease: 'power2.in', immediateRender: false }, word);
       tl.fromTo(subj, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'power2.out', immediateRender: false }, back);
       if (chapTag) chapTag.to(tOut + 0.05,
-        `<div class="chtag"><span class="n" data-layout-allow-overlap style="color:${col}">${pad(c.n)}</span><span class="t" data-layout-allow-overlap>${label}</span></div>`, { align: 'flex-start', mode: 'fade' });
+        `<div class="chtag"><span class="n" data-layout-allow-overlap style="color:${ink}">${pad(c.n)}</span><span class="t" data-layout-allow-overlap>${label}</span></div>`, { align: 'flex-start', mode: 'fade' });
       const s = K.decor(K.el('div', 'sting', K.layer.cards)); // a deliberate overlay: not layout-audited
       s.style.setProperty('--c', col);
+      s.style.setProperty('--ci', ink);
       const slab = K.el('div', 'slab', s);
       const num = K.el('div', 'num', s, null, pad(c.n));
       const ttl = K.el('div', 'ttl', s, null, `<b>${label}</b><span>part ${c.n} of ${count}</span>`);
@@ -107,8 +108,8 @@
 
   K.lowerThird = function (text, t, d = 3, o = {}) {
     const col = K.tone(o.tone || 'gold');
-    const e = K.el('div', 'chip', o.parent || K.layer.chrome, { left: o.left ?? 96, top: o.top ?? 196, background: '#0d0c10', borderColor: col, borderRadius: 8,
-      fontFamily: tok.font.display, fontStyle: 'italic', fontWeight: 900, fontSize: 30, letterSpacing: '0.04em', textTransform: 'uppercase', color: col, boxShadow: `6px 6px 0 ${col}` }, text);
+    const e = K.el('div', 'chip', o.parent || K.layer.chrome, { left: o.left ?? 96, top: o.top ?? 196, background: tok.color.slab, borderColor: col, borderRadius: 8,
+      fontFamily: tok.font.display, fontStyle: 'italic', fontWeight: 900, fontSize: 30, letterSpacing: '0.04em', textTransform: 'uppercase', color: K.ink(o.tone || 'gold'), boxShadow: `6px 6px 0 ${col}` }, text);
     K.hidden(e);
     K.show(e, t, 0.45, { x: -40, skewX: -12 }, 'expo.out');
     if (d) K.hide(e, t + d, 0.3, { x: 30 });

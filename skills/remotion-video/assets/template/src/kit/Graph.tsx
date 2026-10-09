@@ -1,6 +1,7 @@
 // The persistent subject for graph problems: a directed weighted graph laid out from data, drawn with depth
-// (shaded nodes, floor shadows, glow on what is active). Its look at any frame is a GraphState that the
-// scene director builds from cues keyed to line ids, so the same graph lives through the whole film.
+// (shaded nodes, floor shadows, glow on what is active; on a light theme the glows soften and lines use mark()).
+// Its look at any frame is a GraphState that the scene director builds from cues keyed to line ids, so the same
+// graph lives through the whole film.
 //
 //   const g = new GraphState(MAP);
 //   g.nodes(['0','1','2','3'], (id, i) => ({show: pop(fr, f('p1', 0.2 + i * 0.1))}));
@@ -13,7 +14,8 @@
 // (a thumbnail next to code or a table) needs room for 30 px tags: about s >= 0.5 for a 1000-unit-wide graph.
 import React from 'react';
 import {clamp01, ease, EASE, bump} from '../lib/motion';
-import {C, FONT, SIZE} from './tokens';
+import {alpha} from './color';
+import {C, FONT, GLOW_K, ink, mark, on, S, SIZE} from './tokens';
 
 export type GNode = {id: string; x: number; y: number; label?: string; valueSide?: 'top' | 'bottom'; badgeSide?: 'top' | 'bottom'};
 export type GEdge = {id: string; from: string; to: string; w?: number | string; bend?: number; tagAt?: number; tagShift?: number};
@@ -195,7 +197,7 @@ const Arrowhead: React.FC<{g: ReturnType<typeof edgeGeom>; fill: string; o: numb
 export const graphText = (place: Place, tagSize = 36, labelSize = 48, minPx = SIZE.small) => {
   const lo = minPx / Math.max(0.05, place.s);
   const tag = Math.max(tagSize, lo);
-  return {tag, tagH: tag * 1.45, label: Math.max(labelSize, lo), badge: Math.max(28, lo), value: Math.max(38, lo)};
+  return {tag, tagH: tag * S.tagH, label: Math.max(labelSize, lo), badge: Math.max(28, lo), value: Math.max(38, lo)};
 };
 
 export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid?: string; tagSize?: number; labelSize?: number; minPx?: number}> = ({data, st, place, uid = 'g', tagSize = 36, labelSize = 48, minPx = SIZE.small}) => {
@@ -208,13 +210,13 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{overflow: 'visible'}}>
         <defs>
           <radialGradient id={`${uid}-body`} cx="38%" cy="30%" r="80%">
-            <stop offset="0%" stopColor="#3A3D48" />
-            <stop offset="55%" stopColor="#20222A" />
-            <stop offset="100%" stopColor="#121318" />
+            <stop offset="0%" stopColor={S.nodeHi} />
+            <stop offset="55%" stopColor={S.nodeMid} />
+            <stop offset="100%" stopColor={S.nodeLo} />
           </radialGradient>
           <radialGradient id={`${uid}-shadow`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#000" stopOpacity="0.7" />
-            <stop offset="100%" stopColor="#000" stopOpacity="0" />
+            <stop offset="0%" stopColor={S.floor} stopOpacity={S.floorO} />
+            <stop offset="100%" stopColor={S.floor} stopOpacity="0" />
           </radialGradient>
           <filter id={`${uid}-glow`} x="-60%" y="-60%" width="220%" height="220%">
             <feGaussianBlur stdDeviation="7" />
@@ -235,9 +237,9 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
           const g = geo[ed.id];
           return (
             <g key={ed.id} opacity={1 - s.dim * 0.8}>
-              <path d={g.d} fill="none" stroke="rgba(242,237,228,0.34)" strokeWidth={4} strokeLinecap="round"
+              <path d={g.d} fill="none" stroke={alpha(C.ink, 0.34)} strokeWidth={4} strokeLinecap="round"
                 strokeDasharray={`${g.len} ${g.len + 2}`} strokeDashoffset={g.len * (1 - s.draw)} />
-              <Arrowhead g={g} fill="rgba(242,237,228,0.55)" o={clamp01((s.draw - 0.94) / 0.06)} />
+              <Arrowhead g={g} fill={alpha(C.ink, 0.55)} o={clamp01((s.draw - 0.94) / 0.06)} />
             </g>
           );
         })}
@@ -249,11 +251,11 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
           return s.hl.map((l, i) =>
             l.d > 0 && l.o > 0.01 ? (
               <g key={ed.id + 'h' + i} opacity={l.o}>
-                <path d={g.d} fill="none" stroke={l.c} strokeWidth={16} opacity={0.55} filter={`url(#${uid}-glow)`}
+                <path d={g.d} fill="none" stroke={l.c} strokeWidth={16} opacity={0.55 * GLOW_K} filter={`url(#${uid}-glow)`}
                   strokeDasharray={`${g.len} ${g.len + 2}`} strokeDashoffset={g.len * (1 - l.d)} strokeLinecap="round" />
-                <path d={g.d} fill="none" stroke={l.c} strokeWidth={6.5} strokeLinecap="round"
+                <path d={g.d} fill="none" stroke={mark(l.c)} strokeWidth={6.5} strokeLinecap="round"
                   strokeDasharray={`${g.len} ${g.len + 2}`} strokeDashoffset={g.len * (1 - l.d)} />
-                <Arrowhead g={g} fill={l.c} o={clamp01((l.d - 0.9) / 0.1)} k={1.15} />
+                <Arrowhead g={g} fill={mark(l.c)} o={clamp01((l.d - 0.9) / 0.1)} k={1.15} />
               </g>
             ) : null,
           );
@@ -268,10 +270,10 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
             const head = g.pt(fi.p);
             return (
               <g key={ed.id + 'f' + i} opacity={fi.o}>
-                <path d={g.d} fill="none" stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round"
+                <path d={g.d} fill="none" stroke={S.spark} strokeWidth={7} strokeLinecap="round"
                   strokeDasharray={`${seg} ${g.len + seg}`} strokeDashoffset={-(fi.p * g.len - seg)} />
-                <circle cx={head.x} cy={head.y} r={22} fill={fi.c} opacity={0.45} filter={`url(#${uid}-glow)`} />
-                <circle cx={head.x} cy={head.y} r={8} fill="#FFFFFF" />
+                <circle cx={head.x} cy={head.y} r={22} fill={fi.c} opacity={0.45 * GLOW_K} filter={`url(#${uid}-glow)`} />
+                <circle cx={head.x} cy={head.y} r={8} fill={S.spark} />
               </g>
             );
           });
@@ -292,8 +294,8 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
           const sc = 0.7 + 0.3 * Math.min(1.08, s.tag);
           return (
             <g key={ed.id + 't'} opacity={o} transform={`translate(${p.x} ${p.y}) scale(${sc})`}>
-              <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill="#101116" stroke={top ? col : 'rgba(242,237,228,0.22)'} strokeWidth={2.5} />
-              <text y={ts.tag * 0.36} textAnchor="middle" fontFamily={FONT.mono} fontWeight={800} fontSize={ts.tag} fill={col}>{txt}</text>
+              <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill={S.pill} stroke={top ? mark(col) : alpha(C.ink, 0.22)} strokeWidth={2.5} />
+              <text y={ts.tag * 0.36} textAnchor="middle" fontFamily={FONT.mono} fontWeight={800} fontSize={ts.tag} fill={ink(col)}>{txt}</text>
             </g>
           );
         })}
@@ -307,7 +309,7 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
           return (
             <g key={ed.id + 'x'} transform={`translate(${p.x} ${p.y - ts.tagH / 2 - 26}) scale(${0.6 + 0.4 * Math.min(1.1, k)})`} opacity={clamp01(k)}>
               <circle r={30} fill={C.rose} opacity={0.22} />
-              <path d="M -15 -15 L 15 15 M 15 -15 L -15 15" stroke={C.rose} strokeWidth={8} strokeLinecap="round" />
+              <path d="M -15 -15 L 15 15 M 15 -15 L -15 15" stroke={mark(C.rose)} strokeWidth={8} strokeLinecap="round" />
             </g>
           );
         })}
@@ -324,15 +326,15 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
               <g transform={`scale(${s.show})`} opacity={clamp01(s.show * 1.5)}>
                 {s.ringO > 0 && s.ring && (
                   <>
-                    <circle r={R + 18} fill={s.ring} opacity={0.35 * s.ringO} filter={`url(#${uid}-glow)`} />
-                    <circle r={R + 9} fill="none" stroke={s.ring} strokeWidth={5} opacity={s.ringO} />
+                    <circle r={R + 18} fill={s.ring} opacity={0.35 * s.ringO * GLOW_K} filter={`url(#${uid}-glow)`} />
+                    <circle r={R + 9} fill="none" stroke={mark(s.ring)} strokeWidth={5} opacity={s.ringO} />
                   </>
                 )}
-                <circle r={R} fill={`url(#${uid}-body)`} stroke="rgba(242,237,228,0.28)" strokeWidth={2.5} />
-                <ellipse cx={-R * 0.3} cy={-R * 0.42} rx={R * 0.42} ry={R * 0.22} fill="#FFFFFF" opacity={0.09} />
+                <circle r={R} fill={`url(#${uid}-body)`} stroke={alpha(C.ink, 0.28)} strokeWidth={2.5} />
+                <ellipse cx={-R * 0.3} cy={-R * 0.42} rx={R * 0.42} ry={R * 0.22} fill={S.spec} opacity={0.09} />
                 <text y={ts.label * 0.35} textAnchor="middle" fontFamily={FONT.mono} fontWeight={800} fontSize={ts.label} fill={C.ink}>{nd.label ?? nd.id}</text>
                 {s.pulse > 0 && s.pulse < 1 && (
-                  <circle r={R + 6 + s.pulse * 46} fill="none" stroke={s.pulseC ?? C.accent} strokeWidth={6 * (1 - s.pulse)} opacity={1 - s.pulse} />
+                  <circle r={R + 6 + s.pulse * 46} fill="none" stroke={mark(s.pulseC ?? C.accent)} strokeWidth={6 * (1 - s.pulse)} opacity={1 - s.pulse} />
                 )}
               </g>
               {s.badgeO > 0 && s.badge && (() => {
@@ -342,7 +344,7 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
                 return (
                   <g opacity={clamp01(s.badgeO)} transform={`translate(0 ${bSide * (R + bh / 2 + 18) + (1 - clamp01(s.badgeO)) * 12})`}>
                     <rect x={-bw / 2} y={-bh / 2} width={bw} height={bh} rx={bh / 2} fill={s.badgeC} />
-                    <text y={bf * 0.36} textAnchor="middle" fontFamily={FONT.sans} fontWeight={900} fontSize={bf} letterSpacing="0.08em" fill={C.bg}>{s.badge}</text>
+                    <text y={bf * 0.36} textAnchor="middle" fontFamily={FONT.sans} fontWeight={900} fontSize={bf} letterSpacing="0.08em" fill={on(s.badgeC ?? C.accent)}>{s.badge}</text>
                   </g>
                 );
               })()}
@@ -352,8 +354,8 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
                 const h = fs * 1.58;
                 return (
                   <g opacity={clamp01(s.valueO)} transform={`translate(0 ${vSide * (R + h / 2 + 14)}) scale(${0.55 + 0.45 * s.valuePop})`}>
-                    <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={14} fill="#0E0F13" stroke={s.valueC ?? C.ink} strokeWidth={3} />
-                    <text y={fs * 0.36} textAnchor="middle" fontFamily={FONT.mono} fontWeight={800} fontSize={fs} fill={s.valueC ?? C.ink}>{s.value}</text>
+                    <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={14} fill={S.valuePill} stroke={mark(s.valueC ?? C.ink)} strokeWidth={3} />
+                    <text y={fs * 0.36} textAnchor="middle" fontFamily={FONT.mono} fontWeight={800} fontSize={fs} fill={ink(s.valueC ?? C.ink)}>{s.value}</text>
                   </g>
                 );
               })()}
@@ -372,11 +374,11 @@ export const Graph: React.FC<{data: GraphData; st: GraphState; place: Place; uid
           const ang = (Math.atan2(tn.y, tn.x) * 180) / Math.PI;
           return (
             <g key={'tk' + i} opacity={tk.o} transform={`translate(${q.x} ${q.y}) rotate(${ang})`}>
-              <circle r={34} fill={tk.c} opacity={0.5} filter={`url(#${uid}-glow)`} />
+              <circle r={34} fill={tk.c} opacity={0.5 * GLOW_K} filter={`url(#${uid}-glow)`} />
               {tk.icon === 'plane' ? (
-                <path d={PLANE} fill="#FFFFFF" stroke={tk.c} strokeWidth={1.5} transform="scale(1.7)" />
+                <path d={PLANE} fill={S.plane} stroke={tk.c} strokeWidth={1.5} transform="scale(1.7)" />
               ) : (
-                <circle r={13} fill="#FFFFFF" />
+                <circle r={13} fill={S.plane} />
               )}
             </g>
           );

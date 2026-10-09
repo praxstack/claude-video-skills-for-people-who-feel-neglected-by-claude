@@ -13,7 +13,8 @@
 // Positions come from monospace metrics (no DOM measuring), so inputPoint() can aim camera moves and arcs.
 import React from 'react';
 import {clamp01, ease, EASE, pop, span} from '../lib/motion';
-import {C, FONT, MONO_ADVANCE, SHADOW, SIZE} from './tokens';
+import {mix} from './color';
+import {C, FONT, halo, hlEdge, ink, inkOn, mark, MONO_ADVANCE, on, S, SHADOW, sh, SIZE} from './tokens';
 import {Dots, Label} from './Panel';
 
 export type InputSpec = {lines: string[]; title?: string; fs?: number; lh?: number; padX?: number; top?: number; minCols?: number};
@@ -74,7 +75,7 @@ const Plain: React.FC<{text: string}> = ({text}) => {
   let k = 0;
   while ((m = re.exec(text))) {
     const isName = !!m[1] && /^\s*=/.test(text.slice(m.index + m[0].length));
-    const col = isName ? C.cyan : m[1] ? C.ink : m[2] ? C.ink : C.muted;
+    const col = isName ? ink(C.cyan) : m[1] ? C.ink : m[2] ? C.ink : C.muted;
     out.push(<span key={k++} style={{color: col}}>{m[0]}</span>);
   }
   return <>{out}</>;
@@ -109,7 +110,7 @@ export const InputDecoder: React.FC<{
           const b = lay.box(hh.id, hh.char ?? 0, hh.len);
           const col = hh.color ?? C.accent;
           return <div key={i} style={{position: 'absolute', left: b.x - x - 8, top: b.y - y + lh * 0.08, width: b.w + 16, height: lh * 0.84, borderRadius: 10,
-            background: col + '2E', border: `2.5px solid ${col}`, boxShadow: `0 0 26px -4px ${col}AA`, opacity: k, transform: `scale(${0.96 + 0.04 * k})`}} />;
+            background: col + '2E', border: `2.5px solid ${hlEdge(col)}`, boxShadow: halo(col, 26, -4, S.hlGlow), opacity: k, transform: `scale(${0.96 + 0.04 * k})`}} />;
         })}
         {rows.map((r, row) => (
           <div key={row} style={{position: 'absolute', left: padX, top: top + row * lh, height: lh, display: 'flex', alignItems: 'center',
@@ -118,7 +119,9 @@ export const InputDecoder: React.FC<{
               if (!s.id) return <Plain key={i} text={s.text} />;
               const isDone = done.find((d) => d.id === s.id && fr >= d.at);
               const lit = hl.find((hh) => hh.id === s.id && fr >= hh.from && fr < hh.to);
-              return <span key={i} style={{color: lit ? C.ink : isDone ? C.faint : C.ink, transition: 'none'}}>{s.text}</span>;
+              // a lit entry sits on its highlight's tint: lifted to 4.6:1 there (theme only)
+              const litC = lit ? inkOn(C.ink, mix(C.panel, lit.color ?? C.accent, 0x2E / 255)) : C.ink;
+              return <span key={i} style={{color: lit ? litC : isDone ? C.faint : C.ink, transition: 'none'}}>{s.text}</span>;
             })}
           </div>
         ))}
@@ -132,8 +135,8 @@ export const InputDecoder: React.FC<{
           return (
             <div key={i} style={{position: 'absolute', left: b.x - x + b.w / 2, top: b.y - y + lh * 0.9, transform: `translateX(-50%) translateY(${(1 - k) * -10}px)`,
               opacity: clamp01(k) * out, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-              <div style={{width: 3, height: 16, background: col, borderRadius: 2}} />
-              <div style={{fontFamily: FONT.sans, fontWeight: 800, fontSize: SIZE.small, color: C.bg, background: col, padding: '4px 12px', borderRadius: 10, whiteSpace: 'nowrap'}}>{nt.text}</div>
+              <div style={{width: 3, height: 16, background: mark(col), borderRadius: 2}} />
+              <div style={{fontFamily: FONT.sans, fontWeight: 800, fontSize: SIZE.small, color: on(col), background: col, padding: '4px 12px', borderRadius: 10, whiteSpace: 'nowrap'}}>{nt.text}</div>
             </div>
           );
         })}
@@ -162,8 +165,8 @@ export const InputDecoder: React.FC<{
         const fadeIn = fl.fromEnd ? clamp01(p / 0.08) : 1;
         return (
           <div key={'fl' + i} style={{position: 'absolute', left: px, top: py, transform: `translate(-50%, -50%) scale(${sc})`, opacity: clamp01((1 - p) / 0.12) * fadeIn,
-            fontFamily: FONT.mono, fontWeight: 800, fontSize: fs, color: C.bg, background: col, padding: '4px 14px', borderRadius: 12, whiteSpace: 'pre',
-            boxShadow: `0 0 34px ${col}AA, 0 16px 30px -10px rgba(0,0,0,0.8)`}}>
+            fontFamily: FONT.mono, fontWeight: 800, fontSize: fs, color: on(col), background: col, padding: '4px 14px', borderRadius: 12, whiteSpace: 'pre',
+            boxShadow: `${halo(col, 34, undefined, 'AA')}, 0 16px 30px -10px ${sh(0.8)}`}}>
             {text}
           </div>
         );

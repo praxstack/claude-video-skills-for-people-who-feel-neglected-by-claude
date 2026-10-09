@@ -89,8 +89,32 @@
   K.wscale = (base, min = K.tok.size.world) => `scale(${K.wgrow(base, min)})`;
   /** Mark decorative full-frame pieces (lights, grain, vignette, scrims) so `hyperframes check` audits only content. */
   K.decor = (el) => { el.setAttribute('data-layout-ignore', ''); return el; };
+  /** A drop-shadow colour at alpha a (black on dark grounds; a soft deep tint, weaker, on light ones). */
+  K.shade = (a) => `rgba(${K.tok.fx.shadow},${+(a * K.tok.fx.shadowK).toFixed(3)})`;
   K.defs = (svg) => svg.querySelector('defs') || K.svg('defs', {}, svg);
+  /** Colour by role (every value comes from kit/tokens.js):
+   *  K.tone(name)   a FILL: shapes, thick strokes, borders, glows ('accent', 'good', ... or a hex)
+   *  K.ink(name)    TEXT in that hue (<hue>Ink; 'ink' / 'mute' / 'dim' are text already)
+   *  K.on(name, r)  text ON a filled shape of that hue (on<Hue>; the original palette keeps its own role r)
+   *  K.tint(c, a)   a highlight under text: colour c at alpha a (a theme makes it an opaque colour every ink clears 4.65:1 on) */
   K.tone = (name) => (!name ? K.tok.color.ink : name[0] === '#' ? name : K.tok.color[name] || name);
+  // a hex tone maps to the nearest theme hue; 'badDeep' (a role shade of a hue) to its hue
+  const hueOf = (name) => (name && name[0] === '#' ? (K.tok.hueOf ? K.tok.hueOf(name) : null) : String(name).replace(/Deep$/, ''));
+  K.ink = (name) => {
+    if (!name) return K.tok.color.ink;
+    const h = hueOf(name), c = K.tok.color;
+    if (name[0] === '#' && !K.tok.themed) return name;
+    return c[h + 'Ink'] || c[name] || name;
+  };
+  K.on = (name, role = 'onAccent') => {
+    const c = K.tok.color, h = (hueOf(name) || 'accent').replace(/Text$/, '');
+    if (!K.tok.themed) return c[role] || c.onAccent;
+    return c['on' + h[0].toUpperCase() + h.slice(1)] || c.onAccent;
+  };
+  /** the fill of a pill lettered with K.on (a theme steps it away from its letters to 5.6:1; else K.tone) */
+  K.pill = (name) => (K.tok.themed && K.tok.color[(hueOf(name) || 'accent') + 'Pill']) || K.tone(name);
+  K.alpha = (c, a) => c + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
+  K.tint = (c, a) => (K.tok.fx.tint ? K.tok.fx.tint(c, a) : K.alpha(c, a));
   /** Deterministic random numbers (never Math.random: every render of a frame must be identical). */
   K.rand = (seed = 1) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   /** Wrap O(...) notation: "O(n^(k+1))" -> O(n<sup>k+1</sup>). */

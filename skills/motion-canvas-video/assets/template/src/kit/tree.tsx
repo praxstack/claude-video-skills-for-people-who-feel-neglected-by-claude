@@ -6,7 +6,7 @@
 //   yield* fan.prune([1, 4]);                   // dim and cross some leaves (pruned paths)
 import {Circle, Line, Node, Txt, type NodeProps} from '@motion-canvas/2d';
 import {Vector2, all, delay, easeOutBack, easeOutCubic, sequence, type ThreadGenerator} from '@motion-canvas/core';
-import {C, F} from './theme';
+import {C, F, glow, onFill} from './theme';
 
 export class BranchFan {
   public readonly node: Node;
@@ -17,7 +17,7 @@ export class BranchFan {
   private readonly depth: number;
 
   public constructor(props: NodeProps & {branch?: number; depth?: number; width?: number; height?: number; rootLabel?: string; colors?: string[]}) {
-    const {branch = 3, depth = 3, width = 760, height = 460, rootLabel = '', colors = [C.muted, C.accent, '#FF8A5C', C.bad], ...rest} = props;
+    const {branch = 3, depth = 3, width = 760, height = 460, rootLabel = '', colors = [C.muted, C.accent, C.accent2, C.bad], ...rest} = props;
     this.b = branch;
     this.depth = depth;
     this.node = new Node({...rest});
@@ -44,8 +44,8 @@ export class BranchFan {
       }
       this.levels.push(arr);
     }
-    this.root = new Circle({position: [0, top], size: 60, fill: C.accent, shadowColor: C.accent, shadowBlur: 24, scale: 0});
-    if (rootLabel) this.root.add(new Txt({text: rootLabel, fontFamily: F.display, fontWeight: 800, fontSize: 34, fill: '#1A0E08'}));
+    this.root = new Circle({position: [0, top], size: 60, fill: C.accent, shadowColor: glow(C.accent), shadowBlur: 24, scale: 0});
+    if (rootLabel) this.root.add(new Txt({text: rootLabel, fontFamily: F.display, fontWeight: 800, fontSize: 34, fill: onFill(C.accent, C.fanInk)}));
     this.node.add(this.root);
     for (let j = 0; j < Math.pow(branch, depth); j++) {
       const c = new Circle({position: [x(depth, j), y(depth)], size: 12, fill: C.bad, scale: 0});

@@ -8,7 +8,7 @@
 //   yield* dec.send(st, 0, g.edge(0, 1).tag!, '100');    // entry 0 flies into the graph
 import {Line, Node, Rect, Txt} from '@revideo/2d';
 import {all, delay, easeOutBack, easeOutCubic, sequence, ThreadGenerator, waitFor} from '@revideo/core';
-import {C, F, inkOf, S} from './theme';
+import {C, F, inkOf, lineOf, S} from './theme';
 import {measure} from './text';
 import {fly} from './fx';
 import type {Stage} from './stage';
@@ -47,7 +47,7 @@ export class Decoder {
       const p = at(pos[i].col, pos[i].row);
       // 4 px past the brackets' cells: the bracket ink has its own side bearing, and the next ',' or ']' starts right after
       const bg = new Rect({x: p.x + (it.length * this.cw) / 2, y: p.y, width: it.length * this.cw + 8, height: size * 1.4,
-        radius: 8, fill: C.accSoft, stroke: C.acc, lineWidth: 2, opacity: 0});
+        radius: 8, fill: C.accSoft, stroke: lineOf(C.acc), lineWidth: 2, opacity: 0});
       this.root.add(bg);
       const txt = this.mk(it, p, C.ink);
       if (i < o.items.length - 1) {
@@ -89,7 +89,7 @@ export class Decoder {
   /** Highlight entry i (others step back to 0.6 opacity: 6:1, still readable context). */
   *mark(i: number, color = C.acc, d = 0.3): ThreadGenerator {
     const it = this.items[i];
-    it.bg.stroke(color).fill(color === C.acc ? C.accSoft : 'rgba(123,227,181,0.14)');
+    it.bg.stroke(lineOf(color)).fill(color === C.acc ? C.accSoft : C.mintSoft);
     yield* all(...this.items.map((x, j) => all(x.txt.opacity(j === i ? 1 : 0.6, d), x.bg.opacity(j === i ? 1 : 0, d),
       x.txt.fill(j === i ? inkOf(color) : C.ink, d))));
   }
@@ -116,7 +116,7 @@ export class Decoder {
       rowEnd[row] = cx + w / 2;
       const ly = this.size * 2.1 + row * rowH;
       const n = new Node({x: cx, y: it.txt.y(), opacity: 0});
-      n.add(new Line({points: [[0, this.size * 0.75], [0, ly - size * 0.62]], stroke: color, lineWidth: 3}));
+      n.add(new Line({points: [[0, this.size * 0.75], [0, ly - size * 0.62]], stroke: lineOf(color), lineWidth: 3}));
       n.add(new Txt({text: labels[j], fontFamily: F.mono, fontWeight: 800, fontSize: size, fill: inkOf(color), y: ly, letterSpacing: 2}));
       group.add(n);
       return n;

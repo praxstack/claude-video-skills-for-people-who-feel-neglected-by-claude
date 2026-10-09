@@ -25,7 +25,7 @@ KIT.film = function () {
   // ---------------------------------------------------------------- 0 · intro: title card
   const title = K.titleCard({
     kicker: 'LEETCODE 787 · MEDIUM',
-    lines: ['Cheapest Flights', `Within <span style="color:${K.tok.color.accent}">K Stops</span>`],
+    lines: ['Cheapest Flights', `Within <span style="color:${K.ink('accent')}">K Stops</span>`],
     at: L.i1.voiceAt - 0.4,
   });
   title.out(L.i1.voiceEnd - 0.25); // gone by the intro's last word + 0.3, when the chapter 1 card comes in
@@ -117,7 +117,7 @@ KIT.film = function () {
     G.route(r, t, 0.5, i % 2 ? 'cool' : 'accent', { tint: false }).clear(t + 0.62, 0.25);
   });
   const tExp = K.cue(L.b1, 'exponential') - 0.45; // lands as "exponential" is said
-  const big = K.note(`<span class="mono" style="font-weight:700;font-size:44px;color:${K.tok.color.gold}">${K.fmtO('O(n^(k+1))')}</span>&nbsp; time`, tExp, { x: 1280, y: 800, tone: 'bad', size: 36 });
+  const big = K.note(`<span class="mono" style="font-weight:700;font-size:44px;color:${K.ink('gold')}">${K.fmtO('O(n^(k+1))')}</span>&nbsp; time`, tExp, { x: 1280, y: 800, tone: 'bad', size: 36 });
   K.hide(big, ch(3) - 0.9, 0.3);
   tree.out(ch(3) - 0.9);
 
@@ -133,7 +133,7 @@ KIT.film = function () {
   const f2 = G.edgeTag(E(1, 3), 'FLIGHT 2', L.a1.voiceAt + 0.7, 'good');
   G.fire(E(0, 1), L.a1.voiceAt + 0.2, 'good', 0.5);
   G.fire(E(1, 3), L.a1.voiceAt + 0.6, 'good', 0.5);
-  const kk = K.note(`flights ≤ <b style="color:${K.tok.color.gold}">k + 1</b> = 2`, K.cue(L.a1, 'k plus one') - 0.2, { x: 1560, y: 520, tone: 'good', size: 36 });
+  const kk = K.note(`flights ≤ <b style="color:${K.ink('gold')}">k + 1</b> = 2`, K.cue(L.a1, 'k plus one') - 0.2, { x: 1560, y: 520, tone: 'good', size: 36 });
   q1.out(L.q2.start - 0.35);
   K.hide([f1, f2, kk], L.q2.start - 0.35, 0.3);
   r013.clear(L.q2.start - 0.35);
@@ -157,7 +157,7 @@ KIT.film = function () {
   const ar2 = TB.arrow([1, 1], [1, 2], a + 1.1, 'bad', null, { bend: 34 }); // an arc under the new row
   TB.strike(1, 2, a + 1.5);
   const [nx, ny] = TB.center(1, 2);
-  K.burst('NOPE!', a + 1.55, { x: nx + 110, y: ny + 190, tone: '#B81C40', tone2: 'accent', size: 0.62, hold: 0.7, rot: -6 }); // clear of the arc, gone before the chapter 4 sting
+  K.burst('NOPE!', a + 1.55, { x: nx + 110, y: ny + 190, tone: 'badDeep', tone2: 'accent', size: 0.62, hold: 0.7, rot: -6 }); // clear of the arc, gone before the chapter 4 sting
   TB.set(1, 2, '∞', a + 1.9, { tone: 'mute', flash: false });
   TB.set(1, 3, '∞', a + 1.95, { tone: 'mute', flash: false });
   const one = K.note('one round = one more flight', a + 1.7, { x: 1440, y: 384, tone: 'good', size: 30 });
@@ -243,7 +243,7 @@ KIT.film = function () {
   K.cam(L.o1.voiceAt - 0.45, S.outro, 1.3);
   G.light(0, L.o1.voiceAt, 'accent');
   const fin = G.route([0, 1, 3], L.o1.voiceAt + 0.3, 1.1, 'good', { lightNodes: true });
-  const h1 = K.headline(`k stops <span style="color:${K.tok.color.mute}">→</span> <span style="color:${K.tok.color.gold}">k + 1</span> rounds`, L.o1.voiceAt, { y: 190, size: 76 });
+  const h1 = K.headline(`k stops <span style="color:${K.tok.color.mute}">→</span> <span style="color:${K.ink('gold')}">k + 1</span> rounds`, L.o1.voiceAt, { y: 190, size: 76 });
   const h2 = K.headline('Copy before you update.', K.cue(L.o1, 'copy') - 0.6, { y: 286, size: 56, tone: 'accentText' });
   K.note(`<span class="mono">${K.fmtO('O(k·E)')}</span> time · <span class="mono">O(n)</span> space`, K.cue(L.o1, 'copy') + 0.6, { x: 1590, y: 640, tone: 'good', size: 30 });
   G.pulse(3, K.cue(L.o1, 'copy') + 0.2, 1.15);
