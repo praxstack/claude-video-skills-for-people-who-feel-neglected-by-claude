@@ -185,7 +185,7 @@ function buildFilm() {
 
   // ================================================================ 5 · C++ and the dry run
   const code = codeCard({ code: CODE, size: 32, lh: 38, padT: 76, title: 'C++', keys: slideKeys(96, 198, ch(5) - 0.45, lStart('o1'), [-1300, 0], [-1400, 0], -0.008) });
-  code.reveal(1, 6, ch(5) + 0.2, 0.4).reveal(7, 17, ch(5) + 0.6, 1.1); // written as the chapter-change dim lifts (text under the dim is < 4.5:1)
+  code.reveal(1, 6, ch(5) + 0.6, 0.4).reveal(7, 17, ch(5) + 0.95, 1.1); // written once the chapter-change dim has lifted (ch + 0.6): text under it is < 4.5:1
   const dry = table({ cols: ['city 0', 'city 1', 'city 2', 'city 3'], rows: ['start', 'round 0', 'round 1'], cw: 108, rh: 74, labelW: 128, at: ch(5) + 0.2,
     keys: slideKeys(1226, 556, ch(5) - 0.3, lStart('o1') + 0.1, [800, 0], [900, 0], 0.01) });
   const c0 = vAt('c1', 0.0), rz = sayAt('c1', 'Round zero'), ro = sayAt('c1', 'Round one');
