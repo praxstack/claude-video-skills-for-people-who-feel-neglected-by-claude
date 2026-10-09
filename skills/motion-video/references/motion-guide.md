@@ -265,7 +265,7 @@ The code needs at least one line with something on it. Cues: `focus` moves the h
 | `name` | text | shown before the cells, e.g. "nums" |
 | `index` | bool | index numbers under the cells (default true) |
 
-Cues: `point` places or moves a named pointer to a new cell (`"name": "i"`, `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to` (indexes from 0, `from` not after `to`; it must change some cell's colour); `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`, both required); `clear` un-tints every cell (after a `range`). Default weight: row 1, column 0.9.
+Cues: `point` places or moves a named pointer to a new cell (`"name": "i"`, a short text, default "i"; `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to` (indexes from 0, `from` not after `to`; it must change some cell's colour); `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`, both required); `clear` un-tints every cell (after a `range`). Default weight: row 1, column 0.9.
 
 
 ## 6. Data

@@ -240,6 +240,10 @@ def gate_script(pr):
     g.ok(bool(meta.get("title")), "meta.title is set")
     chapters = meta.get("chapters", [])
     g.ok(isinstance(chapters, list) and len(chapters) >= 1, "meta.chapters lists chapter names (index = chapter number)")
+    # a name is shown on the chapter card and names its review stills: a number, a list or an object breaks those later
+    odd = [c for c in chapters if not isinstance(c, str) or not c.strip()] if isinstance(chapters, list) else []
+    g.ok(not odd, "every chapter name is text" + (f" (not: {', '.join(repr(c) for c in odd[:4])})" if odd else ""),
+         'name each chapter with a short text, e.g. "The trap"')
     g.ok(len(lines) >= 3, f"script has lines ({len(lines)})")
     ids, bad_ids, missing, hostile = set(), [], [], []
     for ln in lines:
@@ -586,7 +590,8 @@ def gate_qa(pr):
     g.ok(os.path.exists(final) and r.get("video_sha") == sha(final), "the QA report is for the current final video",
          "the video changed after QA: run qa.py again")
     names = {c["name"] for c in r.get("checks", [])}
-    missing = [n for n in QA_HARD_CHECKS if n not in names]
+    # review-images: the contact sheet and stills were written (qa.py checks it; a report from before that lacks it)
+    missing = [n for n in QA_HARD_CHECKS + ("review-images",) if n not in names]
     g.ok(not missing, "the QA report holds every hard check" + (f" (missing: {', '.join(missing)})" if missing else ""),
          "run qa.py in full (no --skip-flicker); a report without a check cannot pass the gate")
     for c in r.get("checks", []):

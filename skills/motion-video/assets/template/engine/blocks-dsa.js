@@ -504,8 +504,10 @@
           point: (cue, t1) => {
             t1 = Math.max(t1, landed);
             const ix = cell(cue.index, 'index');
-            const pt = ptr(cue.name || 'i', cue.tone);
-            if (pt.at === ix) throw new Error(`pointer "${cue.name || 'i'}" is already at index ${ix}`);
+            const name = given(cue.name) ? cue.name : 'i';   // drawn over the cell, and the key later cues move it by
+            if (!isText(name)) throw new Error(`pointer "name" is ${JSON.stringify(cue.name)}; it takes a short text, e.g. "lo"`);
+            const pt = ptr(String(name), cue.tone);
+            if (pt.at === ix) throw new Error(`pointer "${name}" is already at index ${ix}`);
             const x = x0 + ix * cw;
             if (pt.at === null) { M.set(pt.d, { left: x }, t1); M.fromTo(pt.d, { autoAlpha: 0, y: -20 * u }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'back.out(2)' }, t1); }
             else M.to(pt.d, { left: x, duration: 0.45, ease: 'power3.inOut' }, t1);
