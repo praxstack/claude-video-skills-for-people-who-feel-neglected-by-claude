@@ -15,7 +15,7 @@ Usage: python3 package.py --project . [--to /path/to/share/folder]
 
 The deliver folder is emptied of the files above and refilled, so package.py only writes to a folder that is new,
 empty, the project's own deliver/, or one it delivered to before (it leaves a .video-deliver marker there). Every
-check runs before the first write.
+check runs before the first write. A symlink or hard link left where a file goes is replaced, never written through.
 """
 import argparse
 import hashlib
@@ -36,6 +36,14 @@ def sha(path, n=16):
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()[:n]
+
+
+def clear(path):
+    """Make way for a new file at path. A symlink or hard link left there would send the write to a file outside
+    the deliver folder, so the old entry itself is removed (never what it points to)."""
+    if os.path.islink(path) or os.path.isfile(path):
+        os.unlink(path)
+    return path
 
 
 def symlinks_under(src):
@@ -119,18 +127,18 @@ def main():
         cfg["deliver"] = dest
         json.dump(st, open(sp, "w"), indent=1, ensure_ascii=False)
     os.makedirs(dest, exist_ok=True)
-    with open(os.path.join(dest, MARKER), "w", encoding="utf-8") as f:
+    with open(clear(os.path.join(dest, MARKER)), "w", encoding="utf-8") as f:
         f.write(f"delivered by package.py for {slug}; package.py may replace the files it wrote here\n")
 
-    shutil.copy2(final, os.path.join(dest, f"{slug}.mp4"))
+    shutil.copy2(final, clear(os.path.join(dest, f"{slug}.mp4")))
     sys.path.insert(0, HERE)
     import captions
     tm = json.load(open(os.path.join(root, "timing.json"), encoding="utf-8"))
-    captions.write_srt(tm, os.path.join(dest, "captions.srt"))
+    captions.write_srt(tm, clear(os.path.join(dest, "captions.srt")))
     for rel, name in [("timeline.json", "timeline.json"), ("NOTES.md", "NOTES.md"), ("qa/contact-sheet.png", "contact-sheet.png"),
                       ("audio/bed.m4a", "bed.m4a")]:
-        shutil.copy2(os.path.join(root, rel), os.path.join(dest, name))
-    shutil.copy2(os.path.join(HERE, "edge_voice_swap.py"), os.path.join(dest, "edge_voice_swap.py"))
+        shutil.copy2(os.path.join(root, rel), clear(os.path.join(dest, name)))
+    shutil.copy2(os.path.join(HERE, "edge_voice_swap.py"), clear(os.path.join(dest, "edge_voice_swap.py")))
 
     sd = os.path.join(dest, "source")
     if os.path.isdir(sd):

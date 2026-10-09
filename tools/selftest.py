@@ -18,7 +18,10 @@
   voice cache      unsafe line ids are refused; a fallback engine's clips are reused for the same request (voice.py)
   packaging        symlinked sources and deliver folders are refused before anything is written (package.py)
   deliver folder   package.py never empties a folder it did not make (by --to or a custom deliver path), nor the
-                   project; only the project's own deliver/ is exempt; checks run before writes
+                   project; only the project's own deliver/ is exempt; checks run before writes; a symlink or hard
+                   link left in the folder is replaced, not written through
+  voice swap       edge_voice_swap.py replaces a link where its output goes instead of writing through it
+                   (stand-in edge_tts, ffmpeg and ffprobe)
   voice engines    a robotic clip reused next to natural ones fails the voice gate, even with its engine record
                    deleted; a no-op re-run keeps the timing hash; an explicit voice goes to its own engine
   qa holes         a long black opening fails; a skipped check cannot be waived; a waiver needs a reason (qa.py)
@@ -498,6 +501,20 @@ def test_deliver_folder(tmp):
     os.makedirs(pr.p("deliver"), exist_ok=True)
     pathlib.Path(pr.p("deliver", "old-take.mp4")).write_bytes(b"x")
     check(package(pr).returncode == 0, "the project's own deliver/ is delivered to even with files already in it")
+    victims = os.path.join(tmp, "victims")  # files outside the deliver folder that links inside it point to
+    os.makedirs(victims)
+    names = (".video-deliver", "t.mp4", "captions.srt", "timeline.json", "NOTES.md", "contact-sheet.png", "bed.m4a",
+             "edge_voice_swap.py")
+    for i, n in enumerate(names):
+        pathlib.Path(victims, n).write_text("not the pipeline's")
+        target, link = os.path.join(victims, n), pr.p("deliver", n)
+        os.remove(link)
+        (os.link if i % 2 else os.symlink)(target, link)  # a hard link writes through just as a symlink does
+    r = package(pr)
+    check(r.returncode == 0 and all(pathlib.Path(victims, n).read_text() == "not the pipeline's" for n in names)
+          and not any(os.path.islink(pr.p("deliver", n)) for n in names)
+          and pathlib.Path(pr.p("deliver", "t.mp4")).read_bytes() == b"film",
+          "a symlink or hard link left in the deliver folder is replaced, not written through", r.stderr)
     pr2 = package_project(tmp, "dlv-link")
     outside = os.path.join(tmp, "outside-src")
     os.makedirs(outside)
@@ -506,6 +523,33 @@ def test_deliver_folder(tmp):
     os.symlink(outside, pr2.p("source"))
     r = package(pr2)
     check(r.returncode != 0 and not os.path.exists(pr2.p("deliver")), "a source folder that is a symlink is refused before anything is written")
+
+
+def test_voice_swap(tmp):
+    print("voice swap")
+    fakes, bin_, film, victims = (os.path.join(tmp, d) for d in ("mods", "bin", "film", "victims"))
+    for d in (fakes, bin_, film, victims):
+        os.makedirs(d)
+    pathlib.Path(fakes, "edge_tts.py").write_text(
+        "class Communicate:\n"
+        "    def __init__(self, text, voice):\n        pass\n\n"
+        "    async def save(self, path):\n        open(path, 'wb').write(b'mp3')\n")
+    for name, body in (("ffprobe", "print('1.0')"), ("ffmpeg", "open(sys.argv[-1], 'w').write('re-voiced')")):
+        tool = pathlib.Path(bin_, name)
+        tool.write_text(f"#!{sys.executable}\nimport sys\n{body}\n")
+        tool.chmod(0o755)
+    pathlib.Path(film, "t.mp4").write_bytes(b"film")
+    pathlib.Path(film, "bed.m4a").write_bytes(b"bed")
+    json.dump([{"say": "hi", "start": 0.0, "dur": 1.0}], open(os.path.join(film, "timeline.json"), "w"))
+    out = os.path.join(film, "t-en-GB-SoniaNeural.mp4")
+    pathlib.Path(victims, "notes.txt").write_text("not the pipeline's")
+    os.symlink(os.path.join(victims, "notes.txt"), out)
+    env = dict(os.environ, PYTHONPATH=fakes, PATH=bin_ + os.pathsep + os.environ.get("PATH", ""))
+    r = subprocess.run([sys.executable, os.path.join(S, "edge_voice_swap.py"), "en-GB-SoniaNeural"], cwd=film, env=env,
+                       capture_output=True, text=True)
+    check(r.returncode == 0 and pathlib.Path(victims, "notes.txt").read_text() == "not the pipeline's"
+          and not os.path.islink(out) and pathlib.Path(out).read_text() == "re-voiced",
+          "a link where the re-voiced video goes is replaced, not written through", r.stderr)
 
 
 def test_voice_engines(tmp):
@@ -769,9 +813,9 @@ def main():
     try:
         for t in (test_stale_phase, test_download_hash, test_emit, test_fresh_machine, test_managed_python,
                   test_pip_missing, test_whoosh, test_source_identity, test_qa_coverage, test_legibility,
-                  test_captions, test_voice_cache, test_packaging, test_deliver_folder, test_voice_engines,
-                  test_qa_holes, test_text_gates, test_file_server, test_segment_manifest, test_shared_sync,
-                  test_frontmatter, test_themes):
+                  test_captions, test_voice_cache, test_packaging, test_deliver_folder, test_voice_swap,
+                  test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
+                  test_shared_sync, test_frontmatter, test_themes):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)
