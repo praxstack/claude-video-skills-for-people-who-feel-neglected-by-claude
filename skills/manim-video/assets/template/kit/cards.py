@@ -51,20 +51,25 @@ def chapter_tag(n, name=None):
     return g
 
 
+COLLAPSE_LEAD = 0.6   # the card starts to collapse this long before the chapter's first word
+
+
 def play_chapter_card(scene, n, title=None, also=()):
     """Card in, hold, collapse into the corner tag. Keyed to the first line of the chapter.
     `also`: animations to play during the collapse (move the subject into this chapter's layout under the card),
     or better a function returning them (lambda: [...]) so they are built at that moment, not before the card.
 
-    Timing (chapter gap 0.8 s + lead 0.25 s = about 1.05 s before the voice), in four steps that never overlap,
-    so the card never sits over content (the starter's 02-05 cards faded in while the graph was still at 70%, so
-    its edges and node 3 crossed the title, and the graph stayed a 15% ghost behind the card text):
+    Timing (chapter gap 0.8 s + chapter_lead 1.0 s = about 1.8 s before the voice), in steps that never put the
+    card over content (the starter's 02-05 cards faded in while the graph was still at 70%, so its edges and node 3
+    crossed the title, and the graph stayed a 15% ghost behind the card text):
       1. the stage goes out: an opaque shade (BG_DEEP, under the card layer) covers everything below the card
          layer over 0.28 s, starting at the segment start (0.35 s after the last word of the previous chapter);
       2. the card enters (0.42 s) and holds on the empty stage;
-      3. 0.15 s before the voice it collapses into the corner tag (0.45 s); `also` moves the subject into this
-         chapter's layout under the still opaque shade;
-      4. only then the shade lifts (0.3 s) and the subject fades in, about 0.6 s into the first line.
+      3. COLLAPSE_LEAD (0.6 s) before the voice it collapses into the corner tag (0.45 s); `also` moves the subject
+         into this chapter's layout under the shade;
+      4. the shade lifts in the second half of the collapse, once the title has gone (the subject comes in as the
+         card leaves), and is gone 0.15 s before the first word: the subject is on screen when the voice starts
+         (qa.py "chapter-entry"; it used to lift after the collapse, about 0.6 s into the first line).
     That line's caption waits for the collapse (FilmScene.hold_caption), so no caption ever shows under a card.
     Anything at z >= Z["card"] - 1 (callouts, HUD, captions) is drawn over the shade: keep it off stage then.
 
@@ -81,7 +86,7 @@ def play_chapter_card(scene, n, title=None, also=()):
     first = scene.lines[0]
     name = title or TM.CHAPTER_NAMES.get(n, f"Chapter {n}")
     fps = scene.fps
-    collapse_at = first.voiceAt - 0.15
+    collapse_at = first.voiceAt - COLLAPSE_LEAD
     if scene.left(collapse_at) < 0.75:
         print(f"note: chapter card for {n} has little room before {first.id}", flush=True)
     shade = Rectangle(width=FW * 3, height=FH * 3, stroke_width=0, fill_color=BG_DEEP, fill_opacity=0)
@@ -169,15 +174,15 @@ def play_chapter_card(scene, n, title=None, also=()):
         a.rate_func = ease
     run = 0.45
     scene.hold_caption(first.id, scene.now() + run - 0.1)
-    # 3. the card collapses into the tag; the shade stays opaque, so nothing of the subject shows under the card
-    scene.play(*anims, *extra, run_time=run)
+    # 3 + 4. the card collapses into the tag; the shade stays opaque for the first half (the title and the glow
+    # are gone by then) and lifts in the second, so the subject fades in, already in its layout, as the card leaves
+    lift = lambda t: rate_functions.ease_in_out_sine(max(0.0, (t - 0.5) / 0.5))  # noqa: E731
+    scene.play(*anims, *extra, shade.animate(rate_func=lift).set_fill(opacity=0), run_time=run)
     scene.remove(new_tag.num, new_tag.lab, new_tag.pill, new_tag.pips, halo_big, ttl, kicker, rule)
     if scene.tag is not None:
         scene.remove(scene.tag)
     scene.tag = scene.hud(chapter_tag(n, name if title else None))
     scene.add(scene.tag)
-    # 4. the card is gone: only now the shade lifts and the chapter's subject fades in, already in its layout
-    scene.play(shade.animate.set_fill(opacity=0), run_time=0.3, rate_func=rate_functions.ease_in_out_sine)
     scene.remove(shade)
 
 def think_ring(center, radius=0.42, secs_label="THINK"):

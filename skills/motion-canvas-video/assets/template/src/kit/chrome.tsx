@@ -7,8 +7,10 @@
 // Captions show each line's `cap` from its slot start to its end, in the bottom 180 px band, wrapped to two
 // lines, ending 96 px above the bottom edge. The chapter tag and the show title sit on FRAME.headerY, their
 // text 96 px below the top edge. Chapter cards play in the silence between two chapters (the last word of one,
-// voice.py's chapter_gap, the first word of the next), leave before the new chapter's first word, and collapse
-// into the "01 · THE PROBLEM" tag at the top left. Start a chapter's content at its first line, not under the card.
+// voice.py's chapter_gap and chapter_lead, the first word of the next), are gone CARD_LEAD s before the new
+// chapter's first word, and collapse into the "01 · THE PROBLEM" tag at the top left. The subject fades back in
+// as the band leaves; start a chapter's first panel at `cardOut(n)` (half way through the band's exit) or at
+// its first line, never under the card.
 import {Gradient, Line, Node, Rect, Txt} from '@motion-canvas/2d';
 import {all, chain, delay, easeInCubic, easeInOutCubic, easeOutCubic, easeOutExpo, linear, waitFor, type ThreadGenerator} from '@motion-canvas/core';
 import {C, F, FRAME, LIGHT, S, THEME, alpha, glow, inkOf, rgba, shade} from './theme';
@@ -30,7 +32,30 @@ const CARD_IN_HOLD = 0.88; // the card wipes in (0.38 s) and holds until this ma
 const CARD_OUT = 0.34;
 // the card moves in this long after the previous chapter's last word: its cleanup (0.25 s) is finished by then
 const CLEAR = 0.3;
+// the band has gone this long before the chapter's first word; the subject (0.3 s fade) is back before it
+const CARD_LEAD = 0.4;
 const chapterStart = (n: number) => CHAPTERS.find(c => c.n === n)?.start ?? 0;
+
+/**
+ * When chapter n's card plays: inside the silence between the previous chapter's last word and this chapter's
+ * first word. It moves in at t0 (CLEAR s after the last word at the earliest: the old chapter has cleared by
+ * then), is half way through its exit at `out` and has gone at `clear`, CARD_LEAD s before the first word.
+ * A short silence shortens the hold.
+ */
+export function cardWindow(n: number) {
+  const first = LINES.find(l => l.chapter === n);
+  const before = LINES.filter(l => l.chapter < n);
+  const prev = before[before.length - 1];
+  const voiceIn = first ? first.voiceAt : chapterStart(n);
+  const voiceOut = prev ? prev.voiceAt + prev.voiceDur : 0;
+  const end = voiceIn - CARD_LEAD;
+  const t0 = Math.max(voiceOut + CLEAR, end - (CARD_IN_HOLD + CARD_OUT));
+  const hold = Math.max(0.3, end - CARD_OUT - t0);
+  // out: half way through the band's exit (0.17 s before it has gone): the subject starts to fade back in here
+  return {t0, hold, out: t0 + hold + CARD_OUT / 2, clear: t0 + hold + CARD_OUT, voiceOut};
+}
+/** Half way through chapter n's card exit: the subject fades back in from here; bring the chapter's first panel in here. */
+export const cardOut = (n: number) => cardWindow(n).out;
 
 export class Chrome {
   public readonly captionTxt: Txt;
@@ -172,23 +197,6 @@ export class Chrome {
     yield* this.captionTxt.opacity(0, 0.5);
   }
 
-  /**
-   * When a chapter's card plays: inside the silence between the previous chapter's last word and this
-   * chapter's first word, and gone (exit finished) just before that first word. The chapter's first beat
-   * is keyed to that word, so the card never slides over the new chapter's content; it starts only once the previous chapter has cleared
-   * (CLEAR seconds after its last word). A short silence shortens the hold.
-   */
-  private cardWindow(n: number) {
-    const first = LINES.find(l => l.chapter === n);
-    const before = LINES.filter(l => l.chapter < n);
-    const prev = before[before.length - 1];
-    const voiceIn = first ? first.voiceAt : chapterStart(n);
-    const voiceOut = prev ? prev.voiceAt + prev.voiceDur : 0;
-    const end = voiceIn - 0.03;
-    const t0 = Math.max(voiceOut + CLEAR, end - (CARD_IN_HOLD + CARD_OUT));
-    return {t0, hold: Math.max(0.3, end - CARD_OUT - t0), voiceOut};
-  }
-
   private *chapterCards(): ThreadGenerator {
     for (const c of CHAPTERS) {
       const wantCard = this.o.cardFor ? this.o.cardFor(c.n) : c.n > 0;
@@ -199,7 +207,7 @@ export class Chrome {
         yield* all(this.tagGroup.opacity(c.n === 0 ? 0 : 1, 0.3));
         continue;
       }
-      const win = this.cardWindow(c.n);
+      const win = cardWindow(c.n);
       // the previous chapter's subject (the world layer) fades out after its last word, so none of it is left
       // under the band when the band moves in at win.t0 (= last word + CLEAR)
       yield* waitUntilTime(win.voiceOut, `chapter ${c.n} clear`);
@@ -222,14 +230,13 @@ export class Chrome {
         this.cardTitle.x(-420, 1.25, easeOutCubic),
         this.cardNum.x(-560, 1.25, easeOutCubic),
         this.tagGroup.opacity(0, 0.2),
-        chain(waitFor(win.hold), all(this.card.x(FRAME.w + 200, CARD_OUT, easeInCubic), delay(0.12, this.tagGroup.opacity(1, 0.3)))),
+        // the subject comes back as the band leaves, so it is on screen when the chapter's voice starts
+        chain(waitFor(win.hold), all(this.card.x(FRAME.w + 200, CARD_OUT, easeInCubic), delay(CARD_OUT / 2, this.w.world.opacity(1, 0.3)), delay(0.12, this.tagGroup.opacity(1, 0.3)))),
         delay(Math.min(0.6, win.hold * 0.7), (function* (self: Chrome) {
           self.tagNum.text(two(c.n));
           self.tag.text(self.label(c.n, c.name));
         })(this)),
       );
-      // the subject comes back as the band has left, for the chapter's first line
-      yield this.w.world.opacity(1, 0.3);
     }
   }
 
