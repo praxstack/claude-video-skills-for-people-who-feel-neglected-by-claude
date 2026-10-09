@@ -14,7 +14,7 @@ build moves every keyframe with its line.
 
 `window.renderFrame(t)` sets `sheet.sequence.position = t` and applies the values to a 2.5D layered DOM/SVG
 stage, so `capture.mjs` can screenshot any frame on any worker. The starter film (`assets/template/`) is a
-complete 62 s explainer built from a reusable kit. Studio, for dragging keyframes by hand, is an optional laptop
+complete 71 s explainer built from a reusable kit. Studio, for dragging keyframes by hand, is an optional laptop
 step. A Three.js binding of the same sheet is included as a 3D variant.
 
 Every skill in this family makes the same thing: a finished, narrated MP4 with a natural voice, music and

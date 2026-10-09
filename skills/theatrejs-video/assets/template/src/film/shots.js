@@ -43,7 +43,7 @@ export default function shots(s, T, W) {
   R.mood('night', T.start('p1'), 2.5);
   const wide = R.union(W.decoder.rect(), G.rect());
   R.focus(wide, T.start('p1'), 1.6, { orbit: -2 });
-  s.stagger([0, 1, 2, 3].map(node), { in: 1 }, T.at('p1'), 0.55, 0.12, 'back');
+  s.stagger([0, 1, 2, 3].map(node), { in: 1 }, c1.back, 0.55, 0.12, 'back'); // the cities come in as the card leaves: up before the voice
   const each = T.word('p1', 'each flight');
   s.to('Decoder', { in: 1 }, each - 0.45, 0.6, 'expoOut');
   s.to('Decoder', { rows: 8 }, each - 0.25, 0.9, 'out');

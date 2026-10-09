@@ -134,7 +134,7 @@ export function buildFilm({ stage, ui }) {
     tl.to(dec.p, { on: 1 }, enter('p1'), 0.4);
     tl.to(dec.row(0), { on: 1 }, enter('p1') + 0.05, 0.35);
     dec.target('n', new Vector3(0, 0.5, 0)).send(tl, 'n', enter('p1') + 0.15, 0.55);
-    NODES.forEach((n, i) => tl.to(g.n(n.id), { rise: 1 }, at('p1', 0.12) + i * 0.13, 0.65, 'outBack'));   // behind the banner
+    NODES.forEach((n, i) => tl.to(g.n(n.id), { rise: 1 }, start('p1') + 0.1 + i * 0.13, 0.65, 'outBack'));   // behind the banner, up before the voice
     // the flight rows land first (quick stagger), then each flight flies from its row into its arc
     tl.to(dec.row(1), { on: 1 }, word('p1', 'Each flight') - 0.3, 0.3);
     EDGES.forEach((_, i) => tl.to(dec.row(2 + i), { on: 1 }, word('p1', 'Each flight') - 0.2 + i * 0.08, 0.3));

@@ -66,7 +66,9 @@ export class CodePanel {
     setStyle(this.root, 'transform', `translate(${(v.x + 80 * (1 - a)).toFixed(1)}px,${v.y.toFixed(1)}px) perspective(1600px) rotateY(${(v.tilt - 18 * (1 - a)).toFixed(2)}deg)`);
     this.rows.forEach((r, i) => {
       const u = clamp(v.reveal - i);
-      setStyle(r, 'opacity', (0.08 + 0.92 * u).toFixed(3));
+      // no ghost of the lines still to come, and each line is fully opaque a third of the way into its reveal (it
+      // keeps sliding in): faint half-revealed code is unreadable text on screen (qa.py moving-text)
+      setStyle(r, 'opacity', clamp(3 * u).toFixed(3));
       setStyle(r, 'transform', `translateX(${(18 * (1 - u)).toFixed(1)}px)`);
       const act = v.line >= 0 && Math.abs(v.line - i) < 0.5;
       if (r.__act !== act) { r.__act = act; r.classList.toggle('active', act); }

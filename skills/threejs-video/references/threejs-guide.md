@@ -115,7 +115,8 @@ the previous one is at that moment, so seeking any `t` in any order gives the sa
 Overlay (DOM, crisp at any size; text accepts `**bold**` and `^(superscript)` via `fmt`):
 
 - **`frame(ui)`, `new Captions(ui)`, `new ChapterMarks(ui)`** - vignette, the caption band (current line's
-  `cap`, two lines max, words brighten as spoken), comic chapter banner at each chapter start and the
+  `cap`, two lines max, words brighten as spoken; it fades in just before a chapter's first voice and out after
+  its last line, and inside a chapter the next caption replaces the last at the line change, never half-faded), comic chapter banner at each chapter start and the
   "01 THE PROBLEM" corner tag. Automatic from TIMING.
 - **`new TitleCard(ui, { kicker, title, title2, sub })`** - props `on`, `k` (entrance 0..1).
 - **`new Card(ui, { kicker, big, small, top })`** - centred card (recap, definitions); prop `on`.
@@ -159,7 +160,9 @@ at the start of its tween (`badge(i, value, tone, time)`, `relabel(a, b, label, 
 **Chapter banners.** The banner sweeps in 0.78 s before a chapter starts and sweeps out 0.5-0.8 s into it.
 Nothing may sit under it: a chapter's panels and badges leave by `leave(id)` (= `end(id) - 0.35`, with a fade of
 0.3 s or less) on its last line, and the next chapter's panels enter at `enter(id)` (= `start(id) + 0.7`, once
-the banner has gone) on its first; the 3D subject may change behind the banner. Check in motion after the
+the banner has gone) on its first; the 3D subject may change behind the banner. A chapter's first line has a
+1 s lead (the voice starts at `start(id) + 1.0`), so key the subject's entrance to `start(id)`, never to `at(id)`:
+it must be on screen as the voice starts (qa.py `chapter-entry`). Check in motion after the
 render: `ffmpeg -ss <start-0.6> -t 1.6 -i build/silent.mp4 -vf fps=10,scale=960:-1,tile=4x4 -frames:v 1 chN.jpg`
 for every chapter.
 
@@ -168,7 +171,7 @@ then send each flight from its row into its arc.
 
 ```js
 tl.to(dec.p, { on: 1 }, enter('p1'), 0.4);
-NODES.forEach((n, i) => tl.to(g.n(n.id), { rise: 1 }, at('p1', 0.12) + i * 0.13, 0.65, 'outBack'));   // behind the banner
+NODES.forEach((n, i) => tl.to(g.n(n.id), { rise: 1 }, start('p1') + 0.1 + i * 0.13, 0.65, 'outBack'));   // behind the banner, up before the voice
 EDGES.forEach((_, i) => tl.to(dec.row(2 + i), { on: 1 }, word('p1', 'Each flight') - 0.2 + i * 0.08, 0.3));
 EDGES.forEach(([a, b], i) => {
   const t0 = word('p1', 'Each flight') + 0.15 + i * 0.32;   // every row is in before the first flyer leaves

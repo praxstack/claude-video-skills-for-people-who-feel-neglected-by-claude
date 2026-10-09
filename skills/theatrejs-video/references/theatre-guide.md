@@ -175,7 +175,10 @@ it. Add it to `components` in world.js. Keep imports DOM-free at module level (b
   from a spoken word. Pair it with `R.mood('night'|'ember'|'neon'|'dawn'|'dusk', t)` for a colour arc across the
   film. It returns `{ t0, end, back, shown }`: move the camera and the graph between `t0` and `back` (nobody sees
   it; `shots.js` uses `hidden(c)` for the duration), take the old chapter's panels off by `t0` and bring the new
-  ones in at `end` or later.
+  ones in at `end` or later. A chapter's first line has a 1 s lead (its voice starts 1 s after its slot start), so
+  anything the subject needs to be on screen (a graph appearing for the first time, as in chapter 1) enters at
+  `back`, as the card leaves, never at `T.at(first line)`: qa.py's `chapter-entry` check wants it there as the
+  voice starts.
 - **Decode an input:** `s.to('Decoder', { in: 1, rows: 11 }, ...)`, then per row
   `s.to(\`Decoder / fly ${i}\`, { u: 1 }, T.word(id, '...'), 0.9, 'inOut')` with the edge's `draw` and `label`
   tweened as the chip lands.
