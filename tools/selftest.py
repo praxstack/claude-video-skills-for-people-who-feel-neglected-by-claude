@@ -226,6 +226,9 @@ def test_managed_python(tmp):
           "a package that cannot be installed anywhere fails with pip's reason instead of looping", r.stderr)
     # where the system allows it, pip installs into a user site folder on its own; made during the run, it is not
     # on sys.path until pydeps adds it
+    if subprocess.run([py, "-m", "pip", "--version"], capture_output=True, env=env).returncode != 0:
+        print(f"  skip {py} has no pip module (Debian without python3-pip), so nothing installs into its user site")
+        return
     venv2 = os.path.join(tmp, "venv-unused")
     env2 = dict(env, VIDEO_SKILLS_VENV=venv2, PIP_BREAK_SYSTEM_PACKAGES="1", PIP_USER="1",
                 PYTHONUSERBASE=os.path.join(tmp, "userbase-new"))
