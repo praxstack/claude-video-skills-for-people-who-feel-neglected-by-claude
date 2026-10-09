@@ -6,7 +6,9 @@
   timing emit      caption text cannot break out of the generated timing.py (voice.py)
   fresh machine    voice.py imports without numpy/soundfile installed (it installs them itself, in main)
   managed python   where pip refuses (PEP 668: Homebrew, Debian/Ubuntu), packages go into the pipeline's own
-                   environment and later scripts switch to it (pydeps.py; offline, with a local wheel)
+                   environment and later scripts switch to it; a user-site install is importable at once
+                   (pydeps.py; offline, with a local wheel, ignoring pip.conf)
+  pip missing      a Python with no pip module (Debian without python3-pip) uses that environment too (pydeps.py)
   whoosh           the chapter whoosh ends before the chapter's first word (music.py)
   source identity  a scene-source edit voids the stills review and the render (vstate.py)
   qa coverage      a QA report missing a hard check fails the gate; silent lines count as not found (vstate.py, qa.py)
@@ -14,11 +16,13 @@
   captions         a long caption with no space splits instead of crashing; rounding carries into the seconds
   voice cache      unsafe line ids are refused; a fallback engine's clips are reused for the same request (voice.py)
   packaging        symlinked sources and deliver folders are refused before anything is written (package.py)
-  deliver folder   --to never empties a folder package.py did not make, nor the project; checks run before writes
-  voice engines    a robotic clip reused next to natural ones fails the voice gate; a no-op re-run keeps the timing
-                   hash; an explicit voice goes to its own engine (voice.py, vstate.py)
+  deliver folder   package.py never empties a folder it did not make (by --to or a custom deliver path), nor the
+                   project; only the project's own deliver/ is exempt; checks run before writes
+  voice engines    a robotic clip reused next to natural ones fails the voice gate, even with its engine record
+                   deleted; a no-op re-run keeps the timing hash; an explicit voice goes to its own engine
   qa holes         a long black opening fails; a skipped check cannot be waived; a waiver needs a reason (qa.py)
-  text gates       code in a brief is not a heading; a string chapter or numeric id fails the script gate cleanly
+  text gates       code in a brief is not a heading, nested fences included; a string chapter or numeric id fails
+                   the script gate cleanly
   file server      a symlink or ../ cannot leave the served folder (servepath.mjs, node)
   segment manifest a tampered or gapped resume manifest is refused, by capture.mjs too; ' in a path survives the
                    concat list (segmanifest.mjs, node)
@@ -165,12 +169,9 @@ def managed_python():
     return None
 
 
-def test_managed_python(tmp):
-    print("managed python")
-    py = managed_python()
-    if not py:
-        print("  skip no externally managed Python with venv support on this machine")
-        return
+def pydeps_scripts(tmp):
+    """A local wheel and three scripts beside a copy of pydeps.py: need.py, nowhere.py (a package that does not
+    exist) and later.py (a later pipeline script)."""
     import zipfile
     whl = os.path.join(tmp, "vskprobe-1.0-py3-none-any.whl")
     with zipfile.ZipFile(whl, "w") as z:
@@ -189,14 +190,29 @@ def test_managed_python(tmp):
         f.write(head + "pydeps.need('vskmissing', sys.argv[1])\n")
     with open(os.path.join(sd, "later.py"), "w") as f:
         f.write(head + "pydeps.ensure('vskprobe')\nimport vskprobe\nprint('prefix', sys.prefix, 'X', vskprobe.X)\n")
-    venv = os.path.join(tmp, "venv")
-    # pip as the distribution ships it: no pip.conf (GitHub's Ubuntu runners set break-system-packages in
-    # /etc/pip.conf, so pip there does not refuse) and a user site folder of the test's own
+    return sd, whl
+
+
+def pip_env(tmp, venv):
+    """pip as the distribution ships it: no pip.conf (GitHub's Ubuntu runners set break-system-packages in
+    /etc/pip.conf, so pip there does not refuse), no index, and a user site folder of the test's own."""
     env = dict(os.environ, VIDEO_SKILLS_VENV=venv, PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1",
                PIP_CONFIG_FILE=os.devnull, PYTHONUSERBASE=os.path.join(tmp, "userbase"))
     for k in ("VIDEO_SKILLS_PYDEPS_SWITCHED", "PIP_BREAK_SYSTEM_PACKAGES", "PIP_USER", "PIP_TARGET", "PIP_PREFIX",
               "PIP_REQUIRE_VIRTUALENV", "PYTHONNOUSERSITE"):
         env.pop(k, None)
+    return env
+
+
+def test_managed_python(tmp):
+    print("managed python")
+    py = managed_python()
+    if not py:
+        print("  skip no externally managed Python with venv support on this machine")
+        return
+    sd, whl = pydeps_scripts(tmp)
+    venv = os.path.join(tmp, "venv")
+    env = pip_env(tmp, venv)
     r = subprocess.run([py, os.path.join(sd, "need.py"), whl], capture_output=True, text=True, env=env, timeout=300)
     check(r.returncode == 0 and f"prefix {venv} X 1" in r.stdout and "externally" not in r.stdout,
           f"pip refuses {py}: the package lands in the pipeline's environment and the script finishes there", r.stderr)
@@ -215,6 +231,21 @@ def test_managed_python(tmp):
     r = subprocess.run([py, os.path.join(sd, "need.py"), whl], capture_output=True, text=True, env=env2, timeout=300)
     check(r.returncode == 0 and " X 1" in r.stdout and venv2 not in r.stdout and not os.path.exists(venv2),
           "a package pip puts in a user site folder made during the run is imported there", r.stderr)
+
+
+def test_pip_missing(tmp):
+    print("pip missing")
+    nopip = os.path.join(tmp, "nopip")  # a real Python with venv but no pip module, like Debian without python3-pip
+    r = subprocess.run([sys.executable, "-m", "venv", "--without-pip", nopip], capture_output=True, text=True)
+    py = os.path.join(nopip, "bin", "python")
+    if r.returncode != 0 or subprocess.run([py, "-c", "import ensurepip"], capture_output=True).returncode != 0:
+        return skip("this Python cannot make a virtual environment with pip")
+    sd, whl = pydeps_scripts(tmp)
+    venv = os.path.join(tmp, "venv")
+    r = subprocess.run([py, os.path.join(sd, "need.py"), whl], capture_output=True, text=True, env=pip_env(tmp, venv),
+                       timeout=300)
+    check(r.returncode == 0 and f"prefix {venv} X 1" in r.stdout,
+          "a Python without pip installs into the pipeline's environment and the script finishes there", r.stderr)
 
 
 def test_whoosh(tmp):
@@ -444,6 +475,20 @@ def test_deliver_folder(tmp):
     r2 = package(pr, "--to", fresh)
     check(r1.returncode == 0 and r2.returncode == 0 and os.path.exists(os.path.join(fresh, "source", "scene.js")),
           "a new folder is delivered to, and delivering to it again replaces only what package.py wrote")
+    archive = pr.p("archive")
+    os.makedirs(os.path.join(archive, "source"))
+    pathlib.Path(archive, "source", "keep.txt").write_text("not the pipeline's")
+    pr.s = json.load(open(pr.p(".video-state.json")))
+    pr.s["config"]["deliver"] = "archive"
+    pr.save()
+    r = package(pr)
+    check(r.returncode != 0 and pathlib.Path(archive, "source", "keep.txt").exists(),
+          "a custom deliver folder in the project (set deliver=archive) that already holds files is refused")
+    pr.s["config"]["deliver"] = "deliver"
+    pr.save()
+    os.makedirs(pr.p("deliver"), exist_ok=True)
+    pathlib.Path(pr.p("deliver", "old-take.mp4")).write_bytes(b"x")
+    check(package(pr).returncode == 0, "the project's own deliver/ is delivered to even with files already in it")
     pr2 = package_project(tmp, "dlv-link")
     outside = os.path.join(tmp, "outside-src")
     os.makedirs(outside)
@@ -471,6 +516,12 @@ def test_voice_engines(tmp):
     g = vs.gate_voice(pr)
     check(failed(g, "one engine voiced every line") and failed(g, "robotic"),
           "robotic clips reused beside a natural engine fail the voice gate, whatever timing.json says")
+    for i in (0, 1):
+        os.remove(pr.p("voice", "lines", f"l{i}.wav.key"))
+    t = json.load(open(pr.p("timing.json")))
+    json.dump(dict(t, engines=["espeak-ng", "kokoro"]), open(pr.p("timing.json"), "w"))
+    check(failed(vs.gate_voice(pr), "robotic"),
+          "deleting the robotic clips' engine records does not hide them from the voice gate")
     if not (have("numpy") and have("soundfile")):
         return skip("voice.py main needs numpy and soundfile for the cache runs")
     import numpy as np
@@ -558,6 +609,10 @@ def test_text_gates(tmp):
     pathlib.Path(pr.p("brief.md")).write_text(head + "## Facts\nVerified: compiled and ran, output 7.\n```python\n"
                                               "# output check: compare the printed path with the expected one\nx = 1\n```\n")
     check(failed(v.gate_brief(pr), "brief has a 'Output' section"), "a # comment in a code block does not count as the Output heading")
+    nested = "````markdown\nA brief can show a fenced block:\n```\n## Output\nan example heading inside it\n```\n````\n"
+    pathlib.Path(pr.p("brief.md")).write_text(head + "## Facts\nVerified: compiled and ran, output 7.\n" + nested)
+    check(failed(v.gate_brief(pr), "brief has a 'Output' section"),
+          "a ``` line inside a ```` block does not end it, so a heading there is still code")
     lines = [{"id": f"p{i}", "chapter": "1", "cap": "hi", "say": "hi"} for i in range(3)]
     json.dump({"meta": {"title": "t", "chapters": ["Intro", "One"]}, "lines": lines}, open(pr.p("script.json"), "w"))
     check(failed(v.gate_script(pr), "chapter must be a whole number"), "a chapter written as a string fails the script gate")
@@ -695,10 +750,11 @@ def test_themes(tmp):
 def main():
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
-        for t in (test_stale_phase, test_download_hash, test_emit, test_fresh_machine, test_managed_python, test_whoosh, test_source_identity,
-                  test_qa_coverage, test_legibility, test_captions, test_voice_cache, test_packaging, test_deliver_folder,
-                  test_voice_engines, test_qa_holes, test_text_gates, test_file_server,
-                  test_segment_manifest, test_shared_sync, test_frontmatter, test_themes):
+        for t in (test_stale_phase, test_download_hash, test_emit, test_fresh_machine, test_managed_python,
+                  test_pip_missing, test_whoosh, test_source_identity, test_qa_coverage, test_legibility,
+                  test_captions, test_voice_cache, test_packaging, test_deliver_folder, test_voice_engines,
+                  test_qa_holes, test_text_gates, test_file_server, test_segment_manifest, test_shared_sync,
+                  test_frontmatter, test_themes):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)

@@ -56,7 +56,8 @@ def unsafe_dest(root, dest, inside, src=None):
       - a symlink as the folder or its source/ (deletes and writes would land outside it),
       - a relative deliver path (the default) that resolves outside the project,
       - the project itself, any folder that holds it, or a folder inside the scene source,
-      - a folder chosen with --to that already holds files and was not made by package.py (no marker)."""
+      - any folder but the project's own deliver/ that already holds files and was not made by package.py (no
+        marker), including a custom relative deliver path such as `vstate.py set deliver=archive`."""
     sd = os.path.join(dest, "source")
     for p in (dest, sd):
         if os.path.islink(p):
@@ -69,7 +70,8 @@ def unsafe_dest(root, dest, inside, src=None):
             return f"the deliver folder {real_dest} is or holds {os.path.realpath(p)}; deliver to a folder of its own"
     if src and os.path.commonpath([os.path.realpath(src), real_dest]) == os.path.realpath(src):
         return f"the deliver folder {real_dest} is inside the scene source; deliver to a folder of its own"
-    if (not inside and os.path.isdir(dest) and os.listdir(dest)
+    own = real_dest == os.path.join(real_root, "deliver")
+    if (not own and os.path.isdir(dest) and os.listdir(dest)
             and not os.path.isfile(os.path.join(dest, MARKER))):
         return (f"{dest} already holds files that package.py did not deliver (its source/ would be replaced); "
                 f"pass a new or empty folder, e.g. --to {os.path.join(dest, os.path.basename(root))}")

@@ -188,13 +188,17 @@ class Project:
 # ----------------------------------------------------------------------------- gates
 def md_sections(text):
     """(heading, body) for each '#', '##' or '###' heading. A heading needs a space after its #s, and lines inside
-    a ``` or ~~~ fence are body text, so `#include <vector>` or a `# comment` in a code block is not a heading."""
+    a ``` or ~~~ fence are body text, so `#include <vector>` or a `# comment` in a code block is not a heading.
+    As in CommonMark, only a bare run of the opening character at least as long as the opening fence closes it."""
     out, fence, head, body = [], None, None, []
     for line in text.splitlines():
-        m = re.match(r"\s*(`{3,}|~{3,})", line)
+        m = re.match(r"\s*(`{3,}|~{3,})(.*)$", line)
         if m:
-            mark = m.group(1)[0]
-            fence = mark if fence is None else (None if fence == mark else fence)
+            run, rest = m.group(1), m.group(2)
+            if fence is None:
+                fence = run
+            elif run[0] == fence[0] and len(run) >= len(fence) and not rest.strip():
+                fence = None
         h = None if (fence or m) else re.match(r"#{1,3}[ \t]+(.+)$", line)
         if h:
             if head is not None:
@@ -324,6 +328,14 @@ def gate_script(pr):
     return g
 
 
+def key_engine(path):
+    """The engine a clip's .wav.key records, or "" when the key is missing or unreadable."""
+    try:
+        return str(json.load(open(path)).get("engine", "")).lower()
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
 def gate_voice(pr):
     g = Gate("voice")
     tpath = pr.p("timing.json")
@@ -335,9 +347,11 @@ def gate_voice(pr):
          "the script changed after voicing: run voice.py again")
     # every clip's own record of the engine that voiced it, not just timing.json's summary: a robotic clip reused
     # from an earlier --allow-robotic run must not pass as the natural engine that voiced the rest
-    keys = [pr.p("voice", "lines", f"{ln.get('id')}.wav.key") for ln in t.get("lines", [])]
-    used = sorted({str(json.load(open(k)).get("engine", "")).lower() for k in keys if os.path.exists(k)})
-    used = used or [str(e).lower() for e in (t.get("engines") or [t.get("engine", "")])]
+    found = [key_engine(pr.p("voice", "lines", f"{ln.get('id')}.wav.key")) for ln in t.get("lines", [])]
+    used = {e for e in found if e}
+    if not found or not all(found):  # a clip without a readable record of its own: timing.json's engines count too
+        used |= {str(e).lower() for e in (t.get("engines") or [t.get("engine", "")]) if e}
+    used = sorted(used) or [""]
     g.ok(len(used) == 1, "one engine voiced every line" + (f" (found {', '.join(used)})" if len(used) > 1 else ""),
          "delete voice/lines and run voice.py again, so one voice reads the whole film")
     engine = used[0] if len(used) == 1 else ", ".join(used)

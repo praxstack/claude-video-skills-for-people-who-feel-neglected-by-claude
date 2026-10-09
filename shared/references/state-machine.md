@@ -55,7 +55,7 @@ timestamp: a re-voiced script makes the render stale, a changed video makes the 
 | render | Full silent render to `build/silent.mp4`, segmented and resumable. | H.264, planned size and fps, duration equals the voice timing (within the larger of 1 s and 1%), newer than the timing and the scene source, made from the current scene source, which is the source whose stills you reviewed (an edit while rendering fails here), all segments done. |
 | mix | `music.py` then `mix.py`. | AAC voice track baked in, yuv420p, bed.m4a exists for voice swaps. |
 | qa | `qa.py`, then look at the contact sheet and stills, `attest qa`. | Report is for the current file; format, duration, loudness, voice-sync, black and flicker pass (a check skipped with `--skip-flicker` cannot be waived; `--waive name="why"` needs its reason); attestation newer than the report. |
-| deliver | Write NOTES.md, `package.py` (into `deliver/`, or with `--to` a new or empty folder; every check runs before it writes). | Every deliverable present; the MP4 is byte-identical to the one that passed QA; NOTES names the voice and the limits. |
+| deliver | Write NOTES.md, `package.py` (into `deliver/`, or a new or empty folder named with `--to` or `set deliver=`; every check runs before it writes). | Every deliverable present; the MP4 is byte-identical to the one that passed QA; NOTES names the voice and the limits. |
 
 Warnings (length outside the target, a frozen shot over 8 s) do not block, but they are carried into
 `vstate.py report` so you mention them.

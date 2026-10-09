@@ -126,8 +126,9 @@ def need(mod, pip_name=None):
         _add_user_site()
         importlib.invalidate_caches()
         return importlib.import_module(mod)
-    # pip refused (externally managed, or no build for this Python): use the environment if it would help
-    if "externally-managed-environment" in err or base_python() != sys.executable or os.path.exists(venv_python()):
+    # pip refused (externally managed, missing, or no build for this Python): use the environment if it would help
+    if ("externally-managed-environment" in err or "No module named pip" in err or base_python() != sys.executable
+            or os.path.exists(venv_python())):
         _switch(f"pip install {pkg} failed here")
     hint = ""
     if not _supported(sys.version_info):
