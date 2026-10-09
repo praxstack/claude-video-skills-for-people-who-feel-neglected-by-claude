@@ -244,7 +244,8 @@ def gate_script(pr):
     ids, bad_ids, missing, hostile = set(), [], [], []
     for ln in lines:
         i = ln.get("id", "")
-        if not re.fullmatch(r"[A-Za-z0-9_\-]+", i or "") or i in ids:
+        # the same rule voice.py applies (ID_RE), so a script that passes here also voices
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", i or "") or i in ids:
             bad_ids.append(i or "<empty>")
         ids.add(i)
         for k in ("chapter", "cap", "say"):

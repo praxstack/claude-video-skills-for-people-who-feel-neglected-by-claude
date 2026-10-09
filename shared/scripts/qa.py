@@ -26,8 +26,14 @@ import json
 import os
 import re
 import subprocess
+import sys
 
-import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+
+if __name__ == "__main__":
+    pydeps.ensure("numpy")  # where pip refuses (Homebrew, Debian/Ubuntu): switch to the pipeline's environment
+import numpy as np  # noqa: E402
 
 
 def sha(path, n=16):

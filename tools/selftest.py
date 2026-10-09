@@ -5,6 +5,8 @@
   model download   a download that does not match its pinned SHA-256 is refused and deleted (voice.py)
   timing emit      caption text cannot break out of the generated timing.py (voice.py)
   fresh machine    voice.py imports without numpy/soundfile installed (it installs them itself, in main)
+  managed python   where pip refuses (PEP 668: Homebrew, Debian/Ubuntu), packages go into the pipeline's own
+                   environment and later scripts switch to it (pydeps.py; offline, with a local wheel)
   whoosh           the chapter whoosh ends before the chapter's first word (music.py)
   source identity  a scene-source edit voids the stills review and the render (vstate.py)
   qa coverage      a QA report missing a hard check fails the gate; silent lines count as not found (vstate.py, qa.py)
@@ -139,6 +141,58 @@ def test_fresh_machine(tmp):
     check(r.returncode == 0 and "imported" in r.stdout, "voice.py loads with numpy and soundfile missing (it installs them in main)")
 
 
+def managed_python():
+    """A Python 3.10+ outside any virtual environment that pip refuses to install into (PEP 668), or None."""
+    import glob
+    for exe in [sys.executable, "/usr/bin/python3", *sorted(glob.glob("/usr/bin/python3.1[0-9]"))]:
+        if not os.path.exists(exe):
+            continue
+        probe = ("import os, sys, sysconfig; m = os.path.join(sysconfig.get_path('stdlib'), 'EXTERNALLY-MANAGED'); "
+                 "print(int(sys.version_info >= (3, 10) and sys.prefix == sys.base_prefix and os.path.exists(m)))")
+        r = subprocess.run([exe, "-c", probe], capture_output=True, text=True)
+        if r.stdout.strip() == "1" and subprocess.run([exe, "-c", "import ensurepip, venv"], capture_output=True).returncode == 0:
+            return exe
+    return None
+
+
+def test_managed_python(tmp):
+    print("managed python")
+    py = managed_python()
+    if not py:
+        print("  skip no externally managed Python with venv support on this machine")
+        return
+    import zipfile
+    whl = os.path.join(tmp, "vskprobe-1.0-py3-none-any.whl")
+    with zipfile.ZipFile(whl, "w") as z:
+        z.writestr("vskprobe.py", "X = 1\n")
+        z.writestr("vskprobe-1.0.dist-info/METADATA", "Metadata-Version: 2.1\nName: vskprobe\nVersion: 1.0\n")
+        z.writestr("vskprobe-1.0.dist-info/WHEEL", "Wheel-Version: 1.0\nGenerator: selftest\nRoot-Is-Purelib: true\nTag: py3-none-any\n")
+        z.writestr("vskprobe-1.0.dist-info/RECORD", "vskprobe.py,,\nvskprobe-1.0.dist-info/METADATA,,\n"
+                   "vskprobe-1.0.dist-info/WHEEL,,\nvskprobe-1.0.dist-info/RECORD,,\n")
+    sd = os.path.join(tmp, "scripts")
+    os.makedirs(sd)
+    shutil.copy2(os.path.join(S, "pydeps.py"), sd)
+    head = "import os, sys\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nimport pydeps\n"
+    with open(os.path.join(sd, "need.py"), "w") as f:
+        f.write(head + "m = pydeps.need('vskprobe', sys.argv[1])\nprint('prefix', sys.prefix, 'X', m.X)\n")
+    with open(os.path.join(sd, "nowhere.py"), "w") as f:
+        f.write(head + "pydeps.need('vskmissing', sys.argv[1])\n")
+    with open(os.path.join(sd, "later.py"), "w") as f:
+        f.write(head + "pydeps.ensure('vskprobe')\nimport vskprobe\nprint('prefix', sys.prefix, 'X', vskprobe.X)\n")
+    venv = os.path.join(tmp, "venv")
+    env = dict(os.environ, VIDEO_SKILLS_VENV=venv, PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1")
+    env.pop("VIDEO_SKILLS_PYDEPS_SWITCHED", None)
+    r = subprocess.run([py, os.path.join(sd, "need.py"), whl], capture_output=True, text=True, env=env, timeout=300)
+    check(r.returncode == 0 and f"prefix {venv} X 1" in r.stdout and "externally" not in r.stdout,
+          f"pip refuses {py}: the package lands in the pipeline's environment and the script finishes there")
+    r = subprocess.run([py, os.path.join(sd, "later.py")], capture_output=True, text=True, env=env, timeout=120)
+    check(r.returncode == 0 and f"prefix {venv} X 1" in r.stdout, "a later script started with that Python switches to the environment")
+    r = subprocess.run([py, os.path.join(sd, "nowhere.py"), os.path.join(tmp, "vskmissing-1.0-py3-none-any.whl")],
+                       capture_output=True, text=True, env=env, timeout=120)
+    check(r.returncode != 0 and "pip install" in r.stderr and r.stderr.count("running nowhere.py again") == 1,
+          "a package that cannot be installed anywhere fails with pip's reason instead of looping")
+
+
 def test_whoosh(tmp):
     print("whoosh")
     if not have("numpy"):
@@ -271,6 +325,12 @@ def test_voice_cache(tmp):
     v = load("voice")
     check(all(not v.valid_id(i) for i in ("../x", "a/b", "", ".hidden", "a" * 40, None, "a b")), "unsafe line ids are refused")
     check(all(v.valid_id(i) for i in ("p1", "ch2-a", "x_9")), "ordinary line ids are accepted")
+    vs, pr = make_project(tmp, "gate-ids")
+    for ids, ok in ((["p1", "ch2-a", "x_9"], True), (["_lead", "p2", "p3"], False), (["a" * 40, "p2", "p3"], False)):
+        lines = [{"id": i, "chapter": 0, "cap": "hi", "say": "hi"} for i in ids]
+        json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+        check(failed(vs.gate_script(pr), "line ids") != ok and all(v.valid_id(i) for i in ids) == ok,
+              f"the script gate and voice.py agree on line ids {ids[0][:12]!r}...")
     req = {"engine": "auto", "voice": "af_heart", "speed": 1.05, "lang": None}
     fallback_key = {"engine": "edge-tts", "voice": "en-US-AriaNeural", "speed": 1.05, "lang": None, "say": "hi", "request": req}
     check(v.same_request(fallback_key, dict(req)), "a clip a fallback engine made is reused for the same request")
@@ -416,7 +476,7 @@ def test_themes(tmp):
 def main():
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
-        for t in (test_stale_phase, test_download_hash, test_emit, test_fresh_machine, test_whoosh, test_source_identity,
+        for t in (test_stale_phase, test_download_hash, test_emit, test_fresh_machine, test_managed_python, test_whoosh, test_source_identity,
                   test_qa_coverage, test_legibility, test_captions, test_voice_cache, test_packaging, test_file_server,
                   test_segment_manifest, test_shared_sync, test_frontmatter, test_themes):
             d = os.path.join(tmp, t.__name__)

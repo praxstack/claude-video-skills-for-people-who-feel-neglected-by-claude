@@ -35,6 +35,9 @@ import sys
 import tempfile
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+
 SR = 24000
 KOKORO_FILES = {
     "kokoro-v1.0.onnx": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx",
@@ -58,18 +61,9 @@ def log(*a):
 
 
 def need(mod, pip_name=None):
-    """Import a module, installing it with pip once if it is missing."""
-    try:
-        return __import__(mod)
-    except ImportError:
-        pkg = pip_name or mod
-        log(f"installing {pkg} ...")
-        r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], capture_output=True, text=True)
-        if r.returncode != 0:
-            r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--user", pkg], capture_output=True, text=True)
-        if r.returncode != 0:
-            raise RuntimeError(f"pip install {pkg} failed: {r.stderr.strip()[-300:]}")
-        return __import__(mod)
+    """Import a module, installing it with pip once if it is missing; where pip refuses (Homebrew, Debian/Ubuntu,
+    Python 3.14) pydeps.py re-runs this script in the pipeline's own environment."""
+    return pydeps.need(mod, pip_name)
 
 
 def sha256_of(path):
