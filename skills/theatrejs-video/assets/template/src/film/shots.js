@@ -11,6 +11,7 @@
 //       back: { t0, end, back, shown }; re-frame between t0 and back, while nothing is visible), R.burst, R.fly a route,
 //       R.reject, R.question / R.answer, R.mood (sky), R.reset, R.land
 import { recipes } from '../theatre/recipes.js';
+import { MOOD } from '../kit/tokens.js';
 
 export default function shots(s, T, W) {
   const R = recipes(s, T, W);
@@ -28,7 +29,7 @@ export default function shots(s, T, W) {
   const hidden = (c) => Math.max(0.3, c.back - c.t0 - 0.05); // re-frame while the chapter card is up: done before the content returns
 
   // ------------------------------------------------------------------ 0 · intro: title over a dolly-in
-  s.set('Sky', { top: '#0B0820', bottom: '#3A1740', glow: '#FF7A3D' }, 0);
+  s.set('Sky', { ...MOOD.dusk }, 0);
   s.set('Camera', { z: -340, y: -70, dof: 0.15 }, 0);
   s.cam({ z: 30, y: 0, dof: 0.75 }, 0, T.after('i1', 0.7), 'inOut');
   s.set('Caption', { in: 0 }, 0);

@@ -9,6 +9,7 @@ generator functions that animate signals; `renderVideo` runs them in headless Ch
 2. Project anatomy
 3. Timing API
 4. Kit catalogue
+   Themes
 5. Recipes
 6. Rendering
 7. Gotchas
@@ -38,6 +39,7 @@ cp -r "$SKILL/assets/template" source
 | `src/data.ts` | the film's facts: graph nodes/edges, input text, the exact C++, dry-run rows, ladder rungs | yes |
 | `src/film.tsx` | the one scene: `setupStage`, then one generator per chapter | yes (the chapter functions) |
 | `src/project.ts` | fonts (@fontsource) awaited before frame 1; size and fps from TIMING | rarely |
+| `src/theme-active.ts` | the active theme: a stub (`THEME = null`, the original palette) or `theme.py emit <id> --format ts` output (Themes) | only via `theme.py emit` |
 | `src/kit/*.ts` | reusable pieces (catalogue below); `kit/theme.ts` holds palette, fonts, sizes, safe area | to restyle |
 | `src/env.d.ts`, `tsconfig.json`, `package.json` | types for `?scene` imports; pinned deps | no |
 
@@ -97,7 +99,44 @@ past it; the stills run prints every LATE cue so you can fix it.
 | Complexity ladder | `new Ladder({rungs: [{name, time: ['n', 'k+1'], space: 'O(k)', cost: 1}]})` | `show(i)`, `pick(i)` |
 | Recursion fan | `new Fan({levels: 5, branch: 3, width: 1000})` | `grow()`, `ringRepeats(level, idx)` |
 | Effects | `burst(st.fx, '700!', {x, y, size, rays})` (`rays: false` in a crowded frame: the speed lines reach ~1.8x the star), `fly(st, '100', fromNode, toNode)`, `counter(txt, fmt)`, `shake(node)` | |
-| Style tokens | `kit/theme.ts`: `C` palette, `F` fonts, `S` sizes (`tiny` 30, `small` 32, `code` 30, `body` and `caption` 40), `W`, `H`, `SAFE`, `STAGE_BOTTOM`; `C.muted` `#B3ADA2` is the dimmest text colour (`C.dim` is never text); orange text uses `inkOf(C.acc)` = `C.accText` `#FF8A5C` (plain `C.acc` text on the dark panels measured under 4.5:1) | |
+| Style tokens | `kit/theme.ts`: `C` palette, `F` fonts, `S` sizes (`tiny` 30, `small` 32, `code` 30, `body` and `caption` 40), `W`, `H`, `SAFE`, `STAGE_BOTTOM`; `C.muted` `#B3ADA2` is the dimmest text colour (`C.dim` is never text); orange text uses `inkOf(C.acc)` = `C.accText` `#FF8A5C` (plain `C.acc` text on the dark panels measured under 4.5:1); a registry theme maps all of it (Themes, below) | |
+
+## Themes
+
+The kit's colours all come from `src/kit/theme.ts`. With no theme it uses the original dark editorial palette,
+exactly as the starter film was verified. A registry theme (`references/themes.md`, 30 of them) lives in one file:
+
+```bash
+python3 $S/vstate.py set theme=<id>                                          # e.g. everforest-light
+python3 $S/theme.py emit <id> --format ts --out source/src/theme-active.ts   # re-emit after themes.json changes
+```
+
+`src/theme-active.ts` ships as a stub (`export const THEME = null`): that means `original`. To go back, copy the
+stub from `$SKILL/assets/template/src/theme-active.ts`. Changing the file re-renders every segment (it is part of
+`source/src`). The visuals gate checks that the file carries the current `theme-id: <id>  sha: <fp>` line.
+
+Role mapping (`themed()` in `kit/theme.ts`):
+
+| Kit role | Theme token |
+|---|---|
+| `C.bg`; backdrop gradient centre/edge | `bg`; the lighter / darker of `bg` and `bg2` |
+| `C.panel`, cards, ladder rows, cells, tags, chips, code panel, lower third body | `panel` (opaque) |
+| node disc gradient | `panel` / `panel2` |
+| `C.ink`, `C.muted` | `text`, `muted` |
+| `C.dim` (idle tracks), `C.line` (borders), `C.edge` (idle edges) | `line2`, `line` (`line2` on light themes), `dim` |
+| `C.acc`, `C.mint`, `C.rose`, `C.gold`, `C.sky` (fills) | `accent`, `good`, `bad`, `gold`, `cool` |
+| text in a hue: `inkOf(c)`, `textOf(c)` (`C.accText`), code syntax | `<hue>Ink`, moved further from the ground (same hue) to 6.3:1 on light themes and 5.5:1 on dark ones: thin mono labels on the drifting stage measured 3.8:1 at the registry's 4.6:1 |
+| label on a filled pill, badge, stamp, wipe: `onOf(c)` | `on<Hue>` |
+| lines and small shapes in a hue: `lineOf(c)` | the fill if it clears 3:1 on the ground, else `<hue>Ink` |
+| glows: `glow(c)`; drop shadows: `drop(a)` | the hue on dark grounds, `shadow` at 0.22 on light ones; `shadow` (x0.35 alpha on light) |
+| chapter wipe (`wipeOf(n)`) and the light pool | key light `lights[(n - 1) % 6]` with its `on<Hue>`; the pool switches light under each card |
+| vignette, caption scrim | toward `deep` (a gentle 0.85 `deep` edge on light themes, never black) |
+| grain | light + dark specks on dark themes; dark `shadow` specks only (multiply-like) on light ones |
+| caption text shadow | `shadow` on dark; a `bg` halo on light |
+| code syntax (`CODE`) | kw `accentInk`, type `coolInk`, num `goodInk`, str `goldInk`, fn `warmInk` (all moved as above), punct/comments `muted`, gutter `dim` |
+
+New scene code keeps the same rule: text takes `C.ink`, `C.muted`, `textOf(hue)`/`inkOf(hue)` or `onOf(fill)`;
+shapes take the fill or `lineOf(hue)`; shadows `drop()`/`glow()`. Never a hex literal in a scene.
 
 ## 5. Recipes (all in the demo `film.tsx`)
 

@@ -20,7 +20,7 @@ import {
   waitFor,
   type ThreadGenerator,
 } from '@motion-canvas/core';
-import {C, F, S, alpha} from './theme';
+import {C, F, S, alpha, glow, inkOf, shade} from './theme';
 import {background} from './clock';
 
 /** A raised panel: gradient fill, soft drop shadow, hairline border. */
@@ -36,9 +36,9 @@ export function panel(props: RectProps = {}): Rect {
         {offset: 1, color: C.panel},
       ],
     }),
-    stroke: '#34323C',
+    stroke: C.border,
     lineWidth: 2,
-    shadowColor: 'rgba(0,0,0,0.62)',
+    shadowColor: shade(0.62),
     shadowBlur: 46,
     shadowOffset: [0, 18],
     ...props,
@@ -58,9 +58,9 @@ export class QuestionCard {
 
   public constructor(props: NodeProps & {width?: number} = {}) {
     const {width = 820, ...rest} = props;
-    this.kicker = new Txt({text: 'QUESTION', fontFamily: F.body, fontWeight: 700, fontSize: S.label, letterSpacing: 5, fill: C.accent});
+    this.kicker = new Txt({text: 'QUESTION', fontFamily: F.body, fontWeight: 700, fontSize: S.label, letterSpacing: 5, fill: inkOf(C.accent)});
     this.text = new Txt({text: '', fontFamily: F.display, fontWeight: 700, fontSize: 46, lineHeight: 58, fill: C.ink, textWrap: true, width: width - 220});
-    this.ans = new Txt({text: '', fontFamily: F.body, fontWeight: 600, fontSize: 40, lineHeight: 50, fill: C.good, textWrap: true, width: width - 80, opacity: 0});
+    this.ans = new Txt({text: '', fontFamily: F.body, fontWeight: 600, fontSize: 40, lineHeight: 50, fill: inkOf(C.good), textWrap: true, width: width - 80, opacity: 0});
     // layout: false on the ring's parts: inside the header row they would otherwise be laid out side by side
     // (squashed into ovals with the number beside them) instead of stacked on one centre
     this.ringBg = new Circle({layout: false, size: 104, stroke: alpha(C.ink, 0.12), lineWidth: 9});
@@ -72,7 +72,7 @@ export class QuestionCard {
       lineCap: 'round',
       startAngle: -90,
       endAngle: () => -90 + 360 * this.frac(),
-      shadowColor: C.accent,
+      shadowColor: glow(C.accent),
       shadowBlur: 14,
     });
     this.secs = new Txt({
@@ -129,7 +129,7 @@ export class QuestionCard {
       this.text.text(question);
       this.ans.text('');
       yield* all(this.text.opacity(1, 0.3), this.kicker.opacity(1, 0.3), this.node.stroke(C.accent, 0.15));
-      yield* this.node.stroke('#34323C', 0.6);
+      yield* this.node.stroke(C.border, 0.6);
     }
   }
   /** Run the countdown ring for `seconds` (the think pause), then hide the ring. */
@@ -141,10 +141,10 @@ export class QuestionCard {
   }
   /** The answer appears under the question, in the "valid" colour. */
   public *answer(text: string, color: string = C.good, d = 0.45): ThreadGenerator {
-    this.ans.fill(color);
+    this.ans.fill(inkOf(color));
     this.ans.text(text);
     yield* all(this.ans.opacity(1, d), this.node.stroke(color, 0.2));
-    yield* this.node.stroke('#34323C', 0.6);
+    yield* this.node.stroke(C.border, 0.6);
   }
   public *hide(d = 0.35): ThreadGenerator {
     yield* all(this.node.opacity(0, d), this.node.y(this.node.y() - 30, d, easeInCubic));
@@ -167,15 +167,15 @@ export class TitleCard {
 
   public constructor(o: {kicker: string; lines: string[]; accent?: string; subtitle?: string; y?: number}) {
     const y0 = o.y ?? -40;
-    const kicker = new Txt({text: o.kicker, y: y0 - 190, fontFamily: F.body, fontWeight: 700, fontSize: S.label, letterSpacing: 7, fill: C.accent, opacity: 0});
+    const kicker = new Txt({text: o.kicker, y: y0 - 190, fontFamily: F.body, fontWeight: 700, fontSize: S.label, letterSpacing: 7, fill: inkOf(C.accent), opacity: 0});
     this.node.add(kicker);
     this.parts.push(kicker);
     o.lines.forEach((ln, i) => {
-      const t = new Txt({y: y0 - 70 + i * 132, fontFamily: F.display, fontWeight: 800, fontSize: S.hero, fill: C.ink, letterSpacing: -2, opacity: 0, shadowColor: 'rgba(0,0,0,0.6)', shadowBlur: 30, shadowOffset: [0, 10]});
+      const t = new Txt({y: y0 - 70 + i * 132, fontFamily: F.display, fontWeight: 800, fontSize: S.hero, fill: C.ink, letterSpacing: -2, opacity: 0, shadowColor: shade(0.6), shadowBlur: 30, shadowOffset: [0, 10]});
       if (o.accent && ln.includes(o.accent)) {
         const [a, b] = ln.split(o.accent);
         t.add(new Txt({text: a}));
-        t.add(new Txt({text: o.accent, fill: C.accent}));
+        t.add(new Txt({text: o.accent, fill: inkOf(C.accent)}));
         t.add(new Txt({text: b}));
       } else t.text(ln);
       this.node.add(t);
@@ -198,7 +198,7 @@ export class TitleCard {
       closed: true,
       fill: C.accent,
       scale: 1.6,
-      shadowColor: C.accent,
+      shadowColor: glow(C.accent),
       shadowBlur: 24,
       position: () => where().position,
       rotation: () => where().tangent.degrees,

@@ -20,6 +20,7 @@
     const x = o.x ?? Math.round((1920 - w) / 2), y = o.y ?? 150;
     const panel = K.el('div', 'panel decoder', o.parent || K.layer.hud, { left: x, top: y, width: w, height: h });
     const inner = K.el('div', 'abs mono', panel, { left: 0, top: 0, width: w, height: h, fontSize: fs });
+    if (tok.themed) inner.style.zIndex = 1; // a theme's token highlight is opaque (K.tint): the text sits on top of it
     o.rows.forEach((r, i) => K.el('div', 'row', inner, { left: px, top: py + i * lh, lineHeight: lh + 'px', height: lh }, colorize(r)));
     K.hidden(panel);
     const toks = {};
@@ -37,7 +38,7 @@
     D.hl = (id, t, tone = 'accent', d = 0.3) => {
       const k = toks[id], c = K.tone(tone);
       if (!k.box) {
-        k.box = K.el('div', 'hlbox', panel, { left: k.sx - x - 7, top: k.sy - y + 4, width: k.len * cw + 14, height: lh - 8, background: c + '2e', border: `2px solid ${c}` });
+        k.box = K.el('div', 'hlbox', panel, { left: k.sx - x - 7, top: k.sy - y + 4, width: k.len * cw + 14, height: lh - 8, background: K.tint(c, 0x2e / 255), border: `2px solid ${c}` });
       }
       tl.fromTo(k.box, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: d, ease: 'power2.out', immediateRender: false }, t);
       return k.box;
@@ -45,9 +46,10 @@
     D.unhl = (id, t, d = 0.3) => { const k = toks[id]; if (k.box) K.hide(k.box, t, d); };
     D.fly = (id, t, d, target, f = {}) => {
       const k = toks[id], c = K.tone(f.tone || 'accent');
-      // lettered in a light tint of the tone (about 9:1 over any chapter light), glowing in the tone itself
-      const ink = gsap.utils.interpolate(c, tok.color.ink, 0.5);
-      const clone = K.el('div', 'abs mono', o.flyParent || K.layer.hud, { left: k.sx, top: k.sy, height: lh, lineHeight: lh + 'px', fontSize: fs, fontWeight: 700, color: ink, whiteSpace: 'pre', textShadow: `0 0 12px ${c}` }, k.text);
+      // lettered in a light tint of the tone (about 9:1 over any chapter light), glowing in the tone itself;
+      // a theme letters it in the tone's ink, with a soft shadow on light grounds instead of a glow
+      const ink = tok.themed ? K.ink(f.tone || 'accent') : gsap.utils.interpolate(c, tok.color.ink, 0.5);
+      const clone = K.el('div', 'abs mono', o.flyParent || K.layer.hud, { left: k.sx, top: k.sy, height: lh, lineHeight: lh + 'px', fontSize: fs, fontWeight: 700, color: ink, whiteSpace: 'pre', textShadow: tok.fx.flyGlow(c) }, k.text);
       K.hidden(clone); K.decor(clone);
       const [cx, cy] = D.pos(id);
       tl.set(clone, { opacity: 1 }, t);
@@ -60,7 +62,8 @@
     };
     D.dimTok = (id, t, op = 0.35) => {
       const k = toks[id];
-      const cover = K.el('div', 'abs', panel, { left: k.sx - x - 4, top: k.sy - y + 6, width: k.len * cw + 8, height: lh - 12, background: '#1a1920' });
+      const cover = K.el('div', 'abs', panel, { left: k.sx - x - 4, top: k.sy - y + 6, width: k.len * cw + 8, height: lh - 12, background: tok.color.cover });
+      if (tok.themed) cover.style.zIndex = 2; // over the text it fades back
       K.hidden(cover);
       tl.to(cover, { opacity: 1 - op, duration: 0.3 }, t);
     };

@@ -26,13 +26,13 @@
     const h = top + o.lines.length * lh + pad - 6;
     const D = { lines: [], bars: [], x: o.x, y: o.y, w, h };
     const g = (D.g = K.svg('g', { 'data-k': 'decoder' }, K.layer.panels));
-    K.svg('rect', { x: o.x + 10, y: o.y + 14, width: w, height: h, rx: 22, fill: 'rgba(0,0,0,0.45)' }, g);
+    K.svg('rect', { x: o.x + 10, y: o.y + 14, width: w, height: h, rx: 22, fill: K.U.panelShadow }, g);
     K.svg('rect', { x: o.x, y: o.y, width: w, height: h, rx: 22, class: 'panel-rect' }, g);
     const tt = K.svg('text', { x: o.x + pad, y: o.y + 48, class: 'kicker-svg' }, g);
     tt.textContent = title;
     o.lines.forEach((line, i) => {
       const y = o.y + top + i * lh;
-      const bar = K.svg('rect', { x: o.x + pad - 12, y: y - lh * 0.5, width: w - 2 * pad + 24, height: lh - 6, rx: 8, fill: K.C.accent, 'fill-opacity': 0.2 }, g);
+      const bar = K.svg('rect', { x: o.x + pad - 12, y: y - lh * 0.5, width: w - 2 * pad + 24, height: lh - 6, rx: 8, fill: K.C.accent, 'fill-opacity': K.FX.markA }, g);
       K.init(bar, { autoAlpha: 0 });
       D.bars.push(bar);
       const tx = K.svg('text', { x: o.x + pad, y: y + size * 0.36, class: 'mono decoder-line' }, g);
@@ -81,6 +81,7 @@
       const c = K.svg('g', { 'data-k': `chip ${text}` }, K.layer.fx);
       K.svg('rect', { x: 0, y: -size * 0.85, width: tw, height: size * 1.7, rx: 12, fill: K.col(co.color ?? 'amber') }, c);
       const tx = K.svg('text', { x: 18, y: size * 0.36, class: 'mono chip-text' }, c);
+      tx.style.fill = K.on(co.color ?? 'amber');
       tx.textContent = text;
       const dur = co.dur ?? 0.9;
       const sx = from[0] - 18, sy = from[1];
@@ -123,7 +124,7 @@
    * The highlighted range is shown with a bar; other revealed lines dim (to opacity 0.75, still >= 4.5:1) while
    * something has focus.
    */
-  const DIM = 0.75;
+  const DIM = K.FX.codeDim;   // 0.75 in the original palette; 1 (no dimming) in a theme, whose inks have no headroom
   K.codePanel = function (o) {
     const size = o.size ?? K.Z.code, lh = Math.round(size * (o.lh ?? 1.45));
     const src = o.code.replace(/^\n+|\s+$/g, '').split('\n');
@@ -178,7 +179,7 @@
         P.lines.forEach((l, i) => {
           const want = e.a ? i + 1 < e.a || i + 1 > e.b : false;
           // dimmed context stays readable (>= 4.5:1 for every token colour on the panel); the bar marks the focus
-          if (want !== dim[i]) { K.to(l.tx, { opacity: want ? DIM : 1, duration: d }, e.t); dim[i] = want; }
+          if (want !== dim[i] && DIM < 1) { K.to(l.tx, { opacity: want ? DIM : 1, duration: d }, e.t); dim[i] = want; }
         });
         cur = e;
       });
@@ -224,7 +225,7 @@
       return t + o.cols.length * stagger + 0.3;
     };
     const rings = [];
-    Tb.ring = (id, ci, t, ro = {}) => rings.push({ id, ci, t, color: K.col(ro.color ?? 'accent'), dur: ro.dur ?? 1.4 });
+    Tb.ring = (id, ci, t, ro = {}) => rings.push({ id, ci, t, color: K.vis(ro.color ?? 'accent'), dur: ro.dur ?? 1.4 });
     Tb.cell = (id, ci) => {
       const r = Tb.rows[id];
       return { x: o.x + lw + ci * (cw + gap), y: o.y + head0 + 40 + gap + r.ri * (ch + gap), w: cw, h: ch };
@@ -241,13 +242,13 @@
         evs.forEach((e) => {
           const c = Tb.rows[e.id].cells[e.ci];
           const sp = K.html('span', String(e.v) === '∞' ? 'inf' : '', K.esc(e.v), c.cell);
-          if (e.o.color) sp.style.color = K.col(e.o.color);
+          if (e.o.color) sp.style.color = K.cellInk(e.o.color);
           if (e.t < 0) { prev = sp; return; }
           K.init(sp, { autoAlpha: 0, y: 34 });
           K.to(sp, { autoAlpha: 1, y: 0, duration: 0.35, ease: 'back.out(1.6)' }, e.t);
           if (prev) K.to(prev, { autoAlpha: 0, y: -34, duration: 0.25, ease: 'power2.in' }, e.t);
           if (e.o.flash !== false) {
-            const fc = K.col(e.o.flash && e.o.flash !== true ? e.o.flash : e.o.color ?? 'accent');
+            const fc = K.flashCol(e.o.flash && e.o.flash !== true ? e.o.flash : e.o.color ?? 'accent');   // a tint in themes
             K.fromTo(c.cell, { backgroundColor: fc }, { backgroundColor: K.C.bg2, duration: 0.9, ease: 'power2.out' }, e.t);
           }
           prev = sp;
@@ -280,7 +281,7 @@
         `<span class="cx mono">${K.fmt(r.time ?? '')}</span><span class="sp mono">${K.fmt(r.space ?? '')}</span>` +
         `<i class="cost"><b></b></i>` + (r.note ? `<span class="note">${K.esc(r.note)}</span>` : ''), el);
       const bar = row.querySelector('.cost b');
-      bar.style.background = r.cost > 0.75 ? K.C.rose : r.cost > 0.4 ? K.C.amber : K.C.mint;
+      bar.style.background = K.vis(r.cost > 0.75 ? 'rose' : r.cost > 0.4 ? 'amber' : 'mint');
       K.init(row, { autoAlpha: 0, x: -40 });
       K.init(bar, { scaleX: 0, transformOrigin: '0% 50%' });
       Ld.rows.push({ row, bar, cost: r.cost ?? 0.5 });
@@ -306,9 +307,9 @@
       ev.sort((a, b) => a.t - b.t);
       let cur = -1, picked = -1;
       ev.forEach((e) => {
-        if (cur >= 0 && cur !== e.i && cur !== picked) K.to(Ld.rows[cur].row, { backgroundColor: 'rgba(255,255,255,0.035)', borderColor: 'rgba(242,237,228,0.10)', duration: 0.3 }, e.t);
-        const c = e.pick ? 'rgba(123,227,181,0.16)' : 'rgba(255,91,46,0.14)';
-        K.to(Ld.rows[e.i].row, { backgroundColor: c, borderColor: e.pick ? K.C.mint : K.C.accent, duration: 0.35 }, e.t);
+        if (cur >= 0 && cur !== e.i && cur !== picked) K.to(Ld.rows[cur].row, { backgroundColor: K.U.rungBg, borderColor: K.U.rungLine, duration: 0.3 }, e.t);
+        const c = e.pick ? K.U.rungPick : K.U.rungFocus;
+        K.to(Ld.rows[e.i].row, { backgroundColor: c, borderColor: K.vis(e.pick ? 'mint' : 'accent'), duration: 0.35 }, e.t);
         cur = e.i;
         if (e.pick) picked = e.i;
       });
@@ -320,10 +321,10 @@
   /** K.meter({x | right, y, label, value, color}) .show(t) .to(t, value, d) .hide(t)   (numbers only) */
   K.meter = function (o) {
     const el = K.html('div', 'meter', `<span class="lab">${K.esc(o.label ?? '')}</span><span class="val mono">${o.value ?? 0}</span>`, K.ui,
-      { top: `${o.y}px`, borderColor: K.col(o.color ?? 'amber') });
+      { top: `${o.y}px`, borderColor: K.vis(o.color ?? 'amber') });
     if (o.right !== undefined) el.style.right = `${o.right}px`; else el.style.left = `${o.x}px`;
     const val = el.lastChild;
-    val.style.color = K.col(o.color ?? 'amber');
+    val.style.color = K.ink(o.color ?? 'amber');
     K.init(el, { autoAlpha: 0, y: 16 });
     let last = -1;
     return {

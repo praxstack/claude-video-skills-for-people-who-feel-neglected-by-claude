@@ -12,6 +12,7 @@ import '@fontsource/jetbrains-mono/700.css';
 import '@fontsource/jetbrains-mono/800.css';
 import '@fontsource/bangers/400.css';
 import {TIMING} from './timing';
+import {C} from './kit/theme';
 import film from './film?scene';
 
 // Wait for every face before the first frame is measured or drawn (otherwise early frames use a fallback).
@@ -28,7 +29,7 @@ await document.fonts.ready;
 export default makeProject({
   scenes: [film],
   settings: {
-    shared: {size: {x: TIMING.width, y: TIMING.height}, background: '#0B0B0D'},
+    shared: {size: {x: TIMING.width, y: TIMING.height}, background: C.bg},
     rendering: {fps: TIMING.fps},
   },
 });

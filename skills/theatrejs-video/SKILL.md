@@ -120,7 +120,8 @@ A new film rewrites two files and keeps the kit:
 - `source/src/film/shots.js`: **when** things happen. Every keyframe, keyed to line ids.
 
 The demo implements `examples/mini` line by line and is the pattern to copy. Change the look in
-`source/src/kit/tokens.js` (palette, sky moods, fonts). The guide (`references/theatre-guide.md`) has the timing
+`source/src/kit/tokens.js` (palette, sky moods, fonts); for a registry theme, emit it into
+`source/src/kit/theme.js` (guide section 13, Themes). The guide (`references/theatre-guide.md`) has the timing
 API, the shot builder, the kit catalogue and the recipes:
 
 - decode an input

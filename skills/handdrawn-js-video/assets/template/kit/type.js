@@ -9,6 +9,7 @@ const FONT_FILES = {
   brush: 'fonts/caveat-brush-latin-400-normal.woff',
 };
 async function loadFonts() {
+  if (S.fontFiles) Object.assign(FONT_FILES, S.fontFiles); // a style may letter in other fonts (kit/styles/)
   for (const [k, f] of Object.entries(FONT_FILES)) {
     const r = await fetch(f); if (!r.ok) throw new Error(`font ${f}: HTTP ${r.status} (serve the folder over http, not file://)`);
     FONTS[k] = opentype.parse(await r.arrayBuffer());
@@ -83,6 +84,7 @@ function shape(text, fk = 'hand') {
 }
 function measureText(text, fk = 'hand', size = 40) {
   if (fk === 'mono') { SCRATCH.font = `400 ${size}px "${S.font.mono}"`; return SCRATCH.measureText('M').width * text.length; }
+  if (S.fontSize) size = S.fontSize(fk, size);
   return shape(text, fk).width * size;
 }
 function wrapText(text, fk, size, maxW) {
@@ -103,6 +105,7 @@ function drawText(ctx, text, x, y, o = {}) {
   text = String(text);
   let size = o.size || S.size.body; const fk = o.font || 'hand';
   if (fk === 'mono') return drawMono(ctx, text, x, y, o);
+  if (S.fontSize) size = S.fontSize(fk, size); // a style's font may run small (Caveat's x-height is 0.37 em)
   const sh = shape(text, fk);
   if (o.maxW && sh.width * size > o.maxW) size = o.maxW / sh.width;
   const wpx = sh.width * size, alpha = o.alpha ?? 1;
@@ -111,7 +114,7 @@ function drawText(ctx, text, x, y, o = {}) {
   const y0 = o.base === 'middle' ? y + size * 0.3 : o.base === 'top' ? y + size * 0.78 : y;
   const color = o.vivid ? o.color || S.ink : textInk(o.color || S.ink), fill = S.stroke.chalk ? chalkStyle(ctx, color) : color;
   const write = o.write ?? 1, head = write * sh.ink;
-  const boil = o.boil || 0, seed = seedOf(o.seed ?? text), k = o.t != null ? boilKey(o.t) : 0;
+  const boil = (o.boil || 0) * (S.textBoil ?? 1), seed = seedOf(o.seed ?? text), k = o.t != null ? boilKey(o.t) : 0;
   ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x0, y0); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   let tip = null;
   for (let i = 0; i < sh.items.length; i++) {
@@ -123,7 +126,7 @@ function drawText(ctx, text, x, y, o = {}) {
     const sz = size * it.sc; ctx.scale(sz, sz);
     if (it.kind === 'g') {
       if (o.halo && q >= 1) { ctx.strokeStyle = o.halo; ctx.lineWidth = (o.haloW ?? 7) / sz; ctx.stroke(it.gd.path); }
-      if (q >= 1) { ctx.fillStyle = fill; ctx.fill(it.gd.path); }
+      if (q >= 1) { ctx.fillStyle = fill; ctx.fill(it.gd.path); if (S.textStroke) { ctx.strokeStyle = fill; ctx.lineWidth = S.textStroke; ctx.stroke(it.gd.path); } }
       else {
         ctx.globalAlpha *= 1; ctx.fillStyle = fill; ctx.save(); ctx.globalAlpha *= smooth(0.45, 1, q); ctx.fill(it.gd.path); ctx.restore();
         ctx.strokeStyle = fill; ctx.lineWidth = Math.max(1.2, size * 0.035) / sz;
@@ -147,7 +150,7 @@ function drawText(ctx, text, x, y, o = {}) {
     }
     ctx.restore();
   }
-  if (tip && o.tip !== false) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(tip[0], tip[1], Math.max(1.8, size * 0.045), 0, TAU); ctx.fill(); }
+  if (tip && o.tip !== false) { if (STYLE.penTip) STYLE.penTip(ctx, tip[0], tip[1], color, write); else { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(tip[0], tip[1], Math.max(1.8, size * 0.045), 0, TAU); ctx.fill(); } }
   ctx.restore();
   return wpx;
 }

@@ -25,7 +25,8 @@ from manim import (DOWN, LEFT, PI, RIGHT, TAU, UP, Arrow, Circle, Create, Curved
                    normalize, rate_functions)
 
 from .fx import conceal, disc_shadow, glow, halo, ripple, unconceal
-from .style import (AMBER, BG_DEEP, CORAL, CYAN, DIM, EDGE, INK, MIN_TEXT, MUTED, PANEL, PANEL_HI, SIZE, Z)
+from .style import (AMBER, BG_DEEP, CORAL, CYAN, DIM, EDGE, EDGE_UNDER, INK, MIN_TEXT, MUTED, PANEL, PANEL_HI, SIZE, Z,
+                    ink)
 from .text import H, Mono, T
 
 
@@ -93,7 +94,7 @@ class WGraph(VGroup):
             else:
                 arr = Arrow(s, t, buff=0, color=edge_color, stroke_width=4, tip_length=0.24,
                             max_tip_length_to_length_ratio=0.25, max_stroke_width_to_length_ratio=12)
-            under = arr.copy().set_stroke(BG_DEEP, width=10, opacity=0.55)
+            under = arr.copy().set_stroke(EDGE_UNDER, width=10, opacity=0.55)
             under.set_fill(opacity=0)
             self.edges[(u, v)] = arr
             self.edge_layer.add(arr)
@@ -265,7 +266,7 @@ class WGraph(VGroup):
     def light(self, u, v, color=AMBER, width=6):
         """Edge stays lit: colour, width and a glow behind it. Undo with unlight()."""
         e = self.edges[(u, v)]
-        anims = [e.animate.set_color(color).set_stroke(width=width)]
+        anims = [e.animate.set_color(ink(color)).set_stroke(width=width)]
         if (u, v) in self.glows:
             self.glow_layer.remove(self.glows[(u, v)])
         gl = glow(self.shaft(u, v), color, width=width)
@@ -353,14 +354,14 @@ class WGraph(VGroup):
 
     def fire(self, u, v, color=AMBER, width=12, time_width=0.7):
         """A pulse that runs along the edge (the edge 'fires' / relaxes). Play it."""
-        s = self.shaft(u, v).set_stroke(color, width=width)
+        s = self.shaft(u, v).set_stroke(ink(color), width=width)
         s.set_z_index(Z["edge"] + 1)
         return ShowPassingFlash(s, time_width=time_width)
 
     def mark(self, u, color=CYAN, tag=None, side=DOWN, glow_on=True):
         """Ring colour + glow on a node, optionally a small caps tag (START, END, a cost)."""
         node = self.nodes[u]
-        anims = [node.ring.animate.set_stroke(color, width=5), ripple(node.disc, color)]
+        anims = [node.ring.animate.set_stroke(ink(color), width=5), ripple(node.disc, color)]
         if glow_on:
             if u in self.node_glows:
                 self.glow_layer.remove(self.node_glows[u])
@@ -388,7 +389,7 @@ class WGraph(VGroup):
         """A value label next to a node (a running cost, a dist value). Returns the mobject (add/FadeIn it)."""
         txt = Mono(str(text), size, color, weight="BOLD")
         pill = RoundedRectangle(corner_radius=0.1, width=txt.width + 0.26, height=txt.height + 0.18,
-                                stroke_color=color, stroke_width=1.5, fill_color=BG_DEEP, fill_opacity=0.9)
+                                stroke_color=ink(color), stroke_width=1.5, fill_color=BG_DEEP, fill_opacity=0.9)
         g = VGroup(pill, txt.move_to(pill)).next_to(self.nodes[u].disc, side, buff=0.12)
         g.set_z_index(Z["token"] - 1)
         return g
@@ -403,7 +404,7 @@ def plane_shape(color=INK, scale=1.0):
     tail = P([(-0.21, 0.05), (-0.31, 0.2), (-0.37, 0.2), (-0.33, 0.05)])
     g = VGroup(wing, wing.copy().flip(RIGHT, about_point=np.zeros(3)), tail,
                tail.copy().flip(RIGHT, about_point=np.zeros(3)), body)
-    g.set_fill(color, 1).set_stroke(BG_DEEP, 1.5).scale(scale)
+    g.set_fill(color, 1).set_stroke(EDGE_UNDER, 1.5).scale(scale)
     return g
 
 
@@ -445,7 +446,7 @@ def fly(scene, graph, token, route, until=None, run_time=None, color=AMBER, keep
         per = max(0.2, (total - min(0.25, per / 3)) / max(1, len(legs)))
     tp = None
     if trail:
-        tp = TracedPath(token.get_center, stroke_color=color, stroke_width=5, dissipating_time=0.45)
+        tp = TracedPath(token.get_center, stroke_color=ink(color), stroke_width=5, dissipating_time=0.45)
         tp.set_z_index(Z["token"] - 2)
         scene.add(tp)
     for i, (u, v) in enumerate(legs):
@@ -476,12 +477,12 @@ def fly(scene, graph, token, route, until=None, run_time=None, color=AMBER, keep
             m.heading = heading
             m.move_to(p)
 
-        lit = path.copy().set_stroke(color, width=6)
+        lit = path.copy().set_stroke(ink(color), width=6)
         gl = glow(path, color, width=6)
         lit.set_z_index(Z["edge"] + 1)
         anims = [UpdateFromAlphaFunc(token, move, rate_func=rate),
                  Create(lit, rate_func=rate), Create(gl, lag_ratio=0, rate_func=rate),
-                 graph.edges[(u, v)].animate(rate_func=rate).set_color(color)]
+                 graph.edges[(u, v)].animate(rate_func=rate).set_color(ink(color))]
         if on_edge:
             anims += list(on_edge(i, u, v) or [])
         scene.play(*anims, run_time=per)
@@ -517,8 +518,8 @@ def reject(graph, u, v=None, label=None, color=CORAL):
     p = graph.free_point(u, v, 3.5 * r, 3.5 * r) if v is not None else graph.c(u)
     target = graph.edges[(u, v)] if v is not None else graph.nodes[u]
     cross = VGroup(Line(p + np.array([-r, -r, 0]), p + np.array([r, r, 0])),
-                   Line(p + np.array([-r, r, 0]), p + np.array([r, -r, 0]))).set_stroke(color, width=8)
-    disc = Circle(radius=r * 1.75, stroke_color=color, stroke_width=4, fill_color=BG_DEEP, fill_opacity=0.94)
+                   Line(p + np.array([-r, r, 0]), p + np.array([r, -r, 0]))).set_stroke(ink(color), width=8)
+    disc = Circle(radius=r * 1.75, stroke_color=ink(color), stroke_width=4, fill_color=BG_DEEP, fill_opacity=0.94)
     disc.move_to(p)
     marks = VGroup(disc, cross)
     anims = [FadeIn(disc, scale=1.8, rate_func=rate_functions.ease_out_back), Create(cross, lag_ratio=0.5),

@@ -57,9 +57,9 @@
     const x = o.x ?? 96, y = o.y ?? 170;
     const panel = K.el('div', 'panel code', o.parent || K.layer.hud, { left: x, top: y, width: w, height: h });
     K.el('div', 'bar', panel);
-    ['#FF5F57', '#FEBC2E', '#28C840'].forEach((c, i) => K.el('div', 'dot', panel, { left: 28 + i * 24, background: c }));
+    tok.color.dots.forEach((c, i) => K.el('div', 'dot', panel, { left: 28 + i * 24, background: c }));
     K.el('div', 'fname mono', panel, null, o.title || 'solution.cpp');
-    const cursor = K.el('div', 'cursor', panel, { width: w - 20, height: lh, top, background: K.tone(o.tone || 'accent') + '2a', borderLeft: `4px solid ${K.tone(o.tone || 'accent')}` });
+    const cursor = K.el('div', 'cursor', panel, { width: w - 20, height: lh, top, background: K.tint(K.tone(o.tone || 'accent'), 0x2a / 255), borderLeft: `4px solid ${K.tone(o.tone || 'accent')}` });
     const no = (n) => `<span class="no" style="width:${gutter}px;padding-right:${padR}px">${n}</span>`;
     const rows = parts.map((p, i) => K.el('div', 'ln mono', panel, { top: top + start[i] * lh, height: p.length * lh, lineHeight: lh + 'px', fontSize: fs },
       p.map((s, k) => `${no(k ? '' : i + 1)}<span class="tx">${K.highlight(s)}</span>`).join('\n')));

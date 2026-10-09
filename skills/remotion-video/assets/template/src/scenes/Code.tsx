@@ -4,7 +4,7 @@ import React from 'react';
 import {Span, useF} from '../lib/span';
 import {chapterStart, f, fEnd, fPhrase, fStart, sec} from '../lib/timing';
 import {clamp01, ease, EASE, pop} from '../lib/motion';
-import {C, FONT, SHADOW} from '../kit/tokens';
+import {C, FONT, ink, S, SHADOW} from '../kit/tokens';
 import {Chip, BigO, Label, RichText} from '../kit/Panel';
 import {CodePanel} from '../kit/CodePanel';
 import {DPTable, dpLayout} from '../kit/DPTable';
@@ -73,7 +73,7 @@ const Recap: React.FC = () => {
   const chips = pop(fr, o1 + sec(1.0)); // the cost of the rule, right under it, before the closing line
   return (
     <div style={{position: 'absolute', left: 1070, top: 230, width: 750, padding: '40px 46px', borderRadius: 30, opacity: clamp01(k), transform: `translateX(${(1 - k) * 60}px)`,
-      background: 'linear-gradient(180deg, rgba(36,37,45,0.96), rgba(20,21,26,0.96))', border: `1.5px solid ${C.line2}`, boxShadow: SHADOW.card}}>
+      background: `linear-gradient(180deg, ${S.recapTop}, ${S.recapBot})`, border: `1.5px solid ${C.line2}`, boxShadow: SHADOW.card}}>
       <Label color={C.accent}>Remember</Label>
       <div style={{marginTop: 26, fontFamily: FONT.sans, fontWeight: 800, fontSize: 54, lineHeight: 1.15, color: C.ink, opacity: clamp01(l1), transform: `translateY(${(1 - l1) * 20}px)`}}>
         <RichText text="k stops → k + 1 rounds" num={C.amber} arrow={C.accent} />
@@ -82,7 +82,7 @@ const Recap: React.FC = () => {
         <Chip color={C.amber} size={36}><BigO s="O(k·E)" /><span style={{color: C.ink}}>time</span></Chip>
         <Chip color={C.cyan} size={36}><BigO s="O(n)" /><span style={{color: C.ink}}>space</span></Chip>
       </div>
-      <div style={{marginTop: 30, fontFamily: FONT.serif, fontStyle: 'italic', fontSize: 66, lineHeight: 1.1, color: C.mint, opacity: clamp01(l2), transform: `translateY(${(1 - l2) * 20}px)`}}>
+      <div style={{marginTop: 30, fontFamily: FONT.serif, fontStyle: 'italic', fontSize: 66, lineHeight: 1.1, color: ink(C.mint), opacity: clamp01(l2), transform: `translateY(${(1 - l2) * 20}px)`}}>
         Copy before you update.
       </div>
     </div>

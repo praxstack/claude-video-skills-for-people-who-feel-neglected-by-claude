@@ -8,6 +8,7 @@
   'use strict';
   const K = window.KIT, tl = K.tl, tok = K.tok;
   const hexA = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0');
+  const fx = tok.fx, lk = fx.lightK, bk = fx.bokehK; // light strengths: 1 on dark grounds, softer on light ones
 
   function grainURL(seed = 3) {
     const c = document.createElement('canvas');
@@ -45,7 +46,7 @@
     const draw = (t) => {
       g.clearRect(0, 0, W, H);
       const c = colorAt(t), fade = g.createLinearGradient(0, HY, 0, H);
-      fade.addColorStop(0, `rgba(${c},0)`); fade.addColorStop(0.3, `rgba(${c},0.10)`); fade.addColorStop(1, `rgba(${c},0.30)`);
+      fade.addColorStop(0, `rgba(${c},0)`); fade.addColorStop(0.3, `rgba(${c},${+(0.10 * fx.floorK).toFixed(3)})`); fade.addColorStop(1, `rgba(${c},${+(0.30 * fx.floorK).toFixed(3)})`);
       g.strokeStyle = fade;
       const off = ((t * SPEED) % 1) * CELL;
       g.beginPath();
@@ -72,9 +73,9 @@
     // chapter lights
     chs.forEach((c, i) => {
       const col = tok.light[c.n % tok.light.length], rim = tok.rim[c.n % tok.rim.length];
-      const key = K.decor(K.el('div', 'light', bg, { left: -520, top: -760, width: 1900, height: 1900, background: `radial-gradient(circle, ${hexA(col, 0.30)} 0%, ${hexA(col, 0.10)} 34%, ${hexA(col, 0)} 64%)` }));
-      const rl = K.decor(K.el('div', 'light', bg, { left: 1000, top: 260, width: 1500, height: 1500, background: `radial-gradient(circle, ${hexA(rim, 0.20)} 0%, ${hexA(rim, 0.06)} 38%, ${hexA(rim, 0)} 64%)` }));
-      const hz = K.decor(K.el('div', 'horizon', bg, { background: `radial-gradient(60% 50% at 50% 50%, ${hexA(col, 0.22)} 0%, ${hexA(col, 0)} 100%)` }));
+      const key = K.decor(K.el('div', 'light', bg, { left: -520, top: -760, width: 1900, height: 1900, background: `radial-gradient(circle, ${hexA(col, 0.30 * lk)} 0%, ${hexA(col, 0.10 * lk)} 34%, ${hexA(col, 0)} 64%)` }));
+      const rl = K.decor(K.el('div', 'light', bg, { left: 1000, top: 260, width: 1500, height: 1500, background: `radial-gradient(circle, ${hexA(rim, 0.20 * lk)} 0%, ${hexA(rim, 0.06 * lk)} 38%, ${hexA(rim, 0)} 64%)` }));
+      const hz = K.decor(K.el('div', 'horizon', bg, { background: `radial-gradient(60% 50% at 50% 50%, ${hexA(col, 0.22 * lk)} 0%, ${hexA(col, 0)} 100%)` }));
       const ls = [key, rl, hz];
       const a = i === 0 ? 0 : c.start - 0.5, b = i + 1 < chs.length ? chs[i + 1].start - 0.5 : total + 1;
       if (i === 0) gsap.set(ls, { opacity: 1 });
@@ -90,11 +91,13 @@
       const s = 18 + r() * 110, x = r() * 1920, y = 80 + r() * 900, warm = r() < 0.5;
       const col = warm ? tok.light[0] : tok.rim[0];
       const b = K.decor(K.el('div', 'bokeh', bg, { left: x, top: y, width: s, height: s, opacity: 0.25 + r() * 0.5,
-        background: `radial-gradient(circle, ${hexA(col, 0.20)} 0%, ${hexA(col, 0.08)} 55%, ${hexA(col, 0)} 72%)` }));
+        background: `radial-gradient(circle, ${hexA(col, 0.20 * bk)} 0%, ${hexA(col, 0.08 * bk)} 55%, ${hexA(col, 0)} 72%)` }));
       tl.fromTo(b, { x: 0, y: 0 }, { x: (r() - 0.5) * 160, y: -(60 + r() * 160), duration: total, ease: 'sine.inOut', immediateRender: false }, 0);
     }
     if (o.grain) K.decor(K.el('div', 'grain', K.layer.fx, { backgroundImage: `url(${grainURL()})` }));
-    if (o.vignette) K.layer.fx.classList.add('vig');
+    // the original darkens the whole frame at the edges; a theme shades only the ground (behind the subject), so the
+    // edge never washes text toward deep: theme inks hold 4.6:1 on the surfaces, with little margin to spare
+    if (o.vignette) (tok.themed ? K.layer.bg : K.layer.fx).classList.add('vig');
   };
 
   /** A soft light sweep across the whole frame (chapter changes). */

@@ -109,7 +109,7 @@ function buildFilm() {
   // the tempting cheaper route has two stops: draw it, price it, strike it, stamp it
   g.hl(g.route([0, 1, 2, 3]), { at: land + 0.35, dur: 0.25, color: S.bad, dash: true, until: gone, glow: false, w: 6 });
   const lab = land + 0.45, struck = Math.max(tA + 0.25, lab + 1.1); // written in 0.7 s, struck once readable
-  label('400 · 2 stops', gw(255, 300), { at: lab, until: gone, color: S.bad, size: 40, align: 'left', halo: 'rgba(251,243,226,.9)', strikeAt: struck, dur: 0.7 });
+  label('400 · 2 stops', gw(255, 300), { at: lab, until: gone, color: S.bad, size: 40, align: 'left', halo: S.halo, strikeAt: struck, dur: 0.7 });
   stamp('TOO MANY STOPS', gw(-235, 285), { at: struck + 0.3, until: gone, size: 36, shake: 6 });
   nt.line(9, 'answer =  700', tA + 0.2, { color: S.good, dur: 0.6 }); // two spaces: the ring round 700 clears the '='
   nt.ring(9, { at: tA + 0.7, until: lEnd('p4'), from: 10, color: S.good });
@@ -150,8 +150,8 @@ function buildFilm() {
   g.mark(1, 'stop', { at: vAt('q1', 0.75), until: lEnd('q1'), side: 'up', color: S.gold, size: S.size.label });
   // a1 "Flights. At most k plus one of them.": both flights are labelled on "Flights", the rule lands on "k plus one"
   // on the inner side of each leg (the weight tags own the outer side)
-  label('flight 1', gw(-188, -78), { at: vAt('a1', 0.0), until: lEnd('a1') - 0.2, color: S.accent, size: 42, rot: -0.57, halo: 'rgba(251,243,226,.9)', dur: 0.45 });
-  label('flight 2', gw(166, -82), { at: vAt('a1', 0.15), until: lEnd('a1') - 0.2, color: S.accent, size: 42, rot: 0.5, halo: 'rgba(251,243,226,.9)', dur: 0.45 });
+  label('flight 1', gw(-188, -78), { at: vAt('a1', 0.0), until: lEnd('a1') - 0.2, color: S.accent, size: 42, rot: -0.57, halo: S.halo, dur: 0.45 });
+  label('flight 2', gw(166, -82), { at: vAt('a1', 0.15), until: lEnd('a1') - 0.2, color: S.accent, size: 42, rot: 0.5, halo: S.halo, dur: 0.45 });
   label('k stops → k + 1 flights', gw(470, 40), { at: vAt('a1', 0.3), until: lEnd('a1') - 0.2, font: 'brush', size: 54, color: S.ink, align: 'left', dur: 0.5 });
 
   questionCard('q2', 'a2', { n: 2 });
@@ -214,5 +214,5 @@ function buildFilm() {
   label('k stops → k + 1 rounds', [960, 225], { at: to, until: TIMING_.total + 1, font: 'brush', size: 84, color: S.ink, dur: 1.0, boil: 1 });
   label('copy before you update', [960, 300], { at: sayAt('o1', 'Copy') - 0.6, until: TIMING_.total + 1, size: 50, color: S.accent, dur: 0.6 });
   const land2 = plane.fly([0, 1, 3], { at: lStart('o1') + 1.0, legDur: 0.75, pause: 0.25, trail: S.good, cost: true, hold: TIMING_.total + 1 });
-  callout('700 ✓', gw(560, -300), { at: land2 + 0.05, until: TIMING_.total + 1, size: 66, colors: [S.good, '#E9F7D8'] });
+  callout('700 ✓', gw(560, -300), { at: land2 + 0.05, until: TIMING_.total + 1, size: 66, colors: [S.good, S.goodSoft] });
 }

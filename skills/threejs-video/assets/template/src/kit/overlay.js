@@ -6,7 +6,7 @@
 //   ui.anchor({ world, offset, cls })   an element pinned to a 3D point (labels, badges, bursts)
 //   el(tag, cls, parent, html)          tiny DOM helper;  fmt('O(n^(k+1))') -> HTML with a real superscript
 import * as THREE from 'three';
-import { SIZE } from './style.js';
+import { SIZE, inkOf, onOf, plateOf } from './style.js';
 
 export function el(tag, cls, parent, html) {
   const e = document.createElement(tag);
@@ -77,7 +77,11 @@ export class Anchor {
     const p = this.screen ? { x: this.screen[0], y: this.screen[1], ok: true } : this.ui.project(this.pos());
     if (!p.ok) { show(this.e, 0); return; }
     setText(this.e, fmt(this.format ? this.format(this.n) : this.text), true);
-    if (this.tone !== this._tone) { this._tone = this.tone; this.e.style.setProperty('--tone', this.tone || ''); this.e.classList.toggle('toned', !!this.tone); }
+    if (this.tone !== this._tone) {
+      this._tone = this.tone; const st = this.e.style;
+      st.setProperty('--tone', this.tone || ''); st.setProperty('--tone-ink', inkOf(this.tone || '')); st.setProperty('--tone-on', this.tone ? onOf(this.tone) : ''); st.setProperty('--tone-plate', plateOf(this.tone || ''));
+      this.e.classList.toggle('toned', !!this.tone);
+    }
     const s = this.scale * (0.6 + 0.4 * this.on);
     show(this.e, this.on, `translate(${(p.x + this.dx).toFixed(1)}px, ${(p.y + this.dy).toFixed(1)}px) translate(${this.pivot[0]}%, ${this.pivot[1]}%) scale(${s.toFixed(3)})`);
   }

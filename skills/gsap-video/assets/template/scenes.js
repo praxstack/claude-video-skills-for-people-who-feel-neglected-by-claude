@@ -70,7 +70,7 @@ int findCheapestPrice(
       // the mascot: a paper plane crosses the frame on a glowing flight path
       // the arc passes under the subtitle (screen y > 700 where the text is) and above the caption band
       const [p0, c1, c2, p1] = [[-140, 900], [760, 960], [1380, 800], [2080, 380]].map((q) => K.cam.toWorld(q, 0));
-      const path = K.svg('path', { d: `M${p0} C${c1} ${c2} ${p1}`, class: 'trail-core', stroke: C.accent, 'stroke-width': 3, opacity: 0.7 }, K.layer.back);
+      const path = K.svg('path', { d: `M${p0} C${c1} ${c2} ${p1}`, class: 'trail-core', stroke: K.vis('accent'), 'stroke-width': 3, opacity: 0.7 }, K.layer.back);
       const plane = G.makeToken('accent', 1.4);
       K.init(path, { drawSVG: '0%' });
       K.set(plane.g, { autoAlpha: 1 }, 0.1);

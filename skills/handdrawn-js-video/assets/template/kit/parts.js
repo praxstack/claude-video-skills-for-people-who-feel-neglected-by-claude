@@ -28,7 +28,7 @@ function captionBand(o = {}) {
     const nL = A.ls.length, bh = nL * A.sz * 1.18 + 30, bw = Math.ceil((w + 100) / 40) * 40, cy = H - 92 + (1 - band) * 40;
     ctx.save(); ctx.globalAlpha *= band;
     if (S.kind === 'paper') drawCard(ctx, W / 2 - bw / 2, cy - bh / 2, bw, Math.round(bh / 10) * 10, { kind: 'label', tape: 0, seed: 991 + bw, res: 1 });
-    else { ctx.fillStyle = 'rgba(0,0,0,.35)'; pathPts(ctx, rrPts(W / 2 - bw / 2, cy - bh / 2, bw, bh, 14)); ctx.fill(); }
+    else { ctx.fillStyle = S.capBand; pathPts(ctx, rrPts(W / 2 - bw / 2, cy - bh / 2, bw, bh, 14)); ctx.fill(); }
     const ta = Math.min(P(t, l.start, 0.2, Ease.out), 1 - P(t, l.end - 0.12, 0.12, Ease.in) * (nx ? 1 : 0));
     const ink = S.kind === 'paper' ? S.cardInk : S.ink;
     A.ls.forEach((s, k) => drawText(ctx, s, W / 2, cy - (nL - 1) * A.sz * 0.59 + k * A.sz * 1.18 + A.sz * 0.3 + (1 - ta) * 8, { size: A.sz, color: ink, align: 'center', alpha: ta }));
@@ -43,6 +43,7 @@ function captionBand(o = {}) {
 // its caption, its first word and its first content. It then stays as the lower third. It never covers the
 // subject or a board. (An earlier version popped it big at the centre first, over content already on screen.)
 function chapterLabels(o = {}) {
+  if (STYLE.chapterLabels) return STYLE.chapterLabels(o);
   const skip = new Set(o.skip ?? [0]), chs = TIMING_.chapters.filter((c) => !skip.has(c.n));
   const lab = (c) => `${String(c.n).padStart(2, '0')}  ·  ${c.name}`;
   screen(o.z ?? 95, (ctx, t) => {
@@ -57,8 +58,8 @@ function chapterLabels(o = {}) {
       const off = P(t, tOut, 0.3, Ease.in); // slides off to the left, out of the frame, over nothing
       // a short dim of the world across the gap marks the chapter change
       const dim = env(t, c.start - 0.8, c.start + 0.2, 0.3, 0.4) * 0.18;
-      if (dim > 0) { ctx.fillStyle = S.kind === 'paper' ? `rgba(60,38,18,${dim})` : `rgba(0,0,0,${dim * 1.6})`; ctx.fillRect(0, 0, W, H); }
-      ctx.save(); ctx.translate(cx - off * (w * cs + 140), cy); ctx.rotate(-0.006 - off * 0.08); ctx.scale(cs * p.sx, cs * p.sy);
+      if (dim > 0) { ctx.fillStyle = hexA(S.shade, dim * S.shadeK); ctx.fillRect(0, 0, W, H); } // shade toward the theme's deep
+      ctx.save(); ctx.translate(cx - off * (w * cs + 140), cy); ctx.rotate(-0.006 - off * 0.08 + (p.rot || 0)); ctx.scale(cs * p.sx, cs * p.sy);
       drawCard(ctx, -w / 2, -h / 2, w, h, { kind: 'label', tape: 1, seed: 300 + c.n });
       const col = S.node[c.n % S.node.length], ink = S.kind === 'paper' ? S.cardInk : S.ink;
       blit(ctx, discSprite(String(c.n), col, S.nodeInk[c.n % S.node.length], 46), -w / 2 + 82, 0, { t, jit: 'chap' + c.n });
@@ -71,8 +72,9 @@ function chapterLabels(o = {}) {
 // a paper disc with a hand-lettered label (node badges, chapter numbers, Q1 badges)
 function discSprite(label, color, ink, r = 44, font = 'brush') {
   return cached(`disc:${S.name}:${label}:${color}:${r}:${font}`, () => sprite(r * 2 + 60, r * 2 + 60, r + 30, r + 30, (g) => {
+    if (STYLE.disc) return STYLE.disc(g, label, color, ink, r, font);
     cutout(g, ellipsePts(0, 0, r, r, 44), color, { seed: hashStr(label + color), edge: 4.5, shadow: 9 });
-    if (S.kind === 'paper') { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r * 0.8, -2.6, -1.2); g.stroke(); }
+    if (S.kind === 'paper') { g.strokeStyle = S.sheen; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r * 0.8, -2.6, -1.2); g.stroke(); }
     drawText(g, label, 0, 0, { font, size: r * (label.length > 2 ? 0.8 : 1.15), color: S.kind === 'paper' ? ink : color, align: 'center', base: 'middle' });
   }, 2.5));
 }
@@ -85,7 +87,7 @@ function titleCard(o) {
   world(o.z ?? 40, (ctx, t) => {
     if (t < at || t > until + 0.6) return;
     const p = pop(t, at, 0.7), off = P(t, until, 0.5, Ease.in);
-    ctx.save(); ctx.translate(x, y - off * 700); ctx.rotate(-0.02 - off * 0.25); ctx.scale(p.sx, p.sy);
+    ctx.save(); ctx.translate(x, y - off * 700); ctx.rotate(-0.02 - off * 0.25 + (p.rot || 0)); ctx.scale(p.sx, p.sy);
     drawCard(ctx, -w / 2, -h / 2, w, h, { kind: 'label', tape: 2, seed: 4242 });
     const ink = S.kind === 'paper' ? S.cardInk : S.ink;
     if (o.kicker) drawText(ctx, o.kicker, -w / 2 + 90, -h / 2 + 80, { size: S.size.label, color: S.accent, write: P(t, at + 0.1, 0.5) });
@@ -113,7 +115,7 @@ function questionCard(q, a, o = {}) {
     ctx.save(); ctx.translate(0, yy);
     drawCard(ctx, x, 0, cw, Math.round(ch / 10) * 10, { kind: 'note', tape: 2, seed: 500 + n, first: 64, rule: Math.round(sz * 1.22), marginX: 120 });
     const ink = S.kind === 'paper' ? S.cardInk : S.ink;
-    blit(ctx, discSprite('Q' + n, S.accent, S.nodeInk[0], 38), x + 62, 58, { t, jit: 'q' + n });
+    blit(ctx, discSprite('Q' + n, S.accent, S.inkOn(S.accent), 38), x + 62, 58, { t, jit: 'q' + n });
     // written in the first half of the spoken words, so the text has landed while it is still being said
     drawLines(ctx, qLines, x + 150, 62 + sz * 0.3, { size: sz, color: ink, lh: sz * 1.22, write: P(t, vAt(q), Math.min(1.4, Lq.voiceDur * 0.55), Ease.lin), t, seed: 'q' + n });
     if (aLines.length) drawLines(ctx, aLines, x + 150, 62 + sz * 0.3 + qLines.length * sz * 1.22 + 10, { size: sz - 2, color: S.cool, lh: sz * 1.2, write: P(t, vAt(a), Math.min(1.1, La.voiceDur * 0.5), Ease.lin), t, seed: 'a' + n });
@@ -145,7 +147,7 @@ function burstSprite(text, size, colors) {
       const star = (rOut, rIn, seed) => { const r = mulberry32(seed), p = []; for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * TAU, rr = i % 2 ? rIn * (0.9 + r() * 0.2) : rOut * (0.85 + r() * 0.3); p.push([Math.cos(a) * rr * 1.25, Math.sin(a) * rr * 0.85]); } return p; };
       cutout(g, star(R, R * 0.7, hashStr(text)), colors[0], { seed: hashStr(text), edge: 5, shadow: 14 });
       cutout(g, star(R * 0.78, R * 0.58, hashStr(text) + 1), colors[1], { seed: hashStr(text) + 2, edge: 0, shadow: 0, hatch: false });
-      drawText(g, text, 0, 0, { font: 'brush', size, color: S.kind === 'paper' ? S.ink : colors[1], align: 'center', base: 'middle', halo: S.kind === 'paper' ? '#FFF8E6' : null, haloW: 9 });
+      drawText(g, text, 0, 0, { font: 'brush', size, color: S.kind === 'paper' ? S.inkOn(colors[1], S.ink) : colors[1], align: 'center', base: 'middle', halo: S.kind === 'paper' ? S.burstHalo : null, haloW: 9 });
     }, 2);
   });
 }
@@ -160,7 +162,7 @@ function callout(text, pos, o = {}) {
       const a = (k / 12) * TAU + 0.2, r0 = size * (1.3 + Ease.out(u) * 0.9), r1 = r0 + size * 0.5 * (1 - u);
       inkSeg(ctx, x + Math.cos(a) * r0 * 1.2, y + Math.sin(a) * r0 * 0.8, x + Math.cos(a) * r1 * 1.2, y + Math.sin(a) * r1 * 0.8, { color: S.burst[0], w: 4, alpha: 1 - u, seed: k, passes: 1 });
     }
-    blit(ctx, burstSprite(text, size, o.colors || S.burst), x, y, { sx: e.sx, sy: e.sy, rot: rot + Math.sin(t * 2.2) * 0.02, t, jit: 'b' + text });
+    blit(ctx, burstSprite(text, size, o.colors || S.burst), x, y, { sx: e.sx, sy: e.sy, rot: rot + Math.sin(t * 2.2) * 0.02 + (e.rot || 0), t, jit: 'b' + text });
   });
 }
 
@@ -224,7 +226,9 @@ function chip(text, from, to, o = {}) {
     const u = Ease.inOut(clamp((t - at) / dur)), a = at2(from, t), b = at2(to, t);
     const x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u) + (o.arc ?? -140) * Math.sin(Math.PI * u);
     const s = (o.s0 ?? 1) + ((o.s1 ?? 0.85) - (o.s0 ?? 1)) * u, rot = Math.sin(u * Math.PI) * (o.spin ?? -0.25);
-    blit(ctx, tagSprite(text, { size, color: o.color }), x, y, { s: s * (0.6 + 0.4 * Math.min(1, u * 5)), rot, alpha: 1 - P(t, until - 0.08, 0.08) });
+    // the chip pops off its tag; a registry theme pops from 0.92, not 0.6, so its label never drops under 26 px
+    const pop = S.theme ? 0.92 : 0.6;
+    blit(ctx, tagSprite(text, { size, color: o.color }), x, y, { s: s * (pop + (1 - pop) * Math.min(1, u * 5)), rot, alpha: 1 - P(t, until - 0.08, 0.08) });
   });
 }
 
@@ -239,13 +243,13 @@ function scenery(o = {}) {
     pts.push([w, 330], [0, 330]);
     return sprite(w, 340, 0, 0, (g) => cutout(g, pts, color, { seed, edge: 4, shadow: 14, tex: 1 }), 1);
   });
-  const layers = o.hills || [[0.42, 11, '#CFC99A', 170, 110, 260], [0.68, 12, '#E7BE8E', 215, 80, 190]];
+  const layers = o.hills || [[0.42, 11, S.hills[0], 170, 110, 260], [0.68, 12, S.hills[1], 215, 80, 190]];
   for (const [depth, seed, color, base, amp, wl] of layers) back(depth, 1 + depth, (ctx) => blit(ctx, hill(seed, color, base, amp, wl), -450, H - 330 + (1 - depth) * 40));
   const cloud = (seed, w) => cached(`cloud:${seed}`, () => {
     const r = mulberry32(seed), pts = [];
     for (let i = 0; i <= 5; i++) { const cx = -w / 2 + (i / 5) * w, cr = w * (0.12 + r() * 0.08); for (let a = Math.PI; a <= Math.PI * 2.001; a += Math.PI / 10) pts.push([cx + Math.cos(a) * cr, -4 + Math.sin(a) * cr * (0.9 + r() * 0.4)]); }
     pts.push([w / 2 + 10, 8], [-w / 2 - 10, 8]);
-    return sprite(w + 120, w * 0.6, w / 2 + 60, w * 0.42, (g) => cutout(g, pts, '#FBF3E1', { seed, edge: 3, shadow: 12, tex: 0.8 }), 1);
+    return sprite(w + 120, w * 0.6, w / 2 + 60, w * 0.42, (g) => cutout(g, pts, S.cloud, { seed, edge: 3, shadow: 12, tex: 0.8 }), 1);
   });
   const clouds = o.clouds || [[0.3, 61, 260, 1500, 70, 6], [0.5, 62, 200, 760, 40, 4], [0.38, 63, 230, 1850, 230, 5]];
   for (const [depth, seed, w, x0, y, v] of clouds) back(depth, 3 + depth, (ctx, t) => { const x = ((x0 + t * v + 300) % (W + 700)) - 300; blit(ctx, cloud(seed, w), x, y, { alpha: 0.95 }); });

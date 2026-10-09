@@ -200,6 +200,15 @@ def gate_brief(pr):
         if g.ok(hit is not None, f"brief has a '{n.title()}' section", f"add a '## {n.title()}' heading"):
             body = sections[heads[hit]].strip() if heads[hit] < len(sections) else ""
             g.ok(len(body) >= 12, f"'{n.title()}' section is filled in", "write real content under it")
+    tid = pr.cfg("theme") or "original"
+    if tid != "original":
+        try:
+            theme_expect(pr)
+            known = True
+        except SystemExit:
+            known = False
+        g.ok(known, f"theme '{tid}' is in the registry",
+             f"python3 {SCRIPTS}/theme.py list  then  python3 {SCRIPTS}/vstate.py set theme=<id>  (or theme=original)")
     if pr.s.get("format") == "dsa-5part":
         facts = ""
         hit = next((h for h in heads if h.startswith("facts")), None)
@@ -321,6 +330,33 @@ def timing_hash(pr):
     return json.load(open(tpath)).get("hash") if os.path.exists(tpath) else None
 
 
+def theme_expect(pr):
+    """(theme id, 'theme-id: <id>  sha: <fingerprint>' line the emitted theme file must carry), or (None, None)
+    when the film keeps its kit's own palette ('original', the default)."""
+    tid = pr.cfg("theme") or "original"
+    if tid == "original":
+        return None, None
+    sys.path.insert(0, SCRIPTS)
+    import theme as _theme  # noqa: E402  (theme.py ships next to this file)
+    t = _theme.resolve(tid)
+    return tid, f"theme-id: {tid}  sha: {_theme.fingerprint(t)}"
+
+
+def find_theme_file(pr, line):
+    src = pr.p(pr.cfg("source"))
+    for dp, dn, fn in os.walk(src):
+        dn[:] = [d for d in dn if d not in ("node_modules", ".git", "media", "build", "dist", "out", "__pycache__", ".venv", "venv", ".cache")]
+        for f in fn:
+            if f.startswith("theme"):
+                fp = os.path.join(dp, f)
+                try:
+                    if line in open(fp, encoding="utf-8", errors="ignore").read(200_000):
+                        return fp
+                except OSError:
+                    pass
+    return None
+
+
 def find_timing_consumer(pr, h):
     src = pr.p(pr.cfg("source"))
     for dp, dn, fn in os.walk(src):
@@ -406,6 +442,16 @@ def gate_visuals(pr):
     cons = find_timing_consumer(pr, h)
     g.ok(cons is not None, "the scene code reads the current timing (timing file with this hash in source/)",
          "run voice.py with --emit pointing into source/ so scenes are timed to the real voice")
+    try:
+        tid, line = theme_expect(pr)
+    except SystemExit:
+        tid, line = pr.cfg("theme"), None
+        g.ok(False, f"theme '{tid}' is in the registry", f"python3 {SCRIPTS}/theme.py list")
+    if line:
+        g.ok(find_theme_file(pr, line) is not None,
+             f"the scene code reads the current '{tid}' theme (a theme* file in source/ carrying '{line}')",
+             f"python3 {SCRIPTS}/theme.py emit {tid} --format <your kit's format> --out <the theme file your kit reads>  "
+             "(see the skill's Themes section)")
     stills = pr.p(pr.cfg("stills"))
     imgs = [os.path.join(stills, f) for f in os.listdir(stills)] if os.path.isdir(stills) else []
     imgs = [f for f in imgs if f.lower().endswith((".png", ".jpg", ".jpeg"))]
@@ -721,7 +767,7 @@ def cmd_notes_md(pr, a):
         f"- **Tool:** {s['tool']} (versions: fill in)",
         f"- **Voice:** {t.get('engine', '?')} `{t.get('voice', '?')}` at speed {t.get('speed', '?')}, baked into the MP4.",
         f"- **Length:** {float(t.get('total', 0)) / 60:.1f} min, {s['config']['width']}x{s['config']['height']} at {s['config']['fps']} fps.",
-        "- **Style:** (palette, type, persistent subject)",
+        f"- **Style:** theme `{s['config'].get('theme') or 'original'}` (palette, type, persistent subject: fill in)",
         "- **Re-render:** (exact commands, in order)",
         "- **Swap the voice:** `python edge_voice_swap.py en-IN-NeerjaNeural` on a laptop (needs `pip install edge-tts` and ffmpeg).",
         "- **Limits:** " + ("; ".join(f"{L['what']} (tried: {', '.join(L['tried'])})" for L in lim) if lim

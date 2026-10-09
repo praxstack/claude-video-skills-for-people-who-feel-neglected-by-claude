@@ -14,6 +14,7 @@ How to build and render an explainer with the starter project in `assets/templat
 7. [Gotchas](#7-gotchas)
 8. [Laptop differences](#8-laptop-differences)
 9. [License](#9-license)
+10. [Themes](#10-themes)
 
 ## 1. Setup
 
@@ -72,6 +73,7 @@ source/
     lib/motion.ts                   ease, pop (springs), span, bump, track (keyframes), steps, drift, shake
     lib/span.tsx                    <Span from to> + useF(): Sequences that keep absolute frames
     kit/                            reusable components (section 4); change the look in kit/tokens.ts
+    kit/theme.ts                    the theme file (section 10): a stub meaning `original`, or an emitted theme
     scenes/                         THE FILM: replace these for a new topic
       data.ts                       facts: graph layout (MAP), places (PLACE), input text, code
       director.ts                   the subject + camera, cue by cue (graphAt, placeAt, cameraAt, BEAT)
@@ -428,3 +430,54 @@ Remotion is not MIT. It uses the Remotion License:
 - **Paid:** larger companies need a company license (see remotion.dev/license) before using it commercially.
 
 Tell the person this when the video is for an employer.
+
+## 10. Themes
+
+The film is drawn in its original palette (`original`, the dark-editorial look above) unless a theme file says
+otherwise. The 30 registry themes and their tokens are in `themes.md`.
+
+- **Theme file:** `source/src/kit/theme.ts`. The template ships a stub (`export const THEME = null`) that means
+  `original`: `tokens.ts` then uses its original values unchanged.
+- **Emit:** `python3 $S/theme.py emit <id> --format ts --out source/src/kit/theme.ts`, after
+  `python3 $S/vstate.py set theme=<id>`. Re-shoot the stills and run `legibility.py`; the render script re-bundles
+  on its own because the source changed. To go back, copy the stub from `$SKILL/assets/template/src/kit/theme.ts`.
+- **One place:** `tokens.ts` imports `THEME` and maps it onto the kit's roles. Kit components and scenes use only
+  `C`, `S` and the helpers below, never a hex value, so a new scene stays themeable if it does the same.
+
+| Kit role | Theme token |
+|---|---|
+| `C.bg`, `C.bgLift` | `bg`, `bg2` (stage gradient) |
+| `C.ink`, `C.muted`, `C.faint` | `text`, `muted`, `dim` |
+| `C.line`, `C.line2` | `line`, `line2` |
+| `C.panel`, `C.panelTop`; `S.*` cards (code, question, recap, rung, fare, tag box, pills) | `panel`, `panel2` (opaque) |
+| `C.accent`, `C.accentText` | `accent`, `accentInk` |
+| `C.amber`, `C.amberHi`, `C.burst` | `gold` |
+| `C.mint`, `C.rose`, `C.cyan`, `C.violet` | `good`, `bad`, `cool`, `violet` |
+| sting band `accent -> S.stingMid -> STING_END` | `accent -> warm -> gold` when one text colour clears 4.6:1 on all of it, else solid `accent` with `onAccent` |
+| caption band, sting shade | `deep` at the original alphas |
+| vignette | `deep`, drawn on the ground (in `Backdrop`) instead of over everything, so it never washes out text |
+| backdrop key lights (`keyLights(n)`) | `lights`, a pair per chapter, cross-faded in the chapter gap (light themes: mixed toward white) |
+| shadows (`sh(a)`, `SHADOW`) | `shadow` (light themes at 0.3 of the alpha) |
+| code syntax (`CODE_INK`) | `violetInk`, `coolInk`, `goldInk`, `goodInk`, `warmInk`, `text`, `muted`, `dim` |
+
+Helpers (all the identity on `original`, so the starter look is unchanged):
+
+- Text roles keep a margin over theme.py's flat-surface targets: `C.muted` 6.2:1, `C.faint` 5.3:1 and every ink
+  5.3:1 on `bg`, `bg2`, `deep`, `panel` and `panel2` (same hue, lightness moved), because thin, scaled or
+  tinted-over glyphs measure lower in the stills.
+- `ink(fill)`: text or a thin stroke in a hue (`<hue>Ink`). Kit components apply it to the colour you pass, so
+  scenes keep passing fills: `<Chip color={C.mint}>`, `g.value('3', '700', C.mint, ...)`.
+- `on(fill)`: text on a filled shape of that hue (`on<Hue>`): badges, notes, flying chips, stamps.
+- `mark(fill)`: a ring, route, arrow or border that must show on the ground: the fill moved to 3:1 against `bg`
+  (only pale fills on light themes change).
+- `inkOn(colour, surface)`: text on a tinted surface (active code line, hot DP cell, focused rung, lit decoder
+  entry) lifted to 4.6:1 there; the solved inks have no margin for tints.
+- `hlEdge(fill)`: the outline of a highlight hugging text (decoder entry, code pulse); none under a theme (tint only).
+- `halo(colour, blur, spread?, alphaHex?)` and `glow()`: a coloured glow; on light themes a soft tinted shadow.
+  `GLOW_K` scales the SVG blur glows (0.3 on light themes).
+
+Under any theme the decoder highlights lose their glow, the code pulse flashes at half strength (`S.pulseA`) and the
+weight-tag pills are taller (`S.tagH`), so no outline or haze sits inside a text's measuring box. Light themes also switch the grain to `multiply` (brightened, so it only adds dark specks), the burst to light
+letters on a dark outline, and code lines no longer step back to 0.8 opacity under any theme (`CODE_DIM` 1):
+focus is the bar, the bold weight and the accent line number.
+

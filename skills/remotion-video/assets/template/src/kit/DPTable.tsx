@@ -7,7 +7,8 @@
 //   ]} />
 import React from 'react';
 import {clamp01, ease, pop, SPRING} from '../lib/motion';
-import {C, FONT, SIZE} from './tokens';
+import {alpha, mix, over} from './color';
+import {C, FONT, halo, ink, inkOn, mark, S, SIZE} from './tokens';
 
 export type CellKey = [number, string, string?];
 export type DPRow = {label: string; sub?: string; at: number; cells: CellKey[][]; color?: string};
@@ -46,7 +47,7 @@ export const DPTable: React.FC<{
         return (
           <div key={r} style={{position: 'absolute', left: 0, top: ry, opacity: clamp01(k), transform: `translateY(${(1 - k) * 24}px)`}}>
             <div style={{position: 'absolute', left: 0, top: 0, width: labelW - 22, height: ch, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center'}}>
-              <div style={{fontFamily: FONT.mono, fontWeight: 800, fontSize: labelFs, color: row.color ?? C.ink, lineHeight: 1, whiteSpace: 'nowrap'}}>{row.label}</div>
+              <div style={{fontFamily: FONT.mono, fontWeight: 800, fontSize: labelFs, color: ink(row.color ?? C.ink), lineHeight: 1, whiteSpace: 'nowrap'}}>{row.label}</div>
               {row.sub && <div style={{fontFamily: FONT.sans, fontWeight: 800, fontSize: 28, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.muted, marginTop: 8, lineHeight: 1, whiteSpace: 'nowrap'}}>{row.sub}</div>}
             </div>
             {row.cells.map((keys, c) => {
@@ -55,13 +56,17 @@ export const DPTable: React.FC<{
               const pk = cur ? pop(fr, cur[0]) : 0;
               const hot = cur && changed ? clamp01(1 - (fr - cur[0]) / 36) : 0;
               const col = cur?.[2] ?? C.ink;
+              const tintA = hot > 0 ? (0x14 + hot * 0x20) / 255 : 0;
+              // the value is an ink, lifted (theme only) so it keeps its contrast on the hot cell's tint
+              const cellBg = over(alpha(C.ink, 0.045), C.bg);
+              const valueC = inkOn(ink(col), hot > 0 ? mix(cellBg, col, tintA) : cellBg, 5.8); // popping text measures lighter
               return (
                 <div key={c} style={{position: 'absolute', left: labelW + c * (cw + gap), top: 0, width: cw, height: ch, borderRadius: 16,
-                  background: hot > 0 ? `${col}${Math.round(0x14 + hot * 0x20).toString(16)}` : 'rgba(242,237,228,0.045)',
-                  border: `2.5px solid ${hot > 0.05 ? col : C.line2}`, boxShadow: hot > 0 ? `0 0 ${24 * hot}px ${col}99` : 'inset 0 2px 0 rgba(255,255,255,0.03)',
+                  background: hot > 0 ? `${col}${Math.round(0x14 + hot * 0x20).toString(16)}` : alpha(C.ink, 0.045),
+                  border: `2.5px solid ${hot > 0.05 ? mark(col) : C.line2}`, boxShadow: hot > 0 ? halo(col, 24 * hot, undefined, '99') : `inset 0 2px 0 ${S.hiSoft}`,
                   display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
                   {cur && (
-                    <span style={{fontFamily: FONT.mono, fontWeight: 800, fontSize: cur[1].length > 3 ? fs * 0.82 : fs, color: col,
+                    <span style={{fontFamily: FONT.mono, fontWeight: 800, fontSize: cur[1].length > 3 ? fs * 0.82 : fs, color: valueC,
                       transform: `scale(${0.5 + 0.5 * pk})`, display: 'inline-block'}}>{cur[1]}</span>
                   )}
                 </div>

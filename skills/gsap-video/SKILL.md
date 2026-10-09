@@ -94,7 +94,9 @@ visuals gate checks your scene code reads the current one.
 ## Phase 4: visuals
 
 Write the film in `source/scenes.js`; the demo there implements `examples/mini` line by line and is the
-pattern to copy. Keep the kit (`source/kit/`) and change the look in `source/tokens.js`. The guide
+pattern to copy. Keep the kit (`source/kit/`) and change the look in `source/tokens.js`. If the brief names a theme
+(`references/themes.md`), emit it with `python3 $S/theme.py emit <id> --format global --out source/theme.js`
+(`gsap-guide.md` section 9 has the role mapping). The guide
 (`references/gsap-guide.md`) has the kit catalogue and recipes (decode an input, trace a route, reject a route,
 think countdown, DP row update, code walkthrough, camera moves, monotonic stack).
 

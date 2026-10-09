@@ -5,7 +5,8 @@ It reads the text with an offline OCR model (RapidOCR, whose models ship inside 
 each text box itself, so the numbers do not depend on what the OCR thinks the words are:
   size      the cap height of the glyphs (the tallest glyph standing on the baseline), converted to a font size at 1080p
             (Inter and JetBrains Mono caps are 0.727 em; measured to within 1 px from 12 to 36 px on 1080p
-            frames; a 480p draft still is about 2.3x coarser, so check close calls on a full-size still)
+            frames; a 480p draft still is about 2.3x coarser, so check close calls on a full-size still). A text with
+            no tall glyph at all ("src =") is measured by its x-height instead (0.56 em)
   contrast  WCAG ratio between the text (90th percentile of the ink, toward the extreme) and the background (the
             median of the box's padded border)
 
@@ -31,6 +32,11 @@ import tempfile
 import time
 
 CAP_EM = 0.727
+# A text made only of short letters ("src =", "a, c") has no glyph as tall as a capital, so its tallest glyph is
+# the x-height. JetBrains Mono's x-height measures 0.56 em on our 1080p stills (the same code line read 30.3 px
+# whole and 23.4 px when the OCR split off "src ="); Inter's is 0.546 em, so 0.56 errs small for Inter too.
+XH_EM = 0.56
+SHORT = set("acemnorsuvwxz")
 TOL = 0.04
 
 
@@ -54,18 +60,17 @@ def lum(np, rgb):
     return 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
 
 
-def measure(np, cv2, img, L, box, scale):
-    b = np.array(box, dtype=float)
-    x0, y0 = np.floor(b.min(0)).astype(int) - 3
-    x1, y1 = np.ceil(b.max(0)).astype(int) + 3
-    x0, y0 = max(0, x0), max(0, y0)
-    P = L[y0:y1, x0:x1]
-    if P.size < 20:
-        return None
-    # the background is what surrounds the words (the box's padded border); the ink is whatever differs from it
-    # by more than half of the strongest difference, measured as a contrast ratio
-    edge = np.concatenate([P[:2].ravel(), P[-2:].ravel(), P[:, :2].ravel(), P[:, -2:].ravel()])
-    bg = float(np.median(edge))
+def glyph_px(np, hs, txt, scale):
+    """Font size at 1080p from the heights of the glyphs standing on the baseline. The tallest is a capital, digit or
+    ascender (CAP_EM), except when the OCR read only short letters AND the glyphs measure one height (so none of
+    them is a misread capital): then the tallest is the x-height (XH_EM)."""
+    alnum = [ch for ch in txt if ch.isalnum()]
+    short = bool(alnum) and all(ch in SHORT for ch in alnum) and hs.max() <= 1.15 * np.median(hs)
+    return float(hs.max()) / (XH_EM if short else CAP_EM) * scale
+
+
+def _read(np, cv2, P, bg, box_h, scale, txt):
+    """(contrast, font px) of the text in patch P measured against background luminance bg, or None."""
     c = np.log((P + 0.05) / (bg + 0.05))
     lo_c, hi_c = np.percentile(c, 1), np.percentile(c, 99)
     sign = 1.0 if hi_c >= -lo_c else -1.0
@@ -75,7 +80,7 @@ def measure(np, cv2, img, L, box, scale):
     contrast = (max(text, bg) + 0.05) / (min(text, bg) + 0.05)
     n, _, st, _ = cv2.connectedComponentsWithStats(ink.astype(np.uint8), connectivity=8)
     top, h = st[1:, cv2.CC_STAT_TOP].astype(float), st[1:, cv2.CC_STAT_HEIGHT].astype(float)
-    big = h >= max(3, 0.25 * (y1 - y0 - 6))  # grain, dots and commas are not glyphs
+    big = h >= max(3, 0.25 * (box_h - 6))  # grain, dots and commas are not glyphs
     if big.sum() == 0:
         return None
     top, h = top[big], h[big]
@@ -88,7 +93,55 @@ def measure(np, cv2, img, L, box, scale):
     on = np.abs(bottom - base) <= max(1.5, 0.08 * med)
     hs = h[on] if on.any() else h
     hs = hs[hs <= 1.6 * np.median(hs)]  # merged blobs (two touching glyphs, an underline) are not one glyph
-    px = float(hs.max()) / CAP_EM * scale  # sizes are reported at 1080p
+    px = glyph_px(np, hs, txt, scale)
+    return contrast, px
+
+
+def _ground(np, cv2, inner):
+    """Luminance of the ground the glyphs in `inner` stand on: of the two Otsu halves, the one an erosion keeps best."""
+    u8 = np.clip(np.sqrt(inner) * 255, 0, 255).astype(np.uint8)  # sqrt spreads the dark end, where most inks sit
+    _, hi = cv2.threshold(u8, 0, 1, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    k = np.ones((5, 5), np.uint8)
+    best, keep = None, -1.0
+    for m in (hi, 1 - hi):
+        n = int(m.sum())
+        if n < 20:
+            continue
+        kept = cv2.erode(m.astype(np.uint8), k).sum() / n
+        if kept > keep:
+            best, keep = m.astype(bool), kept
+    return float(np.median(inner[best])) if best is not None else float(np.median(inner))
+
+
+def measure(np, cv2, img, L, box, scale, txt=""):
+    b = np.array(box, dtype=float)
+    x0, y0 = np.floor(b.min(0)).astype(int) - 3
+    x1, y1 = np.ceil(b.max(0)).astype(int) + 3
+    x0, y0 = max(0, x0), max(0, y0)
+    P = L[y0:y1, x0:x1]
+    if P.size < 20:
+        return None
+    # the background is what surrounds the words (the box's padded border); the ink is whatever differs from it
+    # by more than half of the strongest difference, measured as a contrast ratio
+    edge = np.concatenate([P[:2].ravel(), P[-2:].ravel(), P[:, :2].ravel(), P[:, -2:].ravel()])
+    first = _read(np, cv2, P, float(np.median(edge)), y1 - y0, scale, txt)
+    # Second look, only for a text that fails: when the OCR box's border runs along a chip's or cell's outline (or a
+    # tilted stamp leaves the ground in the box's corners), the border is not the ground the glyphs stand on, and the
+    # "ink" found against it is the chip's fill (a dark "dst = 3" on a pale chip with a green outline read 2.84:1 at
+    # 60 px). The ground the glyphs stand on is then found inside the box: split its pixels in two (Otsu) and take the
+    # half that survives an erosion best (glyph strokes are thin; the ground they stand on is not). When that ground
+    # differs from the border by more than 1.25:1, the text is measured against it.
+    inner = P[3:-3, 3:-3]
+    if first and inner.size >= 20 and (first[0] < 4.5 or first[1] < 26):
+        bg2 = _ground(np, cv2, inner)
+        bg1 = float(np.median(edge))
+        if (max(bg1, bg2) + 0.05) / (min(bg1, bg2) + 0.05) > 1.25:
+            second = _read(np, cv2, P, bg2, y1 - y0, scale, txt)
+            if second:
+                first = second
+    if not first:
+        return None
+    contrast, px = first
     return {"px": round(px, 1), "contrast": round(contrast, 2), "box": [int(x0), int(y0), int(x1), int(y1)]}
 
 
@@ -133,7 +186,7 @@ def check(paths, min_px, min_cr, min_cr_large=None, large_px=32, conf_min=0.7, c
         for box, txt, conf in res or []:
             if not counted(txt, conf, conf_min, conf_single):
                 continue
-            m = measure(np, cv2, img, L, box, scale)
+            m = measure(np, cv2, img, L, box, scale, txt)
             if not m:
                 continue
             why, near = judge(m["px"], m["contrast"], min_px, min_cr, min_cr_large, large_px)

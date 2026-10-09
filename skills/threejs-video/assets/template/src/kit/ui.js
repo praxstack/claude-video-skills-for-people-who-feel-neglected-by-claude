@@ -15,8 +15,8 @@
 //   new Decoder(ui, rows) .row(i) .tok(id) .target(id, () => Vector3)    tok: hi, sent, fly 0..1 (flies to the target)
 //   new RecTree(ui, { tree: [0, [1, [2], [3]]], title, x, y, w, h }) .node(i) .level(tl, depth, time)   node: on, tone, note, noteOn
 import { el, fmt, setText, setStyle, show, Anchor } from './overlay.js';
-import { C } from './style.js';
-import { E, clamp, lerp, mixHex, rand, LINES, CHAPTERS, at, think as thinkOf } from './time.js';
+import { C, FX, inkOf, onOf, noteOf, strokeOf, burstInkOf, plateOf } from './style.js';
+import { E, clamp, lerp, rand, LINES, CHAPTERS, at, think as thinkOf } from './time.js';
 
 const ease = (u, e = 'out') => E[e](clamp(u));
 
@@ -119,7 +119,7 @@ export class QuestionCard {
     el('div', 'tag', q, fmt(label || `QUESTION ${n}`)); el('div', 'text', q, fmt(text));
     const ring = el('div', 'ring', this.e);
     const R = 56, Cc = 2 * Math.PI * R;
-    ring.innerHTML = `<svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="${R}" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)" stroke-width="10"/>` +
+    ring.innerHTML = `<svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="${R}" fill="${C.track}" stroke="${C.trackLine}" stroke-width="10"/>` +
       `<circle class="arc" cx="66" cy="66" r="${R}" fill="none" stroke="${C.gold}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Cc.toFixed(1)}" stroke-dashoffset="0"/></svg><div class="num">?</div>`;
     this.arc = ring.querySelector('.arc'); this.num = ring.querySelector('.num'); this.Cc = Cc;
     this.p = { on: 0, ring: 1, num: -1 }; ui.add(this);
@@ -169,7 +169,7 @@ export class CodePanel {
     Object.assign(this.e.style, { left: x + 'px', top: y + 'px', width: w + 'px' });
     this.e.style.setProperty('--code-size', size + 'px'); this.e.style.setProperty('--code-lh', String(lh));
     const bar = el('div', 'bar', this.e);
-    for (const c of ['#ff5f57', '#febc2e', '#28c840']) el('i', null, bar).style.background = c;
+    for (const c of C.codeDots) el('i', null, bar).style.background = c;
     el('span', 'fn', bar, fmt(file));
     this.body = el('div', 'body', this.e);
     this.hl = el('div', 'hl', this.body);
@@ -210,7 +210,7 @@ export class ArrayRow {
     el('div', 'lab', this.e, fmt(label));
     this.cells = values.map((v, i) => {
       const col = el('div', 'col', this.e);
-      if (heads) { const h = el('div', 'head', col, fmt(heads[i])); h.style.color = headColors[i % headColors.length]; }
+      if (heads) { const h = el('div', 'head', col, fmt(heads[i])); h.style.color = inkOf(headColors[i % headColors.length]); }
       const c = el('div', 'cell', col);
       return { e: c, p: { v: String(v), flash: 1, tone: '' } };
     });
@@ -229,8 +229,8 @@ export class ArrayRow {
       const { v, flash, tone } = c.p, f = Math.sin(Math.PI * clamp(flash));
       setText(c.e, fmt(v), true);
       c.e.classList.toggle('inf', v === '∞' || v === '-');
-      setStyle(c.e, 'borderColor', tone || 'rgba(255,255,255,0.18)');
-      setStyle(c.e, 'background', tone ? `color-mix(in srgb, ${tone} ${Math.round(18 + 42 * f)}%, transparent)` : 'rgba(255,255,255,0.06)');
+      setStyle(c.e, 'borderColor', tone || C.cellLine);
+      setStyle(c.e, 'background', tone ? `color-mix(in srgb, ${tone} ${Math.round(FX.cellMix[0] + FX.cellMix[1] * f)}%, transparent)` : C.cell);
       setStyle(c.e, 'transform', `scale(${(1 + 0.16 * f).toFixed(3)})`);
     }
   }
@@ -265,7 +265,7 @@ export class Ladder {
       setStyle(r.e, 'opacity', clamp(on).toFixed(3));
       setStyle(r.e, 'transform', `translateX(${((1 - ease(on)) * 40).toFixed(1)}px)`);
       setStyle(r.e, 'borderColor', hi > 0.01 ? tone : 'transparent');
-      setStyle(r.e, 'background', `color-mix(in srgb, ${tone} ${Math.round(5 + 20 * clamp(hi))}%, rgba(255,255,255,0.05))`);
+      setStyle(r.e, 'background', `color-mix(in srgb, ${tone} ${Math.round(FX.rungMix[0] + FX.rungMix[1] * clamp(hi))}%, ${C.rung})`);
       r.bar.style.setProperty('--tone', tone);
       setStyle(r.bar, 'width', `${(r.cost * 100 * ease(on)).toFixed(1)}%`);
       if (i === this.p.pick && this.stamp.parentNode !== r.e) r.e.appendChild(this.stamp);
@@ -289,10 +289,12 @@ export class Burst {
       hi.push(`${(Math.cos(a) * r * 1.05).toFixed(1)},${(Math.sin(a) * r * 0.82).toFixed(1)}`);
     }
     const id = 'ht' + burstSeed;
-    this.e.innerHTML = `<svg viewBox="-180 -150 360 300"><defs><pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2" fill="rgba(26,16,48,0.22)"/></pattern></defs>` +
+    this.e.innerHTML = `<svg viewBox="-180 -150 360 300"><defs><pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2" fill="${C.halftone}"/></pattern></defs>` +
       `<polygon points="${pts.join(' ')}" fill="${C.outline}" transform="translate(7,8)"/>` +
-      `<polygon points="${pts.join(' ')}" fill="${tone}" stroke="${C.outline}" stroke-width="7" stroke-linejoin="round"/>` +
+      `<polygon points="${pts.join(' ')}" fill="${plateOf(tone)}" stroke="${C.outline}" stroke-width="7" stroke-linejoin="round"/>` +
       `<polygon points="${hi.join(' ')}" fill="url(#${id})"/></svg><div class="txt comic${/\d/.test(text) ? ' num' : ''}">${fmt(text)}</div>`;
+    const ink = burstInkOf(tone), txt = this.e.querySelector('.txt');   // text ON the burst's fill
+    txt.style.color = ink; txt.style.setProperty('--stroke', strokeOf(ink));
     this.p = { on: 0, out: 0 }; ui.add(this);
   }
   apply(t) {
@@ -399,7 +401,7 @@ export class RecTree {
       const { n } = o, col = colors[+n.label % colors.length] || C.gold;
       o.g = mk('g', { transform: `translate(${n.px},${n.py})` });
       o.c = mk('circle', { r, fill: col, stroke: C.outline, 'stroke-width': 5 }, o.g);
-      o.t = mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': r * 1.1, fill: C.outline }, o.g); o.t.textContent = n.label;
+      o.t = mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': r * 1.1, fill: onOf(col) }, o.g); o.t.textContent = n.label;
       o.note = mk('text', { y: r + 34, 'text-anchor': 'middle', 'font-size': 30, fill: C.ink }, o.g);
       o.col = col; o.p = { on: 0, tone: '', note: '', noteOn: 1 };
     }
@@ -417,8 +419,9 @@ export class RecTree {
       o.g.setAttribute('transform', `translate(${o.n.px},${o.n.py}) scale(${s.toFixed(3)})`);
       if (o.line) { o.line.setAttribute('opacity', (a * 0.8).toFixed(3)); o.line.setAttribute('stroke', o.p.tone || C.ink); }
       o.c.setAttribute('fill', o.p.tone || o.col);
+      const tf = onOf(o.p.tone || o.col); if (o._tf !== tf) { o._tf = tf; o.t.setAttribute('fill', tf); }
       // note text in the tone lightened toward white (a red note at full saturation is only ~4.6:1 on the panel)
-      if (o.note._v !== o.p.note) { o.note._v = o.p.note; o.note.textContent = o.p.note; o.note.setAttribute('fill', o.p.tone ? mixHex(o.p.tone, '#ffffff', 0.3) : C.ink); }
+      if (o.note._v !== o.p.note) { o.note._v = o.p.note; o.note.textContent = o.p.note; o.note.setAttribute('fill', o.p.tone ? noteOf(o.p.tone) : C.ink); }
       o.note.setAttribute('opacity', clamp(o.p.noteOn).toFixed(3));
     }
   }

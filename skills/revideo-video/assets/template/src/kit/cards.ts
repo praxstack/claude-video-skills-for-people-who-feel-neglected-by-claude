@@ -4,7 +4,7 @@ import {Img, Node, Rect, Txt} from '@revideo/2d';
 import {
   all, delay, easeInCubic, easeInOutCubic, easeOutBack, easeOutCubic, ThreadGenerator, waitFor,
 } from '@revideo/core';
-import {C, F, H, S, W} from './theme';
+import {C, F, H, lineOf, onOf, S, W, wipeOf} from './theme';
 import {at, CARD, CHAPTERS, clock, onFrame, TOTAL, WIPE} from './time';
 import {kinetic, label, measure} from './text';
 import type {Stage} from './stage';
@@ -35,7 +35,7 @@ export class Hud {
     // chapter pill, right aligned
     this.pill = new Rect({layout: true, x: W / 2 - 96, y, offset: [1, 0], gap: 14, alignItems: 'center'});
     const num = new Rect({fill: C.acc, radius: 6, padding: [4, 10]});
-    this.pillNum = new Txt({text: '00', fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: C.bg, letterSpacing: 1});
+    this.pillNum = new Txt({text: '00', fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: onOf(C.acc), letterSpacing: 1});
     num.add(this.pillNum);
     this.pillName = new Txt({text: '', fontFamily: F.mono, fontWeight: 600, fontSize: S.tiny, fill: C.ink, letterSpacing: 2});
     this.pill.add(num);
@@ -47,7 +47,7 @@ export class Hud {
       this.root.add(s);
       this.segs.push(s);
     }
-    this.progress = new Rect({x: -W / 2, y: H / 2 - 2, width: 0, height: 4, fill: C.acc, offset: [-1, 0], opacity: 0.85});
+    this.progress = new Rect({x: -W / 2, y: H / 2 - 2, width: 0, height: 4, fill: lineOf(C.acc), offset: [-1, 0], opacity: 0.85});
     parent.add(this.progress);
     onFrame(() => this.progress.width(W * Math.min(1, clock() / TOTAL)));
   }
@@ -56,7 +56,7 @@ export class Hud {
     if (!c) return;
     this.pillNum.text(pad2(n));
     this.pillName.text(c.name.toUpperCase());
-    this.segs.forEach((s, i) => s.fill(i < n - 1 ? C.ink : i === n - 1 ? C.acc : C.dim));
+    this.segs.forEach((s, i) => s.fill(i < n - 1 ? C.ink : i === n - 1 ? lineOf(C.acc) : C.dim));
   }
   *track(): ThreadGenerator {
     for (const c of CHAPTERS) {
@@ -76,22 +76,23 @@ export class Hud {
 }
 
 // ---------------------------------------------------------------- chapter cards
-/** One chapter card: an angled orange panel with halftone dots sweeps across, holds, sweeps off. */
+/** One chapter card: an angled orange panel (a theme: the chapter's key light) with halftone dots sweeps across, holds, sweeps off. */
 export function* chapterCard(st: Stage, n: number, name: string): ThreadGenerator {
   const t = CARD[n];
   yield* at(t.inAt);
   const box = new Node({x: -W * 1.35});
   st.cards.add(box);
-  const back = new Rect({width: W * 1.3, height: H * 1.3, fill: '#B83A16', skew: [-12, 0], x: 120});
-  const panel = new Rect({width: W * 1.3, height: H * 1.3, fill: C.acc, skew: [-12, 0], clip: true});
+  const wp = wipeOf(n);
+  const back = new Rect({width: W * 1.3, height: H * 1.3, fill: wp.back, skew: [-12, 0], x: 120});
+  const panel = new Rect({width: W * 1.3, height: H * 1.3, fill: wp.fill, skew: [-12, 0], clip: true});
   panel.add(new Img({src: halftoneTex(), width: 1200 * 1.6, height: 700 * 1.6, x: 260, y: 140, opacity: 0.9}));
   box.add(back);
   box.add(panel);
   const content = new Node({x: 0});
   box.add(content);
-  const num = new Txt({text: pad2(n), fontFamily: F.display, fontWeight: 800, fontSize: 300, fill: C.bg, y: -110, x: -40});
-  const kick = label(`PART ${n} OF ${parts()}`, {y: 66, fill: C.bg, size: 30, weight: 800});
-  const ttl = kinetic(name, {size: S.h1, fill: C.bg, y: 168, shadow: false});
+  const num = new Txt({text: pad2(n), fontFamily: F.display, fontWeight: 800, fontSize: 300, fill: wp.ink, y: -110, x: -40});
+  const kick = label(`PART ${n} OF ${parts()}`, {y: 66, fill: wp.ink, size: 30, weight: 800});
+  const ttl = kinetic(name, {size: S.h1, fill: wp.ink, y: 168, shadow: false});
   content.add(num);
   content.add(kick);
   content.add(ttl.root);
@@ -129,8 +130,8 @@ export function lowerThird(tag: string, title: string, o: {x?: number; y?: numbe
   const root = new Rect({layout: true, x: o.x ?? -W / 2 + 96, y: o.y ?? H / 2 - 236, offset: [-1, 0], gap: 0,
     alignItems: 'center', clip: true, radius: 8});
   const block = new Rect({fill: o.color ?? C.acc, padding: [10, 16]});
-  block.add(new Txt({text: tag, fontFamily: F.mono, fontWeight: 800, fontSize: S.small, fill: C.bg, letterSpacing: 1}));
-  const body = new Rect({fill: 'rgba(20,19,24,0.92)', padding: [10, 18], stroke: C.line, lineWidth: 1});
+  block.add(new Txt({text: tag, fontFamily: F.mono, fontWeight: 800, fontSize: S.small, fill: onOf(o.color ?? C.acc), letterSpacing: 1}));
+  const body = new Rect({fill: C.strip, padding: [10, 18], stroke: C.line, lineWidth: 1});
   body.add(new Txt({text: title, fontFamily: F.mono, fontWeight: 600, fontSize: S.small, fill: C.ink, letterSpacing: 1}));
   root.add(block);
   root.add(body);
@@ -159,7 +160,7 @@ export function titleCard(headline: string, sub: string, kicker: string, o: {y?:
   const lines = headline.split('\n').length;
   const s = kinetic(sub, {size: 64, fill: C.muted, y: -70 + (lines * S.hero) / 2 + 70});
   const k = label(kicker, {y: -70 + (lines * S.hero) / 2 + 160, size: S.tiny});
-  const bar = new Rect({width: 0, height: 6, fill: C.acc, y: -70 - (lines * S.hero) / 2 - 40, radius: 3});
+  const bar = new Rect({width: 0, height: 6, fill: lineOf(C.acc), y: -70 - (lines * S.hero) / 2 - 40, radius: 3});
   k.opacity(0);
   root.add(bar);
   root.add(h.root);

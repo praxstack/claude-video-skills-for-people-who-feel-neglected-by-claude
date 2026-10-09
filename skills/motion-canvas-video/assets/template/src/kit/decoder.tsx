@@ -20,7 +20,7 @@ import {
   sequence,
   type ThreadGenerator,
 } from '@motion-canvas/core';
-import {C, F, S, alpha} from './theme';
+import {C, F, S, alpha, glow, inkOf, shade} from './theme';
 import {bump} from './fx';
 
 function* chainBump(t: Txt) {
@@ -55,7 +55,7 @@ export class InputPanel {
       fill: alpha(C.panel, 0.9),
       stroke: C.line,
       lineWidth: 2,
-      shadowColor: 'rgba(0,0,0,0.6)',
+      shadowColor: shade(0.6),
       shadowBlur: 40,
       shadowOffset: [0, 14],
       opacity: 0,
@@ -68,7 +68,7 @@ export class InputPanel {
       const row = new Layout({direction: 'row', alignItems: 'center', gap: 0, opacity: 0});
       if (r.assign) {
         r.assign.forEach(([n, v], i) => {
-          const nt = new Txt({...mono, text: n, fill: C.cool, fontWeight: 700});
+          const nt = new Txt({...mono, text: n, fill: inkOf(C.cool), fontWeight: 700});
           const vt = new Txt({...mono, text: v, fill: C.ink});
           row.add([nt, new Txt({...mono, text: '\u00A0=\u00A0', fill: C.muted}), vt]);
           if (i < r.assign!.length - 1) row.add(new Txt({...mono, text: '\u00A0\u00A0\u00A0\u00A0\u00A0', fill: C.muted}));
@@ -76,7 +76,7 @@ export class InputPanel {
           names.push(nt);
         });
       } else {
-        row.add(new Txt({...mono, text: r.name ?? '', fill: C.cool, fontWeight: 700}));
+        row.add(new Txt({...mono, text: r.name ?? '', fill: inkOf(C.cool), fontWeight: 700}));
         row.add(new Txt({...mono, text: '\u00A0=\u00A0', fill: C.muted}));
         if (r.list) row.add(new Txt({...mono, text: '[', fill: C.muted}));
         (r.parts ?? []).forEach((p, i) => {
@@ -111,7 +111,7 @@ export class InputPanel {
   public *mark(row: number, i: number, color: string = C.accent, d = 0.25): ThreadGenerator {
     const name = this.rows[row].names[i];
     const t = this.part(row, i);
-    yield* all(t.fill(color, d), name ? name.fill(color, d) : all(), chainBump(t));
+    yield* all(t.fill(inkOf(color), d), name ? name.fill(inkOf(color), d) : all(), chainBump(t));
   }
 
   /**
@@ -132,8 +132,8 @@ export class InputPanel {
       fontWeight: 700,
       fontSize: this.fontSize,
       letterSpacing: 0.01,
-      fill: color,
-      shadowColor: color,
+      fill: inkOf(color),
+      shadowColor: glow(color),
       shadowBlur: 16,
       position: () => {
         const to = posIn(layer, target);

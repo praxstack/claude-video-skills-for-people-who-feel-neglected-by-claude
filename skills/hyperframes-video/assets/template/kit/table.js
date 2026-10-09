@@ -44,7 +44,7 @@
     };
     TB.set = (r, c, val, t, f = {}) => {
       const cell = cells[r][c];
-      cell.v.to(t, val, { color: K.tone(f.tone || 'ink'), d: f.d ?? 0.4, mode: f.mode || 'flip' });
+      cell.v.to(t, val, { color: K.ink(f.tone || 'ink'), d: f.d ?? 0.4, mode: f.mode || 'flip' });
       if (f.flash !== false) {
         const col = K.tone(f.tone || 'accent');
         tl.fromTo(cell.e, { boxShadow: `0 0 0 0px ${col}00` }, { boxShadow: `0 0 0 6px ${col}88`, duration: 0.18, ease: 'power2.out', immediateRender: false }, t);
@@ -54,7 +54,7 @@
     TB.fill = (r, vals, t, stagger = 0.1, f = {}) => vals.forEach((v, c) => TB.set(r, c, v, t + c * stagger, Object.assign({ flash: false }, f)));
     TB.mark = (r, c, t, tone = 'good', d = 0.3) => {
       const col = K.tone(tone);
-      tl.to(cells[r][c].e, { borderColor: col, backgroundColor: col + '22', duration: d }, t);
+      tl.to(cells[r][c].e, { borderColor: col, backgroundColor: K.tint(col, 0x22 / 255), duration: d }, t);
     };
     TB.strike = (r, c, t, tone = 'bad') => {
       const cell = cells[r][c];
@@ -88,7 +88,7 @@
       tl.to(head, { opacity: 1, duration: 0.15 }, t + 0.4);
       let lab = null;
       if (label) {
-        lab = K.el('div', 'chip mono', K.layer.hud, { left: cx + (f.labelDx ?? 16), top: cy + (f.labelDy ?? 0), fontSize: tok.size.chip, color: col, borderColor: col, padding: '4px 14px' }, label);
+        lab = K.el('div', 'chip mono', K.layer.hud, { left: cx + (f.labelDx ?? 16), top: cy + (f.labelDy ?? 0), fontSize: tok.size.chip, color: K.ink(tone), borderColor: col, padding: '4px 14px' }, label);
         gsap.set(lab, { yPercent: -50 });
         K.hidden(lab); K.pop(lab, t + 0.25, 0.4, 0.5);
       }

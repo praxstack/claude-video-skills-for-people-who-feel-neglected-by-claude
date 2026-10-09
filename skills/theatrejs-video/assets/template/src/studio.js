@@ -14,7 +14,7 @@ import jbMedium from 'jetbrains-mono/fonts/webfonts/JetBrainsMonoNL-Medium.woff2
 import jbBold from 'jetbrains-mono/fonts/webfonts/JetBrainsMonoNL-Bold.woff2';
 import jbExtra from 'jetbrains-mono/fonts/webfonts/JetBrainsMonoNL-ExtraBold.woff2';
 import bangers from '@fontsource/bangers/files/bangers-latin-400-normal.woff2';
-import { C, FONT } from './kit/tokens.js';
+import { applyCssVars } from './kit/tokens.js';
 import { timeline } from './theatre/timing.js';
 import { compileFilm, schemaOf } from './theatre/keys.js';
 import { createRig } from './theatre/rig.js';
@@ -29,9 +29,7 @@ async function boot() {
   for (const [fam, url, weight] of [['Inter Var', interVar, '100 900'], ['JB Mono', jbMedium, '400 600'], ['JB Mono', jbBold, '700'], ['JB Mono', jbExtra, '800 900'], ['Bangers', bangers, '400']]) {
     const f = new FontFace(fam, `url(${url})`, { weight }); await f.load(); document.fonts.add(f);
   }
-  const r = document.documentElement.style;
-  for (const [k, v] of Object.entries({ ink: C.ink, 'ink-dim': C.inkDim, panel: C.panel, 'panel-edge': C.panelEdge, accent: C.accent, good: C.good, bad: C.bad, gold: C.gold, cool: C.cool, violet: C.violet })) r.setProperty('--' + k, v);
-  r.setProperty('--font-ui', FONT.ui); r.setProperty('--font-mono', FONT.mono); r.setProperty('--font-comic', FONT.comic);
+  applyCssVars(document.documentElement.style);
 
   const T = timeline(window.TIMING), W = world(T);
   let state = null;

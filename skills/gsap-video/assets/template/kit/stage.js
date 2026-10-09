@@ -43,46 +43,52 @@
   function buildDefs() {
     const d = K.defs;
     // one soft glow gradient per palette colour: fill="url(#glow-accent)" etc. (cheap; no SVG blur filters)
+    // (light themes use weaker stops: a strong glow on a light ground reads as a smudge)
+    const [g0, g1] = K.FX.glowStops;
     for (const [name, c] of Object.entries(K.C)) {
       if (!c.startsWith('#')) continue;
       const g = K.svg('radialGradient', { id: `glow-${name}` }, d);
-      K.svg('stop', { offset: '0%', 'stop-color': c, 'stop-opacity': 0.55 }, g);
-      K.svg('stop', { offset: '45%', 'stop-color': c, 'stop-opacity': 0.18 }, g);
+      K.svg('stop', { offset: '0%', 'stop-color': c, 'stop-opacity': g0 }, g);
+      K.svg('stop', { offset: '45%', 'stop-color': c, 'stop-opacity': g1 }, g);
       K.svg('stop', { offset: '100%', 'stop-color': c, 'stop-opacity': 0 }, g);
     }
     const nf = K.svg('radialGradient', { id: 'node-fill', cx: '38%', cy: '32%', r: '75%' }, d);
-    K.svg('stop', { offset: '0%', 'stop-color': '#2A2A33' }, nf);
-    K.svg('stop', { offset: '100%', 'stop-color': '#121217' }, nf);
+    const U = K.U, [p0, p1] = K.FX.poolStops;
+    K.svg('stop', { offset: '0%', 'stop-color': U.nodeA }, nf);
+    K.svg('stop', { offset: '100%', 'stop-color': U.nodeB }, nf);
     const pool = K.svg('radialGradient', { id: 'pool' }, d);
-    K.svg('stop', { offset: '0%', 'stop-color': '#FFF3E0', 'stop-opacity': 0.085 }, pool);
-    K.svg('stop', { offset: '60%', 'stop-color': '#FFF3E0', 'stop-opacity': 0.03 }, pool);
-    K.svg('stop', { offset: '100%', 'stop-color': '#FFF3E0', 'stop-opacity': 0 }, pool);
+    K.svg('stop', { offset: '0%', 'stop-color': U.pool, 'stop-opacity': p0 }, pool);
+    K.svg('stop', { offset: '60%', 'stop-color': U.pool, 'stop-opacity': p1 }, pool);
+    K.svg('stop', { offset: '100%', 'stop-color': U.pool, 'stop-opacity': 0 }, pool);
     const sh = K.svg('radialGradient', { id: 'shadow' }, d);
-    K.svg('stop', { offset: '0%', 'stop-color': '#000', 'stop-opacity': 0.6 }, sh);
-    K.svg('stop', { offset: '100%', 'stop-color': '#000', 'stop-opacity': 0 }, sh);
+    K.svg('stop', { offset: '0%', 'stop-color': U.shadowCol, 'stop-opacity': K.FX.shadowA }, sh);
+    K.svg('stop', { offset: '100%', 'stop-color': U.shadowCol, 'stop-opacity': 0 }, sh);
     const ht = K.svg('pattern', { id: 'halftone', width: 10, height: 10, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(20)' }, d);
-    K.svg('circle', { cx: 5, cy: 5, r: 2.1, fill: 'rgba(0,0,0,0.22)' }, ht);
+    K.svg('circle', { cx: 5, cy: 5, r: 2.1, fill: U.dotShade }, ht);
   }
 
   // ------------------------------------------------------------------ background canvas
   const BG = {};
   const BOKEH = [];
-  K.light = { key: '#FF8A3D', rim: '#3FA9FF', glow: 0.4 };   // tweened by K.mood, drawn by drawBg
+  K.light = { key: TOKENS.moods[0].key, rim: TOKENS.moods[0].rim, glow: 0.4 };   // tweened by K.mood, drawn by drawBg
   function buildBg() {
     const c = BG.ctx, W = BG.cv.width, H = BG.cv.height;
     BG.base = c.createRadialGradient(W * 0.5, H * 0.4, 0, W * 0.5, H * 0.4, W * 0.75);
-    BG.base.addColorStop(0, '#17171D'); BG.base.addColorStop(0.55, '#0D0D11'); BG.base.addColorStop(1, '#060608');
+    const U = K.U;
+    BG.base.addColorStop(0, U.bgA); BG.base.addColorStop(0.55, U.bgB); BG.base.addColorStop(1, U.bgC);
     BG.vig = c.createRadialGradient(W * 0.5, H * 0.45, H * 0.45, W * 0.5, H * 0.45, W * 0.68);
-    BG.vig.addColorStop(0, 'rgba(0,0,0,0)'); BG.vig.addColorStop(1, 'rgba(0,0,0,0.6)');
+    BG.vig.addColorStop(0, U.vig0); BG.vig.addColorStop(1, U.vig);
     const dot = document.createElement('canvas'); dot.width = dot.height = 24;
-    const dc = dot.getContext('2d'); dc.fillStyle = 'rgba(242,237,228,0.16)'; dc.beginPath(); dc.arc(12, 12, 1.1, 0, 7); dc.fill();
+    const dc = dot.getContext('2d'); dc.fillStyle = U.dot; dc.beginPath(); dc.arc(12, 12, 1.1, 0, 7); dc.fill();
     BG.dots = c.createPattern(dot, 'repeat');
     const n = 128, nz = document.createElement('canvas'); nz.width = nz.height = n;
+    // grain: black and white specks on a dark ground; on a light ground only dark ones (they darken, like ink)
     const nc = nz.getContext('2d'), img = nc.createImageData(n, n), r = K.rng(5);
+    const [ga, gb] = K.FX.grainA, darkOnly = K.FX.grain === 'dark';
     for (let i = 0; i < img.data.length; i += 4) {
-      const v = r() < 0.5 ? 0 : 255;
+      const v = r() < 0.5 || darkOnly ? 0 : 255;
       img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-      img.data[i + 3] = 8 + r() * 22;
+      img.data[i + 3] = ga + r() * gb;
     }
     nc.putImageData(img, 0, 0);
     BG.noise = c.createPattern(nz, 'repeat');
@@ -104,13 +110,16 @@
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = 'source-over';
     c.fillStyle = BG.base; c.fillRect(0, 0, W, H);
-    c.globalCompositeOperation = 'lighter';
+    // the lights add on a dark ground ('lighter'); a light theme screens them (they lighten, never smudge)
+    const FX = K.FX;
+    c.globalCompositeOperation = FX.lightOp;
     const L = K.light;
-    blob(c, (230 + Math.sin(t * 0.09) * 90) * h, (50 + Math.cos(t * 0.07) * 60) * h, 760 * h, L.key, L.glow);
-    blob(c, (1810 + Math.cos(t * 0.08) * 80) * h, (990 + Math.sin(t * 0.06) * 50) * h, 760 * h, L.rim, L.glow * 0.9);
+    blob(c, (230 + Math.sin(t * 0.09) * 90) * h, (50 + Math.cos(t * 0.07) * 60) * h, 760 * h, L.key, L.glow * FX.lightK);
+    blob(c, (1810 + Math.cos(t * 0.08) * 80) * h, (990 + Math.sin(t * 0.06) * 50) * h, 760 * h, L.rim, L.glow * 0.9 * FX.lightK);
+    c.globalCompositeOperation = FX.bokehOp;
     for (const b of BOKEH) {
       const bx = b.x + Math.sin(t * b.w + b.ph) * b.ax + v.x * 0.3 + dx * 0.5, by = b.y + Math.cos(t * b.w * 0.8 + b.ph) * b.ay + v.y * 0.3 + dy * 0.5;
-      blob(c, bx * h, by * h, b.r * h, '#FFFFFF', b.a * 0.6);
+      blob(c, bx * h, by * h, b.r * h, K.U.bokeh, b.a * 0.6 * FX.bokehK);
     }
     c.globalCompositeOperation = 'source-over';
     const ps = 1 + (v.s - 1) * 0.25;   // the dot grid moves at 30% of the camera: depth by parallax

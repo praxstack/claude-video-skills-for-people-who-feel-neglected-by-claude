@@ -53,8 +53,8 @@
       K.svg('ellipse', { cx: 0, cy: R * 0.62, rx: R * 1.05, ry: R * 0.55, fill: 'url(#shadow)' }, pop);
       const orbit = K.svg('circle', { r: R + 13, fill: 'none', stroke: K.C.faint, 'stroke-width': 1.5, 'stroke-dasharray': '3 7' }, pop);
       const disc = K.svg('circle', { r: R, fill: 'url(#node-fill)', stroke: K.C.ink, 'stroke-width': 3.5 }, pop);
-      K.svg('circle', { r: R - 6, fill: 'none', stroke: 'rgba(255,255,255,0.07)', 'stroke-width': 2 }, pop);
-      K.svg('path', { d: `M${-R * 0.62},${-R * 0.5} A${R * 0.8},${R * 0.8} 0 0 1 ${R * 0.35},${-R * 0.72}`, fill: 'none', stroke: 'rgba(255,255,255,0.22)', 'stroke-width': 3, 'stroke-linecap': 'round' }, pop);
+      K.svg('circle', { r: R - 6, fill: 'none', stroke: K.U.nodeRim, 'stroke-width': 2 }, pop);
+      K.svg('path', { d: `M${-R * 0.62},${-R * 0.5} A${R * 0.8},${R * 0.8} 0 0 1 ${R * 0.35},${-R * 0.72}`, fill: 'none', stroke: K.U.nodeSheen, 'stroke-width': 3, 'stroke-linecap': 'round' }, pop);
       const lbl = K.svg('text', { y: 16, 'text-anchor': 'middle', class: 'node-label' }, pop);
       lbl.textContent = n.label ?? n.id;
       K.init(pop, { autoAlpha: 0, scale: 0.3, transformOrigin: '50% 50%' });
@@ -148,7 +148,7 @@
       if (n.lit === c) return;
       if (n.lit) K.to(haloFor(n, n.lit), { autoAlpha: 0, duration: d }, t);
       K.to(haloFor(n, c), { autoAlpha: 1, duration: d }, t);
-      K.to(n.disc, { stroke: c, duration: d }, t);
+      K.to(n.disc, { stroke: K.vis(c), duration: d }, t);
       n.lit = c;
     };
     G.unlightNode = (id, t, d = 0.4) => {
@@ -159,12 +159,12 @@
       n.lit = null;
     };
     G.ripple = (p, t, color = K.C.accent) => {
-      const c = K.svg('circle', { cx: p[0], cy: p[1], r: R, fill: 'none', stroke: K.col(color), 'stroke-width': 3 }, gFx);
+      const c = K.svg('circle', { cx: p[0], cy: p[1], r: R, fill: 'none', stroke: K.vis(color), 'stroke-width': 3 }, gFx);
       K.init(c, { autoAlpha: 0, scale: 1, transformOrigin: '50% 50%' });
       K.fromTo(c, { autoAlpha: 0.8, scale: 1 }, { autoAlpha: 0, scale: 1.8, duration: 0.8, ease: 'power2.out' }, t);
     };
     G.trail = (id, t, color = 'accent', d = 0.8) => {
-      const e = G.edge(id), c = K.col(color);
+      const e = G.edge(id), c = K.vis(color);   // a fill too close to a light ground is lifted to 3:1 (themes only)
       const g = K.svg('g', {}, gTrails);
       const glow = K.svg('path', { d: e.d, class: 'trail-glow', stroke: c }, g);
       const core = K.svg('path', { d: e.d, class: 'trail-core', stroke: c }, g);
@@ -184,7 +184,7 @@
       for (const tr of list || G.trails) if (!tr.cleared && tr.t < t) { K.to(tr.g, { autoAlpha: 0, duration: d }, t); tr.cleared = true; }
     };
     G.fire = (id, t, color = 'amber', d = 0.7) => {
-      const e = G.edge(id), c = K.col(color);
+      const e = G.edge(id), c = K.vis(color);
       const comet = K.svg('path', { d: e.d, class: 'comet', stroke: c }, gTrails);
       K.init(comet, { drawSVG: '0% 0%', autoAlpha: 0 });
       K.set(comet, { autoAlpha: 1 }, t);
@@ -196,7 +196,7 @@
     };
     G.flashWeight = (id, t, color = 'amber') => {
       const e = G.edge(id);
-      K.to(e.prect, { stroke: K.col(color), duration: 0.12 }, t);
+      K.to(e.prect, { stroke: K.vis(color), duration: 0.12 }, t);
       K.pulse(e.pill, t, 1.3, 0.5);
       K.to(e.prect, { stroke: K.C.line, duration: 0.35 }, t + 0.35);
     };
@@ -277,9 +277,10 @@
       const px = side === 'left' ? bx - w : side === 'right' ? bx : bx - w / 2;
       const py = side === 'top' ? by - h : side === 'bottom' ? by : by - h / 2;
       const g = K.svg('g', { 'data-k': `flag ${text}` }, gLabels);
-      K.svg('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
+      K.svg('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: K.vis(c), 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
       K.svg('rect', { x: px, y: py, width: w, height: h, rx: 14, fill: c }, g);
       const tx = K.svg('text', { x: px + w / 2, y: py + h / 2 + 13, 'text-anchor': 'middle', class: 'flag-text' }, g);
+      tx.style.fill = K.on(c);   // the label on the flag's fill
       tx.textContent = text;
       K.init(g, { autoAlpha: 0, scale: 0.4, svgOrigin: `${ax} ${ay}` });
       K.to(g, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(2)' }, t);
@@ -293,7 +294,7 @@
     };
     /** The same pill at a world point (e.g. G.edge('01').mid for "flight 1"). */
     G.badgeAt = (p, text, t, o = {}) => {
-      const c = K.col(o.color ?? 'amber');
+      const c = K.ink(o.color ?? 'amber');   // text and a thin outline: the hue's ink
       const w = K.textW(text, '700 32px "JetBrains Mono"') + 34;   // 32 px world: >= 26 px on screen at scale 0.8
       const g = K.svg('g', { transform: `translate(${f1(p[0])},${f1(p[1])})`, 'data-k': `badge ${text}` }, gLabels);
       const inner = K.svg('g', {}, g);
