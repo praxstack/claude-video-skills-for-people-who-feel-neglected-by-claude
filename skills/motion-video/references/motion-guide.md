@@ -72,7 +72,7 @@ cues run in spoken order whatever their order in the list.
 |---|---|
 | `"q2"` | the moment the voice starts line q2 |
 | `"q2:seven hundred"` | when the voice says that phrase in q2 (from its position in the `say` text) |
-| `"q2@0.6"` | 60% of the way through q2's voice |
+| `"q2@0.6"` | 60% of the way through q2's voice (0 to 1; later is `"q2.vEnd +0.5"` or `"q2.end"`) |
 | `"q2.start"` `"q2.vEnd"` `"q2.end"` | the line's slot start, the end of its voice (`.think` too), the slot end |
 | `"q2:phrase +0.3"` | any of them with an offset in seconds (a space before the sign) |
 
@@ -134,7 +134,7 @@ Cues: `chips` shows the chips (instead of right after the words); `mark` sweeps 
 | `items` (required) | list | one step each: "Title" or "Title \| a short note" |
 | `title` | text | a small heading above the steps |
 
-Cues: `show` reveals the next step and makes it current (`"n": 3` picks one, counting from 1). Without `show` cues every step enters at the start, staggered. More than five steps in a wide box flow into two columns. Default weight: row 1.1, column 1.3.
+Cues: `show` reveals the next step and makes it current (`"n": 3` picks one, counting from 1; a step that does not exist or is already shown is an error). Without `show` cues every step enters at the start, staggered. More than five steps in a wide box flow into two columns. Default weight: row 1.1, column 1.3.
 
 ### compare
 
@@ -199,8 +199,8 @@ Cues: `highlight` lights one bar and greys the rest (`"label": "max"`, `"min"` o
 | `unit` | text |  |
 | `format` | text |  |
 | `area` | bool | shade under the line (default true) |
-| `min` | number | the scale's bottom (default: 0, or the lowest value if below 0) |
-| `max` | number | the scale's top, above `min` (default: a round number over the highest value) |
+| `min` | number | the scale's bottom, at or below every value (default: 0, or the lowest value if below 0) |
+| `max` | number | the scale's top, above `min` and at or above every value (default: a round number over the highest value) |
 
 Cues: `annotate` puts a dot, a stem and a note on one point (`"x": "Fri"`, `"text": "peak: 6"`, `"tone": "good"`). Default weight: row 1.4, column 1.3.
 
@@ -234,7 +234,7 @@ Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): 
 | Field | Type | |
 |---|---|---|
 | `nodes` (required) | json | [{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional; ids unique, no two at one point |
-| `edges` (required) | json | [[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}) |
+| `edges` (required) | json | [[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}); a weight is optional, a number when given |
 | `directed` | bool | arrowheads (default true) |
 | `src` | text | node id flagged FROM |
 | `dst` | text | node id flagged TO |
@@ -254,7 +254,7 @@ Cues: `focus` moves the highlight bar (`"lines": [5, 7]` for a range, or `"line"
 
 | Field | Type | |
 |---|---|---|
-| `values` (required) | list | the cells, e.g. [2, 7, 11, 15] |
+| `values` (required) | list | the cells, at least one, e.g. [2, 7, 11, 15] |
 | `name` | text | shown before the cells, e.g. "nums" |
 | `index` | bool | index numbers under the cells (default true) |
 

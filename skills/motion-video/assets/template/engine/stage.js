@@ -54,6 +54,7 @@
     const fields = def.fields || {};
     for (const [k, f] of Object.entries(fields)) {
       if (f.required && (b[k] === undefined || b[k] === null || b[k] === '')) M.errors.push(`${b.where}: "${k}" is required (${f.help || f.type})`);
+      if (f.type === 'enum' && f.options && b[k] !== undefined && b[k] !== null && b[k] !== '' && !f.options.includes(b[k])) M.errors.push(`${b.where}: "${k}" is ${JSON.stringify(b[k])}; it takes ${f.options.join(', ')}`);
     }
     for (const k of Object.keys(b)) {
       if (k !== 'where' && !COMMON.has(k) && !(k in fields)) M.warnings.push(`${b.where}: "${k}" is not a field of ${b.type} (fields: ${Object.keys(fields).join(', ')})`);
@@ -205,7 +206,7 @@
             if (t < s.t0 - 0.01 || t >= s.t1) throw new Error(`"at": "${c.at}" (${t.toFixed(2)} s) is outside its shot (${s.t0.toFixed(2)}-${s.t1.toFixed(2)} s); put it on a line of this shot, or carry the block (same id) into the next shot and list the cue there`);
             const r = fn(c, t);   // a cue that waits for its block to land returns the time it really starts
             M.event(typeof r === 'number' && Number.isFinite(r) ? r : t, `${c.do} ${inst.el.dataset.k}`);
-          } catch (e) { M.errors.push(`${b.where} cue "${c.do}": ${e.message}`); }
+          } catch (e) { M.errors.push(e.message.startsWith(b.where) ? e.message : `${b.where} cue "${c.do}": ${e.message}`); }
         }
         // leaves at the end of its last shot
         const lastShot = b.id ? shots[span[b.id].last] : s;

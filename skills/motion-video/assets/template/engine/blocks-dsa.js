@@ -130,7 +130,7 @@
   M.block('graph', {
     fields: {
       nodes: { type: 'json', required: true, help: '[{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional; ids unique, no two at one point' },
-      edges: { type: 'json', required: true, help: '[[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"})' },
+      edges: { type: 'json', required: true, help: '[[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}); a weight is optional, a number when given' },
       directed: { type: 'bool', help: 'arrowheads (default true)' },
       src: { type: 'text', help: 'node id flagged FROM' }, dst: { type: 'text', help: 'node id flagged TO' },
     },
@@ -156,7 +156,12 @@
         if (same) throw new Error(`nodes ${same.id} and ${id} are both at x ${nd.x}, y ${nd.y}; move one`);
         nodes[id] = { ...nd, cx: pad + nd.x * gw, cy: pad + nd.y * gh };
       });
-      const edges = p.edges.map((e) => (Array.isArray(e) ? { from: String(e[0]), to: String(e[1]), w: e[2] } : { from: String(e.from), to: String(e.to), w: e.w }));
+      const edges = p.edges.map((e) => {
+        const r = Array.isArray(e) ? { from: String(e[0]), to: String(e[1]), w: e[2] } : { from: String(e && e.from), to: String(e && e.to), w: e && e.w };
+        const w = r.w === undefined || r.w === null || r.w === '' ? null : M.data.num(r.w);   // a weight is optional, but a number when given
+        if (w !== null && !isFinite(w)) throw new Error(`edge ${r.from} -> ${r.to}: weight ${JSON.stringify(r.w)} is not a number`);
+        return { ...r, w };
+      });
       const directed = p.directed !== false;
       const gE = M.svg('g', {}, svg), gN = M.svg('g', {}, svg), gP = M.svg('g', {}, svg);
       const ew = 6 * u, ahL = 22 * u;
@@ -179,9 +184,9 @@
           const tip = trim(b, ctl, R + 6 * u);
           e.ah = M.svg('path', { d: `M0,0 L${-ahL},${-ahL * 0.5} L${-ahL * 0.78},0 L${-ahL},${ahL * 0.5} Z`, fill: P.line2, transform: `translate(${tip.x.toFixed(1)},${tip.y.toFixed(1)}) rotate(${ang.toFixed(1)})` }, g);
         }
-        if (e.w !== undefined && e.w !== null && e.w !== '') {
+        if (e.w !== null) {
           const mx = 0.25 * s.x + 0.5 * ctl.x + 0.25 * t.x, my = 0.25 * s.y + 0.5 * ctl.y + 0.25 * t.y;
-          const fs = 32 * u, txt = M.fmtNum(+e.w), pw = M.textW(txt, `700 ${fs}px Inter`) + 30 * u, ph = 50 * u;
+          const fs = 32 * u, txt = M.fmtNum(e.w), pw = M.textW(txt, `700 ${fs}px Inter`) + 30 * u, ph = 50 * u;
           e.pill = M.svg('g', { class: 'pill', transform: `translate(${mx.toFixed(1)},${my.toFixed(1)})` }, gP);
           M.svg('rect', { x: -pw / 2, y: -ph / 2, width: pw, height: ph, rx: ph / 2, 'stroke-width': 3 * u }, e.pill);
           const tx = M.svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': fs }, e.pill);
@@ -259,7 +264,7 @@
             M.fromTo(token, { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.25 }, t1);
             path.slice(1).forEach((b, i) => {
               const e = edgeOf(path[i], b);
-              total += +e.w || 0;
+              total += e.w ?? 0;
               const ti = t1 + 0.1 + i * hop;
               M.to(e.ln, { stroke: tc.fill, strokeWidth: ew * 1.9, duration: 0.3 }, ti);
               if (e.ah) M.to(e.ah, { fill: tc.fill, duration: 0.3 }, ti);
@@ -381,7 +386,7 @@
   // ------------------------------------------------------------------ array
   M.block('array', {
     fields: {
-      values: { type: 'list', required: true, help: 'the cells, e.g. [2, 7, 11, 15]' },
+      values: { type: 'list', required: true, help: 'the cells, at least one, e.g. [2, 7, 11, 15]' },
       name: { type: 'text', help: 'shown before the cells, e.g. "nums"' },
       index: { type: 'bool', help: 'index numbers under the cells (default true)' },
     },
@@ -389,6 +394,7 @@
     weight: { row: 1, column: 0.9 },
     build(c) {
       const { el, box, props: p, u, P } = c;
+      if (!Array.isArray(p.values) || !p.values.length) throw new Error('values: give at least one cell, e.g. [2, 7, 11, 15]');
       const n = p.values.length;
       const nameW = p.name ? M.textW(p.name + ' =', `700 ${40 * u}px Inter`) + 24 * u : 0;
       const cw = Math.min(150 * u, (box.w - nameW) / n);

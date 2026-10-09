@@ -9,6 +9,7 @@ Copies into the deliver folder (default <project>/deliver, or --to <dir>):
   contact-sheet.png    from qa/
   bed.m4a              music + effects without voice
   edge_voice_swap.py   re-voice on a laptop with any Microsoft neural voice
+  voice/narration.wav  the narration that source/'s preview and editor play
   source/              the re-renderable project (brief, script, timing, scene code; no node_modules or caches)
 
 Usage: python3 package.py --project . [--to /path/to/share/folder]
@@ -121,6 +122,10 @@ def main():
     kit = os.path.join(os.path.dirname(HERE), "tool.json")  # the kit's settings, which captions.py reads (rich_captions)
     if os.path.isfile(kit):
         shutil.copy2(kit, os.path.join(vs, "tool.json"))
+    nar = os.path.join(root, "voice", "narration.wav")  # source/ pages play ../voice/narration.wav (preview, editor)
+    if os.path.isfile(nar):
+        os.makedirs(os.path.join(dest, "voice"), exist_ok=True)
+        shutil.copy2(nar, os.path.join(dest, "voice", "narration.wav"))
     size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(sd) for f in fs)
     print(f"delivered to {dest}  (source {size / 1e6:.1f} MB)")
     for f in sorted(os.listdir(dest)):

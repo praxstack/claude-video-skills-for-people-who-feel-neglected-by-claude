@@ -176,7 +176,16 @@
           M.fromTo(rail, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, t0);
           if (!cued) rows.forEach((r, k) => show(k, t0 + 0.15 + k * Math.min(0.18, 0.8 / n), false));   // all in within ~1.5 s
         },
-        cues: { show: (cue, t1) => show((+cue.n || cur + 2) - 1, t1) },
+        cues: {
+          // the next step, or "n" (from 1); a step that does not exist or is already in is an error, not a quiet no-op
+          show: (cue, t1) => {
+            const given = cue.n !== undefined && cue.n !== null && cue.n !== '';
+            const k = given ? (typeof cue.n === 'number' ? cue.n : typeof cue.n === 'string' && cue.n.trim() !== '' ? Number(cue.n) : NaN) - 1 : cur + 1;
+            if (!Number.isInteger(k) || k < 0 || k >= n) throw new Error(given ? `n ${JSON.stringify(cue.n)} is not a step (1 to ${n})` : `every step is already shown (${n})`);
+            if (shown.has(k)) throw new Error(`step ${k + 1} is already shown`);
+            show(k, t1);
+          },
+        },
       };
     },
   });

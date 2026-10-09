@@ -295,11 +295,15 @@ def gate_script(pr):
     c = pr.s.get("config", {})
     off = []
     for k, d in (("width", 1920), ("height", 1080), ("fps", 30)):
+        v = meta.get(k, d)  # as voice.py reads it: a key that is present is used as written, even 0 or false
         try:
-            if c.get(k) is not None and float(meta.get(k) or d) != float(c[k]):
-                off.append(f"{k} {meta.get(k) or d} vs {c[k]}")
+            x = None if isinstance(v, bool) else float(v)
         except (TypeError, ValueError):
-            off.append(f"{k} {meta.get(k)!r}")
+            x = None
+        if x is None or not x > 0 or x != x:
+            off.append(f"{k} {v!r} is not a number above 0")
+        elif c.get(k) is not None and x != float(c[k]):
+            off.append(f"{k} {v} vs {c[k]}")
     g.ok(not off, "meta width, height and fps match the project's frame" + (f" ({', '.join(off)})" if off else ""),
          "set meta.width, meta.height and meta.fps to the frame `vstate.py status` shows")
     # a script generated from script.template.json (motion-video data clips) must match the template and the data now

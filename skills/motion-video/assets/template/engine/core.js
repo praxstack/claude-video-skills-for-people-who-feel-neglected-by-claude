@@ -61,7 +61,7 @@
     };
   });
   M.lines = lines;
-  const byId = Object.fromEntries(lines.map((l) => [l.id, l]));
+  const byId = Object.assign(Object.create(null), Object.fromEntries(lines.map((l) => [l.id, l])));   // no inherited ids ("constructor")
   M.has = (id) => id in byId;
   M.line = (id, where = 'film.json') => {
     if (!(id in byId)) throw new Error(`${where} names line "${id}", but timing.js has no such line. Lines: ${Object.keys(byId).join(' ')}`);
@@ -85,7 +85,11 @@
     if (om) { off = (om[1] === '-' ? -1 : 1) * parseFloat(om[2]); s = s.slice(0, om.index).trim(); }
     let m;
     if ((m = /^([A-Za-z0-9_-]+):(.+)$/.exec(s))) return M.line(m[1], where).at(m[2].trim()) + off;
-    if ((m = /^([A-Za-z0-9_-]+)@(\d*\.?\d+)$/.exec(s))) return M.line(m[1], where).p(parseFloat(m[2])) + off;
+    if ((m = /^([A-Za-z0-9_-]+)@(\d*\.?\d+)$/.exec(s))) {
+      const f = parseFloat(m[2]);   // a share of the line's voice; later than its end is ".end" or an offset
+      if (f > 1) throw new Error(`${where}: "${ref}": the share after @ is from 0 to 1; for later use "${m[1]}.vEnd +0.5" or "${m[1]}.end"`);
+      return M.line(m[1], where).p(f) + off;
+    }
     if ((m = /^([A-Za-z0-9_-]+)\.(start|voice|vEnd|think|end)$/.exec(s))) {
       const l = M.line(m[1], where);
       return { start: l.start, voice: l.voiceAt, vEnd: l.vEnd, think: l.vEnd, end: l.end }[m[2]] + off;

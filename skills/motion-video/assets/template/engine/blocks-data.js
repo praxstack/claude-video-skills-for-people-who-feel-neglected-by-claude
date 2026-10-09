@@ -231,8 +231,8 @@
       rows: { type: 'rows', required: true, help: '[{"label": "Mon", "value": 3}] or {"from": "set", "x": "day", "y": "n"}' },
       title: { type: 'text' }, unit: { type: 'text' }, format: { type: 'text' },
       area: { type: 'bool', help: 'shade under the line (default true)' },
-      min: { type: 'number', help: 'the scale\'s bottom (default: 0, or the lowest value if below 0)' },
-      max: { type: 'number', help: 'the scale\'s top, above min (default: a round number over the highest value)' },
+      min: { type: 'number', help: 'the scale\'s bottom, at or below every value (default: 0, or the lowest value if below 0)' },
+      max: { type: 'number', help: 'the scale\'s top, above min and at or above every value (default: a round number over the highest value)' },
     },
     cues: ['annotate'],
     weight: { row: 1.4, column: 1.3 },
@@ -245,9 +245,12 @@
       const top = ttl ? ttl.h : 0;
       const W = box.w, H = box.h - top;
       const vals = data.map((d) => d.value);
-      const lo = p.min !== undefined ? +p.min : Math.min(0, ...vals);
-      const hi = p.max !== undefined ? +p.max : nice(Math.max(...vals) * 1.08);
+      const set = (v) => v !== undefined && v !== null && v !== '';
+      const lo = set(p.min) ? M.data.num(p.min) : Math.min(0, ...vals);
+      const hi = set(p.max) ? M.data.num(p.max) : nice(Math.max(...vals) * 1.08);
       if (!(isFinite(lo) && isFinite(hi) && hi > lo)) throw new Error(`the scale needs max above min (min ${lo}, max ${hi})`);
+      const vlo = Math.min(...vals), vhi = Math.max(...vals);   // every point stays on the chart
+      if (vlo < lo || vhi > hi) throw new Error(`the scale ${lo} to ${hi} leaves out values (they run ${vlo} to ${vhi}); widen min and max, or leave them out`);
       const fmt = p.format || (vals.every(Number.isInteger) ? 'int' : '0.0');
       const fs = 30 * u;
       // ticks on a round step (1, 2, 2.5 or 5 x 10^n; no 2.5 for whole numbers), three to five of them
