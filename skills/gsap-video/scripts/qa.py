@@ -31,8 +31,20 @@ import json
 import os
 import re
 import subprocess
+import sys
 
-import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+
+if __name__ == "__main__":
+    pydeps.ensure("numpy")  # where pip refuses (Homebrew, Debian/Ubuntu): switch to the pipeline's environment
+import numpy as np  # noqa: E402
+
+
+def edge_fade(start, end, duration):
+    """A black stretch the film may have: a short fade in at the very start or a fade out in the last 2 s.
+    A long black opening, or black from the middle to the end, is not a fade."""
+    return (start <= 0.6 and end <= 1.6) or start >= duration - 2.0
 
 
 def sha(path, n=16):
@@ -224,7 +236,7 @@ def main():
     check("voice-sync", len(sync) == len(tm["lines"]) and not bad, f"{len(sync) - len(bad)}/{len(tm['lines'])} lines found at their time"
           + (f"; off: {bad[:6]}" if bad else ""))
     err = run(["ffmpeg", "-nostats", "-i", video, "-vf", "blackdetect=d=1.0:pix_th=0.03:pic_th=0.995", "-an", "-f", "null", "-"]).stderr
-    blacks = [(s, e) for s, e in intervals(err, "black") if s > 0.6 and (e or p["duration"]) < p["duration"] - 2.0]
+    blacks = [(s, e) for s, e in intervals(err, "black") if not edge_fade(s, e or p["duration"], p["duration"])]
     check("black", not blacks, f"{len(blacks)} black stretches > 1 s" + (f" at {blacks[:5]}" if blacks else ""))
     err = run(["ffmpeg", "-nostats", "-i", video, "-vf", "scale=320:-1,freezedetect=n=0.0015:d=8", "-an", "-f", "null", "-"]).stderr
     frozen = [(round(s, 1), round(e, 1) if e else None) for s, e in intervals(err, "lavfi.freezedetect.freeze")]
@@ -235,6 +247,7 @@ def main():
         check("flicker", not fl, f"{len(fl)} single-frame flashes" + (f" at {fl[:10]} s" if fl else ""))
     else:
         check("flicker", False, "skipped (--skip-flicker): run the full check before the qa gate")
+        checks[-1]["skipped"] = True  # a check that never ran cannot be waived
     if not a.skip_moving_text:
         print("  .. moving-text: reading the film's text a few times a second (a few minutes)", flush=True)
         fps, dw, runs = moving_text(video, p["duration"])
@@ -246,6 +259,7 @@ def main():
                                   for r in long_[:5]) if long_ else ""))
     else:
         check("moving-text", False, "skipped (--skip-moving-text): run the full check before the qa gate")
+        checks[-1]["skipped"] = True  # a check that never ran cannot be waived
     ce = chapter_entry(video, tm)
     late = [c for c in ce if c[2] < 0.6]
     check("chapter-entry", not late, f"{len(ce) - len(late)}/{len(ce)} chapters have their subject on screen as the voice starts"
@@ -255,9 +269,12 @@ def main():
 
     for w in a.waive:
         name, _, reason = w.partition("=")
+        reason = reason.strip().strip('"').strip()
+        if not reason:
+            sys.exit(f'--waive {name} needs a reason: --waive {name}="why this is intended"')
         for c in checks:
-            if c["name"] == name and not c["ok"]:
-                c["waived"] = reason.strip().strip('"') or "waived"
+            if c["name"] == name and not c["ok"] and not c.get("skipped"):
+                c["waived"] = reason
 
     # contact sheet and stills
     tiles = 36

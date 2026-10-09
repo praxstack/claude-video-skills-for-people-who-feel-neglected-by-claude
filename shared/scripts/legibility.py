@@ -34,6 +34,9 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+
 CAP_EM = 0.727
 # A text made only of short letters ("src =", "a, c") has no glyph as tall as a capital, so its tallest glyph is
 # the x-height. JetBrains Mono's x-height measures 0.56 em on our 1080p stills (the same code line read 30.3 px
@@ -44,17 +47,8 @@ TOL = 0.04
 
 
 def need(mod, pip_name=None):
-    try:
-        return __import__(mod)
-    except ImportError:
-        pkg = pip_name or mod
-        print(f"installing {pkg} ...", file=sys.stderr)
-        r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], capture_output=True, text=True)
-        if r.returncode != 0:
-            r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--user", pkg], capture_output=True, text=True)
-        if r.returncode != 0:
-            raise RuntimeError(f"pip install {pkg} failed: {r.stderr.strip()[-300:]}")
-        return __import__(mod)
+    """Import, installing once if missing (pydeps.py: the pipeline's own environment where pip refuses)."""
+    return pydeps.need(mod, pip_name)
 
 
 def lum(np, rgb):

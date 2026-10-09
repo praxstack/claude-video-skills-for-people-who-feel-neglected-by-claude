@@ -35,11 +35,12 @@
 
 | Field | Meaning |
 |---|---|
-| `id` | Stable name for the beat; scene code keys animations to it. Letters, digits, `_`, `-`. |
+| `id` | Stable name for the beat; scene code keys animations to it. Up to 32 letters, digits, `_` and `-`, starting with a letter or digit. |
 | `chapter` | Index into `meta.chapters`. DSA order: 0 Intro, 1 Problem, 2 Brute force, 3 Intuition, 4 Approaches, 5 Code + dry run. |
 | `scene` | Groups consecutive lines that share one composition (optional; defaults to the chapter). |
 | `cap` | What appears on screen (captions, labels). Symbols welcome: → ≤ ∞ [0, 1, 100] O(n^(k+1)). |
 | `say` | What the voice speaks. Plain words only (the script gate rejects → ≤ ≥ ≠ ∞ ^ [ ] { } \| _ · …). |
+| `say_ok` | `true` skips that symbol check for one line, when the engine reads the symbol correctly (say why in the brief). |
 | `think` | Seconds of silence after the line so the viewer can try first. Use 2 to 3 s on every intuition question. |
 | `min` | Minimum slot length when the picture needs more time than the words (a long route animation). |
 | `lead`, `pad` | Per-line overrides of the silence before/after the voice (a line's own `lead` also wins over `chapter_lead`). |

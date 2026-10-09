@@ -216,8 +216,8 @@ python3 $S/vstate.py set theme=rosepine-dawn
 python3 $S/theme.py emit rosepine-dawn --format global --out source/theme.js
 ```
 
-then re-shoot the stills and run `legibility.py` as usual. Put the stub back (or `vstate.py set theme=original`) to
-return to the original palette. Never hand-edit `theme.js`; re-emit it after `themes.json` changes.
+then re-shoot the stills and run `legibility.py` as usual. Put the stub back and `vstate.py set theme=original` (both: the
+state alone does not change the picture) to return to the original palette. Never hand-edit `theme.js`; re-emit it after `themes.json` changes.
 
 `kit/tokens.js` maps the theme onto the kit's roles; everything else reads those roles (`tok.color.*`, the CSS
 variables, `K.tone` / `K.ink` / `K.on` / `K.tint` / `K.shade` in `kit/core.js`), so no kit file holds a colour:

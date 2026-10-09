@@ -271,7 +271,8 @@ def main():
     lst = os.path.join(bdir, "concat.txt")
     with open(lst, "w") as f:
         for s in segs:
-            f.write(f"file '{os.path.join(project, s['file'])}'\n")
+            fp = os.path.join(project, s["file"]).replace("'", "'\\''")  # the concat list's escape for '
+            f.write(f"file '{fp}'\n")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     tmp = out + ".tmp.mp4"
     r = run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", "-an",

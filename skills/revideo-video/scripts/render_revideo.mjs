@@ -24,7 +24,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 
-import { manifestOk } from './segmanifest.mjs';
+import { manifestOk, concatLine } from './segmanifest.mjs';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const flag = k => argv.includes('--' + k);
@@ -344,7 +344,7 @@ const left = man.segments.filter(s => !s.done).length;
 if (errors) die(`${errors} segment(s) failed; fix the error above and run the same command again (finished segments are kept)`);
 if (left) { log(`stopped at the ${MAXMIN}-minute budget: ${left} segments left. Run the same command again to resume.`); process.exit(3); }
 const list = path.join(segDir, 'list.txt');
-fs.writeFileSync(list, man.segments.map(s => `file '${path.join(segDir, s.file)}'`).join('\n') + '\n');
+fs.writeFileSync(list, man.segments.map(s => concatLine(path.join(segDir, s.file))).join('\n') + '\n');
 fs.mkdirSync(path.dirname(OUT), {recursive: true});
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-map', '0:v:0', '-c', 'copy', '-an', '-movflags', '+faststart', OUT]);
 const dur = probeDuration(OUT);

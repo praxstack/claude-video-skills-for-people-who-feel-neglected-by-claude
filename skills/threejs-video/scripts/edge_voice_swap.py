@@ -64,7 +64,9 @@ for i, ln in enumerate(lines):
     filt.append(f"[{i + 2}:a]atempo={speed:.3f},aresample=48000,adelay={ms}|{ms}[a{i}]")
 filt.append("".join(f"[a{i}]" for i in range(len(lines))) + f"amix=inputs={len(lines)}:normalize=0,volume=1.6[v]")
 filt.append("[v][1:a]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[out]")
-out = VIDEO.replace(".mp4", f"-{VOICE}.mp4")
+out = os.path.splitext(VIDEO)[0] + f"-{VOICE}.mp4"
+if os.path.islink(out) or os.path.isfile(out):  # -y would write through a link left there: replace the entry itself
+    os.unlink(out)
 subprocess.run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", ";".join(filt), "-map", "0:v", "-map", "[out]",
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
 print("\nwrote", out)

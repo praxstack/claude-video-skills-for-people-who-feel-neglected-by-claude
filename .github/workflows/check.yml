@@ -1,5 +1,11 @@
 name: check
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]  # a pushed PR branch is checked once, by its pull_request run
+  pull_request:
+concurrency:  # a newer push to the same PR cancels its older, still-queued run
+  group: check-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read  # the job only reads the repo; a compromised step gets a read-only token
 jobs:
@@ -10,8 +16,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+        with:  # the last one listed is the default python3; 3.10 is the oldest the README promises
+          python-version: |
+            3.10
+            3.12
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -25,6 +33,7 @@ jobs:
       - name: Scripts compile
         run: |
           python3 -m py_compile shared/scripts/*.py tools/*.py audit/*.py
+          python3.10 -m py_compile shared/scripts/*.py tools/*.py audit/*.py
           for f in shared/scripts/*.mjs skills/*/scripts/*.mjs; do node --check "$f"; done
       - name: Regression tests (every fix the audit claims; see tools/selftest.py)
         run: python3 tools/selftest.py

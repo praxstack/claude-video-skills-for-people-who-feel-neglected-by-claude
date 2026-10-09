@@ -39,6 +39,9 @@ import sys
 import tempfile
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+
 SR = 24000
 KOKORO_FILES = {
     "kokoro-v1.0.onnx": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx",
@@ -53,7 +56,11 @@ KOKORO_SHA256 = {
 PINS = {"kokoro-onnx": "kokoro-onnx==0.6.1", "soundfile": "soundfile==0.14.0", "edge-tts": "edge-tts==7.2.8",
         "piper-tts": "piper-tts==1.8.0", "numpy": "numpy>=1.24"}
 PIPER_VOICE = "en_US-lessac-medium"
-PIPER_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/"
+PIPER_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/lessac/medium/"
+# MD5 of the files above as rhasspy publishes them (voices.json in rhasspy/piper-samples; upstream lists no SHA-256),
+# checked after every download and on cached files
+PIPER_MD5 = {".onnx": "2fc642b535197b6305c7c8f92dc8b24f", ".onnx.json": "c1f2b7bddefe113f3255ff9ef234cfd3"}
+ROBOTIC = {"espeak-ng"}  # engines that need --allow-robotic, for new clips and for reusing cached ones
 DEFAULT_VOICE = {"kokoro": "af_heart", "edge-tts": "en-US-AriaNeural", "piper": PIPER_VOICE, "espeak-ng": "en-us"}
 
 
@@ -62,49 +69,39 @@ def log(*a):
 
 
 def need(mod, pip_name=None):
-    """Import a module, installing it with pip once if it is missing."""
-    try:
-        return __import__(mod)
-    except ImportError:
-        pkg = pip_name or mod
-        log(f"installing {pkg} ...")
-        r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], capture_output=True, text=True)
-        if r.returncode != 0:
-            r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--user", pkg], capture_output=True, text=True)
-        if r.returncode != 0:
-            raise RuntimeError(f"pip install {pkg} failed: {r.stderr.strip()[-300:]}")
-        return __import__(mod)
+    """Import a module, installing it with pip once if it is missing; where pip refuses (Homebrew, Debian/Ubuntu,
+    Python 3.14) pydeps.py re-runs this script in the pipeline's own environment."""
+    return pydeps.need(mod, pip_name)
 
 
-def sha256_of(path):
-    import hashlib
-    h = hashlib.sha256()
+def sha256_of(path, algo="sha256"):
+    h = hashlib.new(algo)
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
 
 
-def verified(path, sha256):
-    """True when the file exists and matches sha256 (remembered in <file>.sha256 so it is hashed once)."""
+def verified(path, sha256, algo="sha256"):
+    """True when the file exists and matches the digest (remembered in <file>.sha256 so it is hashed once)."""
     if not os.path.exists(path):
         return False
     mark = path + ".sha256"
-    stamp = f"{sha256} {os.path.getsize(path)} {int(os.path.getmtime(path))}"
+    stamp = f"{algo}:{sha256} {os.path.getsize(path)} {int(os.path.getmtime(path))}"
     try:
         with open(mark, encoding="utf-8") as f:
             if f.read().strip() == stamp:
                 return True
     except OSError:
         pass
-    if sha256_of(path) != sha256:
+    if sha256_of(path, algo) != sha256:
         return False
     with open(mark, "w", encoding="utf-8") as f:
         f.write(stamp)
     return True
 
 
-def download(url, dest, tries=4, sha256=None):
+def download(url, dest, tries=4, sha256=None, md5=None):
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     last = None
     tmp = dest + ".part"
@@ -118,11 +115,11 @@ def download(url, dest, tries=4, sha256=None):
                 import time
                 time.sleep(2 ** (i + 1))
                 continue
-        if sha256 and sha256_of(tmp) != sha256:
+        if (sha256 and sha256_of(tmp) != sha256) or (md5 and sha256_of(tmp, "md5") != md5):
             os.remove(tmp)
-            raise RuntimeError(f"{url} does not match its pinned SHA-256; refusing to use it (file deleted)")
+            raise RuntimeError(f"{url} does not match its pinned digest; refusing to use it (file deleted)")
         os.replace(tmp, dest)
-        if not sha256:
+        if not (sha256 or md5):
             log(f"  {os.path.basename(dest)} sha256 {sha256_of(dest)} (no pinned hash for this file; compare it with the source)")
         return
     raise RuntimeError(f"download failed for {url}: {last}")
@@ -188,9 +185,9 @@ class Piper:
         if voice == PIPER_VOICE:
             for ext in (".onnx", ".onnx.json"):
                 p = os.path.join(d, voice + ext)
-                if not os.path.exists(p):
+                if not verified(p, PIPER_MD5[ext], "md5"):
                     log(f"downloading piper voice {voice}{ext} ...")
-                    download(PIPER_BASE + voice + ext + "?download=true", p)
+                    download(PIPER_BASE + voice + ext + "?download=true", p, md5=PIPER_MD5[ext])
         from piper import PiperVoice
         self.v = PiperVoice.load(model)
         self.speed = speed
@@ -249,6 +246,20 @@ def trim(x, thr=0.004):
     return x[a:b]
 
 
+def voice_engine(voice):
+    """The engine a voice name belongs to: en-IN-NeerjaNeural is edge-tts, en_US-lessac-medium is piper,
+    af_heart is kokoro. None when the name fits none of them."""
+    if not voice:
+        return None
+    if voice.endswith("Neural"):
+        return "edge-tts"
+    if re.fullmatch(r"[a-z]{2,3}_[A-Z]{2}-[A-Za-z0-9_]+-(x_low|low|medium|high)", voice):
+        return "piper"
+    if re.fullmatch(r"[a-z]{2}_[a-z]+", voice):
+        return "kokoro"
+    return None
+
+
 SENTENCE_RE = re.compile(r"(?<=[.?!])\s+(?=\S)")
 
 
@@ -272,12 +283,16 @@ def say_line(eng, text, pause):
 
 def pick_engine(want, voice, speed, model_dir, allow_robotic, lang=None):
     order = ["kokoro", "edge-tts", "piper"] if want == "auto" else [want]
+    if want == "auto" and voice_engine(voice) in order:  # an explicit voice is honoured: its engine goes first
+        order.remove(voice_engine(voice))
+        order.insert(0, voice_engine(voice))
     tried = []
     for name in order:
         if name == "espeak-ng" and not allow_robotic:
             sys.exit("espeak-ng is robotic. Use it only after kokoro, edge-tts and piper all failed, with --allow-robotic "
                      "and a recorded `vstate.py limit`.")
-        v = voice if (voice and (want != "auto" or name == "kokoro")) else DEFAULT_VOICE[name]
+        mine = voice_engine(voice) in (name, None) and name == order[0]  # auto: only the first engine gets it
+        v = voice if (voice and (want != "auto" or mine)) else DEFAULT_VOICE[name]
         try:
             eng = Kokoro(v, speed, model_dir, lang) if name == "kokoro" else ENGINES[name](v, speed)
             eng.voice_name = v
@@ -426,6 +441,8 @@ def main():
     lang = a.lang or meta.get("lang")
     cache = os.path.join(root, "voice", "lines")
     os.makedirs(cache, exist_ok=True)
+    if not script.get("lines"):
+        sys.exit("script.json has no lines to voice")
     bad = [ln.get("id") for ln in script["lines"] if not valid_id(ln.get("id"))]
     if bad:
         sys.exit(f"script.json: line ids must match {ID_RE.pattern} (they name files under voice/lines/): {bad!r}")
@@ -437,15 +454,18 @@ def main():
     for ln in script["lines"]:
         p = os.path.join(cache, f"{ln['id']}.wav")
         keyf = p + ".key"
+        robotic_ok = True
         if os.path.exists(p) and os.path.exists(keyf):
             k = json.load(open(keyf))
-            if k.get("say") == ln["say"] and (a.only_timing or same_request(k, request)):
+            robotic_ok = a.allow_robotic or k.get("engine") not in ROBOTIC  # a natural run re-voices robotic clips
+            if k.get("say") == ln["say"] and robotic_ok and (a.only_timing or same_request(k, request)):
                 x, _ = sf.read(p, dtype="float32")
                 clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
                 engine_used, voice_used = k["engine"], k["voice"]
                 continue
         if a.only_timing:
-            sys.exit(f"--only-timing: no cached clip for {ln['id']}")
+            sys.exit(f"--only-timing: no usable cached clip for {ln['id']}"
+                     + ("" if robotic_ok else " (it is robotic: pass --allow-robotic or re-voice it)"))
         if eng is None:
             eng, tried = pick_engine(engine_name, voice, speed, a.kokoro_dir, a.allow_robotic, lang)
             log(f"voice: {eng.name} {eng.voice_name} speed {speed}")
@@ -457,16 +477,24 @@ def main():
         engine_used, voice_used = eng.name, eng.voice_name
         log(f"  {ln['id']:<14} {durs[ln['id']]:6.2f}s  {ln['say'][:60]}")
 
-    engines = {json.load(open(os.path.join(cache, f"{ln['id']}.wav.key")))["engine"] for ln in script["lines"]}
+    engines = sorted({json.load(open(os.path.join(cache, f"{ln['id']}.wav.key")))["engine"] for ln in script["lines"]})
     if len(engines) > 1:
-        log(f"warning: clips come from more than one engine {engines}; delete voice/lines to re-voice consistently")
+        log(f"warning: clips come from more than one engine {engines}; the voice gate fails until one engine voices "
+            "every line (delete voice/lines and run again)")
 
     timing = build_timing(script, durs, a)
-    timing["engine"], timing["voice"], timing["speed"] = engine_used, voice_used, speed
-    timing["fallbacks"] = tried
+    timing["engine"] = engine_used if len(engines) == 1 else "mixed: " + ", ".join(engines)
+    timing["voice"], timing["speed"] = voice_used, speed
     timing["script_hash"] = hashlib.sha256(open(spath, "rb").read()).hexdigest()[:16]
-    h = hashlib.sha256(json.dumps(timing, sort_keys=True).encode()).hexdigest()[:16]
-    head = {k: timing.pop(k) for k in ("script_hash", "engine", "voice", "speed", "fallbacks")}
+    # the hash covers what the film is made of. Fallbacks only say how a run reached its engine (a run served from
+    # the cache has none), so the hash always counts them as empty: a no-op re-run keeps the hash and the render,
+    # and a timing made without fallbacks keeps the hash it had before this rule
+    h = hashlib.sha256(json.dumps(dict(timing, fallbacks=[]), sort_keys=True).encode()).hexdigest()[:16]
+    timing["engines"] = engines
+    tpath = os.path.join(root, "timing.json")
+    old = json.load(open(tpath, encoding="utf-8")) if os.path.exists(tpath) else {}
+    timing["fallbacks"] = tried if eng is not None else old.get("fallbacks", [])
+    head = {k: timing.pop(k) for k in ("script_hash", "engine", "engines", "voice", "speed", "fallbacks")}
     timing = {"hash": h, **head, **timing}
 
     track = np.zeros(int((timing["total"] + 0.5) * SR), dtype=np.float32)
@@ -477,9 +505,7 @@ def main():
     peak = float(np.abs(track).max() or 1)
     track *= min(1.0, 0.89 / peak)
     nar = os.path.join(root, "voice", "narration.wav")
-    tpath = os.path.join(root, "timing.json")
-    old_h = json.load(open(tpath)).get("hash") if os.path.exists(tpath) else None
-    if old_h != h or not os.path.exists(nar):
+    if old.get("hash") != h or not os.path.exists(nar):
         sf.write(nar, track[: int(timing["total"] * SR)], SR)
 
     write_if_changed(os.path.join(root, "timing.json"), json.dumps(timing, ensure_ascii=False, indent=1))

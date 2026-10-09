@@ -26,6 +26,7 @@ import {spawn, spawnSync} from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {concatLine} from './segmanifest.mjs';
 
 // ------------------------------------------------------------------ args
 const argv = process.argv.slice(2);
@@ -291,7 +292,7 @@ const doRender = async (stamp) => {
 
   // concat: identical encoder settings per segment, so stream copy is lossless
   const list = path.join(segDir, 'concat.txt');
-  fs.writeFileSync(list, man.segments.map((s) => `file '${path.join(segDir, s.file)}'`).join('\n') + '\n');
+  fs.writeFileSync(list, man.segments.map((s) => concatLine(path.join(segDir, s.file))).join('\n') + '\n');
   fs.mkdirSync(path.dirname(silent), {recursive: true});
   const tmp = silent.replace(/\.mp4$/, '.tmp.mp4');
   let r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', tmp], {stdio: 'inherit'});

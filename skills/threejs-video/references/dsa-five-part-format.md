@@ -69,5 +69,5 @@ spoken; the code on screen is exactly the code that was compiled.
 
 ## Worked example
 
-`examples/lc787/` is the full Cheapest Flights Within K Stops film (40 lines, about 6 minutes); `examples/mini/`
+`assets/examples/lc787/` is the full Cheapest Flights Within K Stops film (40 lines, about 6 minutes); `assets/examples/mini/`
 is the same structure cut to 14 lines (about 71 s) for smoke tests. Copy their shape, not their words.

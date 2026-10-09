@@ -81,7 +81,8 @@ Write `script.json` (`references/script-format.md`): chapters, and per line an `
 ## Phase 3: voice
 
 ```bash
-cp -r $SKILL/assets/template source        # the starter film: kit, demo scenes, pinned fonts (no npm install)
+cp -r $SKILL/assets/template source        # the starter film: kit, demo scenes, pinned fonts
+(cd source && npm ci --no-audit --no-fund)  # playwright-core for capture.mjs (2 s, no browser download)
 python3 $S/voice.py --project . --emit source/timing.js
 python3 $S/vstate.py advance
 ```
@@ -138,7 +139,7 @@ tail -3 build/render.log      # poll every minute or two; done when it prints "w
 ```
 
 Always run it in the background and poll the log; use `--workers 2` on a shared machine. `--crf 21` keeps
-the MP4 near 3 Mbit/s with no visible difference on paper textures (the default 17 doubles it). It renders 20 s
+the MP4 near 3 Mbit/s with no visible difference on paper textures (the default, 20, makes a larger file). It renders 20 s
 segments into `build/segments/` and records them in `manifest.json`. If it prints `stopped at the 100-minute
 budget` (or the job was killed), run the same command again: finished segments are skipped. Editing anything
 in `source/` restarts the segments, so finish the stills review first.
@@ -179,7 +180,7 @@ python3 $S/vstate.py advance
 
 ```bash
 python3 $S/vstate.py notes-md > NOTES.md      # fill every (fill in): tool versions, style, re-render commands
-python3 $S/package.py --project . --to <deliver folder>
+python3 $S/package.py --project . --to <deliver folder>   # a new or empty folder; it never empties one it did not make
 python3 $S/vstate.py advance
 python3 $S/vstate.py report                   # use this for the final message
 ```

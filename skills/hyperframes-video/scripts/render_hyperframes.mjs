@@ -25,7 +25,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 
-import { manifestOk } from './segmanifest.mjs';
+import { manifestOk, concatLine } from './segmanifest.mjs';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const flag = (k) => argv.includes('--' + k);
@@ -253,7 +253,7 @@ for (const s of todo) {
 }
 // join (stream copy: every segment comes from the same encoder settings)
 const list = path.join(segDir, 'list.txt');
-fs.writeFileSync(list, man.segments.map((s) => `file '${path.join(segDir, s.file)}'`).join('\n') + '\n');
+fs.writeFileSync(list, man.segments.map((s) => concatLine(path.join(segDir, s.file))).join('\n') + '\n');
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', OUT]);
 let pr = probe(OUT), st = pr.streams[0];
