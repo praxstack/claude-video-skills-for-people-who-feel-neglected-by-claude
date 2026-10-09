@@ -186,7 +186,7 @@ Cues: `count` counts up on that phrase, once the number is in (otherwise at entr
 
 | Field | Type | |
 |---|---|---|
-| `rows` (required) | rows | [{"label": "GSAP", "value": 7}] or {"from": "set", "x": "kit", "y": "fps", "sort": "desc"}; values 0 or more (a `line` takes negatives) |
+| `rows` (required) | rows | [{"label": "GSAP", "value": 7}] or {"from": "set", "x": "kit", "y": "fps", "sort": "desc"}; values 0 or more (a `line` takes negatives); every label a short text or a number, not blank |
 | `title` | text |  |
 | `unit` | text | shown after the title, e.g. "frames/s" |
 | `format` | text |  |
@@ -234,13 +234,13 @@ No cues. Default weight: row 1, column 1.
 | `notes` | list | one short note per option, shown on reveal (e.g. "2 stops") |
 | `letters` | bool | A B C D badges (default true) |
 
-Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): the tempting answer; `think` places the countdown, once per question (`"secs": 3`, above 0.4; without `secs` it runs from when the options are in to the end of the cue's line; with no `think` cue it runs in the first `think` pause of its shot that still has time once the options are in, and a shot whose pauses are all too short is an error); `reveal` marks the answer green and the trap red with their notes. Default weight: row 1.2, column 1.25.
+Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): the tempting answer (picking the option already picked, with the same note, is an error: it would change nothing on screen); `think` places the countdown, once per question (`"secs": 3`, above 0.4; without `secs` it runs from when the options are in to the end of the cue's line; with no `think` cue it runs in the first `think` pause of its shot that still has time once the options are in, and a shot whose pauses are all too short is an error); `reveal` marks the answer green and the trap red with their notes, once per question and not before the countdown has run out (a reveal during the countdown, or a `think` after the reveal, is an error). Default weight: row 1.2, column 1.25.
 
 ### graph
 
 | Field | Type | |
 |---|---|---|
-| `nodes` (required) | json | [{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional; ids unique, no two at one point |
+| `nodes` (required) | json | [{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional (drawn instead of the id); ids and labels are short texts or numbers; ids unique, no two at one point |
 | `edges` (required) | json | [[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}); a weight is optional, a number when given; one edge per pair (per direction when directed) |
 | `directed` | bool | arrowheads (default true) |
 | `src` | text | node id flagged FROM (one of the nodes) |

@@ -106,7 +106,7 @@ def main():
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(root, "audio", "bed.wav"), "-c:a", "aac", "-b:a", "160k",
                     os.path.join(root, "audio", "bed.m4a")], check=True)
 
-    os.makedirs(os.path.dirname(out), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)  # --out final.mp4 has no folder part
     reencode = not (vcodec == "h264" and pix == "yuv420p")
     vargs = (["-c:v", "libx264", "-preset", "medium", "-crf", str(a.crf), "-pix_fmt", "yuv420p"] if reencode
              else ["-c:v", "copy"])

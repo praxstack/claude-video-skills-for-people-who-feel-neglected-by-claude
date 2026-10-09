@@ -84,14 +84,20 @@
    *  Returns [{label, value, row}]. */
   D.rows = (spec, where = 'film.json') => {
     let out;
+    // a label is drawn on the chart and named by highlights and annotations: a short text or a number, not blank,
+    // an object or a list (which would draw as "", "[object Object]" or "a,b")
+    const label = (v, i) => {
+      if ((typeof v === 'string' && v.trim() !== '') || (typeof v === 'number' && isFinite(v))) return String(v);
+      throw new Error(`${where}: row ${i + 1}'s label is ${JSON.stringify(v) ?? 'missing'}; a label is a short text or a number`);
+    };
     if (Array.isArray(spec)) {
-      out = spec.map((r) => (Array.isArray(r) ? { label: String(r[0]), value: D.num(r[1]), row: r }
-        : { label: String(r.label ?? r.x ?? ''), value: D.num(D.value(r.value ?? r.y, where)), row: r }));
+      out = spec.map((r, i) => (Array.isArray(r) ? { label: label(r[0], i), value: D.num(r[1]), row: r }
+        : { label: label(r && (r.label ?? r.x), i), value: D.num(D.value(r.value ?? r.y, where)), row: r }));
     } else if (spec && spec.from) {
       const rows = set(spec.from, where);
       const x = spec.x, y = spec.y;
       if (rows.length && (!(x in rows[0]) || !(y in rows[0]))) throw new Error(`${where}: dataset "${spec.from}" needs columns "${x}" and "${y}" (has: ${Object.keys(rows[0]).join(', ')})`);
-      out = rows.map((r) => ({ label: String(r[x]), value: D.num(r[y]), row: r }));
+      out = rows.map((r, i) => ({ label: label(r[x], i), value: D.num(r[y]), row: r }));
     } else throw new Error(`${where}: give rows as [{"label": "...", "value": 3}] or {"from": "set", "x": "col", "y": "col"}`);
     const bad = out.filter((r) => !isFinite(r.value));
     if (bad.length) throw new Error(`${where}: blank or non-numeric values for ${bad.map((r) => r.label).join(', ')}`);

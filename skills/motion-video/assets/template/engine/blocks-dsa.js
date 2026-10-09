@@ -66,10 +66,14 @@
       const tnum = M.svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 36 * u, 'font-weight': 760, fill: P.text, 'font-family': 'Inter' }, tsvg);
       M.init(tsvg, { autoAlpha: 0 });
       M.init(items.map((x) => x.it), { autoAlpha: 0 });
-      let landed = 0, thinkDone = false;
+      // thinkEnd: when the countdown runs out (the answer may not show before it); revealed: when the answer showed;
+      // picked: the option the last pick lit and its note (the same pick again would change nothing)
+      let landed = 0, thinkDone = false, thinkEnd = 0, revealed = null, picked = null;
       const think = (t1, secs) => {
         if (thinkDone || !(secs > 0.4)) return;
+        if (revealed !== null) throw new Error(`the countdown at ${t1.toFixed(2)} s would run after the answer is revealed (${revealed.toFixed(2)} s); put the "think" cue before the "reveal"`);
         thinkDone = true;
+        thinkEnd = t1 + secs;
         const o = { s: secs };
         tnum.textContent = String(Math.ceil(secs));
         M.fromTo(tsvg, { autoAlpha: 0, scale: 0.6, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.35, ease: 'back.out(2.4)' }, t1);
@@ -121,13 +125,19 @@
           pick: (cue, t1) => {
             t1 = Math.max(t1, landed);
             const k = idx(cue.n, 'n'), note = textOr(cue.note, '"note"');
+            const was = JSON.stringify([k, note ? String(cue.note) : null]);
+            if (picked === was) throw new Error(`option ${k} is already picked${note ? ' with that note' : ''}; a pick must change something (another option, or a new "note")`);
+            picked = was;
             M.to(items[k].it, { borderColor: P.accent, duration: 0.3 }, t1);
             if (note) M.fromTo(badge(k, String(cue.note), 'accent', t1 + 0.1), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(2.4)' }, t1 + 0.1);
             return { at: t1, end: t1 + (note ? 0.5 : 0.3) };   // the border lit and the badge in
           },
           reveal: (cue, t1) => {
             const lead = trap !== null ? 0.2 : 0;   // the trap turns red just before the answer turns green
+            if (revealed !== null) throw new Error('the answer is already revealed; a question takes one "reveal"');
             t1 = Math.max(t1, landed + lead);
+            if (t1 - lead < thinkEnd - 0.01) throw new Error(`the reveal at ${(t1 - lead).toFixed(2)} s comes while the countdown still runs (to ${thinkEnd.toFixed(2)} s); put it on a later line, or give the "think" cue fewer "secs"`);
+            revealed = t1 - lead;
             const notes = p.notes || [];
             items.forEach((x, k) => {
               if (k === answer) {
@@ -170,8 +180,9 @@
       if (!Array.isArray(p.edges)) throw new Error('edges: give [[0, 1, 100], ...]');
       const nodes = Object.create(null);   // ids from film.json: "constructor" is a valid one
       p.nodes.forEach((nd, k) => {
-        const id = nd && nd.id !== undefined && nd.id !== null && nd.id !== '' ? String(nd.id) : null;
-        if (id === null) throw new Error(`nodes[${k}] needs an "id"`);
+        if (!nd || !isText(nd.id)) throw new Error(`nodes[${k}] needs an "id", a short text or a number (got ${JSON.stringify(nd && nd.id)})`);
+        const id = String(nd.id);
+        textOr(nd.label, `node ${id} "label"`);   // drawn in the node instead of the id
         if (id in nodes) throw new Error(`node ${id} is listed twice`);
         for (const a of ['x', 'y']) if (!(typeof nd[a] === 'number' && nd[a] >= 0 && nd[a] <= 1)) throw new Error(`node ${id}: "${a}" must be a number from 0 to 1 (got ${JSON.stringify(nd[a])})`);
         const same = Object.values(nodes).find((o) => o.x === nd.x && o.y === nd.y);
@@ -227,8 +238,9 @@
         const g = M.svg('g', { class: 'nd', transform: `translate(${nd.cx.toFixed(1)},${nd.cy.toFixed(1)})` }, gN);
         nd.halo = M.svg('circle', { r: R + 12 * u, fill: 'none', stroke: P.accent, 'stroke-width': 6 * u, opacity: 0 }, g);
         nd.body = M.svg('circle', { class: 'body', r: R, 'stroke-width': 4 * u }, g);
-        const tx = M.svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': M.clamp(R * (String(nd.label ?? nd.id).length > 2 ? 0.52 : 0.8), TY.min * u, 44 * u) }, g);
-        tx.textContent = String(nd.label ?? nd.id);
+        const name = String(given(nd.label) ? nd.label : nd.id);
+        const tx = M.svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': M.clamp(R * (name.length > 2 ? 0.52 : 0.8), TY.min * u, 44 * u) }, g);
+        tx.textContent = name;
         nd.g = g;
       });
       const flags = [];

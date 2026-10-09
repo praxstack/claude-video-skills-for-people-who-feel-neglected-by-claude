@@ -45,7 +45,13 @@ def edge_fade(start, end, duration):
 
 
 def run(cmd):
-    return subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    # a pass over the picture (blackdetect, freezedetect) reports only what it found: one that could not read the
+    # film would find nothing and read as a pass, so it stops QA instead
+    if r.returncode and "-an" in cmd and cmd[-3:] == ["-f", "null", "-"]:
+        raise SystemExit(f"qa.py: ffmpeg could not run {cmd[cmd.index('-vf') + 1]} over the film (exit {r.returncode}): "
+                         f"{r.stderr.strip()[-400:]}")
+    return r
 
 
 def probe(path):
@@ -106,21 +112,30 @@ def intervals(err, key):
     return list(zip(starts, ends + [None] * (len(starts) - len(ends))))
 
 
-def frames_gray(path, w=160, h=90):
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={w}:{h},format=gray", "-f", "rawvideo", "-"],
-                         stdout=subprocess.PIPE)
-    size = w * h
+def frames_rgb(path, w=160, h=90):
+    """Every frame, small, in colour: a one-frame flash of another hue at the same brightness is a flash too."""
+    import tempfile
+    log = tempfile.TemporaryFile()  # a file, not a pipe: a long error log must not stall ffmpeg while frames are read
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={w}:{h},format=rgb24", "-f", "rawvideo", "-"],
+                         stdout=subprocess.PIPE, stderr=log)
+    size, n = w * h * 3, 0
     while True:
         b = p.stdout.read(size)
         if len(b) < size:
             break
+        n += 1
         yield np.frombuffer(b, dtype=np.uint8).astype(np.int16)
-    p.wait()
+    if p.wait() or not n:  # a film ffmpeg could not read has no flashes to find; that is not a pass
+        log.seek(0)
+        err = log.read().decode(errors="replace")
+        raise SystemExit(f"qa.py: ffmpeg could not read the film's frames for the flicker check (exit {p.returncode}, "
+                         f"{n} frames): {err.strip()[-400:]}")
+    log.close()
 
 
 def flicker(path, fps, thr=6.0):
     hits, f0, f1, i = [], None, None, 0
-    for f2 in frames_gray(path):
+    for f2 in frames_rgb(path):
         if f0 is not None:
             d01, d12, d02 = (np.abs(f1 - f0).mean(), np.abs(f2 - f1).mean(), np.abs(f2 - f0).mean())
             if d01 > thr and d12 > thr and d02 < 0.35 * min(d01, d12):

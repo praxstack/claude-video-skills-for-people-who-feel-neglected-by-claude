@@ -489,9 +489,13 @@ def gate_visuals(pr):
     g.ok(len(imgs) >= max(3, nch), f"review stills rendered ({len(imgs)} in {pr.cfg('stills')}/, need >= {max(3, nch)})",
          "render at least one still per chapter (plus the busiest moments) into the stills folder")
     newest = max([mtime(f) for f in imgs], default=0)
-    g.ok(newest >= mtime(pr.p("timing.json")), "stills are newer than timing.json", "re-render stills after re-voicing")
-    g.ok(newest >= source_newest(pr), "stills are newer than every scene source file",
-         "a scene file changed after the stills were shot: re-shoot the stills, run legibility.py and attest again")
+    # every still, not just the newest: one re-shot still would otherwise vouch for the rest (contact sheets aside)
+    oldest = min([mtime(f) for f in imgs if "sheet" not in os.path.basename(f)], default=0)
+    g.ok(oldest >= mtime(pr.p("timing.json")), "every still is newer than timing.json",
+         "re-render all the stills after re-voicing (and remove stills no longer shot)")
+    g.ok(oldest >= source_newest(pr), "every still is newer than every scene source file",
+         "a scene file changed after the stills were shot: re-shoot all the stills (and remove stills no longer shot), "
+         "run legibility.py and attest again")
     shots = [f for f in imgs if "sheet" not in os.path.basename(f)]
     leg = None
     try:

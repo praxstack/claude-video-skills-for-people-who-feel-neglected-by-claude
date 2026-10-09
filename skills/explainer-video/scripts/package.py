@@ -120,13 +120,19 @@ def main():
     # the project files copied below must be the project's own: a symlink (or a linked folder) that leads outside it
     # would copy that outside file into a folder meant to be shared
     rr = os.path.realpath(root)
-    away = [f for f in ("brief.md", "script.json", "script.template.json", "timing.json", "timeline.json", "NOTES.md",
-                        "qa/contact-sheet.png", "audio/bed.m4a", "voice/narration.wav")
-            if os.path.lexists(os.path.join(root, f))
+    ins = ("brief.md", "script.json", "script.template.json", "timing.json", "timeline.json", "NOTES.md",
+           "qa/contact-sheet.png", "audio/bed.m4a", "voice/narration.wav")
+    away = [f for f in ins if os.path.lexists(os.path.join(root, f))
             and os.path.commonpath([rr, os.path.realpath(os.path.join(root, f))]) != rr]
     if away:
         sys.exit("these project files lead outside the project (symlinks), so packaging would copy outside files into "
                  "the deliverable; replace them with real files: " + ", ".join(away))
+    # each is read or copied after the first write, so a folder (or anything but a file) in its place would stop
+    # packaging halfway, with the deliver folder already partly replaced
+    odd = [f for f in ins if os.path.lexists(os.path.join(root, f)) and not os.path.isfile(os.path.join(root, f))]
+    if odd:
+        sys.exit("these project files are not files (a folder, or a broken link), so packaging would stop halfway: "
+                 + ", ".join(odd) + "; put the real files there")
     nar = os.path.join(root, "voice", "narration.wav")  # source/ pages play ../voice/narration.wav (preview, editor)
     if not os.path.isfile(nar):
         sys.exit("voice/narration.wav is missing; the packaged preview and editor play it (run voice.py again)")
@@ -135,6 +141,23 @@ def main():
              if os.path.exists(os.path.join(root, f)) and os.path.getmtime(os.path.join(root, f)) > os.path.getmtime(final)]
     if newer:
         sys.exit(f"{', '.join(newer)} changed after the final was mixed; run mix.py and qa.py again, then package")
+    # source/ ships as the way to re-make this film, so it must be the scene source the film was rendered from. The
+    # render gate records the source's content hash next to the render's; without that record, every scene file must
+    # be older than the final.
+    sys.path.insert(0, HERE)
+    import vstate
+    pr = vstate.Project(root)
+    pr.load()
+    silent, rec = pr.p(pr.cfg("silent")), pr.s.get("artifacts", {}).get("silent") or {}
+    if os.path.isfile(silent) and os.path.getmtime(silent) > os.path.getmtime(final):
+        sys.exit(f"the render {pr.cfg('silent')} is newer than the final; run mix.py and qa.py again, then package")
+    if os.path.isfile(silent) and rec.get("sha") == vstate.sha(silent):
+        if rec.get("source_hash") != vstate.source_hash(pr):
+            sys.exit("the scene source changed after the film was rendered, so source/ would not make this film; render, "
+                     "mix and qa again (or undo the edit), then package")
+    elif vstate.source_newest(pr) > os.path.getmtime(final):
+        sys.exit("a scene source file changed after the final was made, so source/ might not make this film; render, "
+                 "mix and qa again (or undo the edit), then package")
     # the slug names <slug>.mp4 in the deliver folder: a "/" or ".." in it would write somewhere else
     if not isinstance(slug, str) or not slug or not set(slug) <= set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-") or slug in (".", ".."):
         sys.exit(f"the slug {slug!r} must be a plain file name (letters, digits, '.', '_', '-'); fix it in .video-state.json")

@@ -75,6 +75,14 @@ def write_srt(tm, path):
             f.write(f"{i}\n{ts(a)} --> {ts(b)}\n{text}\n\n")
 
 
+def ass_text(text):
+    """A caption as literal ASS text. libass reads {...} as an override block and \\N, \\h, \\n as controls, so each
+    backslash is kept apart from what follows by an invisible word joiner (U+2060) and each brace is escaped; a line
+    break in the caption stays a line break."""
+    text = re.sub(r"[{}]", lambda m: "\\" + m.group(0), text.replace("\\", "\\\u2060"))
+    return re.sub(r"\r?\n", r"\\N", text)
+
+
 def write_ass(tm, path, font, w, h):
     head = f"""[Script Info]
 ScriptType: v4.00+
@@ -91,7 +99,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     with open(path, "w", encoding="utf-8") as f:
         f.write(head)
         for a, b, text in cues(tm):
-            f.write(f"Dialogue: 0,{ts(a, '.')[:-1]},{ts(b, '.')[:-1]},Cap,,0,0,0,,{{\\fad(120,120)}}{text}\n")
+            f.write(f"Dialogue: 0,{ts(a, '.')[:-1]},{ts(b, '.')[:-1]},Cap,,0,0,0,,{{\\fad(120,120)}}{ass_text(text)}\n")
 
 
 def main():
