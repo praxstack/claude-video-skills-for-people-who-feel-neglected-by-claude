@@ -142,7 +142,7 @@ def flicker(path, fps, thr=6.0):
 
 def edge_density(path, t, w=480):
     """Share of edge pixels in the content area (caption band and header excluded) of the frame at t."""
-    import cv2
+    cv2 = pydeps.need("cv2", "opencv-python")  # chapter-entry runs even when moving-text (which installs it) is skipped
     raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1", "-vf",
                           f"scale={w}:-2,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
     h = len(raw) // w
@@ -162,8 +162,10 @@ def chapter_entry(video, tm):
         if len(seen) == 1:
             continue
         a, b = edge_density(video, ln["voiceAt"] + 0.05), edge_density(video, ln["voiceAt"] + 1.0)
-        if a is not None and b:
-            out.append((ln["chapter"], ln["voiceAt"], round(a / b, 2)))
+        if a is None or b is None:
+            continue
+        # blank at the first word and still blank a second later is the missing subject this check is for
+        out.append((ln["chapter"], ln["voiceAt"], round(a / b, 2) if b else (1.0 if a else 0.0)))
     return out
 
 

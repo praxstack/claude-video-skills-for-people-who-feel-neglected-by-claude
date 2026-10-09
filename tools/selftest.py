@@ -845,6 +845,9 @@ def test_timing_pace(tmp):
     calls.clear()
     v.say_line(Eng(), "One. Two", 0)
     check(calls == ["One. Two"], "sentence_pause 0 voices the line in one call, as before")
+    check(v.sentences('He said "stop." Then left.') == ['He said "stop."', "Then left."]
+          and v.sentences("東京です。大阪です！次") == ["東京です。", "大阪です！", "次"],
+          "a closing quote, and Japanese or Chinese 。？！ with no space after, end a sentence")
 
 
 def test_moving_text(tmp):
@@ -879,10 +882,16 @@ def test_moving_text(tmp):
           "a text flying across the frame is not joined into a run")
     check(not any(r["long"] for r in runs if "caption" in r["text"] or "next one" in r["text"]),
           "two captions swapping in one place are two texts, not one run")
-    q = load("qa")
-    check(hasattr(q, "moving_text") and hasattr(q, "chapter_entry"), "qa.py has the moving-text and chapter-entry checks")
     vs = load("vstate")
     check("moving-text" in vs.QA_HARD_CHECKS, "the qa gate requires the moving-text check")
+    if not (have("numpy") and have(exe="ffmpeg")):
+        return skip("qa.py needs numpy and ffmpeg")
+    q = load("qa")
+    check(hasattr(q, "moving_text") and hasattr(q, "chapter_entry"), "qa.py has the moving-text and chapter-entry checks")
+    blank = os.path.join(tmp, "blank.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=320x180:d=4", "-pix_fmt", "yuv420p", blank], check=True)
+    ce = q.chapter_entry(blank, {"lines": [{"chapter": 0, "voiceAt": 0.5}, {"chapter": 1, "voiceAt": 2.0}]})
+    check(ce == [(1, 2.0, 0.0)], f"a chapter still blank a second after its first word is reported late ({ce})")
 
 
 

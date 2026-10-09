@@ -260,7 +260,18 @@ def voice_engine(voice):
     return None
 
 
-SENTENCE_RE = re.compile(r"(?<=[.?!])\s+(?=\S)")
+# a sentence ends at . ? ! (with any closing quotes or brackets) before a space, or at a full-width 。？！ (with
+# its closers) whether or not a space follows; "1.5" and "e.g.x" do not end one
+SENTENCE_END = re.compile(r"[.?!][\"'\u201d\u2019)\]]*\s+(?=\S)|[\u3002\uff1f\uff01][\u300d\u300f\u201d\u2019\uff09\"']*\s*(?=\S)")
+
+
+def sentences(text):
+    out, at = [], 0
+    for m in SENTENCE_END.finditer(text):
+        out.append(text[at:m.end()].strip())
+        at = m.end()
+    out.append(text[at:].strip())
+    return [p for p in out if p]
 
 
 def say_line(eng, text, pause):
@@ -268,7 +279,7 @@ def say_line(eng, text, pause):
     (Kokoro gives a full stop about 0.1 s), which made short numeric lines read at 220-250 wpm; a real pause
     between sentences is what a narrator does. pause <= 0 voices the line in one call, as before."""
     import numpy as np
-    parts = [p for p in SENTENCE_RE.split(text.strip()) if p] if pause > 0 else [text]
+    parts = sentences(text.strip()) if pause > 0 else [text]
     if len(parts) <= 1:
         return trim(eng.say(text))
     gap = np.zeros(int(pause * SR), dtype=np.float32)
