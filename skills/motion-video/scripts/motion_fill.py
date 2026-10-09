@@ -15,7 +15,10 @@ package, film.json sits beside script.json in deliver/source/, so run it there: 
 Usage:
   python3 motion_fill.py --project .            write script.json from script.template.json
   python3 motion_fill.py --project . --check    exit 1 if script.json is not what the template and data give
-  then re-voice: python3 voice.py --project . --emit source/timing.js   (only changed lines are re-spoken)
+Then re-voice, so the timing follows the new words (it prints the command for the folder it ran in):
+  in a project            python3 $S/voice.py --project . --emit source/timing.js   (only changed lines are re-spoken)
+  in deliver/source/      python3 pipeline/voice.py --project . --emit timing.js
+                          cp voice/narration.wav ../voice/narration.wav   (the page there plays ../voice/narration.wav)
 """
 import argparse
 import csv
@@ -24,6 +27,7 @@ import json
 import math
 import os
 import re
+import shlex
 import sys
 
 REF = re.compile(r"\{\{\s*([A-Za-z0-9_-]+)\.([^:\[\]|}]+?)(?::(sum|avg|min|max|first|last|count)|\[([^=\]]+)=([^\]]+)\])?"
@@ -244,6 +248,15 @@ def main():
         f.write(text)
     n = sum(len(REF.findall(json.dumps(ln))) for ln in json.load(open(tpl, encoding="utf-8")).get("lines", []))
     print(f"wrote {a.out}: {n} references filled from {', '.join(load_sets(source_of(root)))}")
+    # what to run next where it ran: in a delivered package (deliver/source/) voice.py is in pipeline/, the page's
+    # timing.js is beside film.json, and the page plays the narration one folder up
+    src = source_of(root)
+    voice = os.path.join(os.path.dirname(os.path.abspath(__file__)), "voice.py")
+    q = lambda x: shlex.quote(os.path.relpath(x))  # noqa: E731
+    print(f"next, re-voice: python3 {q(voice)} --project {q(root)} --emit {shlex.quote(os.path.relpath(os.path.join(src, 'timing.js'), root))}")
+    if src == root:
+        print(f"then, for the preview: cp {q(os.path.join(root, 'voice', 'narration.wav'))} "
+              f"{q(os.path.join(root, '..', 'voice', 'narration.wav'))}")
 
 
 if __name__ == "__main__":

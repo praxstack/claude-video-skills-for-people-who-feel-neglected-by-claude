@@ -12,6 +12,8 @@ Hard checks (fail the qa gate):
   moving-text every text in the moving film (on a 4 fps grid, any length of film) meets the
               text rule unless it is moving: a text under 26 px or 4.5:1 for 0.5 s or more fails. Chapter cards, panels
               and anything between the review stills are covered; a pop, fade or fly-through shorter than that is motion
+  inputs-unchanged  the final, timing.json and timeline.json end the run as they started it (a mix or re-voice
+              finishing meanwhile would leave the report vouching for a file the checks never saw)
 Soft checks (warnings in the report):
   chapter-entry  when each chapter's first line starts, its subject is already on screen (the picture holds at
               least 60% of the detail it has a second later); otherwise the voice talks over an empty or arriving frame
@@ -235,7 +237,15 @@ def main():
     st = json.load(open(os.path.join(root, ".video-state.json")))
     cfg, slug = st["config"], st["slug"]
     video = a.video or os.path.join(root, cfg.get("final", f"out/{slug}.mp4"))
-    tm = json.load(open(os.path.join(root, "timing.json")))
+    # what this run checks, hashed before it starts: the report is tied to these, so a final or a timing replaced
+    # while QA runs (a mix finishing, a re-voice) fails the run instead of being recorded as the one that was checked
+    with open(os.path.join(root, "timing.json"), "rb") as f:
+        raw = f.read()
+    tm = json.loads(raw)
+    inputs = {"video": video, "timing": os.path.join(root, "timing.json"), "timeline": os.path.join(root, "timeline.json")}
+    checked = {"video": sha(video), "timing": hashlib.sha256(raw).hexdigest()[:16]}
+    if os.path.isfile(inputs["timeline"]):
+        checked["timeline"] = sha(inputs["timeline"])
     qa = os.path.join(root, "qa")
     os.makedirs(os.path.join(qa, "stills"), exist_ok=True)
     checks = []
@@ -330,13 +340,21 @@ def main():
                + [f"{f} is missing or empty" for f in absent if os.path.basename(f) not in UNWRITTEN])
     check("review-images", not trouble, "; ".join(trouble) if trouble else "the contact sheet and every still were written")
 
+    def now(k):
+        try:
+            return sha(inputs[k]) if os.path.isfile(inputs[k]) else None
+        except OSError:
+            return None
+    moved = [os.path.basename(inputs[k]) for k in checked if now(k) != checked[k]]
+    check("inputs-unchanged", not moved, (f"{', '.join(moved)} changed while QA ran; run qa.py again" if moved
+                                         else "the final, timing.json and timeline.json are the ones checked"))
     hard_ok = all(c["ok"] or c.get("waived") for c in checks if c["level"] == "fail")
-    report = {"video": os.path.relpath(video, root), "video_sha": sha(video), "at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
+    report = {"video": os.path.relpath(video, root), "video_sha": checked["video"], "at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
               "probe": p, "checks": checks, "pass": hard_ok, "voice_sync": sync}
     # the timing this film was checked against: package.py makes the captions from it and ships the timeline
-    for f in ("timing.json", "timeline.json"):
-        if os.path.isfile(os.path.join(root, f)):
-            report[f.split(".")[0] + "_sha"] = sha(os.path.join(root, f))
+    for k in ("timing", "timeline"):
+        if k in checked:
+            report[k + "_sha"] = checked[k]
     json.dump(report, open(os.path.join(qa, "report.json"), "w"), indent=1)
     with open(os.path.join(qa, "report.md"), "w") as f:
         f.write(f"# QA: {slug}\n\n")

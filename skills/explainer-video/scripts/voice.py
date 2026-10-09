@@ -445,6 +445,25 @@ def same_request(key, request):
             and key.get("lang") == request["lang"])
 
 
+def read_key(path):
+    """A clip's cache record, or None when it is missing or unreadable (a run cut off while writing it): the line is
+    then voiced again instead of the run stopping."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            k = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return k if isinstance(k, dict) and isinstance(k.get("engine"), str) and "voice" in k else None
+
+
+def write_key(path, k):
+    """Written whole or not at all: a temporary file renamed over the record."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(k, f)
+    os.replace(tmp, path)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
@@ -494,8 +513,8 @@ def main():
         p = os.path.join(cache, f"{ln['id']}.wav")
         keyf = p + ".key"
         robotic_ok = True
-        if os.path.exists(p) and os.path.exists(keyf):
-            k = json.load(open(keyf))
+        k = read_key(keyf) if os.path.exists(p) else None
+        if k is not None:
             robotic_ok = a.allow_robotic or k.get("engine") not in ROBOTIC  # a natural run re-voices robotic clips
             if k.get("say") == ln["say"] and robotic_ok and (a.only_timing or same_request(k, request)):
                 x, _ = sf.read(p, dtype="float32")
@@ -509,14 +528,16 @@ def main():
             eng, tried = pick_engine(engine_name, voice, speed, a.kokoro_dir, a.allow_robotic, lang)
             log(f"voice: {eng.name} {eng.voice_name} speed {speed}")
         x = say_line(eng, ln["say"], pause)
+        if os.path.lexists(keyf):  # the old record goes first, so a clip cut off mid-write is never paired with it
+            os.remove(keyf)
         sf.write(p, x, SR)
-        json.dump({"engine": eng.name, "voice": eng.voice_name, "speed": speed, "lang": lang, "say": ln["say"],
-                   "request": request}, open(keyf, "w"))
+        write_key(keyf, {"engine": eng.name, "voice": eng.voice_name, "speed": speed, "lang": lang, "say": ln["say"],
+                         "request": request})
         clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
         engine_used, voice_used = eng.name, eng.voice_name
         log(f"  {ln['id']:<14} {durs[ln['id']]:6.2f}s  {ln['say'][:60]}")
 
-    engines = sorted({json.load(open(os.path.join(cache, f"{ln['id']}.wav.key")))["engine"] for ln in script["lines"]})
+    engines = sorted({read_key(os.path.join(cache, f"{ln['id']}.wav.key"))["engine"] for ln in script["lines"]})
     if len(engines) > 1:
         log(f"warning: clips come from more than one engine {engines}; the voice gate fails until one engine voices "
             "every line (delete voice/lines and run again)")

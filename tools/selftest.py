@@ -32,6 +32,7 @@
                    concat list (segmanifest.mjs, node)
   shared sync      removing a shared file leaves no orphan copy that --check accepts (sync_shared.py)
   frontmatter      the no-PyYAML fallback rejects an unterminated quoted value (build_dist.py)
+  data refill      motion_fill.py names a re-voice command that works where it ran, a delivered package included
 
 numpy, ffmpeg and node are needed for some tests; outside CI a missing one skips them with a notice, in CI
 (CI=true) it fails.
@@ -44,6 +45,7 @@ import io
 import json
 import os
 import pathlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -326,6 +328,11 @@ def test_source_identity(tmp):
     check(any(p.endswith("clip.mp4") for p in v.scene_videos(pr.p("source"))),
           "a clip named in Scene.HTML (an extension in capitals) is found")
     os.remove(pr.p("source", "Scene.HTML"))
+    pathlib.Path(pr.p("source", "my clip.mp4")).write_bytes(b"take three")
+    pathlib.Path(pr.p("source", "scene.js")).write_text('clip.src = "my%20clip.mp4";\n')  # as a URL writes the space
+    check(any(p.endswith("my clip.mp4") for p in v.scene_videos(pr.p("source"))),
+          "a clip named %-encoded (my%20clip.mp4 for my clip.mp4) is found, as the file server decodes it")
+    os.remove(pr.p("source", "my clip.mp4"))
     pathlib.Path(pr.p("source", "scene.js")).write_text('clip.src = "clip.mp4";\n')  # the scene the checks below edit from
     os.makedirs(pr.p("stills"), exist_ok=True)
     json.dump({"meta": {"title": "t", "chapters": ["a", "b", "c", "d"]}, "lines": []}, open(pr.p("script.json"), "w"))
@@ -747,6 +754,14 @@ def test_voice_engines(tmp):
     voice_run()
     check(json.load(open(tpath))["hash"] == h0 and vs.sha(nar) != before,
           "a clip re-made with the same length (same timing hash) is in the new narration.wav")
+    pathlib.Path(keyf).write_text('{"engine": "edge')  # a run cut off while it wrote this record
+    n = len(calls)
+    try:
+        code = voice_run()
+    except ValueError:
+        code = "a traceback"
+    check(code == 0 and len(calls) == n + 1 and json.load(open(keyf))["engine"] == "edge-tts"
+          and not os.path.exists(keyf + ".tmp"), "a cut-off cache record re-voices its line instead of stopping the run", str(code))
     vm = load("voice")
     model = os.path.join(tmp, "model.onnx")
     pathlib.Path(model).write_bytes(b"pinned weights")
@@ -783,6 +798,39 @@ def test_qa_holes(tmp):
         checks = base + [dict(fl, name="flicker", level="fail")]
         json.dump({"video_sha": v.sha(final), "checks": checks, "pass": True}, open(pr.p("qa", "report.json"), "w"))
         check(failed(v.gate_qa(pr), "qa: flicker"), f"{what} fails the qa gate")
+    if not have(exe="ffmpeg"):
+        return skip("a qa.py run needs ffmpeg")
+    swap = os.path.join(tmp, "other.mp4")
+    for out, hz in ((final, 220), (swap, 330)):  # two 2 s films: the one QA starts on, and one a mix writes meanwhile
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=64x64:d=2:r=30", "-f", "lavfi",
+                        "-i", f"sine=f={hz}:d=2:sample_rate=48000", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", out], check=True)
+    os.makedirs(pr.p("voice"), exist_ok=True)
+    write_wav(pr.p("voice", "narration.wav"), [0.0] * 32000)
+    json.dump({"total": 2.0, "lines": [{"id": "a", "chapter": 0, "start": 0, "voiceAt": 0.2, "voiceDur": 1.0, "dur": 2.0}],
+               "chapters": [{"n": 0, "name": "Intro", "start": 0, "end": 2.0}]}, open(pr.p("timing.json"), "w"))
+    pr.s["config"] = {"final": "out/t.mp4", "width": 64, "height": 64, "fps": 30}
+    pr.save()
+    started = v.sha(final)
+    q = load("qa")
+    real = q.loudness
+
+    def loudness_then_swap(video):  # a mix.py run finishing while QA is still reading the film
+        r = real(video)
+        shutil.copyfile(swap, final)
+        return r
+    q.loudness = loudness_then_swap
+    argv, sys.argv = sys.argv, ["qa.py", "--project", pr.root, "--skip-flicker", "--skip-moving-text"]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            q.main()
+    except SystemExit:
+        pass
+    finally:
+        sys.argv = argv
+    rep = json.load(open(pr.p("qa", "report.json")))
+    moved = [c for c in rep["checks"] if c["name"] == "inputs-unchanged"]
+    check(rep["video_sha"] == started and moved and not moved[0]["ok"] and not rep["pass"],
+          "a final replaced while QA runs fails QA, and the report names the film it checked, not the new one")
 
 
 def test_text_gates(tmp):
@@ -837,6 +885,29 @@ def test_text_gates(tmp):
     lines[3]["chapter"] = 1
     json.dump({"meta": {"title": "t", "chapters": ["Intro", "One"]}, "lines": lines}, open(pr.p("script.json"), "w"))
     check(not failed(v.gate_script(pr), "each chapter is one run of lines"), "chapters in one run each pass")
+    for doc, needle in (([], "script.json is an object"), ("lines", "script.json is an object"),
+                        ({"meta": None, "lines": []}, "meta is an object and lines a list")):
+        json.dump(doc, open(pr.p("script.json"), "w"))
+        try:
+            check(failed(v.gate_script(pr), needle), f"a script.json of {json.dumps(doc)} fails the script gate instead of crashing it")
+        except AttributeError:
+            check(False, f"a script.json of {json.dumps(doc)} fails the script gate instead of crashing it")
+    lines = [{"id": f"p{i}", "chapter": 0, "cap": "hi", "say": "hi"} for i in range(3)]
+    for cue, bad in (({"kind": "pop", "at": 0.5}, False), ({"kind": "whoos"}, True), ({"kind": "pop", "at": "soon"}, True)):
+        lines[1]["sfx"] = [cue]
+        json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+        check(failed(v.gate_script(pr), "sound-effect cues are ones music.py makes") == bad,
+              f"an sfx cue {json.dumps(cue)} {'fails' if bad else 'passes'} the script gate")
+    if have("numpy") and have("soundfile"):
+        lines[1]["sfx"] = [{"kind": "whoos"}]
+        json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+        json.dump({"total": 3.0, "chapters": [{"n": 0, "name": "Intro", "start": 0.0, "end": 3.0}],
+                   "lines": [{"id": f"p{i}", "chapter": 0, "voiceAt": i + 0.2, "voiceDur": 0.5} for i in range(3)]},
+                  open(pr.p("timing.json"), "w"))
+        r = subprocess.run([sys.executable, os.path.join(S, "music.py"), "--project", pr.root], capture_output=True, text=True)
+        check(r.returncode != 0 and "sfx cue" in r.stderr and "Traceback" not in r.stderr
+              and not os.path.exists(pr.p("audio", "music.wav")),
+              "music.py stops on a misspelt effect before making the music, with a message, not a ValueError", r.stderr[-300:])
 
 
 def node(code, tmp):
@@ -1163,6 +1234,66 @@ def test_edge_swap(tmp):
     check(len(starts) == 3 and abs(starts[1] - 1.3) < 0.08, "a swapped line keeps the pause between its sentences")
 
 
+def test_data_refill(tmp):
+    print("data refill")
+    mv = os.path.join(ROOT, "skills", "motion-video", "scripts")
+    dl = os.path.join(tmp, "deliver")
+    src = os.path.join(dl, "source")  # a delivered package: the script beside film.json, the scripts in pipeline/
+    os.makedirs(os.path.join(src, "data"))
+    os.makedirs(os.path.join(dl, "voice"))
+    shutil.copytree(mv, os.path.join(src, "pipeline"), ignore=shutil.ignore_patterns("__pycache__"))
+    json.dump({"data": {"s": "data/s.csv"}}, open(os.path.join(src, "film.json"), "w"))
+    pathlib.Path(os.path.join(src, "data", "s.csv")).write_text("k,v\na,3\nb,7\n")
+    lines = [{"id": f"l{i}", "chapter": 0, "cap": "{{s.v:max}}", "say": "{{s.v:max}} things"} for i in range(3)]
+    json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(os.path.join(src, "script.template.json"), "w"))
+    r = subprocess.run([sys.executable, os.path.join("pipeline", "motion_fill.py"), "--project", "."], cwd=src,
+                       capture_output=True, text=True)
+    said = dict(ln.split(": ", 1) for ln in r.stdout.splitlines() if ln.startswith(("next, re-voice: ", "then, for the preview: ")))
+    cmd = shlex.split(said.get("next, re-voice", ""))
+    cp = shlex.split(said.get("then, for the preview", ""))
+    emit = cmd[cmd.index("--emit") + 1] if "--emit" in cmd else ""
+    check(r.returncode == 0 and len(cmd) > 2 and os.path.isfile(os.path.join(src, cmd[1])) and emit == "timing.js"
+          and len(cp) == 3 and os.path.normpath(os.path.join(src, cp[2])) == os.path.join(dl, "voice", "narration.wav"),
+          "in deliver/source/, motion_fill.py gives a re-voice command that runs there (pipeline/voice.py, timing.js "
+          "beside the page) and the copy the preview plays", r.stdout + r.stderr)
+    proj = os.path.join(tmp, "proj")
+    os.makedirs(os.path.join(proj, "source", "data"))
+    shutil.copy(os.path.join(src, "film.json"), os.path.join(proj, "source"))
+    shutil.copy(os.path.join(src, "data", "s.csv"), os.path.join(proj, "source", "data"))
+    shutil.copy(os.path.join(src, "script.template.json"), proj)
+    r2 = subprocess.run([sys.executable, os.path.join(mv, "motion_fill.py"), "--project", "."], cwd=proj, capture_output=True, text=True)
+    line = [ln for ln in r2.stdout.splitlines() if ln.startswith("next, re-voice: ")]
+    cmd2 = shlex.split(line[0].split(": ", 1)[1]) if line else []
+    check(r2.returncode == 0 and len(cmd2) > 2 and os.path.samefile(os.path.join(proj, cmd2[1]), os.path.join(mv, "voice.py"))
+          and cmd2[cmd2.index("--emit") + 1] == os.path.join("source", "timing.js") and "for the preview" not in r2.stdout,
+          "in a project, it gives the skill's voice.py with source/timing.js", r2.stdout + r2.stderr)
+    if not cmd:
+        return  # no command to run: the check above has failed
+    if not (have("numpy") and have("soundfile")):
+        return skip("running the re-voice needs numpy and soundfile")
+    import numpy as np
+
+    class Fake:
+        name, voice_name = "kokoro", "af_heart"
+
+        def say(self, text):
+            return np.full(12000, 0.1, np.float32)
+    vm = load("voice", os.path.join(src, "pipeline"))
+    vm.pick_engine = lambda *a, **k: (Fake(), [])
+    argv, cwd, sys.argv = sys.argv, os.getcwd(), ["voice.py", *cmd[2:]]
+    try:
+        os.chdir(src)
+        with contextlib.redirect_stdout(io.StringIO()):
+            vm.main()
+        shutil.copyfile(*cp[1:])
+    finally:
+        os.chdir(cwd)
+        sys.argv = argv
+    check(os.path.isfile(os.path.join(src, "timing.js")) and not os.path.exists(os.path.join(src, "source"))
+          and os.path.isfile(os.path.join(dl, "voice", "narration.wav")),
+          "running those commands writes timing.js beside the page and the narration where the page plays it")
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
@@ -1171,7 +1302,7 @@ def main():
                   test_captions, test_voice_cache, test_packaging, test_deliver_folder, test_voice_swap,
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
-                  test_edge_swap):
+                  test_edge_swap, test_data_refill):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)

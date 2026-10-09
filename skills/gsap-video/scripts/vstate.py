@@ -29,10 +29,12 @@ import argparse
 import datetime as _dt
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
 import sys
+import urllib.parse
 
 PHASES = ["brief", "script", "voice", "visuals", "render", "mix", "qa", "deliver"]
 STATE = ".video-state.json"
@@ -288,7 +290,15 @@ def gate_script(pr):
     except Exception as e:  # noqa: BLE001
         g.ok(False, f"script.json parses ({e})", "fix the JSON")
         return g
+    # valid JSON of another shape (a list, a string, "meta": null) would stop the gate with a traceback below
+    if not g.ok(isinstance(sc, dict), "script.json is an object with meta and lines" + ("" if isinstance(sc, dict) else f" (not {type(sc).__name__})"),
+                '{"meta": {"title": ..., "chapters": [...]}, "lines": [...]} (references/script-format.md)'):
+        return g
     meta, lines = sc.get("meta", {}), sc.get("lines", [])
+    if not g.ok(isinstance(meta, dict) and isinstance(lines, list), "meta is an object and lines a list"
+                + ("" if isinstance(meta, dict) and isinstance(lines, list) else f" (meta: {type(meta).__name__}, lines: {type(lines).__name__})"),
+                '"meta": {...}, "lines": [{...}, ...]'):
+        return g
     g.ok(bool(meta.get("title")), "meta.title is set")
     chapters = meta.get("chapters", [])
     g.ok(isinstance(chapters, list) and len(chapters) >= 1, "meta.chapters lists chapter names (index = chapter number)")
@@ -329,6 +339,26 @@ def gate_script(pr):
     g.ok(not missing, "every line has chapter, cap and say" + (f" (missing: {missing[:6]})" if missing else ""))
     g.ok(not hostile, "`say` text has no symbols the voice would garble" + (f" ({hostile[:6]})" if hostile else ""),
          "spell symbols out in `say` (→ 'to', ≤ 'at most', ∞ 'infinity', [0,1,100] 'zero, one, one hundred')")
+    # effect cues are placed by music.py, after the render: a misspelt kind or a text offset would stop it there
+    def secs(v):  # what music.py's float() takes, and a finite time
+        try:
+            return not isinstance(v, bool) and math.isfinite(float(v))
+        except (TypeError, ValueError):
+            return False
+    cues = []
+    for ln in lines:
+        sfx = ln.get("sfx") if isinstance(ln, dict) else None
+        if sfx is None:
+            continue
+        for cue in sfx if isinstance(sfx, list) else [sfx]:
+            if not isinstance(sfx, list) or not isinstance(cue, dict):
+                cues.append(f"{ln.get('id')}.sfx {cue!r} (give a list of cues)")
+            elif cue.get("kind") not in SFX_KINDS:
+                cues.append(f"{ln.get('id')}.sfx kind {cue.get('kind')!r}")
+            elif "at" in cue and not secs(cue["at"]):
+                cues.append(f"{ln.get('id')}.sfx at {cue['at']!r}")
+    g.ok(not cues, "sound-effect cues are ones music.py makes" + (f" (not: {', '.join(cues[:4])})" if cues else ""),
+         f'"sfx": [{{"kind": "pop", "at": 0.5}}], kind one of {", ".join(SFX_KINDS)}, at in seconds after the line starts')
     mood = meta.get("music")
     known = mood in (None, "") or mood in MUSIC_MOODS
     g.ok(known, "meta.music is a mood music.py makes" + ("" if known else f" (not {mood!r})"),
@@ -539,13 +569,15 @@ def scene_videos(src, skip=SOURCE_SKIP_DIRS):
                 code.append(os.path.join(dp, n))
     named = set()
     want = {os.path.basename(v).encode() for v in vids}
-    keep = max(map(len, want), default=0)
+    keep = 3 * max(map(len, want), default=0)  # a name written %-encoded is up to three times as long
     for f in code if vids else []:  # read in pieces, so a big generated bundle is searched too without loading it whole
         tail = b""
         with open(f, "rb") as fh:
             for chunk in iter(lambda: fh.read(1 << 20), b""):
                 buf = tail + chunk
-                named |= {v for v in vids if os.path.basename(v).encode() in buf}
+                # the page asks for "my%20clip.mp4" and the file server decodes it to "my clip.mp4": match both forms
+                dec = urllib.parse.unquote_to_bytes(buf) if b"%" in buf else buf
+                named |= {v for v in vids if os.path.basename(v).encode() in buf or os.path.basename(v).encode() in dec}
                 tail = buf[-keep:]
         if len(named) == len(vids):
             break
@@ -713,6 +745,7 @@ def gate_render(pr):
 
 MIX_INPUTS = ("voice/narration.wav", "audio/music.wav", "audio/sfx.wav", "audio/bed.m4a")
 MUSIC_MOODS = ("calm", "piano", "pulse", "none")  # music.py's beds (script-format.md: meta.music)
+SFX_KINDS = ("whoosh", "pop", "chime", "tick", "click", "thud", "rise")  # music.py's effects (script-format.md: sfx)
 
 
 def mix_changed(root, final):
