@@ -29,7 +29,7 @@ cp -r "$SKILL/assets/template" source
   `@fontsource/jetbrains-mono`, `@fontsource/bangers` 5.3.0. `package-lock.json` is committed: use `npm ci`.
 - `PUPPETEER_SKIP_DOWNLOAD=1` stops puppeteer downloading its own Chrome; the render script points at a local
   one (`CHROMIUM=/path` to override; it tries `/opt/pw-browsers/chromium`, `/usr/bin/chromium`, Google Chrome).
-- Needs `ffmpeg` and `ffprobe` on PATH, Node 18+ (tested 22).
+- Needs `ffmpeg` and `ffprobe` on PATH, Node 20.19+ or 22.12+ (Vite 8 needs it; tested 22).
 
 ## 2. Project anatomy
 

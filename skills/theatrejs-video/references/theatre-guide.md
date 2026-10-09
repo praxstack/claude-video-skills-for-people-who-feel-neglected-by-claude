@@ -27,10 +27,11 @@ mkdir -p source && cp -r $SKILL/assets/template/. source/ && (cd source && npm c
 ```
 
 Pinned (package.json, exact): `@theatre/core 0.7.2`, `esbuild 0.28.2`, `inter-ui 4.1.1` (Inter variable),
-`jetbrains-mono 1.0.6` (the NL files: no ligatures), `@fontsource/bangers 5.3.0` (comic bursts). 24 MB of
-node_modules, 8 packages; `npm ci` takes about 1.5 s from the npm cache, a few seconds cold. `npm run build`
+`jetbrains-mono 1.0.6` (the NL files: no ligatures), `@fontsource/bangers 5.3.0` (comic bursts), `playwright-core 1.56.1` (capture). About 33 MB of
+node_modules, 9 packages; `npm ci` takes about 1.5 s from the npm cache, a few seconds cold. `npm run build`
 takes about 0.3 s. Optional, never needed to render: `@theatre/studio 0.7.2` (section 9), `three 0.186.1`
-(section 10). Capture uses Playwright 1.56 and the Chromium in `/opt/pw-browsers` (found automatically).
+(section 10). Capture uses the template's `playwright-core` 1.56.1 (a devDependency, installed by `npm ci`) and the Chromium in
+`/opt/pw-browsers` (found automatically; on a laptop, `npx playwright install chromium` inside `source/`).
 No environment variables are needed here; `CHROMIUM=/path/to/chrome` overrides the browser.
 
 ## 2. Project anatomy
