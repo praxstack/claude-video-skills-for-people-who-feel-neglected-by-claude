@@ -115,7 +115,7 @@
   // ------------------------------------------------------------------ steps: a walkthrough, one step per line
   M.block('steps', {
     fields: {
-      items: { type: 'list', required: true, help: 'one step each: "Title" or "Title | a short note"' },
+      items: { type: 'list', required: true, help: 'at least one step, each "Title" or "Title | a short note"' },
       title: { type: 'text', help: 'a small heading above the steps' },
     },
     cues: ['show'],
@@ -124,7 +124,12 @@
       const { el, box, props: p, u, P } = c;
       const inn = M.el('div', 'in', el);
       const head = p.title ? M.el('div', 'kicker', inn, { marginBottom: 30 * u + 'px' }, p.title) : null;
-      const items = p.items.map((x) => (typeof x === 'string' ? x.split('|').map((s) => s.trim()) : [x.title, x.note]));
+      if (!Array.isArray(p.items) || !p.items.length) throw new Error('items: give at least one step, e.g. ["Read the input", "Relax every edge | k + 1 rounds"]');
+      const items = p.items.map((x, i) => {
+        const r = typeof x === 'string' ? x.split('|').map((s) => s.trim()) : x && typeof x === 'object' ? [x.title, x.note] : [];
+        if (typeof r[0] !== 'string' || !r[0].trim() || (r[1] != null && typeof r[1] !== 'string')) throw new Error(`items[${i}] is ${JSON.stringify(x)}; a step is "Title", "Title | a short note" or {"title": "...", "note": "..."}`);
+        return r;
+      });
       const n = items.length;
       // more than five steps in a wide box flow into two columns, so each keeps room for its note
       const cols = n > 5 && box.w >= 900 * u ? 2 : 1;
@@ -227,7 +232,7 @@
       });
       const cueOf = (n) => c.cues.find((x) => x.do === n);
       const stamp = M.el('div', 'stamp', null, null, p.stamp || '✓ BETTER');
-      let landed = 0, rightIn = null;   // when each card has entered (the right one may wait for its cue)
+      let landed = 0, rightIn = null, won = false;   // when each card has entered (the right one may wait for its cue)
       return {
         enter(t0) {
           M.set(el, { autoAlpha: 1 }, t0);
@@ -245,6 +250,8 @@
             return t;
           },
           winner: (cue, t1) => {
+            if (won) throw new Error('the winner is already stamped; a compare block takes one "winner" (for a second verdict, use a new compare block)');
+            won = true;
             const side = cue.side || p.winner || 'right';
             if (side !== 'left' && side !== 'right') throw new Error(`"side" is ${JSON.stringify(side)}; it takes left or right`);
             const k = side === 'left' ? 0 : 1;

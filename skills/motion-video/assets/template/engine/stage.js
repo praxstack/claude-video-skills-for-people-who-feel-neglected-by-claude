@@ -215,9 +215,12 @@
           try {
             if (err) throw err;
             if (t < s.t0 - 0.01 || t >= s.t1) throw new Error(`"at": "${c.at}" (${t.toFixed(2)} s) is outside its shot (${s.t0.toFixed(2)}-${s.t1.toFixed(2)} s); put it on a line of this shot, or carry the block (same id) into the next shot and list the cue there`);
-            const r = fn(c, t);   // a cue that waits for its block to land returns the time it really starts
-            const at = typeof r === 'number' && Number.isFinite(r) ? r : t;
+            // a cue that waits for its block to land returns the time it really starts, and one that plays on
+            // (a route's hops, a count) returns { at, end }: its last part must land before the block leaves
+            const r = fn(c, t), fin = (x) => typeof x === 'number' && Number.isFinite(x);
+            const at = fin(r) ? r : r && fin(r.at) ? r.at : t, end = r && fin(r.end) ? r.end : at;
             if (at >= leaves - 0.01) throw new Error(`"at": "${c.at}" waits for the block to finish entering, so it starts at ${at.toFixed(2)} s, but the block leaves at ${leaves.toFixed(2)} s; give the shot more time (a longer line, or more lines) or carry the block (same id) into the next shot`);
+            if (end > leaves + 0.01) throw new Error(`"at": "${c.at}" starts at ${at.toFixed(2)} s and plays until ${end.toFixed(2)} s, but the block leaves at ${leaves.toFixed(2)} s; start it on an earlier line, make it shorter, give the shot more time or carry the block (same id) into the next shot`);
             M.event(at, `${c.do} ${inst.el.dataset.k}`);
           } catch (e) { M.errors.push(e.message.startsWith(b.where) ? e.message : `${b.where} cue "${c.do}": ${e.message}`); }
         }

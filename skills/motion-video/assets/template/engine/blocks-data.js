@@ -105,7 +105,13 @@
           if (delta && !cueOf('delta')) showDelta(Math.max(t0 + 1.2, counted));
         },
         cues: {
-          count: (cue, t1) => { const t = Math.max(t1, landed); M.count(nEl, t, from, v, fmt, +cue.d || 1.3); counted = t + (+cue.d || 1.3); return t; },
+          count: (cue, t1) => {
+            const t = Math.max(t1, landed), d = cue.d === undefined || cue.d === null || cue.d === '' ? 1.3 : M.data.num(cue.d);
+            if (!(d >= 0.2 && d <= 10)) throw new Error(`"d" ${JSON.stringify(cue.d)} is the seconds the count runs, a number from 0.2 to 10`);
+            M.count(nEl, t, from, v, fmt, d);
+            counted = t + d;
+            return { at: t, end: counted };   // the final number must land before the block leaves
+          },
           delta: (cue, t1) => {
             if (!delta) throw new Error('there is no delta to show; add "delta": {"text": "+12% vs last week"} or drop the cue');
             const t = Math.max(t1, counted - 0.2); showDelta(t); return t;

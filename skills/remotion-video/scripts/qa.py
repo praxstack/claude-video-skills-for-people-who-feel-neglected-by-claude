@@ -38,6 +38,12 @@ def sha(path, n=16):
     return h.hexdigest()[:n]
 
 
+def edge_fade(start, end, duration):
+    """A black stretch the film may have: a short fade in at the very start or a fade out in the last 2 s.
+    A long black opening, or black from the middle to the end, is not a fade."""
+    return (start <= 0.6 and end <= 1.6) or start >= duration - 2.0
+
+
 def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True)
 
@@ -158,7 +164,7 @@ def main():
     check("voice-sync", len(sync) == len(tm["lines"]) and not bad, f"{len(sync) - len(bad)}/{len(tm['lines'])} lines found at their time"
           + (f"; off: {bad[:6]}" if bad else ""))
     err = run(["ffmpeg", "-nostats", "-i", video, "-vf", "blackdetect=d=1.0:pix_th=0.03:pic_th=0.995", "-an", "-f", "null", "-"]).stderr
-    blacks = [(s, e) for s, e in intervals(err, "black") if s > 0.6 and (e or p["duration"]) < p["duration"] - 2.0]
+    blacks = [(s, e) for s, e in intervals(err, "black") if not edge_fade(s, e or p["duration"], p["duration"])]
     check("black", not blacks, f"{len(blacks)} black stretches > 1 s" + (f" at {blacks[:5]}" if blacks else ""))
     err = run(["ffmpeg", "-nostats", "-i", video, "-vf", "scale=320:-1,freezedetect=n=0.0015:d=8", "-an", "-f", "null", "-"]).stderr
     frozen = [(round(s, 1), round(e, 1) if e else None) for s, e in intervals(err, "lavfi.freezedetect.freeze")]

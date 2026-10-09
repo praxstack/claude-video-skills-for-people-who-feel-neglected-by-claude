@@ -559,6 +559,11 @@ def gate_mix(pr):
          "re-encode with -pix_fmt yuv420p (mix.py does this automatically)")
     g.ok(mtime(path) >= mtime(pr.p(pr.cfg("silent"))), "final is newer than the silent render")
     g.ok(os.path.exists(pr.p("audio", "bed.m4a")), "audio/bed.m4a (music + effects, no voice) exists for voice swaps")
+    # mix.py writes the bed, then the final, from these: one changed since (a new music mood, a new voice, a replaced
+    # bed) means the final still has the old sound, or the bed shipped for voice swaps no longer matches it
+    newer = [f for f in ("voice/narration.wav", "audio/music.wav", "audio/sfx.wav", "audio/bed.m4a") if mtime(pr.p(f)) > mtime(path)]
+    g.ok(not newer, "final is newer than its audio (narration, music, effects, bed)" + (f"; changed since: {', '.join(newer)}" if newer else ""),
+         "the audio changed after the mix: run mix.py again, then qa.py")
     return g
 
 

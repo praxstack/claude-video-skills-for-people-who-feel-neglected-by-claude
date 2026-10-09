@@ -115,6 +115,16 @@ def main():
     rep = json.load(open(os.path.join(root, "qa", "report.json")))
     if rep.get("video_sha") != sha(final) or not rep.get("pass"):
         sys.exit("the final video has not passed QA in its current form; run qa.py first")
+    # the project files copied below must be the project's own: a symlink (or a linked folder) that leads outside it
+    # would copy that outside file into a folder meant to be shared
+    rr = os.path.realpath(root)
+    away = [f for f in ("brief.md", "script.json", "script.template.json", "timing.json", "timeline.json", "NOTES.md",
+                        "qa/contact-sheet.png", "audio/bed.m4a", "voice/narration.wav")
+            if os.path.lexists(os.path.join(root, f))
+            and os.path.commonpath([rr, os.path.realpath(os.path.join(root, f))]) != rr]
+    if away:
+        sys.exit("these project files lead outside the project (symlinks), so packaging would copy outside files into "
+                 "the deliverable; replace them with real files: " + ", ".join(away))
     notes = os.path.join(root, "NOTES.md")
     if not os.path.exists(notes):
         sys.exit("write NOTES.md first (start from: python3 vstate.py notes-md > NOTES.md, then fill it in)")

@@ -4,6 +4,7 @@
   const M = window.M;
   if (!M || !M.tl) return;
   const TY = LOOK.TYPE;
+  const given = (v) => v !== undefined && v !== null && v !== '';   // a cue setting the author wrote down
   const toneOf = (P, t) => { const h = M.hue(t || 'accent'); return { fill: P[h], ink: P[h + 'Ink'], on: P['on' + h[0].toUpperCase() + h.slice(1)] }; };
 
   // ------------------------------------------------------------------ question
@@ -98,11 +99,11 @@
           think: (cue, t1) => {
             if (thinkDone) throw new Error('the countdown already ran; a question takes one "think"');
             const l = M.lineAt(t1 + 0.01), t = Math.max(t1, landed);
-            const given = cue.secs !== undefined && cue.secs !== null && cue.secs !== '';
-            const secs = given ? M.data.num(cue.secs) : l ? l.end - t - 0.1 : 2.5;
-            if (!(secs > 0.4)) throw new Error(given ? `"secs" ${JSON.stringify(cue.secs)} must be a number above 0.4` : `only ${Math.max(0, secs).toFixed(2)} s are left on line ${l.id} to count down; put the cue earlier, on a line with a pause, or give "secs"`);
+            const gave = given(cue.secs);
+            const secs = gave ? M.data.num(cue.secs) : l ? l.end - t - 0.1 : 2.5;
+            if (!(secs > 0.4 && Number.isFinite(secs))) throw new Error(gave ? `"secs" ${JSON.stringify(cue.secs)} must be a number above 0.4` : `only ${Math.max(0, secs).toFixed(2)} s are left on line ${l.id} to count down; put the cue earlier, on a line with a pause, or give "secs"`);
             think(t, secs);
-            return t;
+            return { at: t, end: t + secs - 0.3 };   // the last 0.3 s of the countdown may run into the block's exit
           },
           pick: (cue, t1) => {
             t1 = Math.max(t1, landed);
@@ -270,7 +271,8 @@
             if (path.length < 2) throw new Error('route needs "path": [from, ..., to]');
             const tc = toneOf(P, cue.tone);
             neutral(t1 - 0.45);   // the last route fades out before this one starts colouring
-            const hop = M.clamp(+cue.hop || 0.5, 0.25, 1.2);
+            const hop = given(cue.hop) ? M.data.num(cue.hop) : 0.5;
+            if (!(hop >= 0.25 && hop <= 1.2)) throw new Error(`"hop" ${JSON.stringify(cue.hop)} is the seconds each hop takes, a number from 0.25 to 1.2`);
             let total = 0;
             // an undirected edge may be stored b -> a; then the hop runs its path backwards
             const along = (e, a) => (e.from === a ? { start: 0, end: 1 } : { start: 1, end: 0 });
@@ -302,7 +304,7 @@
               M.fromTo(ch, { autoAlpha: 0, y: 20 * u, scale: 0.8 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(2)' }, tEnd);
               chipN++;
             }
-            return t1;
+            return { at: t1, end: tEnd + (cue.chip !== false ? 0.45 : 0.25) };   // the stage checks the route lands before the block leaves
           },
           clear: (cue, t1) => {
             if (!colored.size && !Object.values(nodes).some((nd) => nd.lit)) throw new Error('nothing is lit to clear; a "clear" follows a "route"');
@@ -314,12 +316,14 @@
             t1 = Math.max(t1, landed);
             const tc = toneOf(P, cue.tone);
             if (!Array.isArray(cue.nodes) || !cue.nodes.length) throw new Error('focus needs "nodes": [id, ...], at least one');
+            const hold = given(cue.hold) ? M.data.num(cue.hold) : 2;   // the halo fades after hold seconds
+            if (!(hold >= 0.4 && Number.isFinite(hold))) throw new Error(`"hold" ${JSON.stringify(cue.hold)} is the seconds the halo stays, a number of 0.4 or more`);
             cue.nodes.map(String).forEach((id, i) => {
               const nd = nodes[id];
               if (!nd) throw new Error(`focus: no node ${id}`);
               M.set(nd.halo, { attr: { stroke: tc.fill } }, t1);
               M.fromTo(nd.halo, { opacity: 0, scale: 0.7, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(2)' }, t1 + i * 0.1);
-              M.to(nd.halo, { opacity: 0, duration: 0.4 }, t1 + (+cue.hold || 2) + i * 0.1);
+              M.to(nd.halo, { opacity: 0, duration: 0.4 }, t1 + hold + i * 0.1);
             });
             return t1;
           },

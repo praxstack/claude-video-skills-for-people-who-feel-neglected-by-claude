@@ -80,7 +80,8 @@ cues run in spoken order whatever their order in the list.
 The phrase is matched in `say`, lower-cased: write the phrase as spoken ("seven hundred", not "700"). A cue
 never fires before its block has landed, so a cue at the line start of the block's own shot waits for the
 entrance; if that wait runs past the moment the block leaves (a busy graph in a short shot), the build stops:
-give the shot more time or carry the block into the next shot. Errors name the line, list the line ids, and quote the `say` text.
+give the shot more time or carry the block into the next shot. A cue that plays on (a `route`'s hops and chip, a
+`count`, a `think` countdown) must also finish before the block leaves. Errors name the line, list the line ids, and quote the `say` text.
 
 ## 4. Frames, layout and safe areas
 
@@ -137,7 +138,7 @@ Cues: `chips` shows the chips (instead of right after the words); `mark` sweeps 
 
 | Field | Type | |
 |---|---|---|
-| `items` (required) | list | one step each: "Title" or "Title \| a short note" |
+| `items` (required) | list | at least one step, each "Title", "Title \| a short note" or `{"title", "note"}` |
 | `title` | text | a small heading above the steps |
 
 Cues: `show` reveals the next step and makes it current (`"n": 3` picks one, counting from 1; a step that does not exist or is already shown is an error). Without `show` cues every step enters at the start, staggered. More than five steps in a wide box flow into two columns. Default weight: row 1.1, column 1.3.
@@ -151,7 +152,7 @@ Cues: `show` reveals the next step and makes it current (`"n": 3` picks one, cou
 | `winner` | enum: left, right | gets a stamp on the "winner" cue |
 | `stamp` | text | the winner stamp text, default "✓ BETTER" |
 
-Cues: `right` brings in the right card (otherwise both enter together); `winner` stamps the winner (`"side": "left"` or `"right"`, else the block's `winner`) once its card is in, so after `right` when it stamps the right card. Default weight: row 1.2, column 1.2.
+Cues: `right` brings in the right card (otherwise both enter together); `winner` stamps the winner (`"side": "left"` or `"right"`, else the block's `winner`) once its card is in, so after `right` when it stamps the right card; one `winner` per block. Default weight: row 1.2, column 1.2.
 
 ### end
 
@@ -179,7 +180,7 @@ No cues. Default weight: row 1, column 1.
 | `spark` | json | a small trend line, 2 or more numbers: [3, 5, 4, 8] or {"from": "set", "x": "day", "y": "n"} |
 | `align` | enum: left, center |  |
 
-Cues: `count` counts up on that phrase, once the number is in (otherwise at entry; `"d": 1.3` seconds); `delta` shows the delta chip (needs the `delta` field). Default weight: row 1, column 1.
+Cues: `count` counts up on that phrase, once the number is in (otherwise at entry; `"d": 1.3` seconds, 0.2 to 10, and the count must end before the block leaves); `delta` shows the delta chip (needs the `delta` field). Default weight: row 1, column 1.
 
 ### bars
 
@@ -245,7 +246,7 @@ Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): 
 | `src` | text | node id flagged FROM (one of the nodes) |
 | `dst` | text | node id flagged TO (one of the nodes) |
 
-Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"tone": "good"`, `"hop": 0.5` seconds per edge, `"note": "✓"`, `"chip": false` to skip the "0 → 1 → 3 = 700" chip under the graph); `focus` rings nodes for `"hold"` seconds, once the graph has drawn (`"nodes": [1, 2]`, at least one; `"tone": "bad"`); `clear` returns every edge to neutral (after a `route`). Default weight: row 1.3, column 1.5.
+Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"tone": "good"`, `"hop": 0.5` seconds per edge, 0.25 to 1.2; the whole route and its chip must land before the block leaves, `"note": "✓"`, `"chip": false` to skip the "0 → 1 → 3 = 700" chip under the graph); `focus` rings nodes for `"hold"` seconds (default 2, at least 0.4), once the graph has drawn (`"nodes": [1, 2]`, at least one; `"tone": "bad"`); `clear` returns every edge to neutral (after a `route`). Default weight: row 1.3, column 1.5.
 
 ### code
 
@@ -389,6 +390,7 @@ keeping it in one film.
 | `block id "x" reappears after a gap` | a carried block must be in consecutive shots; give the later one a new id |
 | `"at": "..." is outside its shot` | move the cue to the shot whose lines it falls on (carry the block there) |
 | `waits for the block to finish entering ... but the block leaves` | the block is still entering when its shot ends; give the shot more time or carry the block into the next shot |
+| `plays until ... but the block leaves` | a route, count or countdown runs past the block's exit; cue it on an earlier line, make it shorter (`hop`, `d`, `secs`), or carry the block into the next shot |
 | `"x" is carried into a box 56% of its first one` | same `split` share in every shot it is in |
 | `does not fit its box even at 28 px` | shorten the text, or give the block more of the shot (`split`) |
 | `outside the safe area` on 9:16 | content stays out of the bottom 430 px and right 120 px (at 1080 wide); shorten lines |
