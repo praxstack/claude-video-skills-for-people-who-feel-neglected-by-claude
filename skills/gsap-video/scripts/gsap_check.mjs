@@ -72,10 +72,12 @@ try {
     total: window.TOTAL, dur: window.K.tl.duration(), hash: window.TIMING.hash, warnings: window.K.warnings,
     lines: window.K.lines.map((l) => ({ id: l.id, t: l.voiceAt + 0.65 * l.voiceDur, ch: l.chapter })),
     moments: (window.K.moments || []).filter((m) => m.t < window.TOTAL),
-    // 45% into the chapter, moved off a caption swap (both captions faint for ~0.35 s) to just before it
+    // 45% into the chapter, moved off a caption swap (both captions faint for ~0.35 s): to just before it, where the
+    // previous line rests, or, at the chapter's first line (before it is the chapter card), just after it
     chapters: window.TIMING.chapters.map((c) => {
       const t = c.start + 0.45 * (c.end - c.start), l = window.TIMING.lines.find((x) => Math.abs(t - x.voiceAt) < 0.3);
-      return { id: `ch${c.n}`, t: l ? l.voiceAt - 0.35 : t };
+      const first = l && window.TIMING.lines.find((x) => x.chapter === l.chapter) === l;
+      return { id: `ch${c.n}`, t: !l ? t : first ? l.voiceAt + 0.4 : l.voiceAt - 0.35 };
     }),
   }));
 } catch (e) {

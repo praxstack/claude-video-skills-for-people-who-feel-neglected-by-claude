@@ -266,8 +266,10 @@ def main():
          "-frames:v", "1", os.path.join(qa, "contact-sheet.png")])
     for f in os.listdir(os.path.join(qa, "stills")):
         os.remove(os.path.join(qa, "stills", f))
-    # 45% into the chapter, moved off a caption swap (both captions faint for ~0.35 s) to just before it
-    off_swap = lambda t: next((ln["voiceAt"] - 0.35 for ln in tm["lines"] if abs(t - ln["voiceAt"]) < 0.3), t)  # noqa: E731
+    # 45% into the chapter, moved off a caption swap (both captions faint for ~0.35 s): to just before it, where the
+    # previous line rests, or, at the chapter's first line (before it is the chapter card), just after it
+    off_swap = lambda t: next(((ln["voiceAt"] + 0.4 if next(x for x in tm["lines"] if x["chapter"] == ln["chapter"]) is ln
+                                else ln["voiceAt"] - 0.35) for ln in tm["lines"] if abs(t - ln["voiceAt"]) < 0.3), t)  # noqa: E731
     shots = [(f"ch{c['n']}-{re.sub(r'[^a-z0-9]+', '-', c['name'].lower()).strip('-')}", off_swap(c["start"] + 0.45 * (c["end"] - c["start"])))
              for c in tm["chapters"]]
     longest = sorted(tm["lines"], key=lambda ln: -ln["dur"])[:4]

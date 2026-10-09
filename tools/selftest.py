@@ -490,6 +490,43 @@ def test_moving_text(tmp):
     check("moving-text" in vs.QA_HARD_CHECKS, "the qa gate requires the moving-text check")
 
 
+
+def test_sample_grid(tmp):
+    print("sample grid and chapter stills")
+    if not (have(exe="ffmpeg") and have("numpy")):
+        return skip("needs ffmpeg and numpy")
+    import numpy as np
+    L = load("legibility")
+    # a 30 fps film whose frame n has luma 2n: the frame a sample shows says which source frame it was
+    v = os.path.join(tmp, "grid.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=64x64:r=30:d=4,geq=lum='N*2':cb=128:cr=128",
+                    "-pix_fmt", "yuv420p", "-c:v", "libx264", "-qp", "0", v], check=True)
+    def shown(path):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], capture_output=True).stdout
+        return raw[64 * 32] / 2 / 30.0   # the film time of the source frame
+    d = os.path.join(tmp, "grid")
+    os.makedirs(d)
+    paths, times = L.sample(v, 2.0, d)
+    off = [abs(shown(p) - t) for p, t in zip(paths, times)]
+    check(max(off) <= 1 / 30 + 1e-3, f"sample() labels each frame with the time it shows (worst {max(off):.3f} s)")
+    f = os.path.join(tmp, "between.png")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{times[0] + 0.25:.3f}", "-i", v, "-frames:v", "1", f], check=True)
+    check(abs(shown(f) - (times[0] + 0.25)) <= 1 / 30 + 1e-3, "a seek to a sample's time + 0.25 s lands between two samples")
+    # chapter stills: off a caption swap, backward to the resting line, forward past a chapter's first line
+    proj = os.path.join(tmp, "stills")
+    os.makedirs(proj)
+    json.dump({"chapters": [{"n": 1, "name": "one", "start": 0.0, "end": 1.6}, {"n": 2, "name": "two", "start": 1.6, "end": 4.0}],
+               "lines": [{"id": "a", "chapter": 1, "voiceAt": 0.8, "voiceDur": 0.6, "start": 0.0},
+                         {"id": "b", "chapter": 2, "voiceAt": 2.0, "voiceDur": 0.5, "start": 1.6},
+                         {"id": "c", "chapter": 2, "voiceAt": 2.75, "voiceDur": 1.0, "start": 2.6}]},
+              open(os.path.join(proj, "timing.json"), "w"))
+    r = subprocess.run([sys.executable, os.path.join(S, "stills.py"), "--project", proj, "--video", v, "--at", "chapters"],
+                       capture_output=True, text=True)
+    got = {ln.split()[1]: float(ln.split()[2]) for ln in r.stdout.splitlines() if ln.startswith("still ")}
+    # ch1 45% = 0.72, 0.08 s before its first line (0.8): after it, 1.2; ch2 45% = 2.68, near line c (not first): 2.4
+    check(abs(got.get("ch1-one", 0) - 1.2) < 0.01 and abs(got.get("ch2-two", 0) - 2.4) < 0.01,
+          f"a chapter still moves off a caption swap the right way ({got})")
+
 def test_edge_swap(tmp):
     print("edge voice swap")
     if not (have(exe="ffmpeg") and have(exe="ffprobe") and have("numpy") and have("soundfile")):
@@ -536,7 +573,7 @@ def main():
     try:
         for t in (test_stale_phase, test_download_hash, test_emit, test_fresh_machine, test_whoosh, test_source_identity,
                   test_qa_coverage, test_legibility, test_captions, test_voice_cache, test_packaging, test_file_server,
-                  test_segment_manifest, test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_edge_swap):
+                  test_segment_manifest, test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid, test_edge_swap):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)
