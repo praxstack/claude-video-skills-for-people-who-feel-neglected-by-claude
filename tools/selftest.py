@@ -321,6 +321,12 @@ def test_source_identity(tmp):
     check(any(p.endswith("clip.mp4") for p in v.scene_videos(pr.p("source"))),
           "a clip named only in a 5 MB generated bundle is still found")
     os.remove(pr.p("source", "bundle.js"))
+    pathlib.Path(pr.p("source", "scene.js")).write_text("export const a = 1;\n")
+    pathlib.Path(pr.p("source", "Scene.HTML")).write_text('<video src="clip.mp4"></video>\n')
+    check(any(p.endswith("clip.mp4") for p in v.scene_videos(pr.p("source"))),
+          "a clip named in Scene.HTML (an extension in capitals) is found")
+    os.remove(pr.p("source", "Scene.HTML"))
+    pathlib.Path(pr.p("source", "scene.js")).write_text('clip.src = "clip.mp4";\n')  # the scene the checks below edit from
     os.makedirs(pr.p("stills"), exist_ok=True)
     json.dump({"meta": {"title": "t", "chapters": ["a", "b", "c", "d"]}, "lines": []}, open(pr.p("script.json"), "w"))
     for n in ("ch0.png", "ch1.png", "ch2.png", "sheet.png"):
@@ -424,6 +430,22 @@ def test_captions(tmp):
         check(False, "a 120-character caption with no space splits in two")
     check(c.ts(1.9996) == "00:00:02,000" and c.ts(3661.5) == "01:01:01,500" and c.ts(2.05, ".") == "00:00:02.050",
           "a timestamp that rounds up to the next second carries into it")
+    proj, away = os.path.join(tmp, "cap-proj"), os.path.join(tmp, "elsewhere")
+    os.makedirs(os.path.join(proj, "build"))
+    os.makedirs(away)
+    json.dump({"width": 64, "height": 64, "lines": [{"cap": "hi", "voiceAt": 0.1, "voiceDur": 0.5, "end": 0.8}]},
+              open(os.path.join(proj, "timing.json"), "w"))
+    run = lambda *a: subprocess.run([sys.executable, os.path.join(S, "captions.py"), "--project", proj, *a],  # noqa: E731
+                                    cwd=away, capture_output=True, text=True)
+    r = run("--burn", "build/missing.mp4")
+    check(r.returncode != 0 and "no such video" in r.stderr and "Traceback" not in r.stderr,
+          "--burn naming a video that is not there stops with a message, before anything is written", r.stderr[-300:])
+    if have(exe="ffmpeg"):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=64x64:d=1:r=30", "-pix_fmt", "yuv420p",
+                        os.path.join(proj, "build", "silent.mp4")], check=True)
+        r = run("--burn", "build/silent.mp4")
+        check(r.returncode == 0 and os.path.isfile(os.path.join(proj, "build", "silent-captioned.mp4")),
+              "--burn build/silent.mp4 run from another folder reads and writes in the project", r.stderr[-300:])
 
 
 def test_voice_cache(tmp):
@@ -582,6 +604,20 @@ def test_deliver_folder(tmp):
     r = package(pr8)
     check(r.returncode != 0 and "voice/narration.wav changed after the final was mixed" in r.stderr,
           "a narration swapped in after the mix with an old time is refused (the mix recorded its content)", r.stderr)
+    vst = load("vstate")
+    os.makedirs(pr8.p("build"), exist_ok=True)
+    pathlib.Path(pr8.p("build", "silent.mp4")).write_bytes(b"render one")
+    rec = json.load(open(pr8.p("audio", "mix.json")))
+    rec["inputs"]["build/silent.mp4"] = pk.sha(pr8.p("build", "silent.mp4"))
+    pathlib.Path(pr8.p("voice", "narration.wav")).write_bytes(b"RIFF")  # back to what was mixed
+    rec["inputs"]["voice/narration.wav"] = pk.sha(pr8.p("voice", "narration.wav"))
+    json.dump(rec, open(pr8.p("audio", "mix.json"), "w"))
+    ok = vst.mix_changed(pr8.root, pr8.p("out", "t.mp4"))
+    old = os.stat(pr8.p("build", "silent.mp4"))
+    pathlib.Path(pr8.p("build", "silent.mp4")).write_bytes(b"render two")
+    os.utime(pr8.p("build", "silent.mp4"), ns=(old.st_atime_ns, old.st_mtime_ns))
+    check(ok == [] and vst.mix_changed(pr8.root, pr8.p("out", "t.mp4")) == ["build/silent.mp4"],
+          "a silent render swapped in after the mix with its old time counts as changed (the mix recorded it)")
     pr6 = package_project(tmp, "dlv-timing")
     rep = json.load(open(pr6.p("qa", "report.json")))
     rep.update(timing_sha=pk.sha(pr6.p("timing.json")), timeline_sha=pk.sha(pr6.p("timeline.json")))
@@ -617,9 +653,12 @@ def test_voice_swap(tmp):
     out = os.path.join(film, "t-en-GB-SoniaNeural.mp4")
     pathlib.Path(victims, "notes.txt").write_text("not the pipeline's")
     os.symlink(os.path.join(victims, "notes.txt"), out)
-    env = dict(os.environ, PYTHONPATH=fakes, PATH=bin_ + os.pathsep + os.environ.get("PATH", ""))
+    tmpd = os.path.join(tmp, "tmpd")
+    os.makedirs(tmpd)
+    env = dict(os.environ, PYTHONPATH=fakes, PATH=bin_ + os.pathsep + os.environ.get("PATH", ""), TMPDIR=tmpd)
     r = subprocess.run([sys.executable, os.path.join(S, "edge_voice_swap.py"), "en-GB-SoniaNeural"], cwd=film, env=env,
                        capture_output=True, text=True)
+    check(r.returncode == 0 and os.listdir(tmpd) == [], "the swap removes its temporary audio when it ends", str(os.listdir(tmpd)))
     check(r.returncode == 0 and pathlib.Path(victims, "notes.txt").read_text() == "not the pipeline's"
           and not os.path.islink(out) and pathlib.Path(out).read_text() == "re-voiced",
           "a link where the re-voiced video goes is replaced, not written through", r.stderr)
@@ -697,6 +736,26 @@ def test_voice_engines(tmp):
     voice_run()
     check(len(calls) == 2 and json.load(open(keyf))["engine"] == "edge-tts",
           "a natural run re-voices a robotic clip from an earlier --allow-robotic run instead of reusing it")
+    import soundfile as sf
+    nar, clip = os.path.join(proj, "voice", "narration.wav"), os.path.join(proj, "voice", "lines", "l0.wav")
+    m0, h0 = os.stat(nar).st_mtime_ns, json.load(open(tpath))["hash"]
+    voice_run()
+    check(os.stat(nar).st_mtime_ns == m0, "a re-run with the same clips leaves narration.wav as it was")
+    x, sr = sf.read(clip, dtype="float32")
+    before = vs.sha(nar)
+    sf.write(clip, x * 0.5, sr)  # the same length, other samples: a clip re-made from a cleared cache
+    voice_run()
+    check(json.load(open(tpath))["hash"] == h0 and vs.sha(nar) != before,
+          "a clip re-made with the same length (same timing hash) is in the new narration.wav")
+    vm = load("voice")
+    model = os.path.join(tmp, "model.onnx")
+    pathlib.Path(model).write_bytes(b"pinned weights")
+    pin = vm.sha256_of(model)
+    first = vm.verified(model, pin)
+    st = os.stat(model)
+    pathlib.Path(model).write_bytes(b"altered weight")  # the same size, its mtime put back as cp -p would
+    os.utime(model, ns=(st.st_atime_ns, st.st_mtime_ns))
+    check(first and not vm.verified(model, pin), "a model rewritten at the same size with its old mtime is hashed again and refused")
     empty = os.path.join(tmp, "voice-empty")
     os.makedirs(empty)
     json.dump({"meta": {"title": "t"}, "lines": []}, open(os.path.join(empty, "script.json"), "w"))
@@ -763,6 +822,14 @@ def test_text_gates(tmp):
               "a speed or think written as text fails the script gate instead of crashing it")
     except (TypeError, ValueError):
         check(False, "a speed or think written as text fails the script gate instead of crashing it")
+    lines = [{"id": f"p{i}", "chapter": 0, "cap": "hi", "say": "hi"} for i in range(3)]
+    json.dump({"meta": {"title": "t", "chapters": ["Intro"], "music": "clam"}, "lines": lines}, open(pr.p("script.json"), "w"))
+    check(failed(v.gate_script(pr), "meta.music is a mood music.py makes"), "a misspelt music mood (clam) fails the script gate")
+    if have("numpy") and have("soundfile"):
+        json.dump({"total": 3.0, "lines": [], "chapters": []}, open(pr.p("timing.json"), "w"))
+        r = subprocess.run([sys.executable, os.path.join(S, "music.py"), "--project", pr.root], capture_output=True, text=True)
+        check(r.returncode != 0 and "meta.music is 'clam'" in r.stderr and "Traceback" not in r.stderr,
+              "music.py stops on a misspelt mood with a message, not a KeyError", r.stderr[-300:])
     lines = [{"id": f"p{i}", "chapter": c, "cap": "hi", "say": "hi"} for i, c in enumerate((0, 0, 1, 0))]
     json.dump({"meta": {"title": "t", "chapters": ["Intro", "One"]}, "lines": lines}, open(pr.p("script.json"), "w"))
     check(failed(v.gate_script(pr), "each chapter is one run of lines"),

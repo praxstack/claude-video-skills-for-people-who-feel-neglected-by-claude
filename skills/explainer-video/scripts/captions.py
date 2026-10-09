@@ -13,6 +13,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 # a kit whose captions take rich text (*mark*, `code`) says "rich_captions": true in its tool.json; its subtitles
 # drop those delimiters and keep a lone * (data/*.csv, 3 * 4), as its rendered caption does. Other kits draw a
@@ -113,15 +114,26 @@ def main():
     root = os.path.abspath(a.project)
     tm = json.load(open(os.path.join(root, "timing.json"), encoding="utf-8"))
     out = a.out if os.path.isabs(a.out) else os.path.join(root, a.out)
+    # relative paths are the project's, like --out, wherever this runs from
+    inp = a.burn and (a.burn if os.path.isabs(a.burn) else os.path.join(root, a.burn))
+    if inp and not os.path.isfile(inp):
+        sys.exit(f"--burn {a.burn}: no such video ({inp})")
+    if inp:
+        base, ext = os.path.splitext(inp)
+        if a.burn_out:
+            dst = a.burn_out if os.path.isabs(a.burn_out) else os.path.join(root, a.burn_out)
+        else:
+            dst = f"{base}-captioned{ext or '.mp4'}"   # beside the input, whatever its extension
+        if os.path.abspath(dst) == os.path.abspath(inp):
+            sys.exit(f"--burn-out {dst} is the input video itself; name another file")
     write_srt(tm, out)
     print("wrote", out)
-    if a.burn:
+    if inp:
         ass = os.path.join(root, "build", "captions.ass")
         os.makedirs(os.path.dirname(ass), exist_ok=True)
         write_ass(tm, ass, a.font, tm.get("width", 1920), tm.get("height", 1080))
-        dst = a.burn_out or a.burn.replace(".mp4", "-captioned.mp4")
         # ffmpeg's filter syntax reads ' and : inside the path, so name the file relative to the folder it runs in
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.abspath(a.burn), "-vf", "ass=captions.ass",
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.abspath(inp), "-vf", "ass=captions.ass",
                         "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-an", os.path.abspath(dst)],
                        check=True, cwd=os.path.dirname(ass))
         print("burned captions into", dst)

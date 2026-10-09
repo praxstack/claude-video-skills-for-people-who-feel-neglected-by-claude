@@ -83,11 +83,14 @@ def sha256_of(path, algo="sha256"):
 
 
 def verified(path, sha256, algo="sha256"):
-    """True when the file exists and matches the digest (remembered in <file>.sha256 so it is hashed once)."""
+    """True when the file exists and matches the digest (remembered in <file>.sha256 so it is hashed once). The memory
+    is keyed on the file's inode and change time (ctime), which every write sets and neither utime nor cp -p can put
+    back, so a same-size rewrite with its old mtime is hashed again."""
     if not os.path.exists(path):
         return False
     mark = path + ".sha256"
-    stamp = f"{algo}:{sha256} {os.path.getsize(path)} {int(os.path.getmtime(path))}"
+    st = os.stat(path)
+    stamp = f"{algo}:{sha256} {st.st_size} {st.st_ino} {st.st_ctime_ns}"
     try:
         with open(mark, encoding="utf-8") as f:
             if f.read().strip() == stamp:
@@ -540,9 +543,15 @@ def main():
         track[i:i + len(x)] += x[: len(track) - i]
     peak = float(np.abs(track).max() or 1)
     track *= min(1.0, 0.89 / peak)
+    # written when its samples differ, not only when the timing does: clips re-made with the same lengths (a cleared
+    # cache, a re-recorded line) change the voice without the hash; an identical track keeps the file and its time
     nar = os.path.join(root, "voice", "narration.wav")
-    if old.get("hash") != h or not os.path.exists(nar):
-        sf.write(nar, track[: int(timing["total"] * SR)], SR)
+    new = nar + ".new.wav"
+    sf.write(new, track[: int(timing["total"] * SR)], SR)
+    if os.path.exists(nar) and sha256_of(new) == sha256_of(nar):
+        os.remove(new)
+    else:
+        os.replace(new, nar)
 
     write_if_changed(os.path.join(root, "timing.json"), json.dumps(timing, ensure_ascii=False, indent=1))
     chapters = meta.get("chapters", [])

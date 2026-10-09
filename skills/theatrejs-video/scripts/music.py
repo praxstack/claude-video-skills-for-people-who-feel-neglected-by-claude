@@ -80,6 +80,9 @@ def piano_note(f, dur, vel, rng):
     return vel * y
 
 
+MOODS = ("calm", "piano", "pulse", "none")
+
+
 def mood_calm(T, rng):
     n = int(T * SR)
     t = np.arange(n) / SR
@@ -219,7 +222,7 @@ def sfx_kind(kind, rng):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
-    ap.add_argument("--mood", default=None, help="calm | piano | pulse | none (default: script meta.music or calm)")
+    ap.add_argument("--mood", default=None, choices=MOODS, help="calm | piano | pulse | none (default: script meta.music or calm)")
     ap.add_argument("--seed", type=int, default=787)
     ap.add_argument("--no-whoosh", action="store_true")
     ap.add_argument("--chime", action="store_true", help="two-tone chime on every chapter change")
@@ -229,7 +232,9 @@ def main():
     root = os.path.abspath(a.project)
     tm = json.load(open(os.path.join(root, "timing.json")))
     sc = json.load(open(os.path.join(root, "script.json"), encoding="utf-8"))
-    mood = a.mood or sc["meta"].get("music", "calm")
+    mood = a.mood or sc["meta"].get("music") or "calm"
+    if mood not in MOODS:  # before any work: a typo here would otherwise stop the music step with a KeyError
+        sys.exit(f"script.json meta.music is {mood!r}; it takes one of {', '.join(MOODS)} (or pass --mood)")
     T = float(tm["total"])
     n = int(T * SR)
     rng = np.random.default_rng(a.seed)

@@ -329,6 +329,10 @@ def gate_script(pr):
     g.ok(not missing, "every line has chapter, cap and say" + (f" (missing: {missing[:6]})" if missing else ""))
     g.ok(not hostile, "`say` text has no symbols the voice would garble" + (f" ({hostile[:6]})" if hostile else ""),
          "spell symbols out in `say` (→ 'to', ≤ 'at most', ∞ 'infinity', [0,1,100] 'zero, one, one hundred')")
+    mood = meta.get("music")
+    known = mood in (None, "") or mood in MUSIC_MOODS
+    g.ok(known, "meta.music is a mood music.py makes" + ("" if known else f" (not {mood!r})"),
+         f"set meta.music to one of {', '.join(MUSIC_MOODS)}")
     # a chapter is one run of lines: one that comes back after another (0, 1, 0) plays its card twice and gives two
     # chapters the same name, so their review stills would overwrite each other
     runs = []
@@ -531,7 +535,7 @@ def scene_videos(src, skip=SOURCE_SKIP_DIRS):
         for n in fn:
             if n.lower().endswith(VIDEO_EXT):
                 vids.append(os.path.normpath(os.path.join(dp, n)))
-            elif n.endswith(SCENE_TEXT):
+            elif n.lower().endswith(SCENE_TEXT):  # scene.HTML serves and renders like scene.html
                 code.append(os.path.join(dp, n))
     named = set()
     want = {os.path.basename(v).encode() for v in vids}
@@ -708,12 +712,14 @@ def gate_render(pr):
 
 
 MIX_INPUTS = ("voice/narration.wav", "audio/music.wav", "audio/sfx.wav", "audio/bed.m4a")
+MUSIC_MOODS = ("calm", "piano", "pulse", "none")  # music.py's beds (script-format.md: meta.music)
 
 
 def mix_changed(root, final):
-    """The audio files that changed since `final` was mixed from them. mix.py records each one's content hash next to
-    the final's (audio/mix.json); with that record for this final, a file counts as changed when its bytes differ,
-    whatever its time. A final mixed before the record existed (or by hand) falls back to: newer than the final."""
+    """The files that changed since `final` was mixed from them. mix.py records the content hash of each (the audio
+    and the silent render) next to the final's (audio/mix.json); with that record for this final, a file counts as
+    changed when its bytes differ, whatever its time. A final mixed before the record existed (or by hand) falls back
+    to: an audio file newer than the final."""
     rec = {}
     try:
         rec = json.load(open(os.path.join(root, "audio", "mix.json")))
@@ -722,7 +728,7 @@ def mix_changed(root, final):
     used = rec.get("inputs") if isinstance(rec, dict) else None
     if isinstance(used, dict) and os.path.isfile(final) and rec.get("final_sha") == sha(final):
         now = lambda f: sha(os.path.join(root, f)) if os.path.isfile(os.path.join(root, f)) else None  # noqa: E731
-        return [f for f in MIX_INPUTS if f in used and used[f] != now(f)]
+        return [f for f in used if used[f] != now(f)]   # the audio, and the silent render the picture came from
     return [f for f in MIX_INPUTS if os.path.exists(os.path.join(root, f))
             and os.path.getmtime(os.path.join(root, f)) > os.path.getmtime(final)]
 

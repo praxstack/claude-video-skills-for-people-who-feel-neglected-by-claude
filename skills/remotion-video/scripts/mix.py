@@ -93,6 +93,7 @@ def main():
     # what this mix is made from, by content (a file swapped in with an old time, as cp -p leaves it, still counts)
     used = {f: (vstate.sha(os.path.join(root, f)) if os.path.isfile(os.path.join(root, f)) else None)
             for f in ("voice/narration.wav", "audio/music.wav", "audio/sfx.wav")}
+    video_sha = vstate.sha(video)
     voice = load(os.path.join(root, "voice", "narration.wav"), n, stereo=False)
     music = load(os.path.join(root, "audio", "music.wav"), n)
     fx = load(os.path.join(root, "audio", "sfx.wav"), n)
@@ -128,6 +129,7 @@ def main():
     # package.py and the mix gate compare these with the files as they are now, so a narration or bed replaced after
     # the mix is caught whatever its modification time
     used["audio/bed.m4a"] = vstate.sha(os.path.join(root, "audio", "bed.m4a"))
+    used[os.path.relpath(video, root)] = video_sha   # the picture: a render swapped in after the mix counts too
     json.dump({"final_sha": vstate.sha(out), "inputs": used}, open(os.path.join(root, "audio", "mix.json"), "w"), indent=1)
     print(f"wrote {out}  ({vdur:.1f}s, video {'re-encoded' if reencode else 'copied'} from {vcodec}/{pix})")
 

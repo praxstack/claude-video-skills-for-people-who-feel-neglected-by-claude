@@ -17,9 +17,11 @@ List voices: edge-tts --list-voices
 import asyncio
 import glob
 import json
+import atexit
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,6 +34,7 @@ mp4s = [f for f in sorted(glob.glob("*.mp4")) if not re.search(r"-[a-z]{2,3}-[A-
 VIDEO = sys.argv[2] if len(sys.argv) > 2 else (mp4s[0] if mp4s else sys.exit("no .mp4 here"))
 lines = json.load(open("timeline.json", encoding="utf-8"))
 tmp = tempfile.mkdtemp()
+atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # however the run ends: its mp3s and wavs are large
 
 
 # the same split voice.py makes: . ? ! (and closing quotes) before a space, or a full-width 。？！
