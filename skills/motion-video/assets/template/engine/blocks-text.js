@@ -99,8 +99,14 @@
           if (chips.length) M.init(chips, { autoAlpha: 0 });
         },
         cues: {
-          chips: (cue, t1) => { const t = Math.max(t1, landed); M.fromTo(chips, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, stagger: 0.14, ease: 'back.out(2)' }, t); return t; },
-          mark: (cue, t1) => { const t = Math.max(t1, landed); M.sweep(marks, t); return t; },
+          chips: (cue, t1) => {
+            if (!chips.length) throw new Error('there are no chips to show; add "chips": ["..."] or drop the cue');
+            const t = Math.max(t1, landed); M.fromTo(chips, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, stagger: 0.14, ease: 'back.out(2)' }, t); return t;
+          },
+          mark: (cue, t1) => {
+            if (!marks.length) throw new Error('the text has no *marked* words to sweep; mark some (e.g. "the *cheapest* route") or drop the cue');
+            const t = Math.max(t1, landed); M.sweep(marks, t); return t;
+          },
         },
       };
     },
@@ -233,7 +239,9 @@
         cues: {
           right: (cue, t1) => { const t = Math.max(t1, landed - 0.3); M.fromTo(sides[1].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t); return t; },
           winner: (cue, t1) => {
-            const k = (cue.side || p.winner || 'right') === 'left' ? 0 : 1;
+            const side = cue.side || p.winner || 'right';
+            if (side !== 'left' && side !== 'right') throw new Error(`"side" is ${JSON.stringify(side)}; it takes left or right`);
+            const k = side === 'left' ? 0 : 1;
             const w = sides[k];
             w.card.appendChild(stamp);
             Object.assign(stamp.style, { background: P.good, color: P.onGood });

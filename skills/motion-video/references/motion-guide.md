@@ -52,7 +52,8 @@ parallel. Nothing reads the clock.
 **shots**: each starts when the voice reaches its line `at` (the first shot starts at 0) and lasts until the
 next shot. A shot holds one to three `blocks`; `split` sets their shares (`[1.2, 1]`), `layout` forces `"row"`
 or `"column"` (default: side by side on 16:9, stacked on 9:16, 1:1 and 4:5), `light` picks the backdrop light's
-hue (`accent`, `warm`, `good`, `bad`, `cool`, `gold`, `violet`; default: the palette's lights in turn). A shot
+hue (`accent`, `warm`, `good`, `bad`, `cool`, `gold`, `violet`; default: the palette's lights in turn); any
+other `layout` or `light` is an error. A shot
 of one block can be written flat: `{ "at": "e1", "type": "end", "title": "..." }`.
 
 **blocks**: `type`, the block's fields (section 5), optional `id`, `cues` and `weight`. A block whose `id`
@@ -78,7 +79,8 @@ cues run in spoken order whatever their order in the list.
 
 The phrase is matched in `say`, lower-cased: write the phrase as spoken ("seven hundred", not "700"). A cue
 never fires before its block has landed, so a cue at the line start of the block's own shot waits for the
-entrance. Errors name the line, list the line ids, and quote the `say` text.
+entrance; if that wait runs past the moment the block leaves (a busy graph in a short shot), the build stops:
+give the shot more time or carry the block into the next shot. Errors name the line, list the line ids, and quote the `say` text.
 
 ## 4. Frames, layout and safe areas
 
@@ -88,7 +90,8 @@ entrance. Errors name the line, list the line ids, and quote the `say` text.
 | 9:16 | 1080x1920 | 72 left, **120 right, 150 top, 430 bottom** (the platform draws its buttons and title there); captions 190 px band |
 | 1:1, 4:5 | 1080x1080, 1080x1350 | 72 px sides, 64 top, 60 bottom |
 
-Sizes scale with `--u` (1 at 1080 on the frame's short side), so a block looks the same on every frame;
+Sizes scale with `--u` (1 at 1080 on the frame's short side), so a block looks the same on every frame; the
+margins above are at 1080 and scale too (a 2160x3840 Short keeps 860 px clear at the bottom);
 `legibility.py` measures text on the short side too. Every text is at least 28 px; a block that must shrink
 its text to fit stops at its floor and warns. The editor and `motion_check --aspect 9:16` preview a film at
 another frame; the render size always comes from the script (re-voice after changing `meta.width/height`).
@@ -125,7 +128,7 @@ No cues. Default weight: row 1, column 0.9.
 | `size` | enum: xl, l, m | default l |
 | `align` | enum: left, center |  |
 
-Cues: `chips` shows the chips (instead of right after the words); `mark` sweeps the highlighter over the *marked* words (instead of when the voice says the first one). Default weight: row 1, column 1.
+Cues: `chips` shows the chips (instead of right after the words); `mark` sweeps the highlighter over the *marked* words (instead of when the voice says the first one). Each needs something to show: chips, or marked words. Default weight: row 1, column 1.
 
 ### steps
 
@@ -145,7 +148,7 @@ Cues: `show` reveals the next step and makes it current (`"n": 3` picks one, cou
 | `winner` | enum: left, right | gets a stamp on the "winner" cue |
 | `stamp` | text | the winner stamp text, default "✓ BETTER" |
 
-Cues: `right` brings in the right card (otherwise both enter together); `winner` stamps the winner (`"side": "left"` or the block's `winner`). Default weight: row 1.2, column 1.2.
+Cues: `right` brings in the right card (otherwise both enter together); `winner` stamps the winner (`"side": "left"` or `"right"`, else the block's `winner`). Default weight: row 1.2, column 1.2.
 
 ### end
 
@@ -163,7 +166,7 @@ No cues. Default weight: row 1, column 1.
 | Field | Type | |
 |---|---|---|
 | `value` (required) | value | a number, or "=set.column:max" from a dataset |
-| `from` | number | count up from this (default 0) |
+| `from` | number | count up from this, a number (default 0) |
 | `format` | text | int, 0.0, pct, compact, x, money, money:₹, time |
 | `prefix` | text |  |
 | `suffix` | text | e.g. " fps" |
@@ -173,7 +176,7 @@ No cues. Default weight: row 1, column 1.
 | `spark` | json | a small trend line: [3, 5, 4, 8] or {"from": "set", "x": "day", "y": "n"} |
 | `align` | enum: left, center |  |
 
-Cues: `count` counts up on that phrase, once the number is in (otherwise at entry; `"d": 1.3` seconds); `delta` shows the delta chip. Default weight: row 1, column 1.
+Cues: `count` counts up on that phrase, once the number is in (otherwise at entry; `"d": 1.3` seconds); `delta` shows the delta chip (needs the `delta` field). Default weight: row 1, column 1.
 
 ### bars
 
@@ -236,8 +239,8 @@ Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): 
 | `nodes` (required) | json | [{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional; ids unique, no two at one point |
 | `edges` (required) | json | [[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}); a weight is optional, a number when given |
 | `directed` | bool | arrowheads (default true) |
-| `src` | text | node id flagged FROM |
-| `dst` | text | node id flagged TO |
+| `src` | text | node id flagged FROM (one of the nodes) |
+| `dst` | text | node id flagged TO (one of the nodes) |
 
 Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"tone": "good"`, `"hop": 0.5` seconds per edge, `"note": "✓"`, `"chip": false` to skip the "0 → 1 → 3 = 700" chip under the graph); `focus` rings nodes for `"hold"` seconds, once the graph has drawn (`"nodes": [1, 2]`, `"tone": "bad"`); `clear` returns every edge to neutral. Default weight: row 1.3, column 1.5.
 
@@ -380,9 +383,10 @@ keeping it in one film.
 | `the phrase "..." is not in its say text` | the phrase must be in `say` as spoken; re-voice after editing `say` |
 | `block id "x" reappears after a gap` | a carried block must be in consecutive shots; give the later one a new id |
 | `"at": "..." is outside its shot` | move the cue to the shot whose lines it falls on (carry the block there) |
+| `waits for the block to finish entering ... but the block leaves` | the block is still entering when its shot ends; give the shot more time or carry the block into the next shot |
 | `"x" is carried into a box 56% of its first one` | same `split` share in every shot it is in |
 | `does not fit its box even at 28 px` | shorten the text, or give the block more of the shot (`split`) |
-| `outside the safe area` on 9:16 | content stays out of the bottom 430 px and right 120 px; shorten lines |
+| `outside the safe area` on 9:16 | content stays out of the bottom 430 px and right 120 px (at 1080 wide); shorten lines |
 | `overlapping tweens on ...` | two cues change the same thing at once; move one later |
 | `nothing on screen changes` on a long line | add a cue on that line, or start a shot there |
 | text fails contrast only in a cue still | the still caught a fade; motion_check's cue times wait for motion to settle |

@@ -132,7 +132,7 @@
       nodes: { type: 'json', required: true, help: '[{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional; ids unique, no two at one point' },
       edges: { type: 'json', required: true, help: '[[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}); a weight is optional, a number when given' },
       directed: { type: 'bool', help: 'arrowheads (default true)' },
-      src: { type: 'text', help: 'node id flagged FROM' }, dst: { type: 'text', help: 'node id flagged TO' },
+      src: { type: 'text', help: 'node id flagged FROM (one of the nodes)' }, dst: { type: 'text', help: 'node id flagged TO (one of the nodes)' },
     },
     cues: ['route', 'clear', 'focus'],
     weight: { row: 1.3, column: 1.5 },
@@ -204,8 +204,9 @@
         nd.g = g;
       });
       const flags = [];
-      [[p.src, 'FROM', 'accent'], [p.dst, 'TO', 'good']].forEach(([id, word, tone]) => {
-        if (id === undefined || id === null || !nodes[String(id)]) return;
+      [[p.src, 'FROM', 'accent', 'src'], [p.dst, 'TO', 'good', 'dst']].forEach(([id, word, tone, k]) => {
+        if (id === undefined || id === null || id === '') return;
+        if (!nodes[String(id)]) throw new Error(`"${k}" ${JSON.stringify(id)} is not a node (${Object.keys(nodes).join(', ')})`);
         const nd = nodes[String(id)], tc = toneOf(P, tone);
         const below = nd.cy + R + 44 * u < box.h - strip;
         // the outer group places the flag; the inner one is what moves (a tween's y would replace the translate)

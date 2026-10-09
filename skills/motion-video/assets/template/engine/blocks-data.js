@@ -31,7 +31,7 @@
   M.block('stat', {
     fields: {
       value: { type: 'value', required: true, help: 'a number, or "=set.column:max" from a dataset' },
-      from: { type: 'number', help: 'count up from this (default 0)' },
+      from: { type: 'number', help: 'count up from this, a number (default 0)' },
       format: { type: 'text', help: 'int, 0.0, pct, compact, x, money, money:₹, time' },
       prefix: { type: 'text' }, suffix: { type: 'text', help: 'e.g. " fps"' },
       label: { type: 'text', help: 'what the number is' },
@@ -46,7 +46,9 @@
       const { el, box, props: p, u, P } = c;
       const v = M.data.num(c.value(p.value));
       if (!isFinite(v)) throw new Error(`value ${JSON.stringify(p.value)} is not a number`);
-      const fmt = fmtOf(p, v), from = +(p.from || 0);
+      const from = p.from === undefined || p.from === null || p.from === '' ? 0 : M.data.num(p.from);
+      if (!isFinite(from)) throw new Error(`"from" ${JSON.stringify(p.from)} is not a number`);
+      const fmt = fmtOf(p, v);
       const inn = M.el('div', 'in', el);
       if (p.align === 'center') { inn.style.alignItems = 'center'; inn.style.textAlign = 'center'; }
       const kick = p.kicker ? M.el('div', 'kicker', inn, null, p.kicker) : null;
@@ -98,7 +100,10 @@
         },
         cues: {
           count: (cue, t1) => { const t = Math.max(t1, landed); M.count(nEl, t, from, v, fmt, +cue.d || 1.3); counted = t + (+cue.d || 1.3); return t; },
-          delta: (cue, t1) => { const t = Math.max(t1, counted - 0.2); showDelta(t); return t; },
+          delta: (cue, t1) => {
+            if (!delta) throw new Error('there is no delta to show; add "delta": {"text": "+12% vs last week"} or drop the cue');
+            const t = Math.max(t1, counted - 0.2); showDelta(t); return t;
+          },
         },
       };
     },

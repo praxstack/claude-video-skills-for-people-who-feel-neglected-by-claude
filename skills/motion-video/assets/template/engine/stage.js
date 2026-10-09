@@ -30,6 +30,9 @@
       if (!Array.isArray(blocks) || !blocks.length) throw new Error(`${where}: "blocks" must list at least one block`);
       if (s.split !== undefined && !(Array.isArray(s.split) && s.split.length === blocks.length && s.split.every((x) => typeof x === 'number' && isFinite(x) && x > 0)))
         throw new Error(`${where}: "split" needs one share above 0 per block (${blocks.length} here), e.g. [1.2, 1]`);
+      const unset = (v) => v === undefined || v === null || v === '';
+      if (!unset(s.layout) && s.layout !== 'row' && s.layout !== 'column') throw new Error(`${where}: "layout" is ${JSON.stringify(s.layout)}; it takes row or column (leave it out to follow the frame's shape)`);
+      if (!unset(s.light) && !LOOK.HUES.includes(s.light)) throw new Error(`${where}: "light" is ${JSON.stringify(s.light)}; it takes ${LOOK.HUES.join(', ')}`);
       return {
         ...s, i, where,
         blocks: blocks.map((b, j) => {
@@ -194,7 +197,10 @@
           if (b.id) live[b.id] = inst;
         }
         // a cue lands in the shot that lists it (a carried block takes the cues of each of its shots), and cues run
-        // in spoken order whatever their order in film.json: handlers keep state (a route clears the one before)
+        // in spoken order whatever their order in film.json: handlers keep state (a route clears the one before).
+        // One that waits for its block to land must still start before the block leaves.
+        const lastShot = b.id ? shots[span[b.id].last] : s;
+        const leaves = lastShot.t1 < M.TOTAL - 0.01 ? lastShot.t1 - 0.3 : M.TOTAL;
         const timed = (b.cues || []).map((c, k) => {
           try { return { c, k, t: M.time(c.at, `${b.where} cue ${c.do}`) }; } catch (e) { return { c, k, t: -1, err: e }; }
         }).sort((x, y) => x.t - y.t || x.k - y.k);
@@ -205,11 +211,12 @@
             if (err) throw err;
             if (t < s.t0 - 0.01 || t >= s.t1) throw new Error(`"at": "${c.at}" (${t.toFixed(2)} s) is outside its shot (${s.t0.toFixed(2)}-${s.t1.toFixed(2)} s); put it on a line of this shot, or carry the block (same id) into the next shot and list the cue there`);
             const r = fn(c, t);   // a cue that waits for its block to land returns the time it really starts
-            M.event(typeof r === 'number' && Number.isFinite(r) ? r : t, `${c.do} ${inst.el.dataset.k}`);
+            const at = typeof r === 'number' && Number.isFinite(r) ? r : t;
+            if (at >= leaves - 0.01) throw new Error(`"at": "${c.at}" waits for the block to finish entering, so it starts at ${at.toFixed(2)} s, but the block leaves at ${leaves.toFixed(2)} s; give the shot more time (a longer line, or more lines) or carry the block (same id) into the next shot`);
+            M.event(at, `${c.do} ${inst.el.dataset.k}`);
           } catch (e) { M.errors.push(e.message.startsWith(b.where) ? e.message : `${b.where} cue "${c.do}": ${e.message}`); }
         }
         // leaves at the end of its last shot
-        const lastShot = b.id ? shots[span[b.id].last] : s;
         if (lastShot === s && s.t1 < M.TOTAL - 0.01) {
           const tOut = s.t1 - 0.3;
           if (inst.api.exit) inst.api.exit(tOut);

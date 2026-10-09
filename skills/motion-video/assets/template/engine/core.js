@@ -27,13 +27,15 @@
   M.shape = W >= H * 1.3 ? 'wide' : H >= W * 1.6 ? 'tall' : 'square';   // 4:5 and 1:1 lay out as 'square'
   M.aspect = Object.keys(ASPECTS).find((k) => ASPECTS[k][0] === W && ASPECTS[k][1] === H) || `${W}x${H}`;
 
-  /** Safe areas. Wide: 96 px from every edge, captions in the bottom band (quality-bar.md). Tall (Shorts, Reels,
-   *  TikTok): the platform draws its title, channel and buttons over the bottom ~430 px and the right ~120 px, so
-   *  content and captions stay above and left of them. Square / 4:5: 72 px. */
+  /** Safe areas, in px at 1080 on the short side (scaled by u like everything else, since a platform's overlay
+   *  scales with the frame). Wide: 96 px from every edge, captions in the bottom band (quality-bar.md). Tall
+   *  (Shorts, Reels, TikTok): the platform draws its title, channel and buttons over the bottom ~430 px and the
+   *  right ~120 px, so content and captions stay above and left of them. Square / 4:5: 72 px. */
   M.geometry = (captions) => {
     const u = M.u;
-    const m = M.shape === 'wide' ? { l: 96, r: 96, t: 80, b: 72 }
+    const m0 = M.shape === 'wide' ? { l: 96, r: 96, t: 80, b: 72 }
       : M.shape === 'tall' ? { l: 72, r: 120, t: 150, b: 430 } : { l: 72, r: 72, t: 64, b: 60 };
+    const m = Object.fromEntries(Object.entries(m0).map(([k, v]) => [k, v * u]));
     const chromeH = (M.shape === 'tall' ? 80 : 64) * u;
     const capH = captions ? (M.shape === 'tall' ? 190 : M.shape === 'wide' ? 150 : 140) * u : 0;
     const gap = captions ? 24 * u : 0;
