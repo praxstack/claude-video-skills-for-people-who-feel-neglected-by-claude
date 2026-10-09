@@ -53,7 +53,7 @@ def load_sets(source):
         if not isinstance(src, str) or re.match(r"^[a-z]+:|^/", src, re.I) or "../" in src:
             sys.exit(f"film.json data.{name}: give a relative path inside source/ or inline rows")
         p = os.path.join(source, src)
-        with open(p, encoding="utf-8", newline="") as f:
+        with open(p, encoding="utf-8-sig", newline="") as f:  # -sig: a spreadsheet export's BOM, as the browser drops it
             if p.lower().endswith(".json"):
                 sets[name] = [{k: cell(v) for k, v in r.items()} for r in json.load(f)]
             else:
@@ -160,8 +160,8 @@ def words(v, fmt):
         suffix, shown = " percent", shown[:-1]
     elif shown.endswith("x") and fmt == "x":
         suffix, shown = " times", shown[:-1]
-    elif fmt and fmt.startswith("money") and not shown[0].isdigit() and shown[0] != "-":
-        shown = shown[1:]
+    elif fmt and fmt.startswith("money"):
+        shown = shown[len(fmt.split(":", 1)[1] if ":" in fmt else "$"):]  # the whole prefix ($, ₹, USD)
         suffix = " dollars" if fmt == "money" else ""
     scale = ""
     if fmt == "compact" and shown[-1] in "kMB":
@@ -182,7 +182,9 @@ def fill(text, sets, where, spoken):
         name, col, agg, key, want, fmt = m.groups()
         v = value(sets, name, col.strip(), agg, key, want, where)
         if spoken and fmt != "digits":
-            return words(v, fmt)
+            w = words(v, fmt)
+            # a sentence this reference starts begins with a capital ("Ten kits."); the rest of the text is left alone
+            return w[:1].upper() + w[1:] if re.search(r"(^|[.!?]\s+)$", m.string[:m.start()]) else w
         return fmt_num(v, "auto" if fmt in (None, "digits") else fmt)
     return REF.sub(sub, text)
 
@@ -195,8 +197,6 @@ def build(project, template):
         for k in ("cap", "say"):
             if isinstance(ln.get(k), str):
                 ln[k] = fill(ln[k], sets, f"script line {ln.get('id')} {k}", spoken=(k == "say"))
-                if k == "say":  # a sentence that now starts with a spelled-out number starts with a capital
-                    ln[k] = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), ln[k])
                 if "{{" in ln[k]:
                     sys.exit(f"script line {ln.get('id')} {k}: a reference was not understood: {ln[k]}")
     return sc

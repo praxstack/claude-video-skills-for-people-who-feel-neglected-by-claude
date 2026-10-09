@@ -143,6 +143,8 @@
       edges.forEach((e) => {
         const a = nodes[e.from], b = nodes[e.to];
         if (!a || !b) throw new Error(`edge ${e.from} -> ${e.to} names a node that is not in nodes`);
+        if (a === b) throw new Error(`edge ${e.from} -> ${e.to} is a loop to itself, which the graph does not draw`);
+        if (Math.hypot(b.cx - a.cx, b.cy - a.cy) < 1) throw new Error(`edge ${e.from} -> ${e.to}: the two nodes are at the same x and y; move one`);
         const twin = edges.some((f) => f.from === e.to && f.to === e.from);
         const dx = b.cx - a.cx, dy = b.cy - a.cy, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
         const bend = twin ? 0.16 * L : 0;

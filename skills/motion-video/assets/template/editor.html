@@ -117,7 +117,7 @@
     if (a === aspect) b.classList.add('on');
     $('#aspects').appendChild(b);
   });
-  $('#look').onchange = (e) => edit(() => { film.style = { ...(film.style || {}), look: e.target.value }; });
+  $('#look').onchange = (e) => edit(() => { (film.style || (film.style = {})).look = e.target.value; });   // same object the style fields hold
 
   // ------------------------------------------------------------------ edits
   let timer = null;
@@ -205,7 +205,9 @@
       d.open = rt && t >= rt.t0 && t < rt.t1;
       const l = lines.find((x) => x.id === shot.at);
       const typeOf = (b) => b.type || ((film.shots.slice(0, i).flatMap((s) => s.blocks || []).find((x) => x.id === b.id && x.type) || {}).type || '');
-      d.innerHTML = `<summary>Shot ${i + 1} <span class="at">${(shot.blocks || []).map((b) => typeOf(b) + (b.id ? ' ' + b.id : '')).join(' + ')} · ${rt ? rt.t0.toFixed(1) + ' s' : ''}</span></summary>`;
+      // ids and types come from film.json, so they go in as text, never as markup
+      d.innerHTML = `<summary>Shot ${i + 1} <span class="at"></span></summary>`;
+      d.querySelector('.at').textContent = `${(shot.blocks || []).map((b) => typeOf(b) + (b.id ? ' ' + b.id : '')).join(' + ')} · ${rt ? rt.t0.toFixed(1) + ' s' : ''}`;
       d.querySelector('summary').onclick = () => { if (rt) seek(rt.t0 + 0.6); };
       const sh = document.createElement('div'); sh.className = 'blk'; d.appendChild(sh);
       field(sh, 'at', `starts on this line${l ? ': “' + l.cap + '”' : ''}`, shot.at, 'enum', (v) => { shot.at = v; }, lines.map((x) => x.id));
@@ -217,7 +219,8 @@
         const type = typeOf(b);
         const def = cw.M.blocks[type] || { fields: {} };
         const bd = document.createElement('div'); bd.className = 'blk';
-        bd.innerHTML = `<h4><span>${type}${b.id ? ' · ' + b.id : ''}</span></h4>`;
+        bd.innerHTML = '<h4><span></span></h4>';
+        bd.querySelector('span').textContent = `${type}${b.id ? ' · ' + b.id : ''}`;
         if (carried) {
           const n = document.createElement('div'); n.className = 'hint';
           n.textContent = `Carried on from shot ${first + 1} (same id): its fields are edited there; here it can take new cues.`;

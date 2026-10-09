@@ -74,6 +74,7 @@
     }
     if (m[3] === 'count') return rows.filter((r) => r[col] !== '' && r[col] !== null && r[col] !== undefined).length;   // rows with a value, numbers or not
     const vals = rows.map((r) => r[col]).filter((v) => typeof v === 'number');
+    if (!vals.length) throw new Error(`${where}: column "${col}" of "${m[1]}" has no numbers for "${m[3] || 'last'}"`);   // as motion_fill.py says
     return AGG[m[3] || 'last'](vals);
   };
   /** Rows for a chart: inline [{label, value}] (or [[label, value]]), or {from, x, y, sort, limit}.
