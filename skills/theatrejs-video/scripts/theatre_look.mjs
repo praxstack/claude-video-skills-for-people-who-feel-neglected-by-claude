@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { concatLine } from './segmanifest.mjs';
 import { fileURLToPath } from 'node:url';
 
 const S = path.dirname(fileURLToPath(import.meta.url));
@@ -47,7 +48,7 @@ for (const at of sets) {
   const sheets = [];
   for (let i = 0; i < jpgs.length; i += 16) {
     const chunk = jpgs.slice(i, i + 16), list = path.join(OUT, '.sheet.txt'), name = `sheet-${set}-${i / 16 + 1}.png`;
-    fs.writeFileSync(list, chunk.map((f) => `file '${path.join(OUT, f)}'\n`).join(''));
+    fs.writeFileSync(list, chunk.map((f) => concatLine(path.join(OUT, f)) + '\n').join(''));
     run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-vf',
       `scale=640:-1,tile=4x${Math.ceil(chunk.length / 4)}:padding=6:color=0x111111`, '-frames:v', '1', path.join(OUT, name)], PROJECT);
     fs.rmSync(list); sheets.push(name);

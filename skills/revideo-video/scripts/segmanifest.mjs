@@ -6,9 +6,14 @@
 
 export const segName = (i) => `seg_${String(i).padStart(4, '0')}.mp4`;
 
-/** true when `m` is a manifest the renderer could have written for a film of `nframes` frames. */
-export function manifestOk(m, nframes) {
+/** true when `m` is a manifest the renderer could have written for frames `start` to `nframes`: every segment
+ *  in order, each starting where the one before ended, together covering the whole range with no gap. */
+export function manifestOk(m, nframes, start = 0) {
   return !!m && Array.isArray(m.segments) && m.segments.length > 0 && m.segments.every((s, i) =>
     !!s && s.i === i && s.file === segName(i) && Number.isInteger(s.a) && Number.isInteger(s.b)
-    && s.a >= 0 && s.b > s.a && s.b <= nframes && typeof s.done === 'boolean');
+    && s.a === (i === 0 ? start : m.segments[i - 1].b) && s.b > s.a && s.b <= nframes && typeof s.done === 'boolean')
+    && m.segments[m.segments.length - 1].b === nframes;
 }
+
+/** one line of an ffmpeg concat list; a ' in the path is written as '\'' (the list format's own escape). */
+export const concatLine = (p) => `file '${p.replace(/'/g, "'\\''")}'`;

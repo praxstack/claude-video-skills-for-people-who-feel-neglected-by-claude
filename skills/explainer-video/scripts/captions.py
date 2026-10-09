@@ -31,9 +31,10 @@ def split(cap, limit=84):
 
 
 def ts(x, sep=","):
-    h, r = divmod(max(0.0, x), 3600)
-    m, s = divmod(r, 60)
-    return f"{int(h):02d}:{int(m):02d}:{int(s):02d}{sep}{int(round((s - int(s)) * 1000)) % 1000:03d}"
+    s, ms = divmod(int(round(max(0.0, x) * 1000)), 1000)  # round once, then carry (1.9996 s is 00:00:02,000)
+    m, s = divmod(s, 60)
+    h, m = divmod(m, 60)
+    return f"{h:02d}:{m:02d}:{s:02d}{sep}{ms:03d}"
 
 
 def cues(tm):
@@ -94,8 +95,10 @@ def main():
         os.makedirs(os.path.dirname(ass), exist_ok=True)
         write_ass(tm, ass, a.font, tm.get("width", 1920), tm.get("height", 1080))
         dst = a.burn_out or a.burn.replace(".mp4", "-captioned.mp4")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a.burn, "-vf", f"ass={ass}", "-c:v", "libx264",
-                        "-crf", "18", "-pix_fmt", "yuv420p", "-an", dst], check=True)
+        # ffmpeg's filter syntax reads ' and : inside the path, so name the file relative to the folder it runs in
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.abspath(a.burn), "-vf", "ass=captions.ass",
+                        "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-an", os.path.abspath(dst)],
+                       check=True, cwd=os.path.dirname(ass))
         print("burned captions into", dst)
 
 
