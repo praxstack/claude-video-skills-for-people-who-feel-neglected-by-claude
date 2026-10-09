@@ -167,7 +167,7 @@ python3 $S/vstate.py advance
 
 ```bash
 python3 $S/vstate.py notes-md > NOTES.md      # fill every (fill in): tool versions, style, re-render commands
-python3 $S/package.py --project . --to <deliver folder>
+python3 $S/package.py --project . --to <deliver folder>   # a new or empty folder; it never empties one it did not make
 python3 $S/vstate.py advance
 python3 $S/vstate.py report                   # use this for the final message
 ```
