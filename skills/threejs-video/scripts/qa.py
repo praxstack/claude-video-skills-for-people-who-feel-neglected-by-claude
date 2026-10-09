@@ -14,7 +14,7 @@ Soft checks (warnings in the report):
   length      inside the format's target length
 
 Also writes qa/contact-sheet.png (the whole film at a glance) and qa/stills/*.jpg (one frame per chapter
-plus the longest beats). Look at them: the qa gate needs `vstate.py attest qa "<what you saw>"`.
+plus the longest beats; QA fails if ffmpeg cannot write one). Look at them: the qa gate needs `vstate.py attest qa "<what you saw>"`.
 
 Usage:
   python3 qa.py --project . [--video out/<slug>.mp4] [--waive flicker="frames 1203-1205 are an intended flash cut"]
@@ -44,6 +44,9 @@ def edge_fade(start, end, duration):
     return (start <= 0.6 and end <= 1.6) or start >= duration - 2.0
 
 
+UNWRITTEN = {}   # file name -> why ffmpeg could not write it (the contact sheet, a still); main() fails QA on any
+
+
 def run(cmd):
     r = subprocess.run(cmd, capture_output=True, text=True)
     # a pass over the picture (blackdetect, freezedetect) reports only what it found: one that could not read the
@@ -51,6 +54,9 @@ def run(cmd):
     if r.returncode and "-an" in cmd and cmd[-3:] == ["-f", "null", "-"]:
         raise SystemExit(f"qa.py: ffmpeg could not run {cmd[cmd.index('-vf') + 1]} over the film (exit {r.returncode}): "
                          f"{r.stderr.strip()[-400:]}")
+    if r.returncode and cmd[0] == "ffmpeg" and cmd[-1] != "-":
+        err = " / ".join(x for x in r.stderr.replace(cmd[-1], os.path.basename(cmd[-1])).splitlines() if x.strip())
+        UNWRITTEN[os.path.basename(cmd[-1])] = f"exit {r.returncode}: {err[-200:]}"
     return r
 
 
@@ -213,6 +219,13 @@ def main():
     for name, t in shots:
         run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", video, "-frames:v", "1", "-q:v", "3",
              os.path.join(qa, "stills", f"{name}.jpg")])
+    # these are the pictures the qa gate has you look at: one ffmpeg could not write (no tile filter, a frame it could
+    # not decode, a full disk) fails QA instead of passing with nothing, or an older picture, to look at
+    made = [os.path.join(qa, "contact-sheet.png")] + [os.path.join(qa, "stills", f"{name}.jpg") for name, _ in shots]
+    absent = [os.path.relpath(f, qa) for f in made if not os.path.isfile(f) or not os.path.getsize(f)]
+    trouble = ([f"ffmpeg could not write {n} ({why})" for n, why in UNWRITTEN.items()]
+               + [f"{f} is missing or empty" for f in absent if os.path.basename(f) not in UNWRITTEN])
+    check("review-images", not trouble, "; ".join(trouble) if trouble else "the contact sheet and every still were written")
 
     hard_ok = all(c["ok"] or c.get("waived") for c in checks if c["level"] == "fail")
     report = {"video": os.path.relpath(video, root), "video_sha": sha(video), "at": _dt.datetime.now(_dt.timezone.utc).isoformat(),

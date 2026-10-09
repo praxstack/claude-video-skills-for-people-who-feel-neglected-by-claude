@@ -65,6 +65,7 @@
       if (f.type === 'text' && b[k] !== undefined && b[k] !== null && b[k] !== '') {
         if (typeof b[k] !== 'string' && !(typeof b[k] === 'number' && isFinite(b[k]))) M.errors.push(`${b.where}: "${k}" is ${JSON.stringify(b[k])}; it takes text`);
         else if (f.required && String(b[k]).trim() === '') M.errors.push(`${b.where}: "${k}" is blank; it is required (${f.help || f.type})`);
+        else b[k] = String(b[k]);   // a number is drawn as written, so 0 is text like any other, not "left out"
       }
       if (f.type === 'list' && b[k] !== undefined && b[k] !== null && !Array.isArray(b[k])) M.errors.push(`${b.where}: "${k}" is ${JSON.stringify(b[k])}; it takes a list, e.g. ["a", "b"]`);
     }

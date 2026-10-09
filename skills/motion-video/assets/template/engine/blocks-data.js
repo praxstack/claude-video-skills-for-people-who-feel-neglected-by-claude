@@ -6,6 +6,7 @@
   if (!M || !M.tl) return;
   const TY = LOOK.TYPE;
   const fmtOf = (p, v) => p.format || (Number.isInteger(v) ? 'int' : '0.0');
+  const given = (v) => v !== undefined && v !== null && v !== '';   // written down by the author: 0 counts
   /** Grow 0 -> 1 over d seconds, calling fn(f) on every frame (one proxy per element, tracked for overlaps). */
   const grow = (key, t, d, fn, ease = 'settle') => {
     const o = { f: 0, key };
@@ -189,7 +190,7 @@
           const x = lw + (pw * tv) / maxV;
           const g = M.svg('g', {}, svg);
           M.svg('line', { x1: x, x2: x, y1: 4 * u, y2: H, stroke: P.text, 'stroke-width': 3 * u, 'stroke-dasharray': `${10 * u} ${8 * u}` }, g);
-          const txt = p.target.label ? String(p.target.label) : M.fmtNum(tv, fmt);
+          const txt = given(tlab) ? String(tlab) : M.fmtNum(tv, fmt);
           const right = x + 10 * u + M.textW(txt, valFont(30 * u)) <= W;
           const tl = M.svg('text', { class: 'val', x: right ? x + 10 * u : x - 10 * u, y: band - 14 * u, 'text-anchor': right ? 'start' : 'end', 'font-size': 30 * u }, g);
           tl.textContent = txt;
@@ -215,7 +216,7 @@
           const g = M.svg('g', {}, svg);
           M.svg('line', { x1: -6 * u, x2: W + 6 * u, y1: y, y2: y, stroke: P.text, 'stroke-width': 3 * u, 'stroke-dasharray': `${10 * u} ${8 * u}` }, g);
           const tl = M.svg('text', { class: 'val', x: W, y: y - 12 * u, 'text-anchor': 'end', 'font-size': 30 * u }, g);
-          tl.textContent = p.target.label ? String(p.target.label) : M.fmtNum(tv, fmt);
+          tl.textContent = given(tlab) ? String(tlab) : M.fmtNum(tv, fmt);
           bars.target = g;
         }
       }
@@ -250,7 +251,7 @@
           return Math.max(landed, p.highlight && !cueOf('highlight') ? landed + 0.7 : 0, bars.target && !cueOf('target') ? landed + 0.4 : 0);
         },
         cues: {
-          highlight: (cue, t1) => { const t = Math.max(t1, landed); highlight(cue.label || p.highlight || 'max', t); return { at: t, end: t + 0.5 }; },
+          highlight: (cue, t1) => { const t = Math.max(t1, landed); highlight(given(cue.label) ? cue.label : given(p.highlight) ? p.highlight : 'max', t); return { at: t, end: t + 0.5 }; },
           target: (cue, t1) => {
             const t = Math.max(t1, landed - 0.3);   // the build refuses this cue without a target
             M.fromTo(bars.target, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, t);

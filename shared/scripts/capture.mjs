@@ -153,6 +153,8 @@ const probe = await openPage();
 const TOTAL = +opt('to', probe.info.total), FROM = +opt('from', 0);
 await probe.browser.close();
 if (!(TOTAL > FROM)) { console.error('window.TOTAL is missing or zero'); process.exit(2); }
+// a segment shorter than one frame would never move the render forward
+if (!(Math.round(SEG * FPS) >= 1)) { console.error(`--segment ${SEG} at --fps ${FPS} is shorter than one frame; give seconds, e.g. --segment 20`); process.exit(2); }
 const segDir = path.join(path.dirname(OUT), 'segments'); fs.mkdirSync(segDir, { recursive: true });
 const manPath = path.join(segDir, 'manifest.json');
 // any change to the page's files invalidates finished segments (a half-old film is worse than a slow one)
@@ -185,6 +187,16 @@ if (JSON.stringify(man.look) !== JSON.stringify(look)) {
   man.segments.forEach((x) => { x.done = false; });
   for (const f of fs.readdirSync(segDir)) if (f.startsWith('seg_')) fs.unlinkSync(path.join(segDir, f));
   man.look = look;
+}
+// a finished segment counts only while its file is there with all its frames: one deleted or cut short since the
+// last run (a cleanup, a full disk) is rendered again, instead of breaking the join or joining a damaged file
+for (const s of man.segments.filter((x) => x.done)) {
+  let n = -1;
+  try {
+    n = +execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets',
+      '-of', 'csv=p=0', path.join(segDir, s.file)], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch { n = -1; }
+  if (n !== s.b - s.a) { console.log(`${s.file} is ${!(n >= 0) ? 'missing or unreadable' : `${n} of ${s.b - s.a} frames`}: rendering it again`); s.done = false; }
 }
 const saveMan = () => { fs.writeFileSync(manPath + '.tmp', JSON.stringify(man, null, 1)); fs.renameSync(manPath + '.tmp', manPath); };
 saveMan();
