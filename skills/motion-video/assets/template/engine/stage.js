@@ -22,6 +22,8 @@
       const prev = i && film.shots[i - 1].at;   // shots run in the order their lines are spoken, one per line at most
       if (prev && M.line(s.at, where).start <= M.line(prev, where).start + 0.01) throw new Error(`${where}: starts on "${s.at}", which is not after the shot before it ("${prev}"); list shots in spoken order, at most one per line`);
       M.line(s.at, where);
+      // the first shot is on screen from 0 s, so it names the first line: a later one would still show it from the start
+      if (i === 0 && s.at !== M.lines[0].id) throw new Error(`${where}: the first shot starts the film, so "at" is the first line ("${M.lines[0].id}"), not "${s.at}"; open on the first line (a title shot, say) and start this shot on "${s.at}"`);
       let blocks = s.blocks;
       if (!blocks) {   // shorthand: a shot that is one block
         const { at, layout, split, light, ...b } = s;

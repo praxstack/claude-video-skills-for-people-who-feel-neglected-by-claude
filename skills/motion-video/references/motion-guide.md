@@ -49,7 +49,7 @@ parallel. Nothing reads the clock.
 `mark` (two letters in the badge), `tag` (top right), `captions: false` (no burned-in captions),
 `karaoke: false` (captions without the spoken word lit).
 
-**shots**: each starts when the voice reaches its line `at` (the first shot starts at 0) and lasts until the
+**shots**: each starts when the voice reaches its line `at` (the first shot names the first line and starts at 0) and lasts until the
 next shot. A shot holds one to three `blocks` (more is an error); `split` sets their shares (`[1.2, 1]`), `layout` forces `"row"`
 or `"column"` (default: side by side on 16:9, stacked on 9:16, 1:1 and 4:5), `light` picks the backdrop light's
 hue (`accent`, `warm`, `good`, `bad`, `cool`, `gold`, `violet`; default: the palette's lights in turn); any

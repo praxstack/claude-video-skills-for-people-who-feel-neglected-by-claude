@@ -524,6 +524,24 @@ def test_deliver_folder(tmp):
     os.symlink(outside, pr2.p("source"))
     r = package(pr2)
     check(r.returncode != 0 and not os.path.exists(pr2.p("deliver")), "a source folder that is a symlink is refused before anything is written")
+    pr3 = package_project(tmp, "dlv-away")
+    pr3.s = json.load(open(pr3.p(".video-state.json")))
+    pr3.s["config"]["source"] = "../outside-src"
+    pr3.save()
+    check(package(pr3).returncode != 0 and not os.path.exists(pr3.p("deliver")),
+          "a configured source outside the project (source=../outside-src) is refused before anything is written")
+    pr4 = package_project(tmp, "dlv-over")
+    pathlib.Path(pr4.p("source", "pipeline")).write_text("a file where pipeline/ goes")
+    check(package(pr4).returncode != 0 and not os.path.exists(pr4.p("deliver")),
+          "a file named pipeline in the scene source is refused before anything is written")
+    pr5 = package_project(tmp, "dlv-clip")
+    for rel, data in (("clip.mp4", b"clip"), ("preview.mp4", b"render"), ("scene.js", b'play("clip.mp4")')):
+        pathlib.Path(pr5.p("source", rel)).write_bytes(data)
+        os.utime(pr5.p("source", rel), (1, 1))  # older than the final, as a scene it was rendered from
+    r = package(pr5)
+    check(r.returncode == 0 and os.path.exists(pr5.p("deliver", "source", "clip.mp4"))
+          and not os.path.exists(pr5.p("deliver", "source", "preview.mp4")),
+          "a clip the scene plays ships with source/; any other video there is left out", r.stderr)
 
 
 def test_voice_swap(tmp):
@@ -684,6 +702,13 @@ def test_text_gates(tmp):
         check(failed(v.gate_script(pr), "line ids"), "a numeric line id fails the script gate instead of crashing it")
     except TypeError:
         check(False, "a numeric line id fails the script gate instead of crashing it")
+    lines = [{"id": f"p{i}", "chapter": 0, "cap": "hi", "say": "hi", "think": "2.5s" if i == 1 else 0} for i in range(3)]
+    json.dump({"meta": {"title": "t", "chapters": ["Intro"], "speed": "fast"}, "lines": lines}, open(pr.p("script.json"), "w"))
+    try:
+        check(failed(v.gate_script(pr), "speed and think pauses are numbers"),
+              "a speed or think written as text fails the script gate instead of crashing it")
+    except (TypeError, ValueError):
+        check(False, "a speed or think written as text fails the script gate instead of crashing it")
 
 
 def node(code, tmp):

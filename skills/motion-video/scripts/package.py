@@ -28,6 +28,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP = {"node_modules", "media", "build", "dist", "out", ".cache", "__pycache__", ".venv", "venv", "stills",
         "segments", ".parcel-cache", ".vite", "output", "renders", ".git"}
+SCENE_TEXT = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".html", ".htm", ".css", ".json", ".py", ".vue", ".svelte")
 MARKER = ".video-deliver"  # written into every folder package.py delivers to
 
 
@@ -57,6 +58,25 @@ def symlinks_under(src):
             if os.path.islink(os.path.join(dp, n)):
                 out.append(os.path.relpath(os.path.join(dp, n), src))
     return out
+
+
+def scene_videos(src):
+    """The .mp4 and .mov files under the source that the scene's own code or markup names (a clip it plays): they
+    ship with source/. Any other video there is a render or a preview, left out to keep the package small."""
+    vids, code = [], []
+    for dp, dn, fn in os.walk(src):
+        dn[:] = [d for d in dn if d not in SKIP]
+        for n in fn:
+            if n.endswith((".mp4", ".mov")):
+                vids.append(os.path.normpath(os.path.join(dp, n)))
+            elif n.endswith(SCENE_TEXT) and os.path.getsize(os.path.join(dp, n)) < 4_000_000:
+                code.append(os.path.join(dp, n))
+    named = set()
+    for f in code if vids else []:
+        with open(f, encoding="utf-8", errors="ignore") as fh:
+            text = fh.read()
+        named |= {v for v in vids if os.path.basename(v) in text}
+    return named
 
 
 def unsafe_dest(root, dest, inside, src=None):
@@ -107,6 +127,11 @@ def main():
     if os.path.islink(src):
         sys.exit(f"the scene source {src} is a symlink, which would copy files from outside the project into the "
                  "deliverable; use a real folder")
+    # source/ is shared with the film: a configured source outside the project (an absolute path, or one with "..")
+    # would copy that outside folder into the deliverable (and its tree is walked next)
+    if os.path.commonpath([os.path.realpath(root), os.path.realpath(src)]) != os.path.realpath(root):
+        sys.exit(f"the scene source {src} is outside the project, so packaging would copy an outside folder into the "
+                 "deliverable; keep the scene in the project (vstate.py set source=source)")
     links = symlinks_under(src)
     if links:
         sys.exit("the scene source holds symlinks, which would copy files from outside the project into the deliverable; "
@@ -172,6 +197,16 @@ def main():
             blocked.append(f"{d} (a file where the {d}/ folder goes)")
     if blocked:
         sys.exit(f"{dest} has folders or files in the way of the delivery: {', '.join(blocked)}; move them out first")
+    # the copied source/ then gets brief, script and timing and a pipeline/ folder laid over it: a folder in the scene
+    # where one of those files goes, or a file where pipeline/ goes, would stop packaging halfway
+    pipe = [f for f in os.listdir(HERE) if f.endswith((".py", ".mjs", ".js", ".sh"))] + ["tool.json"]
+    over = [f for f in ["brief.md", "script.json", "timing.json", "script.template.json"] + [os.path.join("pipeline", f) for f in pipe]
+            if os.path.isdir(os.path.join(src, f))]
+    if os.path.lexists(os.path.join(src, "pipeline")) and not os.path.isdir(os.path.join(src, "pipeline")):
+        over.append("pipeline (a file where the pipeline/ folder goes)")
+    if over:
+        sys.exit(f"the scene source has {', '.join(over)} in the way of what package.py adds to source/; rename or move them first")
+    keep = scene_videos(src)  # read now: nothing after the first write should be able to stop packaging
     notes = os.path.join(root, "NOTES.md")
     if not os.path.exists(notes):
         sys.exit("write NOTES.md first (start from: python3 vstate.py notes-md > NOTES.md, then fill it in)")
@@ -201,7 +236,8 @@ def main():
     sd = os.path.join(dest, "source")
     if os.path.isdir(sd):
         shutil.rmtree(sd)  # unsafe_dest() refused a symlink here and any folder package.py did not make
-    shutil.copytree(src, sd, symlinks=True, ignore=lambda d, names: [n for n in names if n in SKIP or n.endswith((".mp4", ".mov"))])
+    shutil.copytree(src, sd, symlinks=True, ignore=lambda d, names: [
+        n for n in names if n in SKIP or n.endswith((".mp4", ".mov")) and os.path.normpath(os.path.join(d, n)) not in keep])
     for f in ("brief.md", "script.json", "timing.json"):
         shutil.copy2(os.path.join(root, f), os.path.join(sd, f))
     if os.path.exists(os.path.join(root, "script.template.json")):  # a data clip's narration template (motion_fill.py)

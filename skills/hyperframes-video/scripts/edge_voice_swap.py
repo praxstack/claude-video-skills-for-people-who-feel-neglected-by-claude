@@ -27,7 +27,8 @@ import tempfile
 import edge_tts
 
 VOICE = sys.argv[1] if len(sys.argv) > 1 else "en-US-AriaNeural"
-mp4s = [f for f in glob.glob("*.mp4") if "-en-" not in f]
+# the original, not an earlier swap (<name>-<voice>.mp4, every edge voice ends in Neural: en-US-AriaNeural)
+mp4s = [f for f in sorted(glob.glob("*.mp4")) if not re.search(r"-[a-z]{2,3}-[A-Z]{2}(-[a-z]+)?-[A-Za-z]+Neural\.mp4$", f)]
 VIDEO = sys.argv[2] if len(sys.argv) > 2 else (mp4s[0] if mp4s else sys.exit("no .mp4 here"))
 lines = json.load(open("timeline.json", encoding="utf-8"))
 tmp = tempfile.mkdtemp()

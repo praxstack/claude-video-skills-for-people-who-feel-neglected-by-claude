@@ -29,6 +29,7 @@ import argparse
 import datetime as _dt
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -304,6 +305,16 @@ def gate_script(pr):
     g.ok(not missing, "every line has chapter, cap and say" + (f" (missing: {missing[:6]})" if missing else ""))
     g.ok(not hostile, "`say` text has no symbols the voice would garble" + (f" ({hostile[:6]})" if hostile else ""),
          "spell symbols out in `say` (→ 'to', ≤ 'at most', ∞ 'infinity', [0,1,100] 'zero, one, one hundred')")
+    # the length estimate and the DSA think check below read speed and think as numbers: a text there would stop the
+    # gate with a traceback instead of saying what to fix
+    lines = [ln for ln in lines if isinstance(ln, dict)]
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0  # noqa: E731
+    sp = meta.get("speed")
+    odd = [] if sp in (None, "") or num(sp) and sp > 0 else [f"meta.speed {sp!r}"]
+    odd += [f"{ln.get('id')}.think {ln['think']!r}" for ln in lines if ln.get("think") not in (None, "") and not num(ln["think"])]
+    if not g.ok(not odd, "speed and think pauses are numbers" + (f" (not: {', '.join(odd[:4])})" if odd else ""),
+                'write them as plain numbers, no quotes: "speed": 0.95 (above 0), "think": 2.5 (seconds)'):
+        return g
     words = sum(len(str(ln.get("say", "")).split()) for ln in lines)
     # Kokoro speaks about 2.9 to 3.3 words/s at speed 1.0; each line adds lead + pad (0.6 s), each chapter 0.8 s.
     # Checked against three films (62 s, 210 s, 237 s): within about 6%. qa.py checks the real length.
