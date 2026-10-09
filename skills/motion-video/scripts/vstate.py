@@ -28,6 +28,7 @@ Exit codes: 0 ok, 1 gate failed, 2 usage error.
 import argparse
 import datetime as _dt
 import hashlib
+import html
 import json
 import math
 import os
@@ -569,15 +570,19 @@ def scene_videos(src, skip=SOURCE_SKIP_DIRS):
                 code.append(os.path.join(dp, n))
     named = set()
     want = {os.path.basename(v).encode() for v in vids}
-    keep = 3 * max(map(len, want), default=0)  # a name written %-encoded is up to three times as long
+    keep = 8 * max(map(len, want), default=0)  # a name written as %20 or &#x20; escapes is up to 8 times as long
     for f in code if vids else []:  # read in pieces, so a big generated bundle is searched too without loading it whole
         tail = b""
         with open(f, "rb") as fh:
             for chunk in iter(lambda: fh.read(1 << 20), b""):
                 buf = tail + chunk
-                # the page asks for "my%20clip.mp4" and the file server decodes it to "my clip.mp4": match both forms
-                dec = urllib.parse.unquote_to_bytes(buf) if b"%" in buf else buf
-                named |= {v for v in vids if os.path.basename(v).encode() in buf or os.path.basename(v).encode() in dec}
+                forms = [buf]
+                # the browser reads "my&#32;clip.mp4" in markup as "my clip.mp4", and the file server decodes a request
+                # for "my%20clip.mp4" to the same: match the name in each form the page can write it
+                if b"&" in buf:
+                    forms.append(html.unescape(buf.decode("utf-8", "replace")).encode("utf-8", "replace"))
+                forms += [urllib.parse.unquote_to_bytes(x) for x in forms if b"%" in x]
+                named |= {v for v in vids if any(os.path.basename(v).encode() in x for x in forms)}
                 tail = buf[-keep:]
         if len(named) == len(vids):
             break

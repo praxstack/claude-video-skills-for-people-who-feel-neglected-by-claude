@@ -111,6 +111,14 @@
     for (const k of ['captions', 'karaoke']) {
       if (style[k] !== undefined && style[k] !== null && typeof style[k] !== 'boolean') throw new Error(`film.json style.${k} is ${JSON.stringify(style[k])}; it takes true or false (no quotes)`);
     }
+    // the frame's labels are drawn as text: an object or a list would show as [object Object] or a comma list
+    const said = { brand: 'Kai Mori', mark: 'KM', tag: 'LC 787 · daily' };
+    for (const k of Object.keys(said)) {
+      const v = style[k];
+      if (v !== undefined && v !== null && v !== false && typeof v !== 'string' && !(typeof v === 'number' && Number.isFinite(v))) {
+        throw new Error(`film.json style.${k} is ${JSON.stringify(v)}; it takes text, e.g. "${k}": "${said[k]}"${k === 'brand' ? ' (or false: no brand row)' : ''}`);
+      }
+    }
     M.style = style;
     M.P = LOOK.palette(style);
     M.dark = M.P.tone === 'dark';

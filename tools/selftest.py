@@ -332,6 +332,9 @@ def test_source_identity(tmp):
     pathlib.Path(pr.p("source", "scene.js")).write_text('clip.src = "my%20clip.mp4";\n')  # as a URL writes the space
     check(any(p.endswith("my clip.mp4") for p in v.scene_videos(pr.p("source"))),
           "a clip named %-encoded (my%20clip.mp4 for my clip.mp4) is found, as the file server decodes it")
+    for ref in ("my&#32;clip.mp4", "my&#x20;clip.mp4", "my&#x25;20clip.mp4"):  # in markup, as the browser reads it
+        pathlib.Path(pr.p("source", "scene.js")).write_text(f'stage.innerHTML = `<video src="{ref}"></video>`;\n')
+        check(any(p.endswith("my clip.mp4") for p in v.scene_videos(pr.p("source"))), f"a clip named {ref} in markup is found")
     os.remove(pr.p("source", "my clip.mp4"))
     pathlib.Path(pr.p("source", "scene.js")).write_text('clip.src = "clip.mp4";\n')  # the scene the checks below edit from
     os.makedirs(pr.p("stills"), exist_ok=True)
