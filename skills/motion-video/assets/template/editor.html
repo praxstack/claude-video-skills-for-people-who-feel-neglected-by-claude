@@ -81,9 +81,11 @@
       Object.assign(frame.style, { width: W + 'px', height: H + 'px' });
       fit();
       if (!film) {
-        film = JSON.parse(JSON.stringify(cw.MOTION.film));
+        if (!cw.MOTION.film) return;   // film.json could not be read or parsed: the message above says why
+        film = JSON.parse(JSON.stringify(cw.MOTION.film));   // as read, even if it failed to build
+        if (!Array.isArray(film.shots)) film.shots = [];
         // a one-block shorthand shot ({at, type, ...} or {at, id}) is shown and saved as {at, blocks: [...]}, as the engine reads it
-        film.shots = (film.shots || []).map((s) => {
+        film.shots = film.shots.map((s) => {
           if (s.blocks) return s;
           const { at, layout, split, light, ...b } = s, o = { at };
           if (layout !== undefined) o.layout = layout;
@@ -240,7 +242,8 @@
   function seek(x) {
     if (!cw || !cw.M) return;
     t = Math.max(0, Math.min(cw.M.TOTAL, x));
-    cw.renderFrame(t);
+    const r = cw.renderFrame(t);   // until a film that failed to build is fixed, this waits on its failed load
+    if (r && r.catch) r.catch(() => {});
     $('#scrub').value = t;
     const l = cw.M.lineAt(t);
     $('#t').textContent = `${t.toFixed(2)} / ${cw.M.TOTAL.toFixed(2)} s  ${l ? l.id : ''}`;

@@ -58,6 +58,7 @@
     for (const [k, f] of Object.entries(fields)) {
       if (f.required && (b[k] === undefined || b[k] === null || b[k] === '')) M.errors.push(`${b.where}: "${k}" is required (${f.help || f.type})`);
       if (f.type === 'enum' && f.options && b[k] !== undefined && b[k] !== null && b[k] !== '' && !f.options.includes(b[k])) M.errors.push(`${b.where}: "${k}" is ${JSON.stringify(b[k])}; it takes ${f.options.join(', ')}`);
+      if (f.type === 'bool' && b[k] !== undefined && b[k] !== null && typeof b[k] !== 'boolean') M.errors.push(`${b.where}: "${k}" is ${JSON.stringify(b[k])}; it takes true or false (no quotes)`);
     }
     for (const k of Object.keys(b)) {
       if (k !== 'where' && !COMMON.has(k) && !(k in fields)) M.warnings.push(`${b.where}: "${k}" is not a field of ${b.type} (fields: ${Object.keys(fields).join(', ')})`);
@@ -94,6 +95,9 @@
     M.reset();
     M.film = film;
     const style = film.style || {};
+    for (const k of ['captions', 'karaoke']) {
+      if (style[k] !== undefined && style[k] !== null && typeof style[k] !== 'boolean') throw new Error(`film.json style.${k} is ${JSON.stringify(style[k])}; it takes true or false (no quotes)`);
+    }
     M.style = style;
     M.P = LOOK.palette(style);
     M.dark = M.P.tone === 'dark';

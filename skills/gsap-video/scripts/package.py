@@ -124,8 +124,16 @@ def main():
         shutil.copy2(kit, os.path.join(vs, "tool.json"))
     nar = os.path.join(root, "voice", "narration.wav")  # source/ pages play ../voice/narration.wav (preview, editor)
     if os.path.isfile(nar):
-        os.makedirs(os.path.join(dest, "voice"), exist_ok=True)
-        shutil.copy2(nar, os.path.join(dest, "voice", "narration.wav"))
+        vd = os.path.join(dest, "voice")
+        out = os.path.join(vd, "narration.wav")
+        # a symlink at voice/ or voice/narration.wav would send the copy outside the deliver folder: remove the
+        # link itself (never what it points to) and write a real folder and file in its place
+        if os.path.islink(vd):
+            os.unlink(vd)
+        os.makedirs(vd, exist_ok=True)
+        if os.path.islink(out):
+            os.unlink(out)
+        shutil.copy2(nar, out)
     size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(sd) for f in fs)
     print(f"delivered to {dest}  (source {size / 1e6:.1f} MB)")
     for f in sorted(os.listdir(dest)):

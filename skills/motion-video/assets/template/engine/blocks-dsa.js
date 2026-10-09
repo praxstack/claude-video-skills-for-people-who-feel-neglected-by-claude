@@ -95,7 +95,15 @@
         },
         cues: {
           // the countdown starts once the options are in, and by default runs to the end of the cue's line
-          think: (cue, t1) => { const l = M.lineAt(t1 + 0.01), t = Math.max(t1, landed); think(t, +cue.secs || (l ? l.end - t - 0.1 : 2.5)); return t; },
+          think: (cue, t1) => {
+            if (thinkDone) throw new Error('the countdown already ran; a question takes one "think"');
+            const l = M.lineAt(t1 + 0.01), t = Math.max(t1, landed);
+            const given = cue.secs !== undefined && cue.secs !== null && cue.secs !== '';
+            const secs = given ? M.data.num(cue.secs) : l ? l.end - t - 0.1 : 2.5;
+            if (!(secs > 0.4)) throw new Error(given ? `"secs" ${JSON.stringify(cue.secs)} must be a number above 0.4` : `only ${Math.max(0, secs).toFixed(2)} s are left on line ${l.id} to count down; put the cue earlier, on a line with a pause, or give "secs"`);
+            think(t, secs);
+            return t;
+          },
           pick: (cue, t1) => {
             t1 = Math.max(t1, landed);
             const k = idx(cue.n, 'n');

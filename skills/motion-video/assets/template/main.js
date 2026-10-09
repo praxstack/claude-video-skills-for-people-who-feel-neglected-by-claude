@@ -2,7 +2,8 @@
 //   window.READY          resolves once fonts, film.json and data are loaded and the timeline is built
 //   window.TOTAL          clip length in seconds (= TIMING.total, the voice's length)
 //   window.renderFrame(t) draws the exact frame for time t
-//   window.MOTION         {film, rebuild(film), warnings, errors, events, shots}: the editor and motion_check use it
+//   window.MOTION         {film, rebuild(film), warnings, errors, events, shots}: the editor and motion_check use it;
+//                         film is film.json as read, even when it fails to build (the editor opens it to fix it)
 // Serve the project folder (python3 -m http.server 8000) and open /source/index.html for a preview with a scrubber
 // and the narration (../voice/narration.wav); /source/editor.html is the same clip with every prop editable.
 // capture.mjs adds ?render=1 (no controls).
@@ -28,6 +29,7 @@
         await M.data.load(film.data || {});
         M.build(film);
         window.MOTION.film = film;
+        window.renderFrame = draw;   // a film that failed to build at load can be repaired in the editor
         draw(current);
         return { ok: true, errors: [], warnings: M.warnings.slice() };
       } catch (e) {
@@ -45,9 +47,9 @@
       const r = await fetch('film.json', { cache: 'no-store' }).catch(() => null);
       if (!r || !r.ok) throw new Error('film.json could not be read. Preview through a local server (python3 -m http.server), not file://');
       const film = await r.json();
+      window.MOTION.film = film;
       await M.data.load(film.data || {});
       M.build(film);
-      window.MOTION.film = film;
       window.renderFrame = draw;
       draw(+(params.get('t') || 0));
       if (M.warnings.length) console.warn(`${M.warnings.length} warnings:\n` + M.warnings.join('\n'));

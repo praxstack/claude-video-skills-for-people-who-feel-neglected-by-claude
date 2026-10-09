@@ -101,6 +101,9 @@ takes 1.5 to a text's 1 in a column, for example.
 
 ## 5. Blocks
 
+A `bool` field takes `true` or `false` without quotes (`"false"` is an error, not off), as do `style.captions`
+and `style.karaoke`.
+
 Text fields take rich text: `*marked words*` (a highlighter stroke when the voice says them; no space just inside
 the stars, so the stars in `data/*.csv` or `3 * 4` stay characters), `` `code` ``,
 `x^2` and `n^(k+1)` (superscripts). A `value` field takes a number or a dataset reference (section 6). `rows`
@@ -230,7 +233,7 @@ No cues. Default weight: row 1, column 1.
 | `notes` | list | one short note per option, shown on reveal (e.g. "2 stops") |
 | `letters` | bool | A B C D badges (default true) |
 
-Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): the tempting answer; `think` places the countdown (`"secs": 3`; without `secs` it runs from when the options are in to the end of the cue's line; with no `think` cue it runs in the first `think` pause of its shot); `reveal` marks the answer green and the trap red with their notes. Default weight: row 1.2, column 1.25.
+Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): the tempting answer; `think` places the countdown, once per question (`"secs": 3`, above 0.4; without `secs` it runs from when the options are in to the end of the cue's line; with no `think` cue it runs in the first `think` pause of its shot); `reveal` marks the answer green and the trap red with their notes. Default weight: row 1.2, column 1.25.
 
 ### graph
 
@@ -319,6 +322,7 @@ palette's own colours.
 and a panel of every shot and block: each field is an input typed from the block's definition (text, number,
 yes/no, a list, JSON for nodes and rows), plus the shot's line, split and layout, and the style. Edits rebuild
 the clip within a quarter second; build errors and warnings show at the top of the panel; Undo steps back.
+A film.json that fails to build still opens, with its error on top, so it can be fixed here.
 The frame buttons preview 16:9, 9:16, 1:1 and 4:5. "Save film.json" downloads the edited file and "Copy JSON"
 copies it: put it in `source/film.json`, then lint, re-shoot the stills and re-render. A carried block shows
 only its cues (its fields are edited in the shot where it first appears).

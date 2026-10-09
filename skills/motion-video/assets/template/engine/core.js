@@ -147,6 +147,7 @@
     M.errors = [];
     M.events = [];      // {t, what}: visible changes, so motion_check can find lines where nothing happens
     M.notes = [];       // what the engine adjusted on its own (inks darkened for the lit backdrop)
+    M.shots = [];       // filled when a build succeeds; empty after one that failed (the editor still lists the shots)
   };
   M.reset();
   M.to = (el, vars, t) => { t = num(t, 'M.to'); track(el, vars, t, vars.duration ?? 0.5); return M.tl.to(el, clean(vars), t); };
