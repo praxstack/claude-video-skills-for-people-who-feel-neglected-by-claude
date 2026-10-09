@@ -71,14 +71,15 @@ Write `brief.md` with **Topic**, **Audience**, **Format** (general; frame and le
 Write `script.json` (`references/script-format.md`): chapters, and per line an `id`, `chapter`, `cap` (on
 screen) and `say` (spoken, words only), `think` after a question. A clip is 8 to 14 lines; one line is one
 beat on screen. For a data clip write `script.template.json` instead, with a reference in double braces where
-each number goes (`set.col:agg`, see `references/motion-guide.md` section 6), and generate the script from it
-(Phase 3). `vstate.py advance` checks it.
+each number goes (`set.col:agg`, see `references/motion-guide.md` section 6). Then copy the template (the first
+line of Phase 3), put the data in `source/data/`, name it under `"data"` in `source/film.json`, and let
+`python3 $S/motion_fill.py --project .` write `script.json`. `vstate.py advance` checks it, and for a data clip
+that it still matches the template and the data: edit the template or the CSV, never `script.json` by hand.
 
 ## Phase 3: voice
 
 ```bash
-cp -r $SKILL/assets/template source && (cd source && npm ci --no-audit --no-fund && npm run vendor)
-python3 $S/motion_fill.py --project .          # data clips only: script.template.json + source/data -> script.json
+[ -d source ] || (cp -r $SKILL/assets/template source && cd source && npm ci --no-audit --no-fund && npm run vendor)
 python3 $S/voice.py --project . --emit source/timing.js
 python3 $S/vstate.py advance
 ```
@@ -86,8 +87,8 @@ python3 $S/vstate.py advance
 `npm run vendor` copies GSAP and the fonts (Inter, Fraunces, JetBrains Mono) from npm into `source/vendor/`,
 so nothing is fetched at render time. Kokoro `af_heart` by default (`meta.voice`/`meta.speed`;
 `references/voice-and-audio.md` lists voices, including Hindi ones). Changing a `say` re-voices only that line.
-When a CSV changes later, run `motion_fill.py` and `voice.py` again: only the lines whose numbers changed are
-re-spoken, and the bars and counters follow on their own.
+When a CSV changes later, `vstate.py status` sends you back to the script: run `motion_fill.py`, `advance`, then
+`voice.py` again. Only the lines whose numbers changed are re-spoken, and the bars and counters follow on their own.
 
 ## Phase 4: visuals
 
@@ -213,7 +214,8 @@ anything the report does not show.
   (`motion_check --aspect 9:16` warns), and four options read best as a 2x2 grid (short answers do that on
   their own).
 - **A superscript is drawn at 28 px at least** (`O(n^(k+1))`), and a lone `*` is just a character
-  (`data/*.csv`); `*two words*` is a highlight.
+  (`data/*.csv`, `3 * 4`); `*two words*` is a highlight (no space just inside the stars). Captions keep a
+  literal `*` and drop the highlight stars.
 - **Never read the clock.** Everything that moves is a tween on `M.tl` or a pure function of `t` in
   `M.ambient`; the timeline is padded to exactly the voice's length.
 

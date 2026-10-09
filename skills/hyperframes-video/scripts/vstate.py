@@ -291,6 +291,24 @@ def gate_script(pr):
         g.ok(len(cx) >= 3, f"brute force + approaches state time/space as O(...) in captions ({len(cx)})")
         g.ok(any(re.search(r"dry run|dry-run", str(ln.get("cap", "")) + str(ln.get("say", "")), re.I)
                  for ln in by.get(5, [])), "code chapter includes a dry run")
+    # voice.py writes meta's frame into timing (1920x1080 at 30 when left out); render and QA check the project's
+    c = pr.s.get("config", {})
+    off = []
+    for k, d in (("width", 1920), ("height", 1080), ("fps", 30)):
+        try:
+            if c.get(k) is not None and float(meta.get(k) or d) != float(c[k]):
+                off.append(f"{k} {meta.get(k) or d} vs {c[k]}")
+        except (TypeError, ValueError):
+            off.append(f"{k} {meta.get(k)!r}")
+    g.ok(not off, "meta width, height and fps match the project's frame" + (f" ({', '.join(off)})" if off else ""),
+         "set meta.width, meta.height and meta.fps to the frame `vstate.py status` shows")
+    # a script generated from script.template.json (motion-video data clips) must match the template and the data now
+    fill = os.path.join(SCRIPTS, "motion_fill.py")
+    if os.path.exists(pr.p("script.template.json")) and os.path.exists(fill):
+        r = subprocess.run([sys.executable, fill, "--project", pr.root, "--check"], capture_output=True, text=True)
+        g.ok(r.returncode == 0, "script.json matches script.template.json and the data it reads",
+             f"edit script.template.json (not script.json), then: python3 {fill} --project .  and re-voice"
+             + (f" ({(r.stdout + r.stderr).strip().splitlines()[-1]})" if (r.stdout + r.stderr).strip() else ""))
     return g
 
 

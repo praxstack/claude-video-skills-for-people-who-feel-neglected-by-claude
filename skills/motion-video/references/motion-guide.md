@@ -95,7 +95,8 @@ takes 1.5 to a text's 1 in a column, for example.
 
 ## 5. Blocks
 
-Text fields take rich text: `*marked words*` (a highlighter stroke when the voice says them), `` `code` ``,
+Text fields take rich text: `*marked words*` (a highlighter stroke when the voice says them; no space just inside
+the stars, so the stars in `data/*.csv` or `3 * 4` stay characters), `` `code` ``,
 `x^2` and `n^(k+1)` (superscripts). A `value` field takes a number or a dataset reference (section 6). `rows`
 takes inline rows or `{"from": "set", "x": "col", "y": "col", "sort": "desc", "limit": 6}`.
 

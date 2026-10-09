@@ -29,7 +29,11 @@ NUM = re.compile(r"^-?\d+(\.\d+)?([eE][+-]?\d+)?$")
 
 
 def cell(x):
-    v = str(x if x is not None else "").strip()
+    if isinstance(x, (int, float)) and not isinstance(x, bool):  # JSON numbers, inline or from a .json file
+        return float(x)
+    if not isinstance(x, str):
+        return x
+    v = x.strip()
     if v and NUM.match(v.replace(",", "")):
         return float(v.replace(",", ""))
     return v
@@ -42,14 +46,14 @@ def load_sets(source):
     sets = {}
     for name, src in (film.get("data") or {}).items():
         if isinstance(src, list):
-            sets[name] = [{k: cell(v) if isinstance(v, str) else v for k, v in r.items()} for r in src]
+            sets[name] = [{k: cell(v) for k, v in r.items()} for r in src]
             continue
         if not isinstance(src, str) or re.match(r"^[a-z]+:|^/", src, re.I) or "../" in src:
             sys.exit(f"film.json data.{name}: give a relative path inside source/ or inline rows")
         p = os.path.join(source, src)
         with open(p, encoding="utf-8", newline="") as f:
             if p.lower().endswith(".json"):
-                sets[name] = json.load(f)
+                sets[name] = [{k: cell(v) for k, v in r.items()} for r in json.load(f)]
             else:
                 sets[name] = [{k.strip(): cell(v) for k, v in row.items()} for row in csv.DictReader(f)]
     return sets
@@ -126,6 +130,12 @@ def words(v, fmt):
     """A number as the voice should say it, after the same rounding the format applies."""
     if not isinstance(v, float):
         return str(v)
+    if fmt == "time":  # 90 -> "one minute thirty seconds", as M:SS is read aloud
+        m, s = divmod(abs(round(v)), 60)
+        parts = [f"{int_words(m)} minute{'s' if m != 1 else ''}"] if m else []
+        if s or not m:
+            parts.append(f"{int_words(s)} second{'s' if s != 1 else ''}")
+        return ("minus " if v < 0 else "") + " ".join(parts)
     shown = fmt_num(v, fmt or "auto")
     suffix = ""
     if shown.endswith("%"):

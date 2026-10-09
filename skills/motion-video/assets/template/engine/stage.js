@@ -266,7 +266,7 @@
       const cap = M.el('div', 'cap', band);
       cap.dataset.k = `cap-${l.id}`;
       const txt = M.el('div', 'txt', cap);
-      const { words } = M.rich(l.cap.replace(/\*/g, ''), txt);
+      const { words } = M.rich(l.cap.replace(/\*([^*\s](?:[^*]*[^*\s])?)\*/g, '$1'), txt);
       M.fit(txt, G.cap.w, G.cap.h, size, LOOK.TYPE.min * u, `caption ${l.id}`);
       M.init(cap, { autoAlpha: 0 });
       const tIn = i === 0 ? Math.max(0.1, l.start) : l.start;
