@@ -559,6 +559,21 @@ def test_deliver_folder(tmp):
     check(r.returncode == 0 and os.path.exists(pr5.p("deliver", "source", "clip.mp4"))
           and not os.path.exists(pr5.p("deliver", "source", "preview.mp4")),
           "a clip the scene plays ships with source/; any other video there is left out", r.stderr)
+    pk = load("package")
+    pr6 = package_project(tmp, "dlv-timing")
+    rep = json.load(open(pr6.p("qa", "report.json")))
+    rep.update(timing_sha=pk.sha(pr6.p("timing.json")), timeline_sha=pk.sha(pr6.p("timeline.json")))
+    json.dump(rep, open(pr6.p("qa", "report.json"), "w"))
+    json.dump({"lines": [{"cap": "a re-voiced line", "voiceAt": 0.4, "voiceDur": 0.5, "end": 1.0}]}, open(pr6.p("timing.json"), "w"))
+    r = package(pr6)
+    check(r.returncode != 0 and "timing.json changed after QA" in r.stderr and not os.path.exists(pr6.p("deliver")),
+          "a timing.json changed after QA is refused, so its captions never ship with the film QA checked")
+    pr7 = package_project(tmp, "dlv-timing-old")  # a report from before qa.py recorded the timing
+    t = os.path.getmtime(pr7.p("qa", "report.json")) + 5
+    os.utime(pr7.p("timeline.json"), (t, t))
+    r = package(pr7)
+    check(r.returncode != 0 and "timeline.json changed after QA" in r.stderr,
+          "with an older report, a timeline.json newer than the report is refused", r.stderr)
 
 
 def test_voice_swap(tmp):

@@ -15,16 +15,19 @@
     return t + st * (words.length - 1) + d;
   };
   /** The highlighter stroke across marked words (left to right). Returns when the last stroke is drawn. */
+  M.sweepTime = (marks) => (marks.length ? 0.42 + 0.09 * (marks.length - 1) : 0);
   M.sweep = (marks, t) => {
     if (!marks.length) return t;
     M.fromTo(marks, { backgroundSize: '0% 38%' }, { backgroundSize: '100% 38%', duration: 0.42, stagger: 0.09, ease: 'power2.inOut' }, t);
-    return t + 0.42 + 0.09 * (marks.length - 1);
+    return t + M.sweepTime(marks);
   };
-  /** When to sweep: when the voice says the first marked word (not before the words are up), else soon after. */
+  /** When to sweep: when the voice says the first marked word (not before the words are up), else soon after; but
+   *  early enough that the stroke is drawn before the block leaves (a word said at the very end of the shot). */
   const markTime = (c, marks, landed) => {
     if (!marks.length) return landed;
     const said = c.spoken(marks[0].textContent, null);
-    return said === null ? landed + 0.25 : Math.max(said, landed + 0.05);
+    const t = said === null ? landed + 0.25 : Math.max(said, landed + 0.05);
+    return Math.max(landed + 0.05, Math.min(t, c.leaves - M.sweepTime(marks)));
   };
   const center = (inn, el, on) => { if (on) { inn.style.alignItems = 'center'; inn.style.textAlign = 'center'; } };
 
@@ -58,8 +61,8 @@
           const landed = M.rise(words, t0 + 0.12, size, 0.7);
           M.fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power3.inOut' }, landed - 0.3);
           const subIn = subW.length ? M.rise(subW, landed - 0.15, TY.sub * u, 0.5) : 0;
-          M.sweep(marks, markTime(c, marks, landed));
-          return Math.max(landed + 0.3, subIn);   // when the title, rule and subtitle are in
+          const swept = M.sweep(marks, markTime(c, marks, landed));   // may wait for the voice to say the marked word
+          return Math.max(landed + 0.3, subIn, swept);   // when the title, rule, subtitle and highlight are in
         },
       };
     },
@@ -97,10 +100,10 @@
           M.set(el, { autoAlpha: 1 }, t0);
           if (kick) M.fromTo(kick, { autoAlpha: 0, x: -24 * u }, { autoAlpha: 1, x: 0, duration: 0.5 }, t0);
           landed = M.rise(words, t0 + 0.1, size, 0.66);
-          if (!cueOf('mark')) M.sweep(marks, markTime(c, marks, landed));
+          const swept = cueOf('mark') ? 0 : M.sweep(marks, markTime(c, marks, landed));   // may wait for the voice
           if (chips.length && !cueOf('chips')) M.fromTo(chips, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, stagger: 0.12, ease: 'back.out(2)' }, landed + 0.1);
           if (chips.length) M.init(chips, { autoAlpha: 0 });
-          return chips.length && !cueOf('chips') ? landed + 0.6 + 0.12 * (chips.length - 1) : landed;
+          return Math.max(chips.length && !cueOf('chips') ? landed + 0.6 + 0.12 * (chips.length - 1) : landed, swept);
         },
         cues: {
           chips: (cue, t1) => {
@@ -314,10 +317,10 @@
           M.set(el, { autoAlpha: 1 }, t0);
           M.fromTo(mk, { autoAlpha: 0, scale: 0.4, rotation: -12 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.7, ease: 'back.out(2)' }, t0);
           const landed = M.rise(words, t0 + 0.25, size, 0.7);
-          M.sweep(marks, markTime(c, marks, landed));
+          const swept = M.sweep(marks, markTime(c, marks, landed));   // may wait for the voice to say the marked word
           if (h) M.fromTo(h, { autoAlpha: 0, y: 16 * u }, { autoAlpha: 1, y: 0, duration: 0.5 }, landed - 0.1);
           if (cta) M.fromTo(cta, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.55, ease: 'back.out(2)' }, landed + 0.15);
-          return cta ? landed + 0.7 : h ? landed + 0.4 : Math.max(landed, t0 + 0.7);
+          return Math.max(cta ? landed + 0.7 : h ? landed + 0.4 : Math.max(landed, t0 + 0.7), swept);
         },
       };
     },

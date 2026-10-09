@@ -96,7 +96,8 @@
         enter(t0) {
           M.set(el, { autoAlpha: 1 }, t0);
           landed = M.rise(words, t0 + 0.05, psize, 0.62);
-          M.sweep(marks, Math.max(landed, c.spoken(marks[0] ? marks[0].textContent : '', landed)));
+          // the prompt's highlight waits for the voice, but is drawn before the block leaves
+          const swept = M.sweep(marks, Math.max(landed, Math.min(c.spoken(marks[0] ? marks[0].textContent : '', landed), c.leaves - M.sweepTime(marks))));
           const tOpts = Math.max(landed - 0.2, t0 + 0.4);
           M.fromTo(items.map((x) => x.it), { autoAlpha: 0, y: 26 * u }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.12, ease: 'lift' }, tOpts);
           landed = tOpts + 0.12 * (n - 1) + 0.5;
@@ -109,7 +110,7 @@
             if (l) think(Math.max(l.vEnd, landed), room(l));
             else if (pauses.length) { const q = pauses[0]; throw new Error(`the countdown would run in line ${q.id}'s pause, ${q.vEnd.toFixed(2)} to ${q.end.toFixed(2)} s, but with the options in at ${landed.toFixed(2)} s only ${Math.max(0, room(q)).toFixed(2)} s are left (it needs more than 0.4); lengthen that pause ("think"), or place the countdown with a "think" cue and "secs"`); }
           }
-          return landed;   // the prompt and every option in
+          return Math.max(landed, swept);   // the prompt, every option and the prompt's highlight in
         },
         cues: {
           // the countdown starts once the options are in, and by default runs to the end of the cue's line
@@ -123,6 +124,7 @@
             return { at: t, end: t + secs - 0.3 };   // the last 0.3 s of the countdown may run into the block's exit
           },
           pick: (cue, t1) => {
+            if (revealed !== null) throw new Error('the answer is already revealed; a pick after it would recolour the result (put the pick before the "reveal")');
             t1 = Math.max(t1, landed);
             const k = idx(cue.n, 'n'), note = textOr(cue.note, '"note"');
             const was = JSON.stringify([k, note ? String(cue.note) : null]);

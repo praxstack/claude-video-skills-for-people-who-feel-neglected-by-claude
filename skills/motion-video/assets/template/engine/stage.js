@@ -194,7 +194,7 @@
           el.dataset.block = b.type;
           M.init(el, { autoAlpha: 0, transformOrigin: '0 0' });
           const ctx = {
-            M, P: M.P, u, el, box: { w: box.w, h: box.h }, props: b, shot: s, tIn: tIn + j * 0.12, where: b.where,
+            M, P: M.P, u, el, box: { w: box.w, h: box.h }, props: b, shot: s, tIn: tIn + j * 0.12, leaves, where: b.where,
             cues: b.id ? cuesOf[b.id] : (b.cues || []),
             time: (ref) => M.time(ref, b.where), value: (ref) => M.data.value(ref, b.where), rows: (spec) => M.data.rows(spec, b.where),
             /** When the voice says `phrase` during this shot (the first line that has it), else `fallback`. */
@@ -366,7 +366,7 @@
       words.forEach((w, k) => {
         M.init(w, { color: P.dim });
         M.set(w, { color: P.accentInk }, Math.max(tIn + 0.01, times[k]));
-        M.set(w, { color: P.text }, k + 1 < words.length ? Math.max(tIn + 0.02, times[k + 1]) : l.vEnd);
+        M.set(w, { color: P.text }, k + 1 < words.length ? Math.max(tIn + 0.02, times[k + 1]) : Math.min(l.vEnd, M.TOTAL - 0.01));
       });
     });
   }

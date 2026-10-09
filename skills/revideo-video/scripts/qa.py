@@ -328,6 +328,10 @@ def main():
     hard_ok = all(c["ok"] or c.get("waived") for c in checks if c["level"] == "fail")
     report = {"video": os.path.relpath(video, root), "video_sha": sha(video), "at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
               "probe": p, "checks": checks, "pass": hard_ok, "voice_sync": sync}
+    # the timing this film was checked against: package.py makes the captions from it and ships the timeline
+    for f in ("timing.json", "timeline.json"):
+        if os.path.isfile(os.path.join(root, f)):
+            report[f.split(".")[0] + "_sha"] = sha(os.path.join(root, f))
     json.dump(report, open(os.path.join(qa, "report.json"), "w"), indent=1)
     with open(os.path.join(qa, "report.md"), "w") as f:
         f.write(f"# QA: {slug}\n\n")

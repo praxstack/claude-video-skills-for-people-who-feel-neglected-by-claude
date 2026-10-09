@@ -65,7 +65,9 @@ scaled down with all its text (the engine warns below 85%). `split` has one shar
 
 **cues**: `{ "do": "<cue>", "at": "<time reference>", ...params }`. Each block's cues are in section 5. A cue
 lands on a line of the shot that lists it (list a carried block's later cues in its later shot), and a block's
-cues run in spoken order whatever their order in the list.
+cues run in spoken order whatever their order in the list. A `tone` anywhere (a cue's, a delta's, a compare
+side's) is one of accent, warm, good, bad, cool, gold, violet; any other value is an error, and leaving it out
+gives the default.
 
 ## 3. Time references
 
@@ -105,7 +107,8 @@ takes 1.5 to a text's 1 in a column, for example.
 A `bool` field takes `true` or `false` without quotes (`"false"` is an error, not off), as do `style.captions`
 and `style.karaoke`.
 
-Text fields take rich text: `*marked words*` (a highlighter stroke when the voice says them; no space just inside
+Text fields take rich text: `*marked words*` (a highlighter stroke when the voice says them, or a little before
+when they are said at the very end of the block's last shot, so the stroke is drawn before it leaves; no space just inside
 the stars, so the stars in `data/*.csv` or `3 * 4` stay characters), `` `code` ``,
 `x^2` and `n^(k+1)` (superscripts). A `value` field takes a number or a dataset reference (section 6). `rows`
 takes inline rows or `{"from": "set", "x": "col", "y": "col", "sort": "desc", "limit": 6}`.
@@ -234,7 +237,7 @@ No cues. Default weight: row 1, column 1.
 | `notes` | list | one short note per option, shown on reveal (e.g. "2 stops") |
 | `letters` | bool | A B C D badges (default true) |
 
-Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): the tempting answer (picking the option already picked, with the same note, is an error: it would change nothing on screen); `think` places the countdown, once per question (`"secs": 3`, above 0.4; without `secs` it runs from when the options are in to the end of the cue's line; with no `think` cue it runs in the first `think` pause of its shot that still has time once the options are in, and a shot whose pauses are all too short is an error); `reveal` marks the answer green and the trap red with their notes, once per question and not before the countdown has run out (a reveal during the countdown, or a `think` after the reveal, is an error). Default weight: row 1.2, column 1.25.
+Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): the tempting answer (picking the option already picked, with the same note, is an error: it would change nothing on screen; so is a pick after the `reveal`, which would recolour the result); `think` places the countdown, once per question (`"secs": 3`, above 0.4; without `secs` it runs from when the options are in to the end of the cue's line; with no `think` cue it runs in the first `think` pause of its shot that still has time once the options are in, and a shot whose pauses are all too short is an error); `reveal` marks the answer green and the trap red with their notes, once per question and not before the countdown has run out (a reveal during the countdown, or a `think` after the reveal, is an error). Default weight: row 1.2, column 1.25.
 
 ### graph
 
@@ -363,7 +366,7 @@ When the library lacks a shape (a tree, a grid, a timeline), add a block in a ne
     fields: { nodes: { type: 'json', required: true, help: '[{"id": 1, "parent": null}, ...]' } },
     cues: ['visit'],
     weight: { row: 1.3, column: 1.4 },
-    build(c) {                          // c: {el, box: {w, h}, props, u, P, shot, cues, time(), value(), rows(), spoken()}
+    build(c) {                          // c: {el, box: {w, h}, props, u, P, shot, leaves, cues, time(), value(), rows(), spoken()}
       const { el, box, props: p, u, P } = c;
       // build DOM/SVG inside el, sized from box; every text >= LOOK.TYPE.min * u
       let landed = 0;
@@ -378,7 +381,8 @@ When the library lacks a shape (a tree, a grid, a timeline), add a block in a ne
 
 `enter()` returns when the entrance has landed, and each cue returns `{ at, end }`: when it really starts and when
 what it shows has landed (add `off` when something plays on after that, like a halo that fades later). The stage
-refuses an entrance or cue still playing when the block leaves, and `motion_check` takes the cue's still at `end`.
+refuses an entrance or cue still playing when the block leaves (`c.leaves`, in seconds: time anything that waits
+for the voice to finish by then), and `motion_check` takes the cue's still at `end`.
 Use `M.to`, `M.fromTo`, `M.set` and `M.init` (never raw `gsap.to`): they record each element and property, so
 `motion_check` finds overlapping tweens. Give hidden things `display: none` until they show if they would
 otherwise take layout room. Put the styles in `styles.css` under `.blk-tree`. Add it to the editor for free:

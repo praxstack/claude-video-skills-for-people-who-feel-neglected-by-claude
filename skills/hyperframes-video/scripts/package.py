@@ -120,6 +120,17 @@ def main():
     rep = json.load(open(os.path.join(root, "qa", "report.json")))
     if rep.get("video_sha") != sha(final) or not rep.get("pass"):
         sys.exit("the final video has not passed QA in its current form; run qa.py first")
+    # the captions are made from timing.json and timeline.json ships beside the film: QA checked the film against
+    # both, so one changed since (a re-voice, a hand edit) would ship captions and edit points for another cut
+    for f in ("timing.json", "timeline.json"):
+        fp, key = os.path.join(root, f), f.split(".")[0] + "_sha"
+        if key in rep:
+            changed = rep[key] != (sha(fp) if os.path.isfile(fp) else None)
+        else:  # a report from before qa.py recorded them
+            changed = os.path.isfile(fp) and os.path.getmtime(fp) > os.path.getmtime(os.path.join(root, "qa", "report.json"))
+        if changed:
+            sys.exit(f"{f} changed after QA, so the captions and timeline would not match the film; run qa.py again "
+                     "(after voicing, rendering and mixing again if the narration changed), then package")
     if not os.path.isdir(src):  # the delivered source/ is replaced by a copy of it
         sys.exit(f"the scene source {src} is missing or not a folder; restore it, then package")
     # the project files copied below must be the project's own: a symlink (or a linked folder) that leads outside it

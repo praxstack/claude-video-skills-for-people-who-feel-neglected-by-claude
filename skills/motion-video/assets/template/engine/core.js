@@ -256,7 +256,12 @@
     while (a > 0.03 && M.contrast(ink, M.mix(ground, fill, a)) < 4.7) a = Math.round((a - 0.01) * 100) / 100;
     return M.mix(ground, fill, a);
   };
-  M.hue = (name) => (LOOK.HUES.includes(name) ? name : 'accent');
+  // a tone is one of the hues; a misspelt one is an error (it would quietly turn into accent and mean the wrong thing)
+  M.hue = (name) => {
+    if (name === undefined || name === null || name === '') return 'accent';
+    if (!LOOK.HUES.includes(name)) throw new Error(`tone ${JSON.stringify(name)} is not one of ${LOOK.HUES.join(', ')} (leave it out for the default)`);
+    return name;
+  };
   let uid = 0;
   M.uid = (p = 'm') => `${p}${++uid}`;
 
