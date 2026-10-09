@@ -15,12 +15,16 @@ tell the user a natural voice is impossible before this ladder has been tried.
 
 Usage:
   python3 voice.py --project . [--engine auto|kokoro|edge-tts|piper] [--voice af_heart] [--speed 1.0]
+                   [--chapter-lead 1.0] [--sentence-pause 0.3]
                    [--emit source/src/timing.ts] [--emit source/timing.js] ...
+Each line is voiced one sentence at a time with `sentence_pause` seconds between sentences, and the first line of
+every chapter after the first waits `chapter_lead` seconds so the chapter card and the next subject are on screen
+before the voice starts (both also settable in script.json meta).
 Outputs:
   voice/lines/<id>.wav    one clip per line (24 kHz mono, silence trimmed, cached by text+voice)
   voice/narration.wav     every clip placed at its time (what the final mix uses)
   timing.json             {total, chapters, scenes, lines:[{id,start,voiceAt,voiceDur,think,end,dur,chapter,cap,say}]}
-  timeline.json           deliverable: [{id,start,dur,chapter,text,say}] (used by edge_voice_swap.py)
+  timeline.json           deliverable: [{id,start,dur,chapter,text,say,pause}] (used by edge_voice_swap.py)
   each --emit target      the same timing as .json / .js (window.TIMING) / .ts / .mjs / .py, stamped with its hash
 """
 import argparse
@@ -256,6 +260,49 @@ def voice_engine(voice):
     return None
 
 
+# a sentence ends at . ? ! (with any closing quotes or brackets) before a space, or at a full-width 。？！ (with
+# its closers) whether or not a space follows; "1.5" and "e.g.x" do not end one
+SENTENCE_END = re.compile(r"[.?!][\"'\u201d\u2019)\]]*\s+(?=\S)|[\u3002\uff1f\uff01][\u300d\u300f\u201d\u2019\uff09\"']*\s*(?=\S)")
+
+
+# a period after these is not a sentence end ("e.g. a list", "Dr. Rao", "J. K."), so the line is not cut there
+ABBREV = {"mr", "mrs", "ms", "dr", "prof", "st", "jr", "sr", "vs", "etc", "e.g", "i.e", "cf", "approx", "fig", "eq"}
+
+
+def _abbrev(text, end):
+    word = re.search(r"(\S*)$", text[:end]).group(1).lstrip("\"'\u201c\u2018([")
+    return word.lower() in ABBREV or (len(word) == 1 and word.isupper())
+
+
+def sentences(text):
+    out, at = [], 0
+    for m in SENTENCE_END.finditer(text):
+        if text[m.start()] == "." and _abbrev(text, m.start()):
+            continue
+        out.append(text[at:m.end()].strip())
+        at = m.end()
+    out.append(text[at:].strip())
+    return [p for p in out if p]
+
+
+def say_line(eng, text, pause):
+    """Voice a line one sentence at a time with `pause` seconds between them. Engines run sentences together
+    (Kokoro gives a full stop about 0.1 s), which made short numeric lines read at 220-250 wpm; a real pause
+    between sentences is what a narrator does. pause <= 0 voices the line in one call, as before."""
+    import numpy as np
+    parts = sentences(text.strip()) if pause > 0 else [text]
+    if len(parts) <= 1:
+        return trim(eng.say(text))
+    gap = np.zeros(int(pause * SR), dtype=np.float32)
+    out = []
+    for i, p in enumerate(parts):
+        x = trim(eng.say(p))
+        if i:
+            out.append(gap)
+        out.append(x)
+    return np.concatenate(out)
+
+
 def pick_engine(want, voice, speed, model_dir, allow_robotic, lang=None):
     order = ["kokoro", "edge-tts", "piper"] if want == "auto" else [want]
     if want == "auto" and voice_engine(voice) in order:  # an explicit voice is honoured: its engine goes first
@@ -300,6 +347,10 @@ def build_timing(script, durs, a):
         if prev_ch is not None and ch != prev_ch:
             t += float(meta.get("chapter_gap", a.chapter_gap))
         lead = float(ln.get("lead", meta.get("lead", a.lead)))
+        if prev_ch is not None and ch != prev_ch and "lead" not in ln:
+            # the first line of a chapter waits for the chapter card: the card plays from the chapter's start and the
+            # next subject comes back as it leaves, so the voice starts once both are on screen, not under the card
+            lead = max(lead, float(meta.get("chapter_lead", a.chapter_lead)))
         pad = float(ln.get("pad", meta.get("pad", a.pad)))
         think = float(ln.get("think", 0) or 0)
         vd = durs[ln["id"]]
@@ -370,8 +421,9 @@ def same_request(key, request):
     even if the engine that actually served it was a fallback: the key records both."""
     if "request" in key:
         return key["request"] == request
-    # keys written before the request was recorded: compare the effective settings
-    return (key.get("voice") == (request["voice"] or key.get("voice")) and key.get("speed") == request["speed"]
+    # keys written before the request was recorded: compare the effective settings. Those clips were voiced as one
+    # call, with no pause between sentences, so they only stand in for a request with sentence_pause 0
+    return (not request.get("sentence_pause") and key.get("voice") == (request["voice"] or key.get("voice")) and key.get("speed") == request["speed"]
             and (request["engine"] == "auto" or key.get("engine") == request["engine"])
             and key.get("lang") == request["lang"])
 
@@ -388,6 +440,10 @@ def main():
     ap.add_argument("--lead", type=float, default=0.25, help="silence before each line")
     ap.add_argument("--pad", type=float, default=0.35, help="breath after each line")
     ap.add_argument("--chapter-gap", type=float, default=0.8, help="extra pause between chapters")
+    ap.add_argument("--chapter-lead", type=float, default=1.0,
+                    help="silence before the first line of each chapter after the first (the card's time on screen)")
+    ap.add_argument("--sentence-pause", type=float, default=None,
+                    help="silence between the sentences of a line (voiced one at a time); default meta.sentence_pause or 0.3")
     ap.add_argument("--intro-lead", type=float, default=0.4)
     ap.add_argument("--outro-tail", type=float, default=1.2)
     ap.add_argument("--allow-robotic", action="store_true")
@@ -412,7 +468,8 @@ def main():
     bad = [ln.get("id") for ln in script["lines"] if not valid_id(ln.get("id"))]
     if bad:
         sys.exit(f"script.json: line ids must match {ID_RE.pattern} (they name files under voice/lines/): {bad!r}")
-    request = {"engine": engine_name, "voice": voice, "speed": speed, "lang": lang}
+    pause = a.sentence_pause if a.sentence_pause is not None else float(meta.get("sentence_pause", 0.3))
+    request = {"engine": engine_name, "voice": voice, "speed": speed, "lang": lang, "sentence_pause": pause}
 
     eng, tried = (None, [])
     durs, clips = {}, {}
@@ -434,7 +491,7 @@ def main():
         if eng is None:
             eng, tried = pick_engine(engine_name, voice, speed, a.kokoro_dir, a.allow_robotic, lang)
             log(f"voice: {eng.name} {eng.voice_name} speed {speed}")
-        x = trim(eng.say(ln["say"]))
+        x = say_line(eng, ln["say"], pause)
         sf.write(p, x, SR)
         json.dump({"engine": eng.name, "voice": eng.voice_name, "speed": speed, "lang": lang, "say": ln["say"],
                    "request": request}, open(keyf, "w"))
@@ -477,7 +534,7 @@ def main():
     chapters = meta.get("chapters", [])
     tl = [{"id": ln["id"], "start": ln["voiceAt"], "dur": round(ln["end"] - ln["voiceAt"], 3),
            "chapter": chapters[ln["chapter"]] if ln["chapter"] < len(chapters) else ln["chapter"],
-           "text": ln["cap"], "say": ln["say"]} for ln in timing["lines"]]
+           "text": ln["cap"], "say": ln["say"], "pause": pause} for ln in timing["lines"]]
     write_if_changed(os.path.join(root, "timeline.json"), json.dumps(tl, ensure_ascii=False, indent=1))
     for e in a.emit:
         emit(os.path.join(root, e) if not os.path.isabs(e) else e, timing, h)

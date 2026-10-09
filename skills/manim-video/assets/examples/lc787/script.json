@@ -5,7 +5,7 @@
   "format": "dsa-5part",
   "chapters": ["Intro", "The problem", "Brute force", "Intuition", "Every approach", "C++ and dry run"],
   "voice": "af_heart",
-  "speed": 1.0,
+  "speed": 0.95,
   "music": "calm",
   "fps": 30, "width": 1920, "height": 1080
  },

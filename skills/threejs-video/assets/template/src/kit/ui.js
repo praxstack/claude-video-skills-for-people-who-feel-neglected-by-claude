@@ -32,15 +32,25 @@ export class Captions {
   constructor(ui, { highlight = true } = {}) { this.e = el('div', 'cap', ui.layers.hud); this.hl = highlight; ui.add(this); }
   apply(t) {
     let l = null;
-    for (const x of LINES) if (x.voiceAt - 0.15 <= t && t < x.end - 0.05) l = x;
+    // fades in at a chapter's first line (just before its voice) and out after its last; inside a chapter the
+    // next caption replaces the last one at the line change (a short slide, no fade), so no frame shows a
+    // half-faded caption
+    let a0 = 0, a1 = 0, first = true, last = true;
+    LINES.forEach((x, i) => {
+      const prev = LINES[i - 1], next = LINES[i + 1];
+      const f = !prev || prev.chapter !== x.chapter, z = !next || next.chapter !== x.chapter;
+      const s0 = f ? x.voiceAt - 0.25 : x.start, s1 = z ? x.end - 0.05 : next.start;
+      if (s0 <= t && t < s1) { l = x; a0 = s0; a1 = s1; first = f; last = z; }
+    });
     if (!l) { show(this.e, 0); return; }
-    const a = Math.min(clamp((t - (l.voiceAt - 0.15)) / 0.25), clamp((l.end - 0.05 - t) / 0.2));
+    const a = Math.min(first ? clamp((t - a0) / 0.15) : 1, last ? clamp((a1 - t) / 0.2) : 1);
+    const slide = first ? a : Math.min(a, ease(clamp((t - a0) / 0.2)));
     // words already spoken are bright, the rest soft (estimated from the voice's progress)
     const words = l.cap.split(' '), u = this.hl ? clamp((t - l.voiceAt) / Math.max(0.3, l.voiceDur)) : 1;
     const n = Math.ceil(u * words.length + 0.5);
     const html = words.map((w, i) => (i < n ? fmt(w) : `<span class="later">${fmt(w)}</span>`)).join(' ');
     setText(this.e, html, true);
-    show(this.e, a, `translateX(-50%) translateY(${((1 - ease(a)) * 14).toFixed(1)}px)`);
+    show(this.e, a, `translateX(-50%) translateY(${((1 - ease(slide)) * 14).toFixed(1)}px)`);
   }
 }
 

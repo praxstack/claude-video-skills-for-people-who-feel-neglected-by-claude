@@ -16,6 +16,7 @@ import asyncio
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -29,9 +30,43 @@ lines = json.load(open("timeline.json", encoding="utf-8"))
 tmp = tempfile.mkdtemp()
 
 
+# the same split voice.py makes: . ? ! (and closing quotes) before a space, or a full-width 。？！
+SENTENCE_END = re.compile(r"[.?!][\"'\u201d\u2019)\]]*\s+(?=\S)|[\u3002\uff1f\uff01][\u300d\u300f\u201d\u2019\uff09\"']*\s*(?=\S)")
+
+
+# a period after these is not a sentence end ("e.g. a list", "Dr. Rao", "J. K."), so the line is not cut there
+ABBREV = {"mr", "mrs", "ms", "dr", "prof", "st", "jr", "sr", "vs", "etc", "e.g", "i.e", "cf", "approx", "fig", "eq"}
+
+
+def _abbrev(text, end):
+    word = re.search(r"(\S*)$", text[:end]).group(1).lstrip("\"'\u201c\u2018([")
+    return word.lower() in ABBREV or (len(word) == 1 and word.isupper())
+
+
+def sentences(text):
+    out, at = [], 0
+    for m in SENTENCE_END.finditer(text):
+        if text[m.start()] == "." and _abbrev(text, m.start()):
+            continue
+        out.append(text[at:m.end()].strip())
+        at = m.end()
+    out.append(text[at:].strip())
+    return [p for p in out if p]
+
+
 async def tts():
+    # one call per sentence, joined by the line's pause, so the pacing matches the film's own voice
     for i, ln in enumerate(lines):
-        await edge_tts.Communicate(ln.get("say") or ln["text"], VOICE).save(os.path.join(tmp, f"v{i:03d}.mp3"))
+        pause, text = float(ln.get("pause", 0)), (ln.get("say") or ln["text"]).strip()
+        parts = sentences(text) if pause > 0 else [text]
+        files = [os.path.join(tmp, f"v{i:03d}-{j:02d}.mp3") for j in range(len(parts))]
+        for part, f in zip(parts, files):
+            await edge_tts.Communicate(part, VOICE).save(f)
+        pads = "".join(f"[{j}:a]aresample=48000,aformat=channel_layouts=mono" + (f",apad=pad_dur={pause}" if j < len(files) - 1 else "")
+                       + f"[s{j}];" for j in range(len(files)))
+        subprocess.run(["ffmpeg", "-y", "-v", "error", *sum((["-i", f] for f in files), []), "-filter_complex",
+                        pads + "".join(f"[s{j}]" for j in range(len(files))) + f"concat=n={len(files)}:v=0:a=1",
+                        os.path.join(tmp, f"v{i:03d}.wav")], check=True)
         print(f"{i + 1}/{len(lines)}", end="\r", flush=True)
 asyncio.run(tts())
 
@@ -42,7 +77,7 @@ def length(f):
 
 inputs, filt = ["-i", VIDEO, "-i", "bed.m4a"], []
 for i, ln in enumerate(lines):
-    f = os.path.join(tmp, f"v{i:03d}.mp3")
+    f = os.path.join(tmp, f"v{i:03d}.wav")
     inputs += ["-i", f]
     room = (lines[i + 1]["start"] if i + 1 < len(lines) else ln["start"] + ln["dur"]) - ln["start"] - 0.12
     speed = max(1.0, min(1.35, length(f) / max(room, 0.5)))  # speed up only if a line would run into the next

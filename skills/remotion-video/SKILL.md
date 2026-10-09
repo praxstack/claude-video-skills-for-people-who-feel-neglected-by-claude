@@ -14,7 +14,7 @@ resumable segments. The starter project in `assets/template/` already contains:
 - a full kit: graph subject, input decoder, question card with countdown, code panel, DP table, complexity
   ladder, recursion tree, comic bursts, chapter stings, captions and camera
 - a director pattern: one file that cues the persistent subject and the camera by line id
-- the 62-second mini film, as working demo scenes
+- the 71-second mini film, as working demo scenes
 
 Every skill in this family makes the same thing: a finished, narrated MP4 with a natural voice, music and
 effects baked in, built through a state machine that survives interruptions and refuses to deliver anything
@@ -158,7 +158,7 @@ tv-range bt709, no audio.
 - **Budget reached:** the log prints `Stopping cleanly` (exit code 3), or the job was killed. Run the same
   command again; it continues from the first unfinished segment.
 - **Speed measured here:** 3.9 to 6.5 fps at concurrency 2 on a lightly loaded 4-core machine, and 1.8 to 2.3
-  fps under heavy load. The mini film (62 s) takes 5 to 16 minutes; a 7.4-minute film took about 25 minutes
+  fps under heavy load. The mini film (its earlier 62 s cut; now 71 s) takes 5 to 16 minutes; a 7.4-minute film took about 25 minutes
   at concurrency 4.
 
 ```bash

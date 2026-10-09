@@ -126,7 +126,7 @@ class Problem(FilmScene):
         dec = InputDecoder("flights", FLIGHTS, per_row=1, size=32,
                            more=[("src = 0", CYAN), ("dst = 3", AMBER), ("k = 1", CORAL)])
         dec.move_to([3.65, 0.1, 0])
-        self.chapter_card(also=lambda: [*g.appear_nodes(), *dec.write()])   # p1 is playing when the card is gone
+        self.chapter_card(also=lambda: [*g.appear_nodes(), *dec.write()])   # on screen as p1 starts
 
         per = self.split(L["p2"].voiceAt - 0.1, len(FLIGHTS))   # all five land before p2 speaks
         for i, (u, v, w) in enumerate(FLIGHTS):            # each entry flies into its edge
@@ -280,7 +280,7 @@ class Approaches(FilmScene):
         # nothing in this chapter refers to them); settle() in back_home brings them back
         self.chapter_card(also=lambda: [pose(g, (4.8, 2.3), 0.4, weights=False), FadeIn(head),
                                         *lad.show_heads()])
-        self.play(*lad.reveal(0), run_time=0.3)              # the stage is back ~0.6 s into x1: land before "memo"
+        self.play(*lad.reveal(0), run_time=0.3)              # the stage is back as x1 starts: land before "memo"
         x1 = L["x1"]
         self.until(x1.said("memo") - 0.55)
         self.play(*lad.reveal(1), run_time=0.5)

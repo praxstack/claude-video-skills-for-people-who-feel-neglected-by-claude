@@ -20,12 +20,15 @@ Usage:
                                                     <stills>/legibility.json and marked copies in <stills>/legibility/
   python3 legibility.py a.png b.jpg ...             checks these images only (prints, writes nothing)
   python3 legibility.py --video out/x.mp4 --every 5 samples the finished film
+  python3 legibility.py --video out/x.mp4 --fps 4    follows text through the moving film: a text under the bar
+                                                    for --dwell seconds (0.5) or longer fails; shorter dips are motion
 Exit status 1 when any text breaks a rule. Open the marked copies: red boxes are failures, with the measurement.
 """
 import argparse
 import glob
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -189,6 +192,69 @@ def check(paths, min_px, min_cr, min_cr_large=None, large_px=32, conf_min=0.7, c
     return out
 
 
+def iou(a, b):
+    x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0, x1 - x0) * max(0, y1 - y0)
+    area = lambda r: max(1, (r[2] - r[0]) * (r[3] - r[1]))
+    return inter / float(area(a) + area(b) - inter)
+
+
+def same_words(a, b):
+    """OCR of one text varies a little from frame to frame (a fade drops a letter); two different texts do not
+    read alike."""
+    import difflib
+    norm = lambda s: " ".join(str(s).lower().split())  # noqa: E731
+    return difflib.SequenceMatcher(None, norm(a), norm(b)).ratio() >= 0.6
+
+
+def dwell(report, times, step, min_dwell):
+    """Follow each failing text through consecutive frames (the same text in the same place: boxes overlap by
+    IoU >= 0.3 and the words read alike, or the same words within 60 px) and return its runs as {text, start, end, frames, worst}. A text that pops, fades or flies
+    is under the bar for a frame or two and that is motion; a run of `min_dwell` seconds or more is a text a viewer
+    is asked to read while it is unreadable."""
+    runs, open_ = [], []
+    for k, r in enumerate(report):
+        nxt = []
+        for t in r["fails"]:
+            hit = None
+            for o in open_:
+                close = (t["text"] == o["text"] and abs(t["box"][0] - o["box"][0]) < 60 and abs(t["box"][1] - o["box"][1]) < 60)
+                # overlap alone is not enough: one caption fading out where the next fades in is two texts
+                if o["last"] == k - 1 and ((iou(t["box"], o["box"]) >= 0.3 and same_words(t["text"], o["text"])) or close):
+                    hit = o
+                    break
+            if hit:
+                open_.remove(hit)
+                hit.update(last=k, box=t["box"], frames=hit["frames"] + 1)
+                hit["worst"] = (min(hit["worst"][0], t["px"]), min(hit["worst"][1], t["contrast"]))  # each on its own
+                nxt.append(hit)
+            else:
+                nxt.append({"text": t["text"], "box": t["box"], "first": k, "last": k, "frames": 1,
+                            "worst": (t["px"], t["contrast"]), "why": t["fail"]})
+        runs += [o for o in open_ if o not in nxt]
+        open_ = nxt
+    runs += open_
+    out = []
+    for o in runs:
+        span = (o["last"] - o["first"] + 1) * step
+        out.append({"text": o["text"], "start": round(times[o["first"]], 2), "end": round(times[o["last"]] + step, 2),
+                    "seconds": round(span, 2), "frames": o["frames"], "box": o["box"], "why": o["why"],
+                    "worst_px": round(o["worst"][0], 1), "worst_contrast": o["worst"][1], "long": span >= min_dwell - 1e-6})
+    return sorted(out, key=lambda o: (-o["seconds"], o["start"]))
+
+
+def sample(video, fps, outdir, start=None, end=None):
+    cmd = ["ffmpeg", "-v", "error"] + (["-ss", str(start)] if start is not None else []) + ["-i", video]
+    if end is not None:
+        cmd += ["-t", str(end - (start or 0))]
+    # PNG, not JPEG: JPEG's 4:2:0 chroma blurs coloured text into its ground (a 5.16:1 label measured 4.39:1)
+    cmd += ["-vf", f"fps={fps}", os.path.join(outdir, "f%05d.png")]
+    subprocess.run(cmd, check=True)
+    paths = sorted(glob.glob(os.path.join(outdir, "f*.png")))
+    t0 = start or 0.0
+    return paths, [t0 + (i + 0.5) / fps for i in range(len(paths))]
+
+
 def mark(cv2, report, outdir):
     os.makedirs(outdir, exist_ok=True)
     for r in report:
@@ -216,6 +282,10 @@ def main():
     ap.add_argument("--min-contrast-large", type=float, default=None,
                     help="contrast for text of --large-px and more (default: the same 4.5; the gate accepts nothing lower)")
     ap.add_argument("--large-px", type=float, default=32)
+    ap.add_argument("--fps", type=float, default=None,
+                    help="with --video: sample this many frames a second and follow each failing text from frame to frame")
+    ap.add_argument("--dwell", type=float, default=0.5,
+                    help="with --fps: a text under the bar for this long or longer fails (default 0.5 s)")
     ap.add_argument("--json", action="store_true", help="print the full report as JSON")
     a = ap.parse_args()
     tmp = None
@@ -226,11 +296,27 @@ def main():
         stills = os.path.join(root, cfg.get("stills", "stills"))
         paths = sorted(p for p in glob.glob(os.path.join(stills, "*")) if p.lower().endswith((".png", ".jpg", ".jpeg"))
                        and "sheet" not in os.path.basename(p))
+    elif a.video and a.fps:
+        tmp = tempfile.mkdtemp(prefix="legib-")
+        paths, times = sample(a.video, a.fps, tmp)
+        rep = check(paths, a.min_px, a.min_contrast, a.min_contrast_large, a.large_px)
+        runs = dwell(rep, times, 1.0 / a.fps, a.dwell)
+        long_ = [o for o in runs if o["long"]]
+        for o in runs:
+            tag = "FAIL" if o["long"] else "motion"
+            print(f"  {tag:6s} {o['start']:6.2f}-{o['end']:6.2f}s ({o['seconds']:.2f} s, {o['frames']} frames) "
+                  f"worst {o['worst_px']:.0f} px {o['worst_contrast']}:1  \"{o['text'][:50]}\"")
+        print(f"\n{len(paths)} frames at {a.fps:g} fps; {len(runs)} texts dip under the bar; "
+              f"{len(long_)} stay under it {a.dwell:g} s or longer")
+        if a.json:
+            print(json.dumps(runs, indent=1))
+        shutil.rmtree(tmp, ignore_errors=True)
+        sys.exit(1 if long_ else 0)
     elif a.video:
         tmp = tempfile.mkdtemp(prefix="legib-")
-        subprocess.run(["ffmpeg", "-v", "error", "-i", a.video, "-vf", f"fps=1/{a.every}", "-q:v", "2",
-                        os.path.join(tmp, "t%04d.jpg")], check=True)
-        paths = sorted(glob.glob(os.path.join(tmp, "*.jpg")))
+        subprocess.run(["ffmpeg", "-v", "error", "-i", a.video, "-vf", f"fps=1/{a.every}",
+                        os.path.join(tmp, "t%04d.png")], check=True)   # PNG: see sample()
+        paths = sorted(glob.glob(os.path.join(tmp, "*.png")))
     else:
         paths = a.images
     if not paths:

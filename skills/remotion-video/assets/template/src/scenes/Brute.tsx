@@ -17,8 +17,9 @@ const LH = 140; // four levels end at y 654; the ghost fan below them ends at y 
 const nodes = (): TNode[] => {
   const b = f('b1');
   return [
-    {id: 'r', label: '0', at: b},
-    {id: 'a', parent: 'r', label: '1', sub: '100', at: b + sec(0.3)},
+    // the root and its only flight (0 -> 1) arrive with the map as the sting leaves; the tree branches on the voice
+    {id: 'r', label: '0', at: fStart('b1', 0.4)},
+    {id: 'a', parent: 'r', label: '1', sub: '100', at: fStart('b1', 0.65)},
     {id: 'b', parent: 'a', label: '2', sub: '200', at: b + sec(0.65)},
     {id: 'c', parent: 'a', label: '3', sub: '700', at: b + sec(0.65), tone: 'win', toneAt: b + sec(1.7)},
     {id: 'd', parent: 'b', label: '0', sub: '300', at: b + sec(1.0), tone: 'cut', toneAt: b + sec(1.45)},

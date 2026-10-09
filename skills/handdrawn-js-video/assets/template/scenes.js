@@ -1,5 +1,5 @@
 // scenes.js: THE FILM. This is the file you replace for a new video; the kit (kit/*.js) stays.
-// It implements examples/mini/script.json (14 lines, ~62 s): LC 787 Cheapest Flights Within K Stops.
+// It implements examples/mini/script.json (14 lines, ~71 s): LC 787 Cheapest Flights Within K Stops.
 //
 // How to read it: buildFilm() declares everything once. Every time is taken from the voice timing by line id
 // (vAt('p4', 0.5) = halfway through line p4's words, sayAt('p4', 'answer') = when the word is spoken), so a
@@ -80,7 +80,7 @@ function buildFilm() {
   // ================================================================ 1 · the problem
   // the raw input, written by hand; every flight flies from the note to its arrow on the map
   const nt = note({ w: 560, h: 690, rule: 56, first: 108, keys: slideKeys(96, 196, ch(1) - 0.3, lStart('b1') - 0.75, [-900, 40], [-950, 60]) });
-  g.showNodes(vAt('p1', 0.02), 0.14);
+  g.showNodes(ch(1) + 0.2, 0.14); // as the chapter change lifts, so the cities are on the board before the voice starts
   nt.line(0, 'n = 4', vAt('p1', 0.0), { dur: 0.5 });
   nt.line(1, 'flights:', sayAt('p1', 'Each flight') - 0.1, { dur: 0.4 });
   nt.line(1, '[from, to, price]', sayAt('p1', 'Each flight') + 0.3, { x: 230, color: S.accent, size: 40, dur: 0.5 }); // written as "Each flight is" is said
@@ -115,7 +115,7 @@ function buildFilm() {
   nt.ring(9, { at: tA + 0.7, until: lEnd('p4'), from: 10, color: S.good });
 
   // ================================================================ 2 · brute force: the tree of every route
-  const tb = vAt('b1');
+  const tb = Math.min(vAt('b1'), ch(2)); // the tree grows as the map steps aside and the chapter label lands, before the voice
   const TREE = [ // [city, x, y, parent, appear offset]
     [0, 540, 250, -1, 0.0], [1, 540, 410, 0, 0.35], [2, 400, 570, 1, 0.75], [3, 680, 570, 1, 0.9], [0, 330, 730, 2, 1.15], [3, 490, 730, 2, 1.3],
   ];
@@ -185,7 +185,7 @@ function buildFilm() {
 
   // ================================================================ 5 · C++ and the dry run
   const code = codeCard({ code: CODE, size: 32, lh: 38, padT: 76, title: 'C++', keys: slideKeys(96, 198, ch(5) - 0.45, lStart('o1'), [-1300, 0], [-1400, 0], -0.008) });
-  code.reveal(1, 6, ch(5) - 0.1, 0.7).reveal(7, 17, ch(5) + 0.6, 1.1);
+  code.reveal(1, 6, ch(5) + 0.6, 0.4).reveal(7, 17, ch(5) + 0.95, 1.1); // written once the chapter-change dim has lifted (ch + 0.6): text under it is < 4.5:1
   const dry = table({ cols: ['city 0', 'city 1', 'city 2', 'city 3'], rows: ['start', 'round 0', 'round 1'], cw: 108, rh: 74, labelW: 128, at: ch(5) + 0.2,
     keys: slideKeys(1226, 556, ch(5) - 0.3, lStart('o1') + 0.1, [800, 0], [900, 0], 0.01) });
   const c0 = vAt('c1', 0.0), rz = sayAt('c1', 'Round zero'), ro = sayAt('c1', 'Round one');

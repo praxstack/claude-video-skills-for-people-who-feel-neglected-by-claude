@@ -350,7 +350,7 @@ mkdir -p build && nohup node $S/capture.mjs --page source/index.html --out build
 ```
 
 Stills take about 0.3 s each. Measured here on 4 CPUs shared with eight other render jobs (load average
-25-43): `--bench` 6.8-8.2 frames/s for one worker; the 62 s mini film (1867 frames) in 10.1 min with 2 workers
+25-43): `--bench` 6.8-8.2 frames/s for one worker; the mini film's earlier 62 s cut (1867 frames) in 10.1 min with 2 workers
 (3.1 frames/s overall). On a quiet 4-core machine expect 25-30 frames/s with 4 workers (the bake-off film
 rendered at about 30), so a 6-minute film (10,800 frames) takes 6-8 minutes.
 Segments (20 s) are recorded in `build/segments/manifest.json`; if a run stops (budget, crash, 2-hour cap),

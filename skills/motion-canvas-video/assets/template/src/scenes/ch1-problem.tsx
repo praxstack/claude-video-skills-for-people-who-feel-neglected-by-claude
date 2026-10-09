@@ -4,21 +4,21 @@
 // animations without blocking (`yield all(...)` runs them alongside), so a long animation can never push
 // the next cue late. Use `yield*` only when the next step must wait for the animation to finish.
 import {all, chain, delay, sequence} from '@motion-canvas/core';
-import {C, Chip, Counter, burst, floatUp, pointIn, vanish, voiceEnd, waitUntilCue, waitUntilLine, waitUntilTime} from '../kit';
+import {C, Chip, Counter, burst, cardOut, floatUp, pointIn, vanish, voiceEnd, waitUntilCue, waitUntilLine, waitUntilTime} from '../kit';
 import {EDGES} from './data';
 import type {Film} from './film-context';
 
 export function* problem(f: Film) {
   const {w, g, cam, input} = f;
 
-  // p1: four cities pop in; each flight entry flies from the input text onto its arrow
-  yield* waitUntilLine('p1');
-  yield all(input.showRow(1), delay(0.2, input.mark(1, 0, C.accent)), g.popNodes(0.12, 0.5));
+  // p1: the whole input and four cities come in as the chapter card leaves (on screen when "Four cities" is
+  // said); each flight entry flies from the input text onto its arrow
+  yield* waitUntilTime(cardOut(1));
+  yield all(input.showRow(1), input.showRow(0), delay(0.2, input.mark(1, 0, C.accent)), g.popNodes(0.12, 0.5));
   yield* waitUntilCue('p1', 'Each flight', -0.15);
   // 0.32 s apart: at most two flights are in the air at once, and they never cross
   yield sequence(
     0.32,
-    input.showRow(0, 0.3),
     // the arrow draws under the flight; its pill pops (0.25 s into drawEdge, 0.33 s into the 0.5 s flight)
     // while the entry fades onto it, so the number hands over from text to pill without a gap
     ...EDGES.map((e, i) => all(input.fly(0, i, w.top, g.edge(e.from, e.to).pill, 0.5), delay(0.08, g.drawEdge(e.from, e.to, 0.45)))),

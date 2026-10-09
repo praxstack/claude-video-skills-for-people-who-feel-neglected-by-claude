@@ -72,8 +72,9 @@ function* problem(st: Stage, g: Graph): ThreadGenerator {
   const stopB = g.badge(1, 'STOP 1', C.acc);
   // Dense lines: schedule each beat at its own cue, in parallel, so one long animation never delays the next.
   yield* all(
-    // p1: four cities pop in; the input types in; entry 0 is decoded; every entry flies into the map
-    when(cue('p1', 'four') - 0.1, all(g.popNodes(undefined, 0.12), nBig.in(), delay(0.4, nSub.opacity(1, 0.4)))),
+    // p1: the four cities and n = 4 are in as the chapter card leaves (on screen when the voice starts), then the
+    // input types in, entry 0 is decoded and every entry flies into the map
+    when(CARD[1].outAt, all(g.popNodes(undefined, 0.1), delay(0.15, nBig.in()), delay(0.5, nSub.opacity(1, 0.4)))),
     when(cue('p1', 'each flight') - 0.2, dec.type(0.06, 0.22)),
     // FROM / TO / PRICE land together just before the voice says "from" (no label still fading in mid-line)
     when(cue('p1', 'from,') - 0.6, dec.annotate(0, ['FROM', 'TO', 'PRICE'], C.acc, 0.12)),
@@ -123,16 +124,17 @@ function* bruteForce(st: Stage, g: Graph): ThreadGenerator {
   const fan = new Fan({levels: 5, branch: 3, width: 1000, step: 96, x: 370, y: -290, hot: 2});
   st.world.add(fan.root);
   const bo = bigO('n', 'k+1', {size: 112, fill: textOf(C.acc)});
-  bo.position([370, 228]);
+  bo.position([370, 196]); // with boSub, clear of the caption scrim even under the 1.04 push (at y 312 the scrim took the label to 4.1:1)
   bo.opacity(0);
   bo.scale(0.8);
   st.world.add(bo);
-  const boSub = label('EVERY ROUTE, AGAIN AND AGAIN', {x: 370, y: 312});
+  const boSub = label('EVERY ROUTE, AGAIN AND AGAIN', {x: 370, y: 274});
   boSub.opacity(0);
   st.world.add(boSub);
   yield* all(
+    // the fan grows as the card leaves and is whole when the voice starts (the subject is on screen at the first word)
+    when(CARD[2].outAt, fan.grow(0.08, 0.25)),
     when(CARD[2].clearAt - 0.4, all(
-      fan.grow(0.3),
       st.cam.to({x: 90, y: 0, zoom: 1.04}, 2.6),
       sequence(0.4, g.light(0, 1, C.mint, 0.3), g.light(1, 3, C.mint, 0.3)),
     )),

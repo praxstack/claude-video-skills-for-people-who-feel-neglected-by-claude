@@ -134,7 +134,7 @@ export function buildFilm({ stage, ui }) {
     tl.to(dec.p, { on: 1 }, enter('p1'), 0.4);
     tl.to(dec.row(0), { on: 1 }, enter('p1') + 0.05, 0.35);
     dec.target('n', new Vector3(0, 0.5, 0)).send(tl, 'n', enter('p1') + 0.15, 0.55);
-    NODES.forEach((n, i) => tl.to(g.n(n.id), { rise: 1 }, at('p1', 0.12) + i * 0.13, 0.65, 'outBack'));   // behind the banner
+    NODES.forEach((n, i) => tl.to(g.n(n.id), { rise: 1 }, start('p1') + 0.1 + i * 0.13, 0.65, 'outBack'));   // behind the banner, up before the voice
     // the flight rows land first (quick stagger), then each flight flies from its row into its arc
     tl.to(dec.row(1), { on: 1 }, word('p1', 'Each flight') - 0.3, 0.3);
     EDGES.forEach((_, i) => tl.to(dec.row(2 + i), { on: 1 }, word('p1', 'Each flight') - 0.2 + i * 0.08, 0.3));
@@ -354,7 +354,7 @@ export function buildFilm({ stage, ui }) {
     light(allEdges, 'idle', o, 0.3);
     light([[0, 1], [1, 3]], 'good', o + 0.1, 0.4);
     const recap = new Card(ui, { kicker: 'RECAP', big: 'k stops → k + 1 rounds', small: 'Copy before you update · O(k·E) time · O(n) space', top: 150 });
-    tl.to(recap.p, { on: 1 }, at('o1'), 0.5, 'outBack');
+    tl.to(recap.p, { on: 1 }, at('o1') + 1.0, 0.5, 'outBack'); // after the pull-back clears the labels: under the card they read 1.4:1
     fly(tok, [0, 1, 3], at('o1', 0.1), 1.8);
     tl.to(tok.p, { jump: 0 }, at('o1', 0.75) - 0.01, 0.01).to(tok.p, { jump: 1 }, at('o1', 0.75), 0.55, 'linear');
     tl.to(tok.p, { jump: 0 }, at('o1', 0.75) + 0.6, 0.01).to(tok.p, { jump: 1 }, at('o1', 0.75) + 0.62, 0.55, 'linear');

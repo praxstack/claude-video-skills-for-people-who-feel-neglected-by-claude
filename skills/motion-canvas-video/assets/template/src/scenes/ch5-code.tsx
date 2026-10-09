@@ -1,7 +1,7 @@
 // Chapter 5: the C++ and a dry run on Example 1 (c1, o1). Code on the left with the active line
 // highlighted; the subject top right fires the edge that each table cell comes from.
 import {all, chain, delay} from '@motion-canvas/core';
-import {C, Chip, CodePanel, Table, burst, chapter, waitUntilCue, waitUntilLine, waitUntilTime} from '../kit';
+import {C, Chip, CodePanel, Table, burst, cardOut, chapter, waitUntilCue, waitUntilLine, waitUntilTime} from '../kit';
 import {CODE, CPP} from './data';
 import type {Film} from './film-context';
 
@@ -24,9 +24,9 @@ export function* codeAndDryRun(f: Film) {
     headLabel: 'dist',
   });
   w.hud.add(t.node);
-  // the panel (code already in it) fades in once the chapter card has all but left, never under the card
+  // the panel (code already in it) fades in as the chapter card leaves, with the subject
   yield* cp.reveal(Infinity, 0);
-  yield* waitUntilLine('c1', -0.12);
+  yield* waitUntilTime(cardOut(5));
   yield cp.show(0.35);
 
   // c1: start row, round 0, round 1 (each cell lands as its edge fires on the graph). The start row pops in

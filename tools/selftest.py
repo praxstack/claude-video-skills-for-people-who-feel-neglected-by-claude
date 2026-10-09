@@ -417,6 +417,10 @@ def test_voice_cache(tmp):
     fallback_key = {"engine": "edge-tts", "voice": "en-US-AriaNeural", "speed": 1.05, "lang": None, "say": "hi", "request": req}
     check(v.same_request(fallback_key, dict(req)), "a clip a fallback engine made is reused for the same request")
     check(not v.same_request(fallback_key, dict(req, speed=1.0)), "a different speed re-voices")
+    legacy = {"engine": "kokoro", "voice": "af_heart", "speed": 1.05, "lang": None, "say": "One. Two."}
+    lreq = {"engine": "auto", "voice": "af_heart", "speed": 1.05, "lang": None}
+    check(v.same_request(legacy, dict(lreq, sentence_pause=0.0)) and not v.same_request(legacy, dict(lreq, sentence_pause=0.3)),
+          "a clip from before sentence pauses is re-voiced when a pause is asked")
     proj = os.path.join(tmp, "voice-ids")
     os.makedirs(proj)
     json.dump({"meta": {"title": "t", "engine": "kokoro"}, "lines": [{"id": "../../evil", "say": "hi", "cap": "hi", "chapter": 0}]},
@@ -808,6 +812,183 @@ def test_themes(tmp):
     check(failed(v.gate_visuals(pr), "registry"), "an unknown theme id fails instead of silently using the kit palette")
 
 
+def test_timing_pace(tmp):
+    print("timing and pace")
+    v = load("voice")
+    import argparse
+    a = argparse.Namespace(intro_lead=0.4, chapter_gap=0.8, lead=0.25, pad=0.35, outro_tail=1.0, chapter_lead=1.0)
+    script = {"meta": {"chapters": ["Intro", "One", "Two"]}, "lines": [
+        {"id": "a", "chapter": 0, "cap": "a", "say": "a"}, {"id": "b", "chapter": 1, "cap": "b", "say": "b"},
+        {"id": "c", "chapter": 1, "cap": "c", "say": "c"}, {"id": "d", "chapter": 2, "cap": "d", "say": "d", "lead": 0.5}]}
+    T = v.build_timing(script, {"a": 1.0, "b": 1.0, "c": 1.0, "d": 1.0}, a)
+    L = {ln["id"]: ln for ln in T["lines"]}
+    gap = lambda i: round(L[i]["voiceAt"] - L[i]["start"], 3)
+    check(gap("a") == 0.25 and gap("b") == 1.0 and gap("c") == 0.25,
+          "a chapter's first line waits chapter_lead (1 s) for the card; the film's first line and later lines keep lead")
+    check(gap("d") == 0.5, "a line's own lead wins over chapter_lead")
+    check(T["chapters"][1]["start"] == L["b"]["start"], "a chapter starts where its first line's slot starts (the card's time)")
+    if not have("numpy"):
+        return skip("say_line needs numpy")
+    import numpy as np
+    calls = []
+
+    class Eng:
+        def say(self, text):
+            calls.append(text)
+            return np.full(int(0.5 * v.SR), 0.3, dtype=np.float32)
+    x = v.say_line(Eng(), "From zero to one. Is that a stop? Yes", 0.3)
+    check(calls == ["From zero to one.", "Is that a stop?", "Yes"], "a line is voiced one sentence at a time")
+    check(abs(len(x) / v.SR - (1.5 + 2 * 0.3)) < 0.01, "sentences are joined by sentence_pause seconds of silence")
+    calls.clear()
+    v.say_line(Eng(), "Use 3.5 or k = 2. Done", 0.3)
+    check(calls == ["Use 3.5 or k = 2.", "Done"], "a decimal point does not split a sentence")
+    calls.clear()
+    v.say_line(Eng(), "One. Two", 0)
+    check(calls == ["One. Two"], "sentence_pause 0 voices the line in one call, as before")
+    check(v.sentences('He said "stop." Then left.') == ['He said "stop."', "Then left."]
+          and v.sentences("東京です。大阪です！次") == ["東京です。", "大阪です！", "次"],
+          "a closing quote, and Japanese or Chinese 。？！ with no space after, end a sentence")
+    check(v.sentences("Use a heap, e.g. a min-heap. Dr. Rao and J. K. agree. No. Next")
+          == ["Use a heap, e.g. a min-heap.", "Dr. Rao and J. K. agree.", "No.", "Next"],
+          "e.g., Dr. and initials do not end a sentence; a short word like No. still does")
+    grab = lambda p: (lambda t: t[t.index("ABBREV ="):t.index("return [p for p in out if p]")])(open(p).read())
+    check(grab(os.path.join(S, "voice.py")) == grab(os.path.join(S, "edge_voice_swap.py")),
+          "edge_voice_swap.py splits sentences exactly as voice.py does")
+    st = load("vstate")
+    one = lambda ch, say, **kw: {"chapter": ch, "say": say, **kw}
+    sc = {"meta": {"chapters": ["a", "b"], "speed": 1.0, "sentence_pause": 0.3, "chapter_lead": 1.0},
+          "lines": [one(0, "One two three. Four five six."), one(1, "Seven eight nine.")]}
+    base = 9 / 3.0 + 0.6 * 2 + 0.8 + 0.4
+    check(abs(st.estimate_seconds(sc) - (base + 0.3 + 0.75)) < 1e-6,
+          "the length estimate counts sentence pauses and the chapter lead")
+    sc["lines"][1]["lead"] = 0.5
+    sc["meta"]["sentence_pause"] = 0
+    check(abs(st.estimate_seconds(sc) - base) < 1e-6,
+          "a line with its own lead, or sentence_pause 0, adds nothing to the estimate")
+
+
+def test_moving_text(tmp):
+    print("moving text")
+    L = load("legibility")
+    f = lambda text, box, px=20.0, c=3.0: {"text": text, "box": box, "px": px, "contrast": c, "fail": ["small"]}
+    report = []
+    for k in range(12):
+        word = "INTUITON" if k == 6 else "INTUITION"                                        # OCR drops a letter once
+        fails = [f(word, [100, 500 + k, 600, 600 + k], 40, 4.2)] if k >= 2 else []   # at rest from frame 2 on
+        if k == 3:
+            fails.append(f("the old caption fades out", [400, 950, 1500, 1000]))             # a caption swap: one frame
+        if k == 4:
+            fails.append(f("as the next one fades in", [420, 950, 1480, 1000]))              # each, in the same place
+        if k == 5:
+            fails.append(f("fading", [1200, 200, 1500, 250]))                                 # one frame: motion
+        if k in (8, 9):
+            fails.append(f("flying", [200 + 400 * k, 800, 500 + 400 * k, 850]))               # moves 400 px a frame
+        report.append({"fails": fails})
+    times = [(k + 0.5) / 4 for k in range(12)]
+    runs = L.dwell(report, times, 0.25, 0.5)
+    by = {}
+    for r in runs:
+        by.setdefault(r["text"], []).append(r)
+    check(len(by["INTUITION"]) == 1 and by["INTUITION"][0]["long"] and by["INTUITION"][0]["seconds"] == 2.5,
+          "a failing text that stays put is followed across frames into one long run")
+    check(not by["fading"][0]["long"], "a text failing for one frame (a fade) is motion, not a failure")
+    w = L.dwell([{"fails": [f("label", [0, 0, 100, 40], 20.0, 4.0)]}, {"fails": [f("label", [0, 0, 100, 40], 30.0, 2.0)]}],
+                [0.125, 0.375], 0.25, 0.5)[0]
+    check(w["worst_px"] == 20.0 and w["worst_contrast"] == 2.0, "a run reports its smallest size and lowest contrast, each from its own frame")
+    check(all(not r["long"] for r in by["flying"]) and len(by["flying"]) == 2,
+          "a text flying across the frame is not joined into a run")
+    check(not any(r["long"] for r in runs if "caption" in r["text"] or "next one" in r["text"]),
+          "two captions swapping in one place are two texts, not one run")
+    vs = load("vstate")
+    check("moving-text" in vs.QA_HARD_CHECKS, "the qa gate requires the moving-text check")
+    if not (have("numpy") and have(exe="ffmpeg")):
+        return skip("qa.py needs numpy and ffmpeg")
+    q = load("qa")
+    check(hasattr(q, "moving_text") and hasattr(q, "chapter_entry"), "qa.py has the moving-text and chapter-entry checks")
+    blank = os.path.join(tmp, "blank.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=320x180:d=4", "-pix_fmt", "yuv420p", blank], check=True)
+    ce = q.chapter_entry(blank, {"lines": [{"chapter": 0, "voiceAt": 0.5}, {"chapter": 1, "voiceAt": 2.0}]})
+    check(ce == [(1, 2.0, 0.0)], f"a chapter still blank a second after its first word is reported late ({ce})")
+
+
+
+def test_sample_grid(tmp):
+    print("sample grid and chapter stills")
+    if not (have(exe="ffmpeg") and have("numpy")):
+        return skip("needs ffmpeg and numpy")
+    import numpy as np
+    L = load("legibility")
+    # a 30 fps film whose frame n has luma 2n: the frame a sample shows says which source frame it was
+    v = os.path.join(tmp, "grid.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=64x64:r=30:d=4,geq=lum='N*2':cb=128:cr=128",
+                    "-pix_fmt", "yuv420p", "-c:v", "libx264", "-qp", "0", v], check=True)
+    def shown(path):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], capture_output=True).stdout
+        return raw[64 * 32] / 2 / 30.0   # the film time of the source frame
+    d = os.path.join(tmp, "grid")
+    os.makedirs(d)
+    paths, times = L.sample(v, 2.0, d)
+    off = [abs(shown(p) - t) for p, t in zip(paths, times)]
+    check(max(off) <= 1 / 30 + 1e-3, f"sample() labels each frame with the time it shows (worst {max(off):.3f} s)")
+    f = os.path.join(tmp, "between.png")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{times[0] + 0.25:.3f}", "-i", v, "-frames:v", "1", f], check=True)
+    check(abs(shown(f) - (times[0] + 0.25)) <= 1 / 30 + 1e-3, "a seek to a sample's time + 0.25 s lands between two samples")
+    # chapter stills: off a caption swap, backward to the resting line, forward past a chapter's first line
+    proj = os.path.join(tmp, "stills")
+    os.makedirs(proj)
+    json.dump({"chapters": [{"n": 1, "name": "one", "start": 0.0, "end": 1.6}, {"n": 2, "name": "two", "start": 1.6, "end": 4.0}],
+               "lines": [{"id": "a", "chapter": 1, "voiceAt": 0.8, "voiceDur": 0.6, "start": 0.0},
+                         {"id": "b", "chapter": 2, "voiceAt": 2.0, "voiceDur": 0.5, "start": 1.6},
+                         {"id": "c", "chapter": 2, "voiceAt": 2.75, "voiceDur": 1.0, "start": 2.6}]},
+              open(os.path.join(proj, "timing.json"), "w"))
+    r = subprocess.run([sys.executable, os.path.join(S, "stills.py"), "--project", proj, "--video", v, "--at", "chapters"],
+                       capture_output=True, text=True)
+    got = {ln.split()[1]: float(ln.split()[2]) for ln in r.stdout.splitlines() if ln.startswith("still ")}
+    # ch1 45% = 0.72, 0.08 s before its first line (0.8): after it, 1.2; ch2 45% = 2.68, near line c (not first): 2.4
+    check(abs(got.get("ch1-one", 0) - 1.2) < 0.01 and abs(got.get("ch2-two", 0) - 2.4) < 0.01,
+          f"a chapter still moves off a caption swap the right way ({got})")
+
+def test_edge_swap(tmp):
+    print("edge voice swap")
+    if not (have(exe="ffmpeg") and have(exe="ffprobe") and have("numpy") and have("soundfile")):
+        return skip("the swap test needs ffmpeg, numpy and soundfile")
+    # edge-tts needs speech.platform.bing.com (blocked in the cloud sandbox), so a stand-in module speaks a 300 Hz
+    # tone; everything else (reading timeline.json, placing each line, mixing over bed.m4a, muxing) is the real script
+    fake = os.path.join(tmp, "fake")
+    os.makedirs(fake)
+    open(os.path.join(fake, "edge_tts.py"), "w").write(
+        "import subprocess\n"
+        "class Communicate:\n"
+        "    def __init__(self, text, voice):\n        self.text = text\n"
+        "    async def save(self, path):\n"
+        "        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=0.4', path], check=True)\n")
+    run = os.path.join(tmp, "run")
+    os.makedirs(run)
+    ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True, cwd=run)
+    ff("-f", "lavfi", "-i", "color=c=black:s=320x180:d=4", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+       "-t", "4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "film.mp4")
+    ff("-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "4", "-c:a", "aac", "bed.m4a")
+    json.dump([{"id": "a", "start": 0.5, "dur": 1.2, "say": "One. Two.", "pause": 0.4}, {"id": "b", "start": 2.5, "dur": 1.0, "say": "three", "pause": 0.4}],
+              open(os.path.join(run, "timeline.json"), "w"))
+    shutil.copy(os.path.join(S, "edge_voice_swap.py"), run)
+    r = subprocess.run([sys.executable, "edge_voice_swap.py", "en-IN-NeerjaNeural"], cwd=run, capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=fake))
+    out = os.path.join(run, "film-en-IN-NeerjaNeural.mp4")
+    ok = r.returncode == 0 and os.path.exists(out)
+    check(ok, "the swap writes <film>-<voice>.mp4" + ("" if ok else ": " + r.stderr[-400:]))
+    if not ok:
+        return
+    ff("-i", out, "-ac", "1", "-ar", "16000", "a.wav")
+    import numpy as np, soundfile as sf
+    x, sr = sf.read(os.path.join(run, "a.wav"))
+    loud = np.where(np.abs(x) > 0.05)[0] / sr
+    starts = [loud[0]] + [t for p, t in zip(loud, loud[1:]) if t - p > 0.3]
+    # line a is two sentences: a 0.4 s tone, the line's 0.4 s pause, the second tone
+    check(len(starts) == 3 and abs(starts[0] - 0.5) < 0.05 and abs(starts[2] - 2.5) < 0.05,
+          "each swapped line starts at its timeline time")
+    check(len(starts) == 3 and abs(starts[1] - 1.3) < 0.08, "a swapped line keeps the pause between its sentences")
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
@@ -815,7 +996,8 @@ def main():
                   test_pip_missing, test_whoosh, test_source_identity, test_qa_coverage, test_legibility,
                   test_captions, test_voice_cache, test_packaging, test_deliver_folder, test_voice_swap,
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
-                  test_shared_sync, test_frontmatter, test_themes):
+                  test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
+                  test_edge_swap):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)

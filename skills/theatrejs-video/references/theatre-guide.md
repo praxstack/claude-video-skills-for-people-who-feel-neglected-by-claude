@@ -27,10 +27,11 @@ mkdir -p source && cp -r $SKILL/assets/template/. source/ && (cd source && npm c
 ```
 
 Pinned (package.json, exact): `@theatre/core 0.7.2`, `esbuild 0.28.2`, `inter-ui 4.1.1` (Inter variable),
-`jetbrains-mono 1.0.6` (the NL files: no ligatures), `@fontsource/bangers 5.3.0` (comic bursts). 24 MB of
-node_modules, 8 packages; `npm ci` takes about 1.5 s from the npm cache, a few seconds cold. `npm run build`
+`jetbrains-mono 1.0.6` (the NL files: no ligatures), `@fontsource/bangers 5.3.0` (comic bursts), `playwright-core 1.56.1` (capture). About 33 MB of
+node_modules, 9 packages; `npm ci` takes about 1.5 s from the npm cache, a few seconds cold. `npm run build`
 takes about 0.3 s. Optional, never needed to render: `@theatre/studio 0.7.2` (section 9), `three 0.186.1`
-(section 10). Capture uses Playwright 1.56 and the Chromium in `/opt/pw-browsers` (found automatically).
+(section 10). Capture uses the template's `playwright-core` 1.56.1 (a devDependency, installed by `npm ci`) and the Chromium in
+`/opt/pw-browsers` (found automatically; on a laptop, `npx playwright install chromium` inside `source/`).
 No environment variables are needed here; `CHROMIUM=/path/to/chrome` overrides the browser.
 
 ## 2. Project anatomy
@@ -174,7 +175,10 @@ it. Add it to `components` in world.js. Keep imports DOM-free at module level (b
   from a spoken word. Pair it with `R.mood('night'|'ember'|'neon'|'dawn'|'dusk', t)` for a colour arc across the
   film. It returns `{ t0, end, back, shown }`: move the camera and the graph between `t0` and `back` (nobody sees
   it; `shots.js` uses `hidden(c)` for the duration), take the old chapter's panels off by `t0` and bring the new
-  ones in at `end` or later.
+  ones in at `end` or later. A chapter's first line has a 1 s lead (its voice starts 1 s after its slot start), so
+  anything the subject needs to be on screen (a graph appearing for the first time, as in chapter 1) enters at
+  `back`, as the card leaves, never at `T.at(first line)`: qa.py's `chapter-entry` check wants it there as the
+  voice starts.
 - **Decode an input:** `s.to('Decoder', { in: 1, rows: 11 }, ...)`, then per row
   `s.to(\`Decoder / fly ${i}\`, { u: 1 }, T.word(id, '...'), 0.9, 'inOut')` with the edge's `draw` and `label`
   tweened as the chip lands.
@@ -207,7 +211,7 @@ with no changes does not restart segments; changing anything in `source/` does (
 `node $S/capture.mjs --page source/index.html --stills 12.5,31 --stills-dir stills`.
 
 Measured here (4 CPUs shared with 8 other jobs, headless Chromium screenshots, 1080p30): 2 to 4 frames/s per
-worker in the bench; the 62 s demo rendered in 9 to 11 minutes with 2 workers (2.8 to 3.4 frames/s), so a
+worker in the bench; the demo's earlier 62 s cut rendered in 9 to 11 minutes with 2 workers (2.8 to 3.4 frames/s), so a
 6-minute film takes about 35 to 65 minutes with 2 workers: one 2-hour job. The output is about 11 Mbit/s.
 The cost is compositing and encoding, not JavaScript (`renderFrame` takes 3 to 7 ms). What makes it slower:
 each full-frame layer, live CSS `filter: blur()` on a moving element (3x), large `box-shadow`s, and anything

@@ -13,7 +13,7 @@ import interVar from 'inter-ui/variable/InterVariable.woff2';
 import jbBold from 'jetbrains-mono/fonts/webfonts/JetBrainsMonoNL-Bold.woff2';
 import bangers from '@fontsource/bangers/files/bangers-latin-400-normal.woff2';
 import { C, P, applyCssVars } from '../kit/tokens.js';
-import { clamp, mix, el, hex } from '../kit/util.js';
+import { clamp, mix, el, hex, css, setStyle, setText } from '../kit/util.js';
 import { timeline } from '../theatre/timing.js';
 import { compileFilm, schemaOf } from '../theatre/keys.js';
 import { createRig } from '../theatre/rig.js';
@@ -55,7 +55,8 @@ async function boot() {
   const label = (text) => { // number sprite
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     g.font = '800 72px "JB Mono"'; g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 70);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); s.scale.set(0.7, 0.7, 1); return s;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, depthWrite: false }));
+    s.scale.set(0.7, 0.7, 1); s.renderOrder = 10; return s; // drawn last: the edge tubes end at the puck centres and would cover it
   };
   const nodes = G.nodes.map((n) => {
     const g = new THREE.Group(); g.position.copy(W3(n.x, n.y));
@@ -79,6 +80,12 @@ async function boot() {
   });
 
   // ---- the 2D kit on top: HUD pieces + panels in screen space (no 2D graph: it is 3D now)
+  // the graph's text chips (edge weights, START/GOAL tags, value badges) as DOM at the projected 3D positions,
+  // under the panels and faded with the content, like the 2D graph's chips (the decoder's chips land on the weights)
+  const chips = el('div', { style: { position: 'absolute', left: '0px', top: '0px', width: '1920px', height: '1080px', pointerEvents: 'none' } }, vp);
+  const chip = (cls, st) => el('div', { class: cls, style: { position: 'absolute', left: '0px', top: '0px', whiteSpace: 'nowrap', opacity: '0', borderRadius: '12px', ...st } }, chips);
+  const GT = { weight: 32, tag: 30, badge: 34 };
+  const BADGE_AT = { tr: [1, -1], tl: [-1, -1], br: [1, 1], bl: [-1, 1], above: [0, -1], below: [0, 1] };
   const overlay = el('div', { class: 'layer-inner', style: { left: '0px', top: '0px' } }, vp);
   const hud = el('div', { class: 'hud' }, vp);
   const over = el('div', { class: 'hud hud-over' }, vp); // the chapter card, above everything Content fades
@@ -88,9 +95,16 @@ async function boot() {
   // the decoder's chips fly to where the 3D edge's midpoint is on screen
   const project = (v) => { const p = v.clone().project(camera); return [(p.x + 1) * 960, (1 - p.y) * 540]; };
   Wd.decoder.target = (to) => {
-    if (to.edge) { const [a, b] = to.edge.split('-'); const E = edges.find((x) => String(x.e.from) === a && String(x.e.to) === b); return project(E.curve.getPoint(0.5)); }
+    if (to.edge) { const [a, b] = to.edge.split('-'); const E = edges.find((x) => String(x.e.from) === a && String(x.e.to) === b); return project(E.curve.getPoint(0.5).applyMatrix4(E.mesh.matrixWorld)); }
     const N = nodes.find((x) => String(x.n.id) === String(to.node)); return project(N.g.position.clone().setY(0.6));
   };
+
+  for (const E of edges) E.chip = chip('mono', { padding: '2px 18px', background: css(C.plate, 0.94), color: C.ink, border: `2px solid ${css(C.chipStroke)}`, fontSize: `${GT.weight}px`, fontWeight: '700' });
+  for (const N of nodes) {
+    N.tag = chip('ui', { padding: '4px 16px', background: C.gold, color: C.onGold, border: `3px solid ${css(C.outline)}`, borderRadius: '9px', fontSize: `${GT.tag}px`, fontWeight: '900', letterSpacing: '2px' });
+    N.badge = chip('mono', { padding: '3px 15px', background: css(C.plate, 0.95), color: C.ink, border: `3px solid ${css(C.cool)}`, fontSize: `${GT.badge}px`, fontWeight: '800' });
+  }
+  const at = (e, [x, y], dx, dy, o, sc = 1) => { setStyle(e, 'opacity', o.toFixed(3)); if (o > 0.001) setStyle(e, 'transform', `translate(${(x + dx).toFixed(1)}px,${(y + dy).toFixed(1)}px) translate(-50%,-50%) scale(${sc.toFixed(3)})`); };
 
   const tgt = new THREE.Vector3();
   window.TOTAL = T.total;
@@ -98,7 +112,7 @@ async function boot() {
     const V = rig.values(t), cam = V.Camera, gp = V[G.id];
     // Content fade (chapter changes, see R.chapter): the 3D graph, the 2D panels and the HUD; the card stays
     const fadeA = clamp(V.Content ? V.Content.in : 1);
-    for (const e of [overlay, hud]) e.style.opacity = fadeA >= 0.999 ? '' : fadeA.toFixed(3);
+    for (const e of [chips, overlay, hud]) e.style.opacity = fadeA >= 0.999 ? '' : fadeA.toFixed(3);
     for (const N of nodes) N.g.traverse((o) => { if (o.material) { o.material.transparent = o.isSprite || fadeA < 0.999; o.material.opacity = fadeA; } });
     for (const g of tokens) g.traverse((o) => { if (o.material) { o.material.transparent = o.isSprite || fadeA < 0.999; o.material.opacity = fadeA; } });
     // Theatre Camera -> orbiting perspective camera (pan x/y, dolly z, orbit, tilt)
@@ -133,6 +147,20 @@ async function boot() {
       g.position.copy(W3(x, y, h)); g.lookAt(W3(x2, y2, h)); g.rotateY(-Math.PI / 2);
     });
     renderer.render(scene, camera);
+    // text chips at the projected positions (after the camera has moved, so they never swim)
+    for (const E of edges) {
+      const v = V[G.edgeKey(E.e.from, E.e.to)], o = clamp(v.label) * clamp((v.draw - 0.94) / 0.04);
+      if (o > 0.001) { setText(E.chip, E.e.w ?? ''); setStyle(E.chip, 'color', css(mix(C.ink, C.inkDim, clamp(v.dim)))); }
+      at(E.chip, project(E.curve.getPoint(0.5).applyMatrix4(E.mesh.matrixWorld)), 0, -30, o);
+    }
+    for (const N of nodes) {
+      const v = V[G.nodeKey(N.n.id)], p = project(N.g.position.clone().setY(0.2)), sc = Math.max(0.6, gp.s);
+      if (v.tag) setText(N.tag, v.tag);
+      at(N.tag, p, 0, 62 * sc + 14 * (1 - clamp(v.tagIn)), v.tag && N.g.visible ? clamp(v.tagIn * 5) : 0);
+      if (v.badge) setText(N.badge, v.badge);
+      const [ax, ay] = BADGE_AT[v.badgeAt || N.n.badgeAt || 'tr'] || BADGE_AT.tr;
+      at(N.badge, p, ax * 78 * sc, ay * (ax ? 56 : 84) * sc, v.badge && N.g.visible ? clamp(v.badgeIn * 5) : 0, 0.85 + 0.15 * Math.min(1.2, v.badgeIn));
+    }
     for (const c of flat) c.apply(V, t);
   };
   window.renderFrame(0);

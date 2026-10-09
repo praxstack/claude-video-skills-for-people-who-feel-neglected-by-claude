@@ -303,7 +303,11 @@ def main():
 def still_times(spec, timing):
     slug = lambda s: re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-")  # noqa: E731
     if spec == "chapters":
-        return [(f"ch{c['n']}-{slug(c['name'])}", c["start"] + 0.45 * (c["end"] - c["start"])) for c in timing["chapters"]]
+        # 45% into the chapter, moved off a caption swap (both captions faint for ~0.35 s): to just before it, where the
+        # previous line rests, or, at the chapter's first line (before it is the chapter card), just after it
+        off_swap = lambda t: next(((ln["voiceAt"] + 0.4 if next(x for x in timing["lines"] if x["chapter"] == ln["chapter"]) is ln
+                                else ln["voiceAt"] - 0.35) for ln in timing["lines"] if abs(t - ln["voiceAt"]) < 0.3), t)  # noqa: E731
+        return [(f"ch{c['n']}-{slug(c['name'])}", off_swap(c["start"] + 0.45 * (c["end"] - c["start"]))) for c in timing["chapters"]]
     if spec == "lines":
         return [(f"{ln['start']:07.2f}-{ln['id']}", ln["voiceAt"] + 0.7 * ln["voiceDur"]) for ln in timing["lines"]]
     if spec == "busy":
