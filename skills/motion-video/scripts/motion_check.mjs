@@ -36,12 +36,25 @@ async function loadChromium() {
     if (fs.existsSync(p)) { const m = await import(pathToFileURL(p).href); return m.chromium || m.default.chromium; }
   throw new Error('Playwright not found: npm ci (in source/; playwright-core is a devDependency)');
 }
-function chromiumPath() {
+// the same browser choice as capture.mjs: Ubuntu's /usr/bin/chromium-browser is often a script that hands over to the
+// snap, which Playwright cannot drive, so Playwright's own browser comes before any system one and a snap shim is skipped
+function snapShim(p) {
+  try {
+    if (fs.realpathSync(p).startsWith('/snap/')) return true;
+    const fd = fs.openSync(p, 'r'), b = Buffer.alloc(4096), n = fs.readSync(fd, b, 0, 4096, 0); fs.closeSync(fd);
+    const head = b.subarray(0, n).toString('latin1');
+    return head.startsWith('#!') && head.includes('snap');
+  } catch { return false; }
+}
+function chromiumPath(chromium) {
   if (process.env.CHROMIUM || process.env.CHROME) return process.env.CHROMIUM || process.env.CHROME;
   const c = ['/opt/pw-browsers/chromium'];
   try { for (const d of fs.readdirSync('/opt/pw-browsers')) if (/^chromium-\d+$/.test(d)) c.push(`/opt/pw-browsers/${d}/chrome-linux/chrome`); } catch { /* none */ }
-  c.push('/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
-  return c.find((p) => fs.existsSync(p));
+  const pinned = c.find((p) => fs.existsSync(p));
+  if (pinned) return pinned;
+  try { if (fs.existsSync(chromium.executablePath())) return undefined; } catch { /* not downloaded */ } // Playwright's own
+  return ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+    .find((p) => fs.existsSync(p) && !snapShim(p)); // undefined -> Playwright's default (npx playwright install chromium)
 }
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.csv': 'text/csv',
   '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav' };
@@ -56,7 +69,7 @@ const srv = await new Promise((res) => {
   s.listen(0, '127.0.0.1', () => res(s));
 });
 const chromium = await loadChromium();
-const browser = await chromium.launch({ executablePath: chromiumPath(), args: ['--no-sandbox', '--font-render-hinting=none'] });
+const browser = await chromium.launch({ executablePath: chromiumPath(chromium), args: ['--no-sandbox', '--font-render-hinting=none'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1920 } });
 const errors = [], warnings = [];
 page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));

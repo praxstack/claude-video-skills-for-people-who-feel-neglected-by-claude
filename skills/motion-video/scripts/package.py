@@ -28,7 +28,6 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP = {"node_modules", "media", "build", "dist", "out", ".cache", "__pycache__", ".venv", "venv", "stills",
         "segments", ".parcel-cache", ".vite", "output", "renders", ".git"}
-SCENE_TEXT = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".html", ".htm", ".css", ".json", ".py", ".vue", ".svelte")
 MARKER = ".video-deliver"  # written into every folder package.py delivers to
 
 
@@ -58,25 +57,6 @@ def symlinks_under(src):
             if os.path.islink(os.path.join(dp, n)):
                 out.append(os.path.relpath(os.path.join(dp, n), src))
     return out
-
-
-def scene_videos(src):
-    """The .mp4 and .mov files under the source that the scene's own code or markup names (a clip it plays): they
-    ship with source/. Any other video there is a render or a preview, left out to keep the package small."""
-    vids, code = [], []
-    for dp, dn, fn in os.walk(src):
-        dn[:] = [d for d in dn if d not in SKIP]
-        for n in fn:
-            if n.endswith((".mp4", ".mov")):
-                vids.append(os.path.normpath(os.path.join(dp, n)))
-            elif n.endswith(SCENE_TEXT) and os.path.getsize(os.path.join(dp, n)) < 4_000_000:
-                code.append(os.path.join(dp, n))
-    named = set()
-    for f in code if vids else []:
-        with open(f, encoding="utf-8", errors="ignore") as fh:
-            text = fh.read()
-        named |= {v for v in vids if os.path.basename(v) in text}
-    return named
 
 
 def unsafe_dest(root, dest, inside, src=None):
@@ -206,7 +186,7 @@ def main():
         over.append("pipeline (a file where the pipeline/ folder goes)")
     if over:
         sys.exit(f"the scene source has {', '.join(over)} in the way of what package.py adds to source/; rename or move them first")
-    keep = scene_videos(src)  # read now: nothing after the first write should be able to stop packaging
+    keep = vstate.scene_videos(src, SKIP)  # read now: nothing after the first write should be able to stop packaging
     notes = os.path.join(root, "NOTES.md")
     if not os.path.exists(notes):
         sys.exit("write NOTES.md first (start from: python3 vstate.py notes-md > NOTES.md, then fill it in)")
@@ -237,7 +217,7 @@ def main():
     if os.path.isdir(sd):
         shutil.rmtree(sd)  # unsafe_dest() refused a symlink here and any folder package.py did not make
     shutil.copytree(src, sd, symlinks=True, ignore=lambda d, names: [
-        n for n in names if n in SKIP or n.endswith((".mp4", ".mov")) and os.path.normpath(os.path.join(d, n)) not in keep])
+        n for n in names if n in SKIP or n.lower().endswith(vstate.VIDEO_EXT) and os.path.normpath(os.path.join(d, n)) not in keep])
     for f in ("brief.md", "script.json", "timing.json"):
         shutil.copy2(os.path.join(root, f), os.path.join(sd, f))
     if os.path.exists(os.path.join(root, "script.template.json")):  # a data clip's narration template (motion_fill.py)

@@ -308,6 +308,19 @@ def test_source_identity(tmp):
     pr.save()
     g = v.gate_visuals(pr)
     check(failed(g, "review of the stills is for the current scene source"), "a stills review attested before a scene edit fails the visuals gate")
+    pathlib.Path(pr.p("source", "scene.js")).write_text('clip.src = "clip.mp4";\n')
+    pathlib.Path(pr.p("source", "clip.mp4")).write_bytes(b"take one")
+    pathlib.Path(pr.p("source", "preview.mp4")).write_bytes(b"a render")
+    h3 = v.source_hash(pr)
+    pathlib.Path(pr.p("source", "clip.mp4")).write_bytes(b"take two")
+    h4 = v.source_hash(pr)
+    pathlib.Path(pr.p("source", "preview.mp4")).write_bytes(b"another render")
+    check(h3 != h4 and v.source_hash(pr) == h4, "a clip the scene plays counts in the source hash; a stray render does not")
+    os.makedirs(pr.p("stills"), exist_ok=True)
+    json.dump({"meta": {"title": "t", "chapters": ["a", "b", "c", "d"]}, "lines": []}, open(pr.p("script.json"), "w"))
+    for n in ("ch0.png", "ch1.png", "ch2.png", "sheet.png"):
+        pathlib.Path(pr.p("stills", n)).write_bytes(b"png")
+    check(failed(v.gate_visuals(pr), "review stills rendered"), "a contact sheet does not count as one of the chapter stills")
     if not have(exe="ffmpeg"):
         return skip("the render gate needs ffmpeg for a real render file")
     fresh = pr.p("build", "fresh.mp4")  # a real file the gate has never seen: it pins to the source as it is now

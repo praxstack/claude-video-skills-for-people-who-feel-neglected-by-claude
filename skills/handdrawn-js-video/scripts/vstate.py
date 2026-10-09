@@ -501,14 +501,39 @@ SOURCE_SKIP_DIRS = ("node_modules", ".git", "media", "build", "dist", "out", "__
 SOURCE_SKIP_EXT = (".mp4", ".mov", ".webm", ".pyc")
 
 
+SCENE_TEXT = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".html", ".htm", ".css", ".json", ".py", ".vue", ".svelte")
+VIDEO_EXT = (".mp4", ".mov", ".webm")
+
+
+def scene_videos(src, skip=SOURCE_SKIP_DIRS):
+    """The videos under the scene source that its own code or markup names (a clip it plays). They are part of the
+    scene: they count in its identity and ship with the package. Any other video there is a render or a preview."""
+    vids, code = [], []
+    for dp, dn, fn in os.walk(src):
+        dn[:] = [d for d in dn if d not in skip]
+        for n in fn:
+            if n.lower().endswith(VIDEO_EXT):
+                vids.append(os.path.normpath(os.path.join(dp, n)))
+            elif n.endswith(SCENE_TEXT) and os.path.getsize(os.path.join(dp, n)) < 4_000_000:
+                code.append(os.path.join(dp, n))
+    named = set()
+    for f in code if vids else []:
+        with open(f, encoding="utf-8", errors="ignore") as fh:
+            text = fh.read()
+        named |= {v for v in vids if os.path.basename(v) in text}
+    return named
+
+
 def source_files(pr):
-    """Every file of the scene source that can change what the film looks like (no caches, no renders)."""
+    """Every file of the scene source that can change what the film looks like (no caches, no renders; a video only
+    when the scene plays it)."""
     src = pr.p(pr.cfg("source"))
+    clips = scene_videos(src)
     out = []
     for dp, dn, fn in os.walk(src):
         dn[:] = sorted(d for d in dn if d not in SOURCE_SKIP_DIRS)
         for f in sorted(fn):
-            if not f.lower().endswith(SOURCE_SKIP_EXT):
+            if not f.lower().endswith(SOURCE_SKIP_EXT) or os.path.normpath(os.path.join(dp, f)) in clips:
                 out.append(os.path.join(dp, f))
     return out
 
@@ -580,17 +605,17 @@ def gate_visuals(pr):
     imgs = [os.path.join(stills, f) for f in os.listdir(stills)] if os.path.isdir(stills) else []
     imgs = [f for f in imgs if f.lower().endswith((".png", ".jpg", ".jpeg"))]
     nch = len(load_script(pr).get("meta", {}).get("chapters", [])) if os.path.exists(pr.p("script.json")) else 1
-    g.ok(len(imgs) >= max(3, nch), f"review stills rendered ({len(imgs)} in {pr.cfg('stills')}/, need >= {max(3, nch)})",
+    shots = [f for f in imgs if "sheet" not in os.path.basename(f)]  # a contact sheet is not a still of its own
+    g.ok(len(shots) >= max(3, nch), f"review stills rendered ({len(shots)} in {pr.cfg('stills')}/, need >= {max(3, nch)})",
          "render at least one still per chapter (plus the busiest moments) into the stills folder")
     newest = max([mtime(f) for f in imgs], default=0)
     # every still, not just the newest: one re-shot still would otherwise vouch for the rest (contact sheets aside)
-    oldest = min([mtime(f) for f in imgs if "sheet" not in os.path.basename(f)], default=0)
+    oldest = min([mtime(f) for f in shots], default=0)
     g.ok(oldest >= mtime(pr.p("timing.json")), "every still is newer than timing.json",
          "re-render all the stills after re-voicing (and remove stills no longer shot)")
     g.ok(oldest >= source_newest(pr), "every still is newer than every scene source file",
          "a scene file changed after the stills were shot: re-shoot all the stills (and remove stills no longer shot), "
          "run legibility.py and attest again")
-    shots = [f for f in imgs if "sheet" not in os.path.basename(f)]
     leg = None
     try:
         with open(os.path.join(stills, "legibility.json"), encoding="utf-8") as f:

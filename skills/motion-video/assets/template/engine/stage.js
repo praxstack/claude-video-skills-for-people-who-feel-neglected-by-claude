@@ -355,9 +355,11 @@
       M.fit(txt, G.cap.w, G.cap.h, size, LOOK.TYPE.min * u, `caption ${l.id}`);
       M.init(cap, { autoAlpha: 0 });
       const tIn = i === 0 ? Math.max(0.1, l.start) : l.start;
-      const tOut = l.next ? l.end - 0.14 : M.TOTAL - 0.35;
+      // the caption fades once the voice has finished it (a short pad or outro would otherwise hide the last words),
+      // and is gone by the end of the film
+      const tOut = Math.min(Math.max(l.vEnd, l.next ? l.end - 0.14 : M.TOTAL - 0.35), M.TOTAL - 0.01);
       M.fromTo(cap, { autoAlpha: 0, y: 14 * u }, { autoAlpha: 1, y: 0, duration: 0.24, ease: 'power2.out' }, tIn);
-      M.to(cap, { autoAlpha: 0, duration: 0.14, ease: 'power1.in' }, tOut);
+      M.to(cap, { autoAlpha: 0, duration: Math.min(0.14, M.TOTAL - tOut), ease: 'power1.in' }, tOut);
       if (!karaoke || !words.length) return;
       // each word lights (accent ink) when the voice reaches it, then settles to the body colour
       const times = wordAt(words.map((w) => w.textContent), l.say).map((x) => l.voiceAt + l.voiceDur * x);

@@ -113,6 +113,9 @@
   const label = (el) => (el && el.dataset && el.dataset.k) || (el && el.id ? '#' + el.id : el && el.tagName ? el.tagName.toLowerCase() : 'object');
   function track(targets, vars, pos, dur) {
     if (vars.overlapOk) return;
+    // a repeated (or yoyo) tween runs its duration repeat + 1 times, with repeatDelay between the runs
+    const reps = typeof vars.repeat === 'number' && vars.repeat > 0 ? vars.repeat : 0;
+    dur = dur * (reps + 1) + reps * (+vars.repeatDelay || 0);
     const els = gsap.utils.toArray(targets);
     const st = vars.stagger ? (typeof vars.stagger === 'number' ? vars.stagger : vars.stagger.each || 0) : 0;
     els.forEach((el, i) => {
