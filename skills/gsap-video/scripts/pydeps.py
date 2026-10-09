@@ -67,7 +67,9 @@ def base_python():
 
 def _pip(python, pkg, user=False):
     cmd = [python, "-m", "pip", "install", "-q", "--disable-pip-version-check"] + (["--user"] if user else []) + [pkg]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    # a user install cannot land in a virtual environment, so PIP_USER or a pip.conf user = true is off there
+    env = dict(os.environ, PIP_USER="0") if sys.prefix != sys.base_prefix else None
+    r = subprocess.run(cmd, capture_output=True, text=True, env=env)
     return None if r.returncode == 0 else (r.stderr or r.stdout).strip()
 
 

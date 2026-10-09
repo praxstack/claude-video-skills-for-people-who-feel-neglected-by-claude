@@ -8,7 +8,8 @@
   managed python   where pip refuses (PEP 668: Homebrew, Debian/Ubuntu), packages go into the pipeline's own
                    environment and later scripts switch to it; a user-site install is importable at once
                    (pydeps.py; offline, with a local wheel, ignoring pip.conf)
-  pip missing      a Python with no pip module (Debian without python3-pip) uses that environment too (pydeps.py)
+  pip missing      a Python with no pip module (Debian without python3-pip) uses that environment too, and
+                   PIP_USER=1 does not break installs there (pydeps.py)
   whoosh           the chapter whoosh ends before the chapter's first word (music.py)
   source identity  a scene-source edit voids the stills review and the render (vstate.py)
   qa coverage      a QA report missing a hard check fails the gate; silent lines count as not found (vstate.py, qa.py)
@@ -246,6 +247,11 @@ def test_pip_missing(tmp):
                        timeout=300)
     check(r.returncode == 0 and f"prefix {venv} X 1" in r.stdout,
           "a Python without pip installs into the pipeline's environment and the script finishes there", r.stderr)
+    venv2 = os.path.join(tmp, "venv-user")
+    r = subprocess.run([py, os.path.join(sd, "need.py"), whl], capture_output=True, text=True, timeout=300,
+                       env=dict(pip_env(tmp, venv2), PIP_USER="1"))
+    check(r.returncode == 0 and f"prefix {venv2} X 1" in r.stdout,
+          "PIP_USER=1 (or pip.conf user = true) does not break installs into that environment", r.stderr)
 
 
 def test_whoosh(tmp):
@@ -522,6 +528,10 @@ def test_voice_engines(tmp):
     json.dump(dict(t, engines=["espeak-ng", "kokoro"]), open(pr.p("timing.json"), "w"))
     check(failed(vs.gate_voice(pr), "robotic"),
           "deleting the robotic clips' engine records does not hide them from the voice gate")
+    t.pop("engines", None)
+    json.dump(dict(t, engine="kokoro"), open(pr.p("timing.json"), "w"))
+    check(failed(vs.gate_voice(pr), "one engine voiced every line"),
+          "with an older timing.json (one engine named, no list), a deleted engine record fails the voice gate")
     if not (have("numpy") and have("soundfile")):
         return skip("voice.py main needs numpy and soundfile for the cache runs")
     import numpy as np
@@ -613,6 +623,10 @@ def test_text_gates(tmp):
     pathlib.Path(pr.p("brief.md")).write_text(head + "## Facts\nVerified: compiled and ran, output 7.\n" + nested)
     check(failed(v.gate_brief(pr), "brief has a 'Output' section"),
           "a ``` line inside a ```` block does not end it, so a heading there is still code")
+    indented = "```text\nan example:\n    ```\n## Output\nstill inside the block\n```\n"
+    pathlib.Path(pr.p("brief.md")).write_text(head + "## Facts\nVerified: compiled and ran, output 7.\n" + indented)
+    check(failed(v.gate_brief(pr), "brief has a 'Output' section"),
+          "a fence line indented 4 spaces is content, so it does not end the block")
     lines = [{"id": f"p{i}", "chapter": "1", "cap": "hi", "say": "hi"} for i in range(3)]
     json.dump({"meta": {"title": "t", "chapters": ["Intro", "One"]}, "lines": lines}, open(pr.p("script.json"), "w"))
     check(failed(v.gate_script(pr), "chapter must be a whole number"), "a chapter written as a string fails the script gate")

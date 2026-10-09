@@ -189,10 +189,11 @@ class Project:
 def md_sections(text):
     """(heading, body) for each '#', '##' or '###' heading. A heading needs a space after its #s, and lines inside
     a ``` or ~~~ fence are body text, so `#include <vector>` or a `# comment` in a code block is not a heading.
-    As in CommonMark, only a bare run of the opening character at least as long as the opening fence closes it."""
+    As in CommonMark, a fence is indented at most 3 spaces, and only a bare run of the opening character at least as
+    long as the opening fence closes it."""
     out, fence, head, body = [], None, None, []
     for line in text.splitlines():
-        m = re.match(r"\s*(`{3,}|~{3,})(.*)$", line)
+        m = re.match(r" {0,3}(`{3,}|~{3,})(.*)$", line)  # indented 4 or more, it is content, not a fence
         if m:
             run, rest = m.group(1), m.group(2)
             if fence is None:
@@ -349,8 +350,13 @@ def gate_voice(pr):
     # from an earlier --allow-robotic run must not pass as the natural engine that voiced the rest
     found = [key_engine(pr.p("voice", "lines", f"{ln.get('id')}.wav.key")) for ln in t.get("lines", [])]
     used = {e for e in found if e}
-    if not found or not all(found):  # a clip without a readable record of its own: timing.json's engines count too
-        used |= {str(e).lower() for e in (t.get("engines") or [t.get("engine", "")]) if e}
+    if not found or not all(found):  # a clip without a readable record of its own
+        if t.get("engines"):  # timing.json lists every engine of the run: they count too
+            used |= {str(e).lower() for e in t["engines"] if e}
+        elif any(found):  # an older timing.json names one engine, not all of them: fail closed
+            used.add("unrecorded")
+        elif t.get("engine"):  # no clip kept a record (voiced before they did): the summary is all there is
+            used.add(str(t["engine"]).lower())
     used = sorted(used) or [""]
     g.ok(len(used) == 1, "one engine voiced every line" + (f" (found {', '.join(used)})" if len(used) > 1 else ""),
          "delete voice/lines and run voice.py again, so one voice reads the whole film")
