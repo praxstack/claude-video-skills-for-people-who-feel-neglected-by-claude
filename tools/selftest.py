@@ -848,6 +848,23 @@ def test_timing_pace(tmp):
     check(v.sentences('He said "stop." Then left.') == ['He said "stop."', "Then left."]
           and v.sentences("東京です。大阪です！次") == ["東京です。", "大阪です！", "次"],
           "a closing quote, and Japanese or Chinese 。？！ with no space after, end a sentence")
+    check(v.sentences("Use a heap, e.g. a min-heap. Dr. Rao and J. K. agree. No. Next")
+          == ["Use a heap, e.g. a min-heap.", "Dr. Rao and J. K. agree.", "No.", "Next"],
+          "e.g., Dr. and initials do not end a sentence; a short word like No. still does")
+    grab = lambda p: (lambda t: t[t.index("ABBREV ="):t.index("return [p for p in out if p]")])(open(p).read())
+    check(grab(os.path.join(S, "voice.py")) == grab(os.path.join(S, "edge_voice_swap.py")),
+          "edge_voice_swap.py splits sentences exactly as voice.py does")
+    st = load("vstate")
+    one = lambda ch, say, **kw: {"chapter": ch, "say": say, **kw}
+    sc = {"meta": {"chapters": ["a", "b"], "speed": 1.0, "sentence_pause": 0.3, "chapter_lead": 1.0},
+          "lines": [one(0, "One two three. Four five six."), one(1, "Seven eight nine.")]}
+    base = 9 / 3.0 + 0.6 * 2 + 0.8 + 0.4
+    check(abs(st.estimate_seconds(sc) - (base + 0.3 + 0.75)) < 1e-6,
+          "the length estimate counts sentence pauses and the chapter lead")
+    sc["lines"][1]["lead"] = 0.5
+    sc["meta"]["sentence_pause"] = 0
+    check(abs(st.estimate_seconds(sc) - base) < 1e-6,
+          "a line with its own lead, or sentence_pause 0, adds nothing to the estimate")
 
 
 def test_moving_text(tmp):

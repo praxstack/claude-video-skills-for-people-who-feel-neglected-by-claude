@@ -265,9 +265,20 @@ def voice_engine(voice):
 SENTENCE_END = re.compile(r"[.?!][\"'\u201d\u2019)\]]*\s+(?=\S)|[\u3002\uff1f\uff01][\u300d\u300f\u201d\u2019\uff09\"']*\s*(?=\S)")
 
 
+# a period after these is not a sentence end ("e.g. a list", "Dr. Rao", "J. K."), so the line is not cut there
+ABBREV = {"mr", "mrs", "ms", "dr", "prof", "st", "jr", "sr", "vs", "etc", "e.g", "i.e", "cf", "approx", "fig", "eq"}
+
+
+def _abbrev(text, end):
+    word = re.search(r"(\S*)$", text[:end]).group(1).lstrip("\"'\u201c\u2018([")
+    return word.lower() in ABBREV or (len(word) == 1 and word.isupper())
+
+
 def sentences(text):
     out, at = [], 0
     for m in SENTENCE_END.finditer(text):
+        if text[m.start()] == "." and _abbrev(text, m.start()):
+            continue
         out.append(text[at:m.end()].strip())
         at = m.end()
     out.append(text[at:].strip())

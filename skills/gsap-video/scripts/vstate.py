@@ -253,6 +253,31 @@ def load_script(pr):
         return json.load(f)
 
 
+def estimate_seconds(sc):
+    """Rough film length of a script before it is voiced (seconds)."""
+    lines = sc.get("lines") or []
+    chapters = (sc.get("meta") or {}).get("chapters", [])
+    words = sum(len(str(ln.get("say", "")).split()) for ln in lines)
+    # Kokoro speaks about 2.9 to 3.3 words/s at speed 1.0; each line adds lead + pad (0.6 s), each chapter 0.8 s.
+    # Checked against three films (62 s, 210 s, 237 s) within about 6%, and the 71 s demo voiced with pauses at
+    # 72.9 s (3% over; 65.6 s, 7% under, without the two terms below). qa.py checks the real length.
+    # voice.py also leaves sentence_pause between the sentences of a line and holds a chapter's first line for
+    # chapter_lead (instead of the usual 0.25 s lead) while the chapter card plays.
+    meta = sc.get("meta") or {}
+    speed = float(meta.get("speed", 1.0) or 1.0)
+    sys.path.insert(0, SCRIPTS)
+    import voice as _voice  # noqa: E402  (voice.py ships next to this file; stdlib-only at import)
+    pause = float(meta.get("sentence_pause", 0.3))
+    breaks = sum(max(0, len(_voice.sentences(str(ln.get("say", "")))) - 1) for ln in lines)
+    base_lead = float(meta.get("lead", 0.25))
+    held = sum(1 for prev, ln in zip(lines, lines[1:])
+               if ln.get("chapter", 0) != prev.get("chapter", 0) and "lead" not in ln)
+    est = (words / (3.0 * speed) + 0.6 * len(lines) + sum(float(ln.get("think", 0) or 0) for ln in lines)
+           + 0.8 * max(0, len(chapters) - 1) + 0.4
+           + pause * breaks + max(0.0, float(meta.get("chapter_lead", 1.0)) - base_lead) * held)
+    return est
+
+
 def gate_script(pr):
     g = Gate("script")
     path = pr.p("script.json")
@@ -295,12 +320,7 @@ def gate_script(pr):
     g.ok(not missing, "every line has chapter, cap and say" + (f" (missing: {missing[:6]})" if missing else ""))
     g.ok(not hostile, "`say` text has no symbols the voice would garble" + (f" ({hostile[:6]})" if hostile else ""),
          "spell symbols out in `say` (→ 'to', ≤ 'at most', ∞ 'infinity', [0,1,100] 'zero, one, one hundred')")
-    words = sum(len(str(ln.get("say", "")).split()) for ln in lines)
-    # Kokoro speaks about 2.9 to 3.3 words/s at speed 1.0; each line adds lead + pad (0.6 s), each chapter 0.8 s.
-    # Checked against three films (62 s, 210 s, 237 s): within about 6%. qa.py checks the real length.
-    speed = float((sc.get("meta") or {}).get("speed", 1.0) or 1.0)
-    est = (words / (3.0 * speed) + 0.6 * len(lines) + sum(float(ln.get("think", 0) or 0) for ln in lines)
-           + 0.8 * max(0, len(chapters) - 1) + 0.4)
+    est = estimate_seconds(sc)
     lo, hi = float(pr.s["config"].get("min_minutes", 1.0)), float(pr.s["config"].get("max_minutes", 9.0))
     g.warn(lo * 60 <= est <= hi * 60, f"estimated length {est / 60:.1f} min (about ±10%) is outside {lo}-{hi} min",
            "trim or expand the script, or `vstate.py set min_minutes=.. max_minutes=..` if the brief says so; "
