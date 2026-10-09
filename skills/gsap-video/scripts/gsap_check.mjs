@@ -72,7 +72,11 @@ try {
     total: window.TOTAL, dur: window.K.tl.duration(), hash: window.TIMING.hash, warnings: window.K.warnings,
     lines: window.K.lines.map((l) => ({ id: l.id, t: l.voiceAt + 0.65 * l.voiceDur, ch: l.chapter })),
     moments: (window.K.moments || []).filter((m) => m.t < window.TOTAL),
-    chapters: window.TIMING.chapters.map((c) => ({ id: `ch${c.n}`, t: c.start + 0.45 * (c.end - c.start) })),
+    // 45% into the chapter, moved off a caption swap (both captions faint for ~0.35 s) to just before it
+    chapters: window.TIMING.chapters.map((c) => {
+      const t = c.start + 0.45 * (c.end - c.start), l = window.TIMING.lines.find((x) => Math.abs(t - x.voiceAt) < 0.3);
+      return { id: `ch${c.n}`, t: l ? l.voiceAt - 0.35 : t };
+    }),
   }));
 } catch (e) {
   errors.push(`the film did not build: ${e.message.split('\n')[0]}`);

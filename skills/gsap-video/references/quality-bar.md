@@ -77,7 +77,8 @@ Pick one in the brief's Style section and give its tokens (colours, fonts, textu
 - No element should pop in at full opacity in a single frame unless the pop is the effect (and then add a scale
   overshoot and a sound).
 - Text may pass under 26 px or 4.5:1 only while it moves (a fade, a sweep, a scale-in). `qa.py` samples the
-  finished film (4 fps up to 2 min, 2 fps beyond), follows each text that fails the legibility bar from frame to
+  finished film on a 4 fps grid at any length (it reads every other frame, then the frames next to any failing
+  text, which costs about a second per frame read), follows each text that fails the legibility bar from frame to
   frame, and fails the film when one stays under the bar for 0.5 s or more (`qa/moving-text.json` lists each
   run with its time, box and worst size and contrast). Stills only cover the moments you chose; this covers
   the rest, including chapter cards and labels at rest on a gradient.

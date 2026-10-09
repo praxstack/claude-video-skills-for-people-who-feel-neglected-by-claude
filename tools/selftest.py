@@ -275,6 +275,10 @@ def test_voice_cache(tmp):
     fallback_key = {"engine": "edge-tts", "voice": "en-US-AriaNeural", "speed": 1.05, "lang": None, "say": "hi", "request": req}
     check(v.same_request(fallback_key, dict(req)), "a clip a fallback engine made is reused for the same request")
     check(not v.same_request(fallback_key, dict(req, speed=1.0)), "a different speed re-voices")
+    legacy = {"engine": "kokoro", "voice": "af_heart", "speed": 1.05, "lang": None, "say": "One. Two."}
+    lreq = {"engine": "auto", "voice": "af_heart", "speed": 1.05, "lang": None}
+    check(v.same_request(legacy, dict(lreq, sentence_pause=0.0)) and not v.same_request(legacy, dict(lreq, sentence_pause=0.3)),
+          "a clip from before sentence pauses is re-voiced when a pause is asked")
     proj = os.path.join(tmp, "voice-ids")
     os.makedirs(proj)
     json.dump({"meta": {"title": "t", "engine": "kokoro"}, "lines": [{"id": "../../evil", "say": "hi", "cap": "hi", "chapter": 0}]},
@@ -454,7 +458,12 @@ def test_moving_text(tmp):
     f = lambda text, box, px=20.0, c=3.0: {"text": text, "box": box, "px": px, "contrast": c, "fail": ["small"]}
     report = []
     for k in range(12):
-        fails = [f("INTUITION", [100, 500 + k, 600, 600 + k], 40, 4.2)] if k >= 2 else []   # at rest from frame 2 on
+        word = "INTUITON" if k == 6 else "INTUITION"                                        # OCR drops a letter once
+        fails = [f(word, [100, 500 + k, 600, 600 + k], 40, 4.2)] if k >= 2 else []   # at rest from frame 2 on
+        if k == 3:
+            fails.append(f("the old caption fades out", [400, 950, 1500, 1000]))             # a caption swap: one frame
+        if k == 4:
+            fails.append(f("as the next one fades in", [420, 950, 1480, 1000]))              # each, in the same place
         if k == 5:
             fails.append(f("fading", [1200, 200, 1500, 250]))                                 # one frame: motion
         if k in (8, 9):
@@ -470,6 +479,8 @@ def test_moving_text(tmp):
     check(not by["fading"][0]["long"], "a text failing for one frame (a fade) is motion, not a failure")
     check(all(not r["long"] for r in by["flying"]) and len(by["flying"]) == 2,
           "a text flying across the frame is not joined into a run")
+    check(not any(r["long"] for r in runs if "caption" in r["text"] or "next one" in r["text"]),
+          "two captions swapping in one place are two texts, not one run")
     q = load("qa")
     check(hasattr(q, "moving_text") and hasattr(q, "chapter_entry"), "qa.py has the moving-text and chapter-entry checks")
     vs = load("vstate")

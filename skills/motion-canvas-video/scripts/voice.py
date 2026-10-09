@@ -384,8 +384,9 @@ def same_request(key, request):
     even if the engine that actually served it was a fallback: the key records both."""
     if "request" in key:
         return key["request"] == request
-    # keys written before the request was recorded: compare the effective settings
-    return (key.get("voice") == (request["voice"] or key.get("voice")) and key.get("speed") == request["speed"]
+    # keys written before the request was recorded: compare the effective settings. Those clips were voiced as one
+    # call, with no pause between sentences, so they only stand in for a request with sentence_pause 0
+    return (not request.get("sentence_pause") and key.get("voice") == (request["voice"] or key.get("voice")) and key.get("speed") == request["speed"]
             and (request["engine"] == "auto" or key.get("engine") == request["engine"])
             and key.get("lang") == request["lang"])
 

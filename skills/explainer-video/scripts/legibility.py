@@ -205,9 +205,17 @@ def iou(a, b):
     return inter / float(area(a) + area(b) - inter)
 
 
+def same_words(a, b):
+    """OCR of one text varies a little from frame to frame (a fade drops a letter); two different texts do not
+    read alike."""
+    import difflib
+    norm = lambda s: " ".join(str(s).lower().split())  # noqa: E731
+    return difflib.SequenceMatcher(None, norm(a), norm(b)).ratio() >= 0.6
+
+
 def dwell(report, times, step, min_dwell):
-    """Follow each failing text through consecutive frames (same place: boxes overlap by IoU >= 0.3, or the same
-    words within 60 px) and return its runs as {text, start, end, frames, worst}. A text that pops, fades or flies
+    """Follow each failing text through consecutive frames (the same text in the same place: boxes overlap by
+    IoU >= 0.3 and the words read alike, or the same words within 60 px) and return its runs as {text, start, end, frames, worst}. A text that pops, fades or flies
     is under the bar for a frame or two and that is motion; a run of `min_dwell` seconds or more is a text a viewer
     is asked to read while it is unreadable."""
     runs, open_ = [], []
@@ -217,7 +225,8 @@ def dwell(report, times, step, min_dwell):
             hit = None
             for o in open_:
                 close = (t["text"] == o["text"] and abs(t["box"][0] - o["box"][0]) < 60 and abs(t["box"][1] - o["box"][1]) < 60)
-                if o["last"] == k - 1 and (iou(t["box"], o["box"]) >= 0.3 or close):
+                # overlap alone is not enough: one caption fading out where the next fades in is two texts
+                if o["last"] == k - 1 and ((iou(t["box"], o["box"]) >= 0.3 and same_words(t["text"], o["text"])) or close):
                     hit = o
                     break
             if hit:

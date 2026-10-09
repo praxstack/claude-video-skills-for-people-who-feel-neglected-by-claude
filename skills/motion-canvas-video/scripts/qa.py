@@ -9,7 +9,7 @@ Hard checks (fail the qa gate):
               so a missing, silent or drifting voice is caught)
   black       no stretch of pure black longer than 1 s inside the film
   flicker     no single-frame flashes (a frame that differs from both neighbours while they match each other)
-  moving-text every text in the moving film (sampled 4 times a second, twice for films over 2 min) meets the
+  moving-text every text in the moving film (on a 4 fps grid, any length of film) meets the
               text rule unless it is moving: a text under 26 px or 4.5:1 for 0.5 s or more fails. Chapter cards, panels
               and anything between the review stills are covered; a pop, fade or fly-through shorter than that is motion
 Soft checks (warnings in the report):
@@ -162,13 +162,28 @@ def moving_text(video, duration):
     spec.loader.exec_module(L)
     import shutil
     import tempfile
-    fps = 4.0 if duration <= 120 else 2.0
-    dwell = max(0.5, 2.0 / fps)
+    # The rule is 0.5 s on a 4 fps grid: two failing frames in a row. Reading a frame costs about a second, so
+    # read every other one (2 fps), then only the in-between frames next to a frame with a failing text. A run of
+    # two frames always holds a 2 fps frame, so this finds exactly the runs a full 4 fps read would.
+    fps, dwell = 4.0, 0.5
+    step = 1.0 / fps
     tmp = tempfile.mkdtemp(prefix="qa-moving-")
     try:
-        paths, times = L.sample(video, fps, tmp)
+        paths, times = L.sample(video, fps / 2, tmp)
         rep = L.check(paths, 26, 4.5)
-        return fps, dwell, L.dwell(rep, times, 1.0 / fps, dwell)
+        # in-between frame k sits after 2 fps frame k (k = -1: before the first one)
+        want = [k for k in range(-1, len(rep)) if (k >= 0 and rep[k]["fails"]) or (k + 1 < len(rep) and rep[k + 1]["fails"])]
+        want = [k for k in want if 0 <= times[max(k, 0)] + (step if k >= 0 else -step) < duration]
+        at = {k: times[max(k, 0)] + (step if k >= 0 else -step) for k in want}
+        files = []
+        for k in want:
+            files.append(os.path.join(tmp, f"b{k + 1:05d}.png"))
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{at[k]:.3f}", "-i", video, "-frames:v", "1", files[-1]], check=True)
+        extra = dict(zip(want, L.check(files, 26, 4.5))) if files else {}
+        grid = [(at[-1], extra[-1])] if -1 in extra else []
+        for k, r in enumerate(rep):
+            grid += [(times[k], r), (times[k] + step, extra.get(k, {"fails": []}))]
+        return fps, dwell, L.dwell([r for _, r in grid], [t for t, _ in grid], step, dwell)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -251,7 +266,9 @@ def main():
          "-frames:v", "1", os.path.join(qa, "contact-sheet.png")])
     for f in os.listdir(os.path.join(qa, "stills")):
         os.remove(os.path.join(qa, "stills", f))
-    shots = [(f"ch{c['n']}-{re.sub(r'[^a-z0-9]+', '-', c['name'].lower()).strip('-')}", c["start"] + 0.45 * (c["end"] - c["start"]))
+    # 45% into the chapter, moved off a caption swap (both captions faint for ~0.35 s) to just before it
+    off_swap = lambda t: next((ln["voiceAt"] - 0.35 for ln in tm["lines"] if abs(t - ln["voiceAt"]) < 0.3), t)  # noqa: E731
+    shots = [(f"ch{c['n']}-{re.sub(r'[^a-z0-9]+', '-', c['name'].lower()).strip('-')}", off_swap(c["start"] + 0.45 * (c["end"] - c["start"])))
              for c in tm["chapters"]]
     longest = sorted(tm["lines"], key=lambda ln: -ln["dur"])[:4]
     shots += [(f"line-{ln['id']}", ln["voiceAt"] + 0.7 * ln["voiceDur"]) for ln in longest]

@@ -26,7 +26,8 @@ python3 $S/mc.py setup --project .     # copies assets/template to source/ (if a
 - Install time measured here: 9 s with an empty npm cache, 5 s warm; `node_modules` is about 290 MB (66 MB of it
   is the ffmpeg binary the editor's own Render button uses). Node 18+ (tested with 22).
 - Pinned (exact, with `package-lock.json`): `@motion-canvas/core`, `2d`, `ui`, `vite-plugin`, `ffmpeg` 3.17.2;
-  `vite` 5.4.21; `typescript` 5.9.3; `@codemirror/language` 6.12.4, `@lezer/cpp` 1.1.6, `@lezer/highlight`
+  `vite` 6.4.4 (the plugin's peer range says 4.x or 5.x, so the template's `.npmrc` sets
+  `legacy-peer-deps`); `typescript` 5.9.3; `@codemirror/language` 6.12.4, `@lezer/cpp` 1.1.6, `@lezer/highlight`
   1.2.5 (code colours); `@fontsource/inter` 5.3.0, `@fontsource/jetbrains-mono` 5.3.0, `@fontsource/bangers` 5.2.8.
 - Never `npm i @motion-canvas/...` unpinned or `npm create @motion-canvas` (interactive): it pulls Vite 7 and the
   plugin build hangs. Add a package only with an exact version (`npm i -E pkg@x.y.z`), then rerun `mc.py setup`.

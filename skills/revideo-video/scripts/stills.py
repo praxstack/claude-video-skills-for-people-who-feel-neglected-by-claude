@@ -33,7 +33,9 @@ def main():
     os.makedirs(out, exist_ok=True)
     slug = lambda s: re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-")  # noqa: E731
     if a.at == "chapters":
-        shots = [(f"ch{c['n']}-{slug(c['name'])}", c["start"] + 0.45 * (c["end"] - c["start"])) for c in tm["chapters"]]
+        # 45% into the chapter, moved off a caption swap (both captions faint for ~0.35 s) to just before it
+        off_swap = lambda t: next((ln["voiceAt"] - 0.35 for ln in tm["lines"] if abs(t - ln["voiceAt"]) < 0.3), t)  # noqa: E731
+        shots = [(f"ch{c['n']}-{slug(c['name'])}", off_swap(c["start"] + 0.45 * (c["end"] - c["start"]))) for c in tm["chapters"]]
     elif a.at == "lines":
         shots = [(f"{ln['start']:07.1f}-{ln['id']}", ln["voiceAt"] + 0.65 * ln["voiceDur"]) for ln in tm["lines"]]
     elif a.at == "busy":

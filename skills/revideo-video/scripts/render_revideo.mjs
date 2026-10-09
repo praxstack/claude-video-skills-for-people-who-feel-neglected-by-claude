@@ -217,7 +217,9 @@ if (opt('stills')) {
   const kind = opt('stills');
   const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   let shots;
-  if (kind === 'chapters') shots = TIMING.chapters.map(c => [`ch${c.n}-${slug(c.name)}`, c.start + 0.45 * (c.end - c.start)]);
+  // 45% into the chapter, moved off a caption swap (both captions faint for ~0.35 s) to just before it
+  const offSwap = (t) => { const l = TIMING.lines.find((x) => Math.abs(t - x.voiceAt) < 0.3); return l ? l.voiceAt - 0.35 : t; };
+  if (kind === 'chapters') shots = TIMING.chapters.map(c => [`ch${c.n}-${slug(c.name)}`, offSwap(c.start + 0.45 * (c.end - c.start))]);
   else if (kind === 'lines') shots = TIMING.lines.map(l => [`${l.start.toFixed(1).padStart(6, '0')}-${l.id}`, l.voiceAt + 0.65 * l.voiceDur]);
   else if (kind === 'busy') shots = [...TIMING.lines].sort((a, b) => b.dur - a.dur).slice(0, 8)
     .map(l => [`${l.start.toFixed(1).padStart(6, '0')}-${l.id}`, l.voiceAt + 0.8 * l.voiceDur]);
