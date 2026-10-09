@@ -192,7 +192,7 @@
       const highlight = (lbl, t1) => {
         const hb = pick(lbl);
         bars.forEach((b) => M.to(b.r, { attr: { fill: b === hb ? P.accent : P.line2 }, duration: 0.45 }, t1));
-        M.to(hb.val, { attr: { fill: P.accentInk }, duration: 0.3 }, t1);
+        bars.forEach((b) => M.to(b.val, { fill: b === hb ? P.accentInk : P.text, duration: 0.3 }, t1));
         M.fromTo(hb.r, { scale: 1, transformOrigin: orient === 'h' ? '0% 50%' : '50% 100%' }, { scale: 1.06, duration: 0.25, ease: 'power2.out', yoyo: true, repeat: 1 }, t1);
       };
       const cueOf = (k) => c.cues.find((x) => x.do === k);
@@ -322,7 +322,7 @@
       const hue = M.hue(p.tone || 'accent');
       const arc = M.svg('circle', { r: R - sw / 2, fill: 'none', stroke: P[hue], 'stroke-width': sw, 'stroke-linecap': 'round', transform: 'rotate(-90)' }, svg);
       const num = M.svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': R * 0.5, 'font-weight': 760, fill: P.text, 'font-family': 'Inter' }, svg);
-      const pct = p.format ? null : share * 100;
+      const pct = !p.format || /^pct/.test(p.format) ? share * 100 : null;
       const fmt = p.format || 'pct';
       num.textContent = M.fmtNum(pct ?? v, fmt);
       const lab = p.label ? M.el('div', 'lab', el, { position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center', fontSize: 38 * u + 'px', color: P.muted, fontWeight: 560 }) : null;

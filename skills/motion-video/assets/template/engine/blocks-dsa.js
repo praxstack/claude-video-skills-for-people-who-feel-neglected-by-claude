@@ -188,7 +188,7 @@
       // route chips along the bottom: "0 → 1 → 3 = 700"
       const chipsBox = M.el('div', 'routes', el, { position: 'absolute', left: 0, right: 0, bottom: 0, height: strip + 'px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20 * u + 'px' });
       const token = M.svg('circle', { r: 15 * u, fill: P.accent, stroke: P.panel, 'stroke-width': 5 * u }, svg);
-      M.init(token, { autoAlpha: 0 });
+      M.init(token, { autoAlpha: 0, transformOrigin: '50% 50%' });   // set once, before any x/y, so seeking backwards cannot shift it
       const edgeOf = (a, b) => {
         const e = edges.find((x) => x.from === String(a) && x.to === String(b)) || (!directed && edges.find((x) => x.from === String(b) && x.to === String(a)));
         if (!e) throw new Error(`route: there is no edge ${a} -> ${b}`);
@@ -227,8 +227,11 @@
             neutral(t1 - 0.45);   // the last route fades out before this one starts colouring
             const hop = M.clamp(+cue.hop || 0.5, 0.25, 1.2);
             let total = 0;
-            M.set(token, { fill: tc.fill }, t1);
-            M.fromTo(token, { autoAlpha: 0, scale: 0.4, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.25 }, t1);
+            // an undirected edge may be stored b -> a; then the hop runs its path backwards
+            const along = (e, a) => (e.from === a ? { start: 0, end: 1 } : { start: 1, end: 0 });
+            const e0 = edgeOf(path[0], path[1]), p0 = e0.ln.getPointAtLength(along(e0, path[0]).start * e0.ln.getTotalLength());
+            M.set(token, { fill: tc.fill, x: p0.x, y: p0.y }, t1);   // appear where the first hop starts
+            M.fromTo(token, { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.25 }, t1);
             path.slice(1).forEach((b, i) => {
               const e = edgeOf(path[i], b);
               total += +e.w || 0;
@@ -236,7 +239,7 @@
               M.to(e.ln, { stroke: tc.fill, strokeWidth: ew * 1.9, duration: 0.3 }, ti);
               if (e.ah) M.to(e.ah, { fill: tc.fill, duration: 0.3 }, ti);
               colored.add(e);
-              M.to(token, { motionPath: { path: e.ln, align: e.ln, alignOrigin: [0.5, 0.5] }, duration: hop * 0.94, ease: 'power1.inOut' }, ti);
+              M.to(token, { motionPath: { path: e.ln, align: e.ln, alignOrigin: [0.5, 0.5], ...along(e, path[i]) }, duration: hop * 0.94, ease: 'power1.inOut' }, ti);
               const nd = nodes[b];
               M.to(nd.body, { stroke: tc.fill, duration: 0.25 }, ti + hop * 0.85);
               nd.lit = true;

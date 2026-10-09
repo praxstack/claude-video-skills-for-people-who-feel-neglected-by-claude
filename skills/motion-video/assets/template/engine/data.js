@@ -39,13 +39,14 @@
   D.load = async (spec = {}) => {
     D.sets = {};
     for (const [name, src] of Object.entries(spec)) {
-      if (Array.isArray(src)) { D.sets[name] = src.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'string' ? D.cell(v) : v]))); continue; }
+      const norm = (rows) => rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'string' ? D.cell(v) : v])));
+      if (Array.isArray(src)) { D.sets[name] = norm(src); continue; }
       if (typeof src !== 'string') throw new Error(`film.json data.${name}: give a path (data/x.csv) or rows`);
       if (/^[a-z]+:|^\/|\.\.\//i.test(src)) throw new Error(`film.json data.${name}: "${src}" must be a relative path inside source/ (no URLs, no ..)`);
       const r = await fetch(src, { cache: 'no-store' });
       if (!r.ok) throw new Error(`film.json data.${name}: could not read ${src} (${r.status}); preview through a local server, not file://`);
       const txt = await r.text();
-      D.sets[name] = /\.json$/i.test(src) ? JSON.parse(txt) : D.parseCSV(txt);
+      D.sets[name] = /\.json$/i.test(src) ? norm(JSON.parse(txt)) : D.parseCSV(txt);
     }
     return D.sets;
   };
