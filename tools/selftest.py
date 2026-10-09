@@ -11,11 +11,17 @@
   source identity  a scene-source edit voids the stills review and the render (vstate.py)
   qa coverage      a QA report missing a hard check fails the gate; silent lines count as not found (vstate.py, qa.py)
   legibility       4.5:1 at every size, no tolerance, single characters measured; lax rules fail the gate
-  captions         a long caption with no space splits instead of crashing (captions.py)
+  captions         a long caption with no space splits instead of crashing; rounding carries into the seconds
   voice cache      unsafe line ids are refused; a fallback engine's clips are reused for the same request (voice.py)
   packaging        symlinked sources and deliver folders are refused before anything is written (package.py)
+  deliver folder   --to never empties a folder package.py did not make, nor the project; checks run before writes
+  voice engines    a robotic clip reused next to natural ones fails the voice gate; a no-op re-run keeps the timing
+                   hash; an explicit voice goes to its own engine (voice.py, vstate.py)
+  qa holes         a long black opening fails; a skipped check cannot be waived; a waiver needs a reason (qa.py)
+  text gates       code in a brief is not a heading; a string chapter or numeric id fails the script gate cleanly
   file server      a symlink or ../ cannot leave the served folder (servepath.mjs, node)
-  segment manifest a tampered resume manifest is refused (segmanifest.mjs, node)
+  segment manifest a tampered or gapped resume manifest is refused, by capture.mjs too; ' in a path survives the
+                   concat list (segmanifest.mjs, node)
   shared sync      removing a shared file leaves no orphan copy that --check accepts (sync_shared.py)
   frontmatter      the no-PyYAML fallback rejects an unterminated quoted value (build_dist.py)
 
@@ -24,7 +30,9 @@ numpy, ffmpeg and node are needed for some tests; outside CI a missing one skips
 
 Usage: python3 tools/selftest.py      exit 1 on any failure
 """
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -241,6 +249,17 @@ def test_source_identity(tmp):
     pr.save()
     g = v.gate_visuals(pr)
     check(failed(g, "review of the stills is for the current scene source"), "a stills review attested before a scene edit fails the visuals gate")
+    if not have(exe="ffmpeg"):
+        return skip("the render gate needs ffmpeg for a real render file")
+    fresh = pr.p("build", "fresh.mp4")  # a real file the gate has never seen: it pins to the source as it is now
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=64x64:d=1:r=30", "-pix_fmt", "yuv420p",
+                    fresh], check=True)
+    json.dump({"total": 1.0, "lines": []}, open(pr.p("timing.json"), "w"))
+    pr.s["config"] = {"width": 64, "height": 64, "fps": 30, "silent": "build/fresh.mp4"}
+    pr.save()
+    os.utime(fresh, None)
+    g = v.gate_render(pr)
+    check(failed(g, "stills you reviewed"), "a render first seen after a scene edit (e.g. made while it was edited) fails")
 
 
 def test_qa_coverage(tmp):
@@ -279,6 +298,16 @@ def test_legibility(tmp):
     check(L.judge(26.5, 4.6)[0] == [] and L.judge(26.5, 4.6)[1] != [], "26.5 px at 4.6:1 passes as a close call")
     check(L.counted("7", 0.95) and not L.counted("7", 0.6), "a single digit the OCR is sure of is measured; a guess is not")
     check(not L.counted("—", 0.99), "a mark with no letter or digit is not measured")
+    v, pr = make_project(tmp, "leg-rules")
+    os.makedirs(pr.p("stills"))
+    for i in range(3):
+        pathlib.Path(pr.p("stills", f"s{i}.png")).write_bytes(b"x")
+    json.dump({"checked_at": 9e12, "fails": 0, "rules": {"min_px": 26, "min_contrast": 4.5, "min_contrast_large": 3.0,
+               "tolerance": 0.04}}, open(pr.p("stills", "legibility.json"), "w"))
+    g = v.gate_visuals(pr)
+    check(failed(g, "written rules"), "a legibility report made with 3:1 for large text or a tolerance fails the visuals gate")
+    if not (have("numpy") and have("cv2")):
+        return skip("legibility glyph sizing and chip measurement need numpy and opencv")
     import numpy as np
     xh = np.array([17.0, 17.0, 16.8, 17.0])  # "src =": every glyph is x-height tall, 30 px JetBrains Mono at 1080p
     check(abs(L.glyph_px(np, xh, "src =", 1.0) - 30.4) < 0.5, "a text of short letters only is sized by its x-height")
@@ -299,14 +328,6 @@ def test_legibility(tmp):
         P2[14:36, x:x + 12] = 0.55
     m2 = L.measure(np, cv2, None, P2, [[3, 3], [147, 3], [147, 47], [3, 47]], 1.0, "dst = 3")
     check(m2 and m2["contrast"] < 4.5, "faint text inside an outlined chip still fails")
-    v, pr = make_project(tmp, "leg-rules")
-    os.makedirs(pr.p("stills"))
-    for i in range(3):
-        pathlib.Path(pr.p("stills", f"s{i}.png")).write_bytes(b"x")
-    json.dump({"checked_at": 9e12, "fails": 0, "rules": {"min_px": 26, "min_contrast": 4.5, "min_contrast_large": 3.0,
-               "tolerance": 0.04}}, open(pr.p("stills", "legibility.json"), "w"))
-    g = v.gate_visuals(pr)
-    check(failed(g, "written rules"), "a legibility report made with 3:1 for large text or a tolerance fails the visuals gate")
 
 
 def test_captions(tmp):
@@ -318,6 +339,8 @@ def test_captions(tmp):
         check(len(parts) == 2 and "".join(parts) == cap and all(len(p) <= 84 for p in parts), "a 120-character caption with no space splits in two")
     except ValueError:
         check(False, "a 120-character caption with no space splits in two")
+    check(c.ts(1.9996) == "00:00:02,000" and c.ts(3661.5) == "01:01:01,500" and c.ts(2.05, ".") == "00:00:02.050",
+          "a timestamp that rounds up to the next second carries into it")
 
 
 def test_voice_cache(tmp):
@@ -369,6 +392,167 @@ def test_packaging(tmp):
     check(pathlib.Path(outside, "secret.txt").exists(), "nothing outside the project was touched")
 
 
+def package_project(tmp, name):
+    """A project that has passed QA, with stand-in files, for running package.py end to end."""
+    v, pr = make_project(tmp, name)
+    for rel, data in (("out/t.mp4", b"film"), ("qa/contact-sheet.png", b"png"), ("audio/bed.m4a", b"bed"),
+                      ("brief.md", b"# brief"), ("script.json", b"{}"), ("timeline.json", b"[]"),
+                      ("NOTES.md", b"tool and versions: written")):
+        os.makedirs(os.path.dirname(pr.p(rel)), exist_ok=True)
+        pathlib.Path(pr.p(rel)).write_bytes(data)
+    json.dump({"lines": [{"cap": "hi", "voiceAt": 0.2, "voiceDur": 0.5, "end": 1.0}]}, open(pr.p("timing.json"), "w"))
+    json.dump({"video_sha": v.sha(pr.p("out/t.mp4")), "pass": True}, open(pr.p("qa", "report.json"), "w"))
+    return pr
+
+
+def package(pr, *args):
+    return subprocess.run([sys.executable, os.path.join(S, "package.py"), "--project", pr.root, *args],
+                          capture_output=True, text=True)
+
+
+def test_deliver_folder(tmp):
+    print("deliver folder")
+    pr = package_project(tmp, "dlv")
+    share = os.path.join(tmp, "share")
+    os.makedirs(os.path.join(share, "source", "thesis"))
+    pathlib.Path(share, "source", "thesis", "chapter1.tex").write_text("years of work")
+    pathlib.Path(share, "NOTES.md").write_text("their notes")
+    r = package(pr, "--to", share)
+    check(r.returncode != 0 and pathlib.Path(share, "source", "thesis", "chapter1.tex").exists()
+          and pathlib.Path(share, "NOTES.md").read_text() == "their notes",
+          "--to a folder that already holds someone's source/ and NOTES.md is refused and left untouched")
+    r = package(pr, "--to", pr.root)
+    check(r.returncode != 0 and os.path.exists(pr.p("source", "scene.js")), "--to the project itself is refused")
+    fresh = os.path.join(share, "film")
+    r1 = package(pr, "--to", fresh)
+    r2 = package(pr, "--to", fresh)
+    check(r1.returncode == 0 and r2.returncode == 0 and os.path.exists(os.path.join(fresh, "source", "scene.js")),
+          "a new folder is delivered to, and delivering to it again replaces only what package.py wrote")
+    pr2 = package_project(tmp, "dlv-link")
+    outside = os.path.join(tmp, "outside-src")
+    os.makedirs(outside)
+    pathlib.Path(outside, "id_ed25519").write_text("private key")
+    shutil.rmtree(pr2.p("source"))
+    os.symlink(outside, pr2.p("source"))
+    r = package(pr2)
+    check(r.returncode != 0 and not os.path.exists(pr2.p("deliver")), "a source folder that is a symlink is refused before anything is written")
+
+
+def test_voice_engines(tmp):
+    print("voice engines")
+    v = load("voice")
+    check([v.voice_engine(x) for x in ("en-IN-NeerjaNeural", "af_heart", "en_US-lessac-medium", "custom", None)]
+          == ["edge-tts", "kokoro", "piper", None, None], "a voice name maps to the engine it belongs to")
+    vs, pr = make_project(tmp, "robotic-mix")
+    lines = [{"id": f"l{i}", "chapter": 0, "cap": "hi", "say": "hi"} for i in range(3)]
+    json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+    os.makedirs(pr.p("voice", "lines"))
+    for i, eng in enumerate(("espeak-ng", "espeak-ng", "kokoro")):
+        json.dump({"engine": eng, "voice": "x", "speed": 1.0, "lang": None, "say": "hi"},
+                  open(pr.p("voice", "lines", f"l{i}.wav.key"), "w"))
+    json.dump({"script_hash": vs.sha(pr.p("script.json")), "engine": "kokoro", "total": 9,
+               "lines": [{"id": f"l{i}", "voiceDur": 1.0} for i in range(3)]}, open(pr.p("timing.json"), "w"))
+    g = vs.gate_voice(pr)
+    check(failed(g, "one engine voiced every line") and failed(g, "robotic"),
+          "robotic clips reused beside a natural engine fail the voice gate, whatever timing.json says")
+    if not (have("numpy") and have("soundfile")):
+        return skip("voice.py main needs numpy and soundfile for the cache runs")
+    import numpy as np
+    proj = os.path.join(tmp, "voice-rerun")
+    os.makedirs(proj)
+    json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(os.path.join(proj, "script.json"), "w"))
+
+    class Fake:  # stands in for an engine reached after a fallback (kokoro failed, edge-tts served)
+        name, voice_name = "edge-tts", "en-US-AriaNeural"
+
+        def say(self, text):
+            return np.full(12000, 0.1, np.float32)
+    calls = []
+
+    def fake_pick(*args, **kw):
+        calls.append(1)
+        return Fake(), ["kokoro: model download blocked"]
+
+    def voice_run(*extra):
+        vm = load("voice")
+        vm.pick_engine = fake_pick
+        argv, sys.argv = sys.argv, ["voice.py", "--project", proj, *extra]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                vm.main()
+            return 0
+        except SystemExit as e:
+            return e.code or 0
+        finally:
+            sys.argv = argv
+    tpath = os.path.join(proj, "timing.json")
+    voice_run()
+    t1 = json.load(open(tpath))
+    voice_run()
+    t2 = json.load(open(tpath))
+    check(len(calls) == 1 and t1["hash"] == t2["hash"] and t2["fallbacks"] == t1["fallbacks"] != [],
+          "re-running voice.py with nothing changed keeps the timing hash and the recorded fallbacks")
+    keyf = os.path.join(proj, "voice", "lines", "l1.wav.key")
+    k = json.load(open(keyf))
+    json.dump(dict(k, engine="espeak-ng"), open(keyf, "w"))
+    code = voice_run("--only-timing")
+    check(code not in (0, None), "--only-timing will not reuse a robotic clip without --allow-robotic")
+    voice_run()
+    check(len(calls) == 2 and json.load(open(keyf))["engine"] == "edge-tts",
+          "a natural run re-voices a robotic clip from an earlier --allow-robotic run instead of reusing it")
+    empty = os.path.join(tmp, "voice-empty")
+    os.makedirs(empty)
+    json.dump({"meta": {"title": "t"}, "lines": []}, open(os.path.join(empty, "script.json"), "w"))
+    r4 = subprocess.run([sys.executable, os.path.join(S, "voice.py"), "--project", empty], capture_output=True, text=True)
+    check(r4.returncode != 0 and "no lines" in (r4.stdout + r4.stderr) and "Traceback" not in r4.stderr,
+          "an empty script stops with a message, not a traceback")
+
+
+def test_qa_holes(tmp):
+    print("qa holes")
+    if not have("numpy"):
+        return skip("qa.py needs numpy")
+    q = load("qa")
+    check(q.edge_fade(0.0, 1.0, 20) and q.edge_fade(18.5, 20, 20), "a short fade in at the start and a fade out at the end are allowed")
+    check(not q.edge_fade(0.0, 8.0, 20) and not q.edge_fade(6.0, 20, 20), "black from 0 to 8 s, or from 6 s to the end, is not a fade")
+    v, pr = make_project(tmp, "qa-waive")
+    os.makedirs(pr.p("out"))
+    os.makedirs(pr.p("qa"))
+    final = pr.p("out", "t.mp4")
+    pathlib.Path(final).write_bytes(b"pretend film")
+    base = [{"name": n, "ok": True, "level": "fail", "detail": "ok"} for n in v.QA_HARD_CHECKS if n != "flicker"]
+    for fl, what in (({"ok": False, "detail": "skipped (--skip-flicker): run the full check", "skipped": True,
+                       "waived": "fine"}, "a skipped check that was waived"),
+                     ({"ok": False, "detail": "2 single-frame flashes", "waived": "waived"}, "a waiver without a reason")):
+        checks = base + [dict(fl, name="flicker", level="fail")]
+        json.dump({"video_sha": v.sha(final), "checks": checks, "pass": True}, open(pr.p("qa", "report.json"), "w"))
+        check(failed(v.gate_qa(pr), "qa: flicker"), f"{what} fails the qa gate")
+
+
+def test_text_gates(tmp):
+    print("text gates")
+    v, pr = make_project(tmp, "text-gates")
+    body = "{} with enough words to count as written."
+    secs = ["Topic", "Audience", "Format", "Persistent subject", "Style"]
+    head = "".join(f"## {s}\n{body.format(s)}\n\n" for s in secs)
+    code = "```cpp\n#include <vector>\nint main() { return 0; }  // compiled and ran: output 7 verified\n```\n"
+    pathlib.Path(pr.p("brief.md")).write_text(head + "## Facts\n" + code + "\n## Output\nDeliver to deliver/ in the project.\n")
+    g = v.gate_brief(pr)
+    check(not failed(g, "'Facts' section is filled in") and not failed(g, "'Output'"), "a Facts section that opens with #include passes")
+    pathlib.Path(pr.p("brief.md")).write_text(head + "## Facts\nVerified: compiled and ran, output 7.\n```python\n"
+                                              "# output check: compare the printed path with the expected one\nx = 1\n```\n")
+    check(failed(v.gate_brief(pr), "brief has a 'Output' section"), "a # comment in a code block does not count as the Output heading")
+    lines = [{"id": f"p{i}", "chapter": "1", "cap": "hi", "say": "hi"} for i in range(3)]
+    json.dump({"meta": {"title": "t", "chapters": ["Intro", "One"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+    check(failed(v.gate_script(pr), "chapter must be a whole number"), "a chapter written as a string fails the script gate")
+    lines = [{"id": 7, "chapter": 0, "cap": "hi", "say": "hi"}] + lines[1:]
+    json.dump({"meta": {"title": "t", "chapters": ["Intro", "One"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+    try:
+        check(failed(v.gate_script(pr), "line ids"), "a numeric line id fails the script gate instead of crashing it")
+    except TypeError:
+        check(False, "a numeric line id fails the script gate instead of crashing it")
+
+
 def node(code, tmp):
     f = os.path.join(tmp, "t.mjs")
     pathlib.Path(f).write_text(code)
@@ -405,12 +589,31 @@ def test_segment_manifest(tmp):
     good = {"segments": [{"i": 0, "file": "seg_0000.mp4", "a": 0, "b": 30, "done": True}, {"i": 1, "file": "seg_0001.mp4", "a": 30, "b": 60, "done": False}]}
     bad1 = json.loads(json.dumps(good)); bad1["segments"][1]["file"] = "../../etc/x.mp4"
     bad2 = json.loads(json.dumps(good)); bad2["segments"][0]["b"] = 999
-    code = (f"import {{ manifestOk }} from {pathlib.Path(S, 'segmanifest.mjs').as_uri()!r};\n"
-            f"console.log(JSON.stringify([manifestOk({json.dumps(good)}, 60), manifestOk({json.dumps(bad1)}, 60), manifestOk({json.dumps(bad2)}, 60), manifestOk(null, 60)]));\n")
-    out = node(code, tmp)
-    check(out.stdout.strip() == "[true,false,false,false]", "a manifest naming another file or a frame range past the film is refused")
-    for f in ("skills/hyperframes-video/scripts/render_hyperframes.mjs", "skills/revideo-video/scripts/render_revideo.mjs"):
-        check("manifestOk(man" in open(os.path.join(ROOT, f)).read(), f"{f.split('/')[1]} checks the manifest before resuming")
+    gap = json.loads(json.dumps(good)); gap["segments"][1]["a"] = 40
+    late = {"segments": [{"i": 0, "file": "seg_0000.mp4", "a": 30, "b": 60, "done": False}]}
+    code = (f"import {{ manifestOk, concatLine }} from {pathlib.Path(S, 'segmanifest.mjs').as_uri()!r};\n"
+            f"console.log(JSON.stringify([manifestOk({json.dumps(good)}, 60), manifestOk({json.dumps(bad1)}, 60), manifestOk({json.dumps(bad2)}, 60), manifestOk(null, 60)]));\n"
+            f"console.log(JSON.stringify([manifestOk({json.dumps(gap)}, 60), manifestOk({json.dumps(good)}, 90), manifestOk({json.dumps(late)}, 60), manifestOk({json.dumps(late)}, 60, 30)]));\n"
+            "console.log(concatLine(\"/tmp/o'brien/seg_0000.mp4\"));\n")
+    out = node(code, tmp).stdout.strip().splitlines() + ["", "", ""]
+    check(out[0] == "[true,false,false,false]", "a manifest naming another file or a frame range past the film is refused")
+    check(out[1] == "[false,false,false,true]", "a manifest with a gap, or one that stops short of the film, is refused")
+    check(out[2] == "file '/tmp/o'\\''brien/seg_0000.mp4'", "a ' in a segment path is escaped in the concat list")
+    for f in ("skills/hyperframes-video/scripts/render_hyperframes.mjs", "skills/revideo-video/scripts/render_revideo.mjs",
+              "shared/scripts/capture.mjs"):
+        check("manifestOk(man" in open(os.path.join(ROOT, f)).read(), f"{f.split('/')[-1]} checks the manifest before resuming")
+    if have(exe="ffmpeg"):
+        d = os.path.join(tmp, "o'brien")
+        os.makedirs(d)
+        for i in range(2):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=32x32:d=0.5:r=10",
+                            "-pix_fmt", "yuv420p", os.path.join(d, f"seg_{i:04d}.mp4")], check=True)
+        lines = node(f"import {{ concatLine }} from {pathlib.Path(S, 'segmanifest.mjs').as_uri()!r};\n"
+                     f"console.log([0, 1].map((i) => concatLine({json.dumps(d)} + `/seg_000${{i}}.mp4`)).join('\\n'));\n", tmp).stdout
+        pathlib.Path(d, "list.txt").write_text(lines)
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(d, "list.txt"),
+                            "-c", "copy", os.path.join(d, "all.mp4")], capture_output=True, text=True)
+        check(r.returncode == 0 and os.path.getsize(os.path.join(d, "all.mp4")) > 0, "ffmpeg joins segments in a folder named o'brien")
 
 
 def test_shared_sync(tmp):
@@ -477,7 +680,8 @@ def main():
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
         for t in (test_stale_phase, test_download_hash, test_emit, test_fresh_machine, test_managed_python, test_whoosh, test_source_identity,
-                  test_qa_coverage, test_legibility, test_captions, test_voice_cache, test_packaging, test_file_server,
+                  test_qa_coverage, test_legibility, test_captions, test_voice_cache, test_packaging, test_deliver_folder,
+                  test_voice_engines, test_qa_holes, test_text_gates, test_file_server,
                   test_segment_manifest, test_shared_sync, test_frontmatter, test_themes):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
