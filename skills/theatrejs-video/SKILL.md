@@ -186,7 +186,7 @@ Run the render in the background, because it takes longer than a tool call, and 
 Use `--workers 2` on a machine shared with other jobs, and up to 4 on your own.
 
 Speed measured here, on a 4-CPU sandbox shared with other jobs: 2 to 4 frames/s per worker in the bench
-(it prints yours). The 62 s demo rendered in 9 to 11 minutes with 2 workers. A 6-minute film with 2 workers takes
+(it prints yours). The demo's earlier 62 s cut rendered in 9 to 11 minutes with 2 workers. A 6-minute film with 2 workers takes
 about 35 to 65 minutes, which fits in one 2-hour job.
 
 The render is split into 20 s segments in `build/segments/`. Exit code 3 means the `--max-minutes` budget ran

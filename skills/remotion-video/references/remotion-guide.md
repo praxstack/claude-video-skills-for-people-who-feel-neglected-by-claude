@@ -347,7 +347,7 @@ Speeds measured on this 4-core sandbox (1920x1080, 30 fps):
 |---|---|
 | bake-off, 7.4 min film, concurrency 4 | about 25 min wall (about 9 fps) |
 | mini film, concurrency 2, light load | 3.9 to 6.5 fps |
-| mini film, concurrency 2, heavy load (load avg 30-60) | 1.9 fps bench; 1.8 to 2.3 fps full render (62 s film: 15.5 min, resumed once) |
+| mini film, concurrency 2, heavy load (load avg 30-60) | 1.9 fps bench; 1.8 to 2.3 fps full render (earlier 62 s cut: 15.5 min, resumed once) |
 | stills | about 20 s to bundle, then 3 to 10 s per still (2 in parallel; 14 stills in about 1 min under load) |
 
 Plan with the bench number. A 6-minute film at 5 fps is about 36 minutes: one background run with

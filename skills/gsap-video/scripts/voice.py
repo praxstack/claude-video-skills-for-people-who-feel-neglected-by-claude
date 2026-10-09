@@ -24,7 +24,7 @@ Outputs:
   voice/lines/<id>.wav    one clip per line (24 kHz mono, silence trimmed, cached by text+voice)
   voice/narration.wav     every clip placed at its time (what the final mix uses)
   timing.json             {total, chapters, scenes, lines:[{id,start,voiceAt,voiceDur,think,end,dur,chapter,cap,say}]}
-  timeline.json           deliverable: [{id,start,dur,chapter,text,say}] (used by edge_voice_swap.py)
+  timeline.json           deliverable: [{id,start,dur,chapter,text,say,pause}] (used by edge_voice_swap.py)
   each --emit target      the same timing as .json / .js (window.TIMING) / .ts / .mjs / .py, stamped with its hash
 """
 import argparse
@@ -486,7 +486,7 @@ def main():
     chapters = meta.get("chapters", [])
     tl = [{"id": ln["id"], "start": ln["voiceAt"], "dur": round(ln["end"] - ln["voiceAt"], 3),
            "chapter": chapters[ln["chapter"]] if ln["chapter"] < len(chapters) else ln["chapter"],
-           "text": ln["cap"], "say": ln["say"]} for ln in timing["lines"]]
+           "text": ln["cap"], "say": ln["say"], "pause": pause} for ln in timing["lines"]]
     write_if_changed(os.path.join(root, "timeline.json"), json.dumps(tl, ensure_ascii=False, indent=1))
     for e in a.emit:
         emit(os.path.join(root, e) if not os.path.isabs(e) else e, timing, h)

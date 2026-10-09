@@ -266,7 +266,7 @@ node $S/capture.mjs --page source/index.html --out build/silent.mp4 --prime 0.25
 - `--prime 0.25` plays each worker's page from 0 to its segment start in 0.25 s steps before capturing, so
   every tween records its start values in playback order.
 - Speed measured in this sandbox (4 CPUs, no GPU, JPEG screenshots): `--bench` about 7 frames/s per worker on a
-  nearly idle machine (3-5 under heavy load). The 62 s demo (1867 frames) with 2 workers while
+  nearly idle machine (3-5 under heavy load). The demo's earlier 62 s cut (1867 frames) with 2 workers while
   eight other renders ran: 4.7-6.2 min (6.6-5.2 frames/s at load averages 20-36). Before the grain was made still it took
   12-26 min (encoding per-frame noise is expensive too). Budget 10-20 min for a 6-minute film with 4 workers
   on a quiet machine.

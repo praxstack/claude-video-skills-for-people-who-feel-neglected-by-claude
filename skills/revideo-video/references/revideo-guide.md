@@ -207,5 +207,5 @@ node $S/render_revideo.mjs --project . --workers 4 --max-minutes 100 > build/ren
 - `--workers` defaults to min(4, CPUs - 2); 8-core laptops can use 6. There is no 2-hour cap, but keep the budget
   flag: it makes a crash cheap.
 - A live preview editor is not part of this template (it renders headless only); use `--range a,b` for quick looks.
-- Measured in the sandbox (4 busy CPUs, 2 workers): the 62 s demo film (1867 frames) rendered in about 24 min,
+- Measured in the sandbox (4 busy CPUs, 2 workers): the demo's earlier 62 s cut (1867 frames) rendered in about 24 min,
   1.0-1.5 frames/s overall. A quiet laptop with 6 workers should be several times faster; trust `--bench`.

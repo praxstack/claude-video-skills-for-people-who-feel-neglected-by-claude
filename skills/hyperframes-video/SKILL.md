@@ -147,7 +147,7 @@ tail -n 3 build/render.log        # poll until it prints "wrote .../build/silent
 If it stops at the budget (exit 3, "stopped at the 100-minute budget") or the job is killed, run the same command
 again: finished segments are skipped. A change to the source, the timing or the settings starts the segments over
 (`--force` does it on purpose). Measured here with 2 workers at `-q high`: about 4 frames/s on a quiet 4-CPU machine
-(8 minutes per minute of film) and 1.7 frames/s when eight jobs shared it (the 62 s smoke film took 18.5 minutes), so
+(8 minutes per minute of film) and 1.7 frames/s when eight jobs shared it (the smoke film's earlier 62 s cut took 18.5 minutes), so
 budget up to an hour per 3 minutes of film here and trust the `--bench` ETA.
 
 ```bash

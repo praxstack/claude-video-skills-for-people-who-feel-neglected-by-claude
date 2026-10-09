@@ -125,7 +125,7 @@ Run the second command in the background and poll `build/render.log` (progress, 
 `build/segments/manifest.json`, skips finished ones on a re-run, and concatenates them into `build/silent.mp4`
 (H.264, yuv420p, CRF 18) with the exact length of the voice timing. Exit code 3 means the `--max-minutes` budget
 ran out: run the same command again. Any change to `source/src` or the timing starts the segments over, so
-finish the visuals first. Speed: about 1 frame/s per worker on a busy 4-CPU sandbox (the 62 s demo took 24 min
+finish the visuals first. Speed: about 1 frame/s per worker on a busy 4-CPU sandbox (the demo's earlier 62 s cut took 24 min
 with 2 workers); a laptop with 6 workers is several times faster. Trust the `--bench` ETA over these numbers.
 
 ```bash

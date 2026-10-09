@@ -139,7 +139,7 @@ Run the render in the background (it takes far longer than a tool call) and poll
 Measured on this 4-CPU sandbox with SwiftShader, 2 workers, final quality: 1920x1080 about 0.8 frames/s on a
 quiet machine (bench: 0.61 per worker), so a 6-minute film (10,800 frames) takes about 4 hours, three 100-minute
 budgeted runs; 1280x720 about 1.8 frames/s quiet (1.32 per worker). Under heavy load from other jobs it drops
-2-3x: the 62 s demo at 1280x720 took 51 minutes (0.6 frames/s) with a load average of 20-55. `--q fast` (75%
+2-3x: the demo's earlier 62 s cut at 1280x720 took 51 minutes (0.6 frames/s) with a load average of 20-55. `--q fast` (75%
 render scale; the text stays full resolution) is about 1.6x faster (1080p: 0.97 per worker) and is the sensible
 choice for a long 1080p film without a GPU; `--q draft` (no bloom, no MSAA, writes `build/draft/draft.mp4`) is a
 timing check, never the delivered render. The render is split into 10 s segments in `build/segments/`; exit

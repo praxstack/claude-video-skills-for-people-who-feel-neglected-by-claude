@@ -293,7 +293,7 @@ from it. The cut is then hidden under the chapter card or lands on an identical 
 
 | Command | Does |
 |---|---|
-| `python3 $S/render_manim.py --project . --draft --workers 2` | 854x480 15 fps → `build/draft.mp4` (2-5 min for the 62 s demo) |
+| `python3 $S/render_manim.py --project . --draft --workers 2` | 854x480 15 fps → `build/draft.mp4` (2-5 min for the demo's earlier 62 s cut) |
 | `... --draft --stills lines --from-draft` | the same, plus a still for every line via `stills.py` → `stills/` + `stills/sheet.png` |
 | `... --stills chapters` / `--stills 12.5,40` | full-size stills via `manim -s` with `FILM_STOP_AT=t` (~8 s each quiet, up to 50 s under load) |
 | `... --bench --workers 2` | renders the shortest segment at 1080p, prints fps per worker and the film ETA |
@@ -312,7 +312,7 @@ scenes.py and the class body. Editing one scene re-renders that scene only; edit
 
 **Speed measured here** (4 CPUs)
 - 1080p30 on a quiet machine: 10.7-13.7 frames/s per worker; the LC 70 test (3.95 min) rendered in 5.0 min
-  with 2 workers. Under heavy load (other renders running): 1.0-3.4 frames/s per worker; the 62 s demo took
+  with 2 workers. Under heavy load (other renders running): 1.0-3.4 frames/s per worker; the demo's earlier 62 s cut took
   11.9 min with 2 workers at load ~60.
 - Draft at 480p15: 1.2-11 frames/s per worker, 1.6-4.6 min for the demo.
 - Full-size stills: about 8 s each quiet, up to 50 s under load.

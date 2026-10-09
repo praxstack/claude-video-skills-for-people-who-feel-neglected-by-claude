@@ -232,7 +232,7 @@ def dwell(report, times, step, min_dwell):
             if hit:
                 open_.remove(hit)
                 hit.update(last=k, box=t["box"], frames=hit["frames"] + 1)
-                hit["worst"] = min(hit["worst"], (t["px"], t["contrast"]))
+                hit["worst"] = (min(hit["worst"][0], t["px"]), min(hit["worst"][1], t["contrast"]))  # each on its own
                 nxt.append(hit)
             else:
                 nxt.append({"text": t["text"], "box": t["box"], "first": k, "last": k, "frames": 1,

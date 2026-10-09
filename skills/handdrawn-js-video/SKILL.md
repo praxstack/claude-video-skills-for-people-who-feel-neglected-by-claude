@@ -144,7 +144,7 @@ budget` (or the job was killed), run the same command again: finished segments a
 in `source/` restarts the segments, so finish the stills review first.
 
 Measured in the smoke test on 4 CPUs shared with eight other render jobs (load average 25-43), 2 workers: the
-62 s mini film (1867 frames) took 10.1 min (3.1 frames/s); `--bench` gave 6.8-8.2 frames/s for one worker.
+mini film's earlier 62 s cut (1867 frames) took 10.1 min (3.1 frames/s); `--bench` gave 6.8-8.2 frames/s for one worker.
 On a quiet 4-core machine expect 25-30 frames/s with 4 workers, about a minute per film minute.
 
 ```bash

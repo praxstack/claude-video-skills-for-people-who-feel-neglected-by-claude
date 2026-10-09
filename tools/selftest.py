@@ -477,6 +477,9 @@ def test_moving_text(tmp):
     check(len(by["INTUITION"]) == 1 and by["INTUITION"][0]["long"] and by["INTUITION"][0]["seconds"] == 2.5,
           "a failing text that stays put is followed across frames into one long run")
     check(not by["fading"][0]["long"], "a text failing for one frame (a fade) is motion, not a failure")
+    w = L.dwell([{"fails": [f("label", [0, 0, 100, 40], 20.0, 4.0)]}, {"fails": [f("label", [0, 0, 100, 40], 30.0, 2.0)]}],
+                [0.125, 0.375], 0.25, 0.5)[0]
+    check(w["worst_px"] == 20.0 and w["worst_contrast"] == 2.0, "a run reports its smallest size and lowest contrast, each from its own frame")
     check(all(not r["long"] for r in by["flying"]) and len(by["flying"]) == 2,
           "a text flying across the frame is not joined into a run")
     check(not any(r["long"] for r in runs if "caption" in r["text"] or "next one" in r["text"]),
@@ -507,7 +510,7 @@ def test_edge_swap(tmp):
     ff("-f", "lavfi", "-i", "color=c=black:s=320x180:d=4", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
        "-t", "4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "film.mp4")
     ff("-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "4", "-c:a", "aac", "bed.m4a")
-    json.dump([{"id": "a", "start": 0.5, "dur": 1.0, "say": "one"}, {"id": "b", "start": 2.5, "dur": 1.0, "say": "two"}],
+    json.dump([{"id": "a", "start": 0.5, "dur": 1.2, "say": "One. Two.", "pause": 0.4}, {"id": "b", "start": 2.5, "dur": 1.0, "say": "three", "pause": 0.4}],
               open(os.path.join(run, "timeline.json"), "w"))
     shutil.copy(os.path.join(S, "edge_voice_swap.py"), run)
     r = subprocess.run([sys.executable, "edge_voice_swap.py", "en-IN-NeerjaNeural"], cwd=run, capture_output=True, text=True,
@@ -522,8 +525,10 @@ def test_edge_swap(tmp):
     x, sr = sf.read(os.path.join(run, "a.wav"))
     loud = np.where(np.abs(x) > 0.05)[0] / sr
     starts = [loud[0]] + [t for p, t in zip(loud, loud[1:]) if t - p > 0.3]
-    check(len(starts) == 2 and abs(starts[0] - 0.5) < 0.05 and abs(starts[1] - 2.5) < 0.05,
+    # line a is two sentences: a 0.4 s tone, the line's 0.4 s pause, the second tone
+    check(len(starts) == 3 and abs(starts[0] - 0.5) < 0.05 and abs(starts[2] - 2.5) < 0.05,
           "each swapped line starts at its timeline time")
+    check(len(starts) == 3 and abs(starts[1] - 1.3) < 0.08, "a swapped line keeps the pause between its sentences")
 
 
 def main():

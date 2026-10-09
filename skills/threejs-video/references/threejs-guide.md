@@ -283,9 +283,9 @@ Speed measured here (SwiftShader, 4 CPUs), frames/s for one worker from `bench`,
 | 1920x1080 | final | 0.61 per worker, ~0.8 with 2 | 6-min film: ~4 h, three 100-minute runs |
 | 1920x1080 | fast | 0.97 per worker, ~1.3 with 2 | 6-min film: ~2.3 h, two runs |
 | 1920x1080 | draft | 1.17 per worker | timing checks only |
-| 1280x720 | final | 1.32 per worker, ~1.8 with 2 | the 62 s demo: ~24 min quiet |
+| 1280x720 | final | 1.32 per worker, ~1.8 with 2 | the demo's earlier 62 s cut: ~24 min quiet |
 
-Under heavy load (other renders; load average 20-55) the smoke test's 62 s demo at 1280x720 final took 51.4
+Under heavy load (other renders; load average 20-55) the smoke test's 62 s demo (an earlier cut, before the 71 s retime) at 1280x720 final took 51.4
 minutes with 2 workers (0.6 frames/s), and `bench` under load (0.21 per worker) predicted 150 minutes: bench
 numbers swing with the load, so re-bench when the machine is busy and budget for the slow case. A second worker
 adds only about a third (SwiftShader already uses every core). Stills: ~3 s each at draft, ~9 s at final.

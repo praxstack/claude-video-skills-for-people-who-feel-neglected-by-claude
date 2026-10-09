@@ -260,7 +260,7 @@ python3 $S/mc.py editor --project .                 # the Motion Canvas editor a
   than a slow one), so do not touch `source/` between resumed runs.
 - Run it in the background with a log when the ETA is over 2 minutes:
   `python3 $S/mc.py render --project . > build/render.log 2>&1 &` and poll the log.
-- Measured here (1080p30, 4 CPUs, 2 workers): bench 10.1 frames/s per worker; the 62 s mini film (1867
+- Measured here (1080p30, 4 CPUs, 2 workers): bench 10.1 frames/s per worker; the mini film's earlier 62 s cut (1867
   frames) rendered in 2.4 minutes, so a 6-minute film takes about 15. With six other render jobs on the same
   CPUs it ran at 1.0 to 1.4 frames/s in total (23 to 32 minutes for the mini film): bench first.
 - Stills are rendered by the same harness, so a still is exactly the frame the video will show.

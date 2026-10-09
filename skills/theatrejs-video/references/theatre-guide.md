@@ -211,7 +211,7 @@ with no changes does not restart segments; changing anything in `source/` does (
 `node $S/capture.mjs --page source/index.html --stills 12.5,31 --stills-dir stills`.
 
 Measured here (4 CPUs shared with 8 other jobs, headless Chromium screenshots, 1080p30): 2 to 4 frames/s per
-worker in the bench; the 62 s demo rendered in 9 to 11 minutes with 2 workers (2.8 to 3.4 frames/s), so a
+worker in the bench; the demo's earlier 62 s cut rendered in 9 to 11 minutes with 2 workers (2.8 to 3.4 frames/s), so a
 6-minute film takes about 35 to 65 minutes with 2 workers: one 2-hour job. The output is about 11 Mbit/s.
 The cost is compositing and encoding, not JavaScript (`renderFrame` takes 3 to 7 ms). What makes it slower:
 each full-frame layer, live CSS `filter: blur()` on a moving element (3x), large `box-shadow`s, and anything

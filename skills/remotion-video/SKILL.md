@@ -158,7 +158,7 @@ tv-range bt709, no audio.
 - **Budget reached:** the log prints `Stopping cleanly` (exit code 3), or the job was killed. Run the same
   command again; it continues from the first unfinished segment.
 - **Speed measured here:** 3.9 to 6.5 fps at concurrency 2 on a lightly loaded 4-core machine, and 1.8 to 2.3
-  fps under heavy load. The mini film (62 s) takes 5 to 16 minutes; a 7.4-minute film took about 25 minutes
+  fps under heavy load. The mini film (its earlier 62 s cut; now 71 s) takes 5 to 16 minutes; a 7.4-minute film took about 25 minutes
   at concurrency 4.
 
 ```bash

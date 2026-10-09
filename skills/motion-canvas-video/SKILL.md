@@ -133,7 +133,7 @@ If the ETA is over 2 minutes, run the render in the background with a log
 (`... --max-minutes 100 > build/render.log 2>&1`) and poll the log. Exit code 3 means the budget ran out:
 run the same command again and only unfinished segments render. Do not edit `source/` between resumed runs
 (a changed build restarts the segments). `--workers N` defaults to up to 4; use 2 on a shared machine.
-Measured here (1080p30, 4 CPUs, 2 workers): the 62 s mini film rendered in 2.4 minutes (about 13 frames/s,
+Measured here (1080p30, 4 CPUs, 2 workers): the mini film's earlier 62 s cut rendered in 2.4 minutes (about 13 frames/s,
 so roughly 2.5 minutes per minute of film); with six other renders sharing the CPUs it fell to 1.0 to 1.4
 frames/s in total. Bench first. A normal film is 3 to 8 Mbps; 50+ Mbps means something changes every pixel
 every frame (see Gotchas).
@@ -194,7 +194,7 @@ re-voices it on a laptop (for example with `en-IN-NeerjaNeural`). Do not claim a
 - **Pinned versions only**: unpinned `npm i @motion-canvas/...` pulls Vite 7 and the build hangs. Add
   packages with `npm i -E name@x.y.z`.
 - **Nothing may change every pixel every frame** (animated grain or noise): x264 cannot compress it, the
-  MP4 balloons (432 MB vs 29 MB for the same 62 s film) and renders slower. Keep texture static on screen.
+  MP4 balloons (432 MB vs 29 MB for the same film (the demo's earlier 62 s cut)) and renders slower. Keep texture static on screen.
 - **Never `pkill -f vite`** (it matches your own shell); stop an editor server by its PID. Never
   `Math.random()` in scenes (frames must be deterministic); use `rng(seed)` or `useRandom()`.
 

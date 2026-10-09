@@ -188,7 +188,7 @@ starts over. `--max-minutes` (default 100) stops before a segment that would not
 the same command again). `--force` restarts. Stills use `hyperframes snapshot` (about 1.5 s per frame).
 
 Measured here (4 CPUs, software GL, 2 workers, `-q high`, every effect on): about 4 frames/s on a quiet machine and
-1.7 frames/s with eight jobs sharing it (the 62 s smoke film: 1867 frames in 18.5 min, 3 segments), plus about 6 s
+1.7 frames/s with eight jobs sharing it (the smoke film's earlier 62 s cut: 1867 frames in 18.5 min, 3 segments), plus about 6 s
 start-up per segment. Draft quality is about 25% faster. A 6-minute film is 45 minutes to 2 hours here: start it
 early, in the background, and let `--max-minutes` stop and resume it.
 Segmented output was checked against a one-piece render of the same range: identical frames in the first segment,
