@@ -115,7 +115,10 @@ function timingTimes(kind) {
   const tp = opt('timing', 'timing.json');
   const tm = JSON.parse(fs.readFileSync(tp, 'utf8'));
   const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  if (kind === 'chapters') return tm.chapters.map((c) => [`ch${c.n}-${slug(c.name)}`, c.start + 0.45 * (c.end - c.start)]);
+  // a chapter still 45% in, moved off a caption swap (old caption fading out, the next fading in: both faint for ~0.35 s)
+  // to just before it, where the previous line is at rest
+  const offSwap = (t) => { const l = tm.lines.find((x) => t > x.voiceAt - 0.3 && t < x.voiceAt + 0.3); return l ? l.voiceAt - 0.35 : t; };
+  if (kind === 'chapters') return tm.chapters.map((c) => [`ch${c.n}-${slug(c.name)}`, offSwap(c.start + 0.45 * (c.end - c.start))]);
   return tm.lines.map((l) => [`${String(l.start.toFixed(1)).padStart(6, '0')}-${l.id}`, l.voiceAt + 0.65 * l.voiceDur]);
 }
 
