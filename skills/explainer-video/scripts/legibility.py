@@ -37,6 +37,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+from vstate import is_sheet  # noqa: E402
 
 CAP_EM = 0.727
 # A text made only of short letters ("src =", "a, c") has no glyph as tall as a capital, so its tallest glyph is
@@ -296,7 +297,7 @@ def main():
         cfg = json.load(open(os.path.join(root, ".video-state.json"))).get("config", {})
         stills = os.path.join(root, cfg.get("stills", "stills"))
         paths = sorted(p for p in glob.glob(os.path.join(stills, "*")) if p.lower().endswith((".png", ".jpg", ".jpeg"))
-                       and "sheet" not in os.path.basename(p))
+                       and not is_sheet(p))
     elif a.video and a.fps:
         tmp = tempfile.mkdtemp(prefix="legib-")
         paths, times = sample(a.video, a.fps, tmp)

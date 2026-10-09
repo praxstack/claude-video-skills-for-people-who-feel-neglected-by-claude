@@ -329,6 +329,16 @@ def gate_script(pr):
     g.ok(not missing, "every line has chapter, cap and say" + (f" (missing: {missing[:6]})" if missing else ""))
     g.ok(not hostile, "`say` text has no symbols the voice would garble" + (f" ({hostile[:6]})" if hostile else ""),
          "spell symbols out in `say` (→ 'to', ≤ 'at most', ∞ 'infinity', [0,1,100] 'zero, one, one hundred')")
+    # a chapter is one run of lines: one that comes back after another (0, 1, 0) plays its card twice and gives two
+    # chapters the same name, so their review stills would overwrite each other
+    runs = []
+    for ln in lines:
+        ch = ln.get("chapter") if isinstance(ln, dict) else None
+        if isinstance(ch, int) and not isinstance(ch, bool) and (not runs or runs[-1] != ch):
+            runs.append(ch)
+    back = sorted({c for i, c in enumerate(runs) if c in runs[:i]})
+    g.ok(not back, "each chapter is one run of lines" + (f" (chapter {', '.join(map(str, back))} comes back after another)" if back else ""),
+         "keep a chapter's lines together, or give the later part its own chapter name in meta.chapters")
     # the length estimate and the DSA think check below read these as numbers: a text there would stop the gate with a
     # traceback instead of saying what to fix (the same rule voice.py applies: seconds, a number of 0 or more)
     lines = [ln for ln in lines if isinstance(ln, dict)]
@@ -503,6 +513,13 @@ SOURCE_SKIP_EXT = (".mp4", ".mov", ".webm", ".pyc")
 
 SCENE_TEXT = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".html", ".htm", ".css", ".json", ".py", ".vue", ".svelte")
 VIDEO_EXT = (".mp4", ".mov", ".webm")
+# the contact sheets the kits write next to their stills (stills.py's sheet.png, an overview stills-sheet.jpg): only
+# these names, since a chapter still is named after its chapter and "Balance sheet" makes ch2-balance-sheet.jpg
+SHEET_NAMES = re.compile(r"(contact-|stills-)?sheet\.(png|jpe?g)", re.I)
+
+
+def is_sheet(path):
+    return SHEET_NAMES.fullmatch(os.path.basename(path)) is not None
 
 
 def scene_videos(src, skip=SOURCE_SKIP_DIRS):
@@ -514,13 +531,20 @@ def scene_videos(src, skip=SOURCE_SKIP_DIRS):
         for n in fn:
             if n.lower().endswith(VIDEO_EXT):
                 vids.append(os.path.normpath(os.path.join(dp, n)))
-            elif n.endswith(SCENE_TEXT) and os.path.getsize(os.path.join(dp, n)) < 4_000_000:
+            elif n.endswith(SCENE_TEXT):
                 code.append(os.path.join(dp, n))
     named = set()
-    for f in code if vids else []:
-        with open(f, encoding="utf-8", errors="ignore") as fh:
-            text = fh.read()
-        named |= {v for v in vids if os.path.basename(v) in text}
+    want = {os.path.basename(v).encode() for v in vids}
+    keep = max(map(len, want), default=0)
+    for f in code if vids else []:  # read in pieces, so a big generated bundle is searched too without loading it whole
+        tail = b""
+        with open(f, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                buf = tail + chunk
+                named |= {v for v in vids if os.path.basename(v).encode() in buf}
+                tail = buf[-keep:]
+        if len(named) == len(vids):
+            break
     return named
 
 
@@ -605,7 +629,7 @@ def gate_visuals(pr):
     imgs = [os.path.join(stills, f) for f in os.listdir(stills)] if os.path.isdir(stills) else []
     imgs = [f for f in imgs if f.lower().endswith((".png", ".jpg", ".jpeg"))]
     nch = len(load_script(pr).get("meta", {}).get("chapters", [])) if os.path.exists(pr.p("script.json")) else 1
-    shots = [f for f in imgs if "sheet" not in os.path.basename(f)]  # a contact sheet is not a still of its own
+    shots = [f for f in imgs if not is_sheet(f)]  # a contact sheet is not a still of its own
     g.ok(len(shots) >= max(3, nch), f"review stills rendered ({len(shots)} in {pr.cfg('stills')}/, need >= {max(3, nch)})",
          "render at least one still per chapter (plus the busiest moments) into the stills folder")
     newest = max([mtime(f) for f in imgs], default=0)
@@ -683,6 +707,26 @@ def gate_render(pr):
     return g
 
 
+MIX_INPUTS = ("voice/narration.wav", "audio/music.wav", "audio/sfx.wav", "audio/bed.m4a")
+
+
+def mix_changed(root, final):
+    """The audio files that changed since `final` was mixed from them. mix.py records each one's content hash next to
+    the final's (audio/mix.json); with that record for this final, a file counts as changed when its bytes differ,
+    whatever its time. A final mixed before the record existed (or by hand) falls back to: newer than the final."""
+    rec = {}
+    try:
+        rec = json.load(open(os.path.join(root, "audio", "mix.json")))
+    except (OSError, ValueError):
+        pass
+    used = rec.get("inputs") if isinstance(rec, dict) else None
+    if isinstance(used, dict) and os.path.isfile(final) and rec.get("final_sha") == sha(final):
+        now = lambda f: sha(os.path.join(root, f)) if os.path.isfile(os.path.join(root, f)) else None  # noqa: E731
+        return [f for f in MIX_INPUTS if f in used and used[f] != now(f)]
+    return [f for f in MIX_INPUTS if os.path.exists(os.path.join(root, f))
+            and os.path.getmtime(os.path.join(root, f)) > os.path.getmtime(final)]
+
+
 def gate_mix(pr):
     g = Gate("mix")
     path = pr.p(pr.cfg("final"))
@@ -696,7 +740,7 @@ def gate_mix(pr):
     g.ok(os.path.exists(pr.p("audio", "bed.m4a")), "audio/bed.m4a (music + effects, no voice) exists for voice swaps")
     # mix.py writes the bed, then the final, from these: one changed since (a new music mood, a new voice, a replaced
     # bed) means the final still has the old sound, or the bed shipped for voice swaps no longer matches it
-    newer = [f for f in ("voice/narration.wav", "audio/music.wav", "audio/sfx.wav", "audio/bed.m4a") if mtime(pr.p(f)) > mtime(path)]
+    newer = mix_changed(pr.root, path)
     g.ok(not newer, "final is newer than its audio (narration, music, effects, bed)" + (f"; changed since: {', '.join(newer)}" if newer else ""),
          "the audio changed after the mix: run mix.py again, then qa.py")
     return g

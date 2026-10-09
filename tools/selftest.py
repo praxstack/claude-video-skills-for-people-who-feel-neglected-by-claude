@@ -316,11 +316,22 @@ def test_source_identity(tmp):
     h4 = v.source_hash(pr)
     pathlib.Path(pr.p("source", "preview.mp4")).write_bytes(b"another render")
     check(h3 != h4 and v.source_hash(pr) == h4, "a clip the scene plays counts in the source hash; a stray render does not")
+    pathlib.Path(pr.p("source", "scene.js")).write_text("import './bundle.js';\n")
+    pathlib.Path(pr.p("source", "bundle.js")).write_text("x" * 5_000_000 + 'v.src = "clip.mp4";\n')  # a generated 5 MB bundle
+    check(any(p.endswith("clip.mp4") for p in v.scene_videos(pr.p("source"))),
+          "a clip named only in a 5 MB generated bundle is still found")
+    os.remove(pr.p("source", "bundle.js"))
     os.makedirs(pr.p("stills"), exist_ok=True)
     json.dump({"meta": {"title": "t", "chapters": ["a", "b", "c", "d"]}, "lines": []}, open(pr.p("script.json"), "w"))
     for n in ("ch0.png", "ch1.png", "ch2.png", "sheet.png"):
         pathlib.Path(pr.p("stills", n)).write_bytes(b"png")
     check(failed(v.gate_visuals(pr), "review stills rendered"), "a contact sheet does not count as one of the chapter stills")
+    pathlib.Path(pr.p("stills", "ch3-balance-sheet.png")).write_bytes(b"png")
+    check(not failed(v.gate_visuals(pr), "review stills rendered"),
+          "a chapter still whose name has sheet in it (Balance sheet) counts as a still")
+    check([v.is_sheet(n) for n in ("sheet.png", "contact-sheet.png", "stills-sheet.jpg", "ch1-spreadsheet-basics.jpg")]
+          == [True, True, True, False], "only the contact sheets' own names are left out")
+    check("not is_sheet(p)" in open(os.path.join(S, "legibility.py")).read(), "legibility.py leaves out the same files")
     if not have(exe="ffmpeg"):
         return skip("the render gate needs ffmpeg for a real render file")
     fresh = pr.p("build", "fresh.mp4")  # a real file the gate has never seen: it pins to the source as it is now
@@ -560,6 +571,17 @@ def test_deliver_folder(tmp):
           and not os.path.exists(pr5.p("deliver", "source", "preview.mp4")),
           "a clip the scene plays ships with source/; any other video there is left out", r.stderr)
     pk = load("package")
+    pr8 = package_project(tmp, "dlv-mix")
+    json.dump({"final_sha": pk.sha(pr8.p("out", "t.mp4")),
+               "inputs": {f: pk.sha(pr8.p(f)) for f in ("voice/narration.wav", "audio/bed.m4a")}},
+              open(pr8.p("audio", "mix.json"), "w"))
+    check(package(pr8).returncode == 0, "a package whose audio matches the recorded mix is delivered")
+    old = os.stat(pr8.p("voice", "narration.wav"))
+    pathlib.Path(pr8.p("voice", "narration.wav")).write_bytes(b"RIFF another take")
+    os.utime(pr8.p("voice", "narration.wav"), ns=(old.st_atime_ns, old.st_mtime_ns))  # as cp -p leaves it
+    r = package(pr8)
+    check(r.returncode != 0 and "voice/narration.wav changed after the final was mixed" in r.stderr,
+          "a narration swapped in after the mix with an old time is refused (the mix recorded its content)", r.stderr)
     pr6 = package_project(tmp, "dlv-timing")
     rep = json.load(open(pr6.p("qa", "report.json")))
     rep.update(timing_sha=pk.sha(pr6.p("timing.json")), timeline_sha=pk.sha(pr6.p("timeline.json")))
@@ -741,6 +763,13 @@ def test_text_gates(tmp):
               "a speed or think written as text fails the script gate instead of crashing it")
     except (TypeError, ValueError):
         check(False, "a speed or think written as text fails the script gate instead of crashing it")
+    lines = [{"id": f"p{i}", "chapter": c, "cap": "hi", "say": "hi"} for i, c in enumerate((0, 0, 1, 0))]
+    json.dump({"meta": {"title": "t", "chapters": ["Intro", "One"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+    check(failed(v.gate_script(pr), "each chapter is one run of lines"),
+          "a chapter that comes back after another (0, 1, 0) fails the script gate")
+    lines[3]["chapter"] = 1
+    json.dump({"meta": {"title": "t", "chapters": ["Intro", "One"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+    check(not failed(v.gate_script(pr), "each chapter is one run of lines"), "chapters in one run each pass")
 
 
 def node(code, tmp):
@@ -808,6 +837,11 @@ def test_segment_manifest(tmp):
     check(len(s0) == 16 and s1 != s0 and s2 == s1,
           "the resume stamp changes with a file's bytes (same size and time), not with node_modules, and survives a link loop")
     check("sourceStamp(ROOT)" in open(os.path.join(S, "capture.mjs")).read(), "capture.mjs resumes on the source stamp")
+    for w in ("0", "-1", "two"):
+        r = subprocess.run(["node", os.path.join(S, "capture.mjs"), "--page", os.path.join(page, "index.html"), "--workers", w,
+                            "--out", os.path.join(tmp, "w", "silent.mp4")], capture_output=True, text=True, timeout=60)
+        check(r.returncode == 2 and "must be a whole number of 1 or more" in r.stderr,
+              f"capture.mjs refuses --workers {w} before rendering anything", r.stderr[-300:])
     mc = open(os.path.join(ROOT, "skills", "motion-video", "scripts", "motion_check.mjs")).read()
     check("'npm', ['root', '-g']" in mc and "for (const name of ['playwright-core', 'playwright'])" in mc,
           "motion_check.mjs looks for Playwright where capture.mjs does (npm's global folder, playwright-core first)")

@@ -312,6 +312,11 @@ def main():
                                 else ln["voiceAt"] - 0.35) for ln in tm["lines"] if abs(t - ln["voiceAt"]) < 0.3), t)  # noqa: E731
     shots = [(f"ch{c['n']}-{re.sub(r'[^a-z0-9]+', '-', c['name'].lower()).strip('-')}", off_swap(c["start"] + 0.45 * (c["end"] - c["start"])))
              for c in tm["chapters"]]
+    seen = {}  # a chapter that came back (0, 1, 0 in an older timing.json) gets its own still, not the earlier one's
+    for k, (name, t) in enumerate(shots):
+        seen[name] = seen.get(name, 0) + 1
+        if seen[name] > 1:
+            shots[k] = (f"{name}-{seen[name]}", t)
     longest = sorted(tm["lines"], key=lambda ln: -ln["dur"])[:4]
     shots += [(f"line-{ln['id']}", ln["voiceAt"] + 0.7 * ln["voiceDur"]) for ln in longest]
     for name, t in shots:

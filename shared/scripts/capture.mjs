@@ -42,6 +42,8 @@ const WORKERS = +opt('workers', Math.max(1, Math.min(4, os.cpus().length)));
 const SEG = +opt('segment', 20), QUALITY = +opt('quality', 92), CRF = opt('crf', '20');
 const PRIME = +opt('prime', 0), MAXMIN = +opt('max-minutes', 100), WEBGL = flag('webgl');
 const MODE = opt('mode', 'auto');
+// with no worker no segment is ever rendered, and a re-run would report the same unfinished film forever
+if (!(Number.isInteger(WORKERS) && WORKERS >= 1)) { console.error(`--workers ${opt('workers')} must be a whole number of 1 or more, e.g. --workers 2`); process.exit(2); }
 // priming walks the page from the start in --prime second steps: a negative, tiny or non-number step never arrives
 if (PRIME !== 0 && !(Number.isFinite(PRIME) && PRIME >= 0.01)) { console.error(`--prime ${PRIME} must be 0 (off) or a step of at least 0.01 s, e.g. --prime 0.25`); process.exit(2); }
 

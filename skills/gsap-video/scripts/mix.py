@@ -20,6 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+import vstate  # noqa: E402
 
 if __name__ == "__main__":
     pydeps.ensure("numpy", "soundfile")  # where pip refuses (Homebrew, Debian/Ubuntu): switch to the pipeline's environment
@@ -89,6 +90,9 @@ def main():
     T = max(vdur, float(tm["total"]))
     n = int(T * SR)
 
+    # what this mix is made from, by content (a file swapped in with an old time, as cp -p leaves it, still counts)
+    used = {f: (vstate.sha(os.path.join(root, f)) if os.path.isfile(os.path.join(root, f)) else None)
+            for f in ("voice/narration.wav", "audio/music.wav", "audio/sfx.wav")}
     voice = load(os.path.join(root, "voice", "narration.wav"), n, stereo=False)
     music = load(os.path.join(root, "audio", "music.wav"), n)
     fx = load(os.path.join(root, "audio", "sfx.wav"), n)
@@ -121,6 +125,10 @@ def main():
            "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000", "-c:a", "aac", "-b:a", "192k",
            "-t", f"{vdur:.3f}", "-movflags", "+faststart", out]
     subprocess.run(cmd, check=True)
+    # package.py and the mix gate compare these with the files as they are now, so a narration or bed replaced after
+    # the mix is caught whatever its modification time
+    used["audio/bed.m4a"] = vstate.sha(os.path.join(root, "audio", "bed.m4a"))
+    json.dump({"final_sha": vstate.sha(out), "inputs": used}, open(os.path.join(root, "audio", "mix.json"), "w"), indent=1)
     print(f"wrote {out}  ({vdur:.1f}s, video {'re-encoded' if reencode else 'copied'} from {vcodec}/{pix})")
 
 

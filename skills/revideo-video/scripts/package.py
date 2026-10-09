@@ -153,15 +153,15 @@ def main():
     if not os.path.isfile(nar):
         sys.exit("voice/narration.wav is missing; the packaged preview and editor play it (run voice.py again)")
     # the final was mixed from these; one changed since means the package would ship sound that no longer matches it
-    newer = [f for f in ("voice/narration.wav", "audio/music.wav", "audio/sfx.wav", "audio/bed.m4a")
-             if os.path.exists(os.path.join(root, f)) and os.path.getmtime(os.path.join(root, f)) > os.path.getmtime(final)]
+    # (by content when mix.py recorded it, so a file copied in with an old time counts too)
+    sys.path.insert(0, HERE)
+    import vstate
+    newer = vstate.mix_changed(root, final)
     if newer:
         sys.exit(f"{', '.join(newer)} changed after the final was mixed; run mix.py and qa.py again, then package")
     # source/ ships as the way to re-make this film, so it must be the scene source the film was rendered from. The
     # render gate records the source's content hash next to the render's; without that record, every scene file must
     # be older than the final.
-    sys.path.insert(0, HERE)
-    import vstate
     pr = vstate.Project(root)
     pr.load()
     silent, rec = pr.p(pr.cfg("silent")), pr.s.get("artifacts", {}).get("silent") or {}
