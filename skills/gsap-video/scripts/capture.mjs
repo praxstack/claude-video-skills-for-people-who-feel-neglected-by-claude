@@ -48,10 +48,15 @@ async function loadChromium() {
   for (const b of bases) for (const name of ['playwright-core', 'playwright']) {
     try { const req = createRequire(path.join(b, 'x.js')); const m = await import(pathToFileURL(req.resolve(name)).href); const c = m.chromium || m.default?.chromium; if (c) return c; } catch { /* next */ }
   }
-  for (const p of ['/opt/node22/lib/node_modules/playwright/index.mjs', '/usr/local/lib/node_modules/playwright/index.mjs', '/usr/lib/node_modules/playwright/index.mjs']) {
-    if (fs.existsSync(p)) { const m = await import(pathToFileURL(p).href); return m.chromium || m.default.chromium; }
+  // a global install: npm's own global folder (nvm, Homebrew, system), then the usual fixed places
+  const roots = [];
+  try { roots.push(execFileSync('npm', ['root', '-g'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()); } catch { /* no npm */ }
+  roots.push('/opt/node22/lib/node_modules', '/opt/homebrew/lib/node_modules', '/usr/local/lib/node_modules', '/usr/lib/node_modules');
+  for (const r of roots) for (const name of ['playwright-core', 'playwright']) {
+    const p = path.join(r, name, 'index.mjs');
+    if (r && fs.existsSync(p)) { const m = await import(pathToFileURL(p).href); const c = m.chromium || m.default?.chromium; if (c) return c; }
   }
-  throw new Error('Playwright not found. Run: npm i -D playwright-core   (then, on a laptop without Chrome: npx playwright install chromium)');
+  throw new Error('Playwright not found. In the project\'s source/ folder run: npm i -D playwright-core@1.56.1   (then, on a laptop without Chrome: npx playwright install chromium)');
 }
 function chromiumPath() {
   if (process.env.CHROMIUM || process.env.CHROME) return process.env.CHROMIUM || process.env.CHROME;
