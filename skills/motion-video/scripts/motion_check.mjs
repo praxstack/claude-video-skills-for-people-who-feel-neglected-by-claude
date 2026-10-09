@@ -17,6 +17,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { resolveUnder } from './servepath.mjs';
 
@@ -28,12 +29,20 @@ const AT = opt('at', 'lines');
 const ASPECT = opt('aspect', '');
 const QUIET = argv.includes('--quiet');
 
+// the same module search as capture.mjs, so the lint runs wherever the render does
 async function loadChromium() {
-  for (const b of [process.cwd(), ROOT]) for (const name of ['playwright-core', 'playwright']) {
-    try { const req = createRequire(path.join(b, 'x.js')); const m = await import(pathToFileURL(req.resolve(name)).href); if (m.chromium || m.default?.chromium) return m.chromium || m.default.chromium; } catch { /* next */ }
+  const bases = [process.cwd(), ROOT, path.dirname(new URL(import.meta.url).pathname)];
+  for (const b of bases) for (const name of ['playwright-core', 'playwright']) {
+    try { const req = createRequire(path.join(b, 'x.js')); const m = await import(pathToFileURL(req.resolve(name)).href); const c = m.chromium || m.default?.chromium; if (c) return c; } catch { /* next */ }
   }
-  for (const p of ['/opt/node22/lib/node_modules/playwright/index.mjs', '/usr/local/lib/node_modules/playwright/index.mjs', '/usr/lib/node_modules/playwright/index.mjs'])
-    if (fs.existsSync(p)) { const m = await import(pathToFileURL(p).href); return m.chromium || m.default.chromium; }
+  // a global install: npm's own global folder (nvm, Homebrew, system), then the usual fixed places
+  const roots = [];
+  try { roots.push(execFileSync('npm', ['root', '-g'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()); } catch { /* no npm */ }
+  roots.push('/opt/node22/lib/node_modules', '/opt/homebrew/lib/node_modules', '/usr/local/lib/node_modules', '/usr/lib/node_modules');
+  for (const r of roots) for (const name of ['playwright-core', 'playwright']) {
+    const p = path.join(r, name, 'index.mjs');
+    if (r && fs.existsSync(p)) { const m = await import(pathToFileURL(p).href); const c = m.chromium || m.default?.chromium; if (c) return c; }
+  }
   throw new Error('Playwright not found: npm ci (in source/; playwright-core is a devDependency)');
 }
 // the same browser choice as capture.mjs: Ubuntu's /usr/bin/chromium-browser is often a script that hands over to the

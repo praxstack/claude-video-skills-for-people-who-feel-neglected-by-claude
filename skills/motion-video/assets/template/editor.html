@@ -33,6 +33,9 @@
   label i { font-style: normal; opacity: 0.8; }
   input[type=text], input[type=number], textarea, select.f { width: 100%; background: #12141a; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: 13px/1.4 ui-monospace, Menlo, monospace; }
   textarea { min-height: 54px; resize: vertical; }
+  .toff { display: flex; gap: 10px; align-items: center; }
+  .toff label { display: flex; gap: 5px; align-items: center; margin: 0; white-space: nowrap; }
+  .toff input[type=text]:disabled { opacity: 0.45; }
   .msgs { font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; margin: 6px 0; }
   .msgs .e { color: var(--bad); } .msgs .w { color: #e8c26a; } .msgs .ok { color: var(--good); }
   .hint { color: var(--muted); font-size: 12px; margin: 4px 0 10px; }
@@ -171,6 +174,19 @@
       [['', '(default)'], ['true', 'yes'], ['false', 'no']].forEach(([v, n]) => { const op = document.createElement('option'); op.value = v; op.textContent = n; inp.appendChild(op); });
       inp.value = value === undefined ? '' : String(value);
       inp.onchange = () => edit(() => set(inp.value === '' ? undefined : inp.value === 'true'));
+    } else if (kind === 'textoff') {
+      // a name, or false to hide it: typing "false" would show that word, so hiding is its own box
+      inp = document.createElement('div'); inp.className = 'toff';
+      const tx = document.createElement('input'), off = document.createElement('label'), cb = document.createElement('input');
+      tx.type = 'text'; cb.type = 'checkbox';
+      off.append(cb, ' hide');
+      cb.checked = value === false;
+      tx.value = value === false || value === undefined || value === null ? '' : String(value);
+      tx.disabled = cb.checked;
+      const put = () => edit(() => set(cb.checked ? false : tx.value === '' ? undefined : tx.value));
+      tx.oninput = put;
+      cb.onchange = () => { tx.disabled = cb.checked; put(); };
+      inp.append(tx, off);
     } else if (kind === 'json' || kind === 'list' || kind === 'rows' || kind === 'code' || (typeof value === 'object' && value !== null)) {
       inp = document.createElement('textarea');
       // code is plain text whatever its first character; written as a list of lines in film.json, it stays one
@@ -199,7 +215,7 @@
     st.innerHTML = '<summary>Style <span class="at">brand, tag, captions</span></summary>';
     const sb = document.createElement('div'); sb.className = 'blk'; st.appendChild(sb);
     const S = film.style || (film.style = {});
-    [['brand', 'text', 'the name top left'], ['mark', 'text', 'two letters in the badge'], ['tag', 'text', 'top right'],
+    [['brand', 'textoff', 'the name top left (hide: no brand row)'], ['mark', 'text', 'two letters in the badge'], ['tag', 'text', 'top right'],
       ['captions', 'bool', 'burned-in captions'], ['karaoke', 'bool', 'light each spoken word']].forEach(([k, kind, help]) =>
       field(sb, k, help, S[k], kind, (v) => { if (v === undefined) delete S[k]; else S[k] = v; }));
     box.appendChild(st);

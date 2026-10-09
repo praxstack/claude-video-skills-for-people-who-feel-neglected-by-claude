@@ -792,6 +792,25 @@ def test_segment_manifest(tmp):
     for f in ("skills/hyperframes-video/scripts/render_hyperframes.mjs", "skills/revideo-video/scripts/render_revideo.mjs",
               "shared/scripts/capture.mjs"):
         check("manifestOk(man" in open(os.path.join(ROOT, f)).read(), f"{f.split('/')[-1]} checks the manifest before resuming")
+    page = os.path.join(tmp, "page")
+    os.makedirs(os.path.join(page, "node_modules"))
+    pathlib.Path(page, "scene.js").write_text("draw(1)")
+    os.symlink(page, os.path.join(page, "loop"))  # a linked folder that leads back to the page
+    stamp = (f"import {{ sourceStamp }} from {pathlib.Path(S, 'segmanifest.mjs').as_uri()!r};\n"
+             f"console.log(sourceStamp({json.dumps(page)}));\n")
+    s0 = node(stamp, tmp).stdout.strip()
+    st = os.stat(os.path.join(page, "scene.js"))
+    pathlib.Path(page, "scene.js").write_text("draw(2)")  # same size, and its time put back as a generator might
+    os.utime(os.path.join(page, "scene.js"), ns=(st.st_atime_ns, st.st_mtime_ns))
+    s1 = node(stamp, tmp).stdout.strip()
+    pathlib.Path(page, "node_modules", "dep.js").write_text("x")
+    s2 = node(stamp, tmp).stdout.strip()
+    check(len(s0) == 16 and s1 != s0 and s2 == s1,
+          "the resume stamp changes with a file's bytes (same size and time), not with node_modules, and survives a link loop")
+    check("sourceStamp(ROOT)" in open(os.path.join(S, "capture.mjs")).read(), "capture.mjs resumes on the source stamp")
+    mc = open(os.path.join(ROOT, "skills", "motion-video", "scripts", "motion_check.mjs")).read()
+    check("'npm', ['root', '-g']" in mc and "for (const name of ['playwright-core', 'playwright'])" in mc,
+          "motion_check.mjs looks for Playwright where capture.mjs does (npm's global folder, playwright-core first)")
     if have(exe="ffmpeg"):
         d = os.path.join(tmp, "o'brien")
         os.makedirs(d)

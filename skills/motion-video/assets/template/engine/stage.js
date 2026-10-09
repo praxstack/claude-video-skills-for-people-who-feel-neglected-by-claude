@@ -105,7 +105,9 @@
   M.build = (film) => {
     M.reset();
     M.film = film;
-    const style = film.style || {};
+    const style = film.style === undefined || film.style === null ? {} : film.style;
+    // "style": "ink" would read every setting as missing and quietly build the default look
+    if (typeof style !== 'object' || Array.isArray(style)) throw new Error(`film.json style is ${JSON.stringify(film.style)}; it is an object of settings, e.g. "style": { "look": "ink", "brand": "Kai Mori" }`);
     for (const k of ['captions', 'karaoke']) {
       if (style[k] !== undefined && style[k] !== null && typeof style[k] !== 'boolean') throw new Error(`film.json style.${k} is ${JSON.stringify(style[k])}; it takes true or false (no quotes)`);
     }

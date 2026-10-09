@@ -141,16 +141,17 @@
             if (t1 - lead < thinkEnd - 0.01) throw new Error(`the reveal at ${(t1 - lead).toFixed(2)} s comes while the countdown still runs (to ${thinkEnd.toFixed(2)} s); put it on a later line, or give the "think" cue fewer "secs"`);
             revealed = t1 - lead;
             const notes = p.notes || [];
+            const noteOr = (k, d) => (notes[k] === undefined || notes[k] === null || String(notes[k]).trim() === '' ? d : String(notes[k]));   // a note of 0 stays 0
             items.forEach((x, k) => {
               if (k === answer) {
                 M.to(x.it, { borderColor: P.good, backgroundColor: M.tint(P.good, P.panel, P.text, 0.16), duration: 0.4, overlapOk: true }, t1);
                 if (x.lt) M.to(x.lt, { backgroundColor: P.good, borderColor: P.good, color: P.onGood, duration: 0.3 }, t1);
                 M.fromTo(x.it, { scale: 1 }, { scale: 1.035, duration: 0.22, yoyo: true, repeat: 1, ease: 'power2.out' }, t1 + 0.05);
-                M.fromTo(badge(k, '✓ ' + (notes[k] || 'right'), 'good', t1 + 0.15), { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', overlapOk: true }, t1 + 0.15);
+                M.fromTo(badge(k, '✓ ' + noteOr(k, 'right'), 'good', t1 + 0.15), { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', overlapOk: true }, t1 + 0.15);
               } else if (k === trap) {
                 M.to(x.it, { borderColor: P.bad, duration: 0.4, overlapOk: true }, t1 - 0.2);
                 if (x.lt) M.to(x.lt, { backgroundColor: P.bad, borderColor: P.bad, color: P.onBad, duration: 0.3 }, t1 - 0.2);
-                M.fromTo(badge(k, '✗ ' + (notes[k] || 'trap'), 'bad', t1 - 0.1), { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', overlapOk: true }, t1 - 0.1);
+                M.fromTo(badge(k, '✗ ' + noteOr(k, 'trap'), 'bad', t1 - 0.1), { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', overlapOk: true }, t1 - 0.1);
               }
             });
             return { at: t1 - lead, end: t1 + 0.6 };   // the trap marked, then the answer lit and its badge in

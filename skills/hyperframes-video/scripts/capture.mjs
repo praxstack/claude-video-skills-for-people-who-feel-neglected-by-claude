@@ -24,11 +24,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolveUnder } from './servepath.mjs';
-import { manifestOk, concatLine } from './segmanifest.mjs';
+import { manifestOk, concatLine, sourceStamp } from './segmanifest.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
@@ -180,18 +179,8 @@ if (!(TOTAL > FROM)) { console.error('window.TOTAL is missing or zero'); process
 if (!(Math.round(SEG * FPS) >= 1)) { console.error(`--segment ${SEG} at --fps ${FPS} is shorter than one frame; give seconds, e.g. --segment 20`); process.exit(2); }
 const segDir = path.join(path.dirname(OUT), 'segments'); fs.mkdirSync(segDir, { recursive: true });
 const manPath = path.join(segDir, 'manifest.json');
-// any change to the page's files invalidates finished segments (a half-old film is worse than a slow one): every
-// file's path, size and time go into the stamp, so a file deleted or renamed counts as a change too
-function files(dir, rel = '', out = []) {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (['node_modules', '.git', 'build', 'segments', 'stills', 'out', 'media', 'qa'].includes(e.name)) continue;
-    const p = path.join(dir, e.name), r = rel + '/' + e.name;
-    if (e.isDirectory()) files(p, r, out);
-    else { const st = fs.statSync(p); out.push(`${r} ${st.size} ${Math.round(st.mtimeMs)}`); }
-  }
-  return out;
-}
-const stamp = createHash('sha256').update(files(ROOT).sort().join('\n')).digest('hex').slice(0, 16);
+// any change to the page's files invalidates finished segments (a half-old film is worse than a slow one)
+const stamp = sourceStamp(ROOT);
 const key = { fps: FPS, width: W, height: H, from: FROM, to: +TOTAL.toFixed(3), segment: SEG, page: path.resolve(PAGE) + (QUERY ? '?' + QUERY : ''), stamp };
 let man = null;
 try { man = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : null; } catch { man = null; }
