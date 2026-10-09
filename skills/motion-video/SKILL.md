@@ -89,6 +89,8 @@ so nothing is fetched at render time. Kokoro `af_heart` by default (`meta.voice`
 `references/voice-and-audio.md` lists voices, including Hindi ones). Changing a `say` re-voices only that line.
 When a CSV changes later, `vstate.py status` sends you back to the script: run `motion_fill.py`, `advance`, then
 `voice.py` again. Only the lines whose numbers changed are re-spoken, and the bars and counters follow on their own.
+In a delivered package the same works from `deliver/source/`, where film.json sits beside the script:
+`python3 pipeline/motion_fill.py --project .`.
 
 ## Phase 4: visuals
 

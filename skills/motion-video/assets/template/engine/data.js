@@ -42,7 +42,7 @@
       const norm = (rows) => rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'string' ? D.cell(v) : v])));
       if (Array.isArray(src)) { D.sets[name] = norm(src); continue; }
       if (typeof src !== 'string') throw new Error(`film.json data.${name}: give a path (data/x.csv) or rows`);
-      if (/^[a-z]+:|^\/|\.\.\//i.test(src)) throw new Error(`film.json data.${name}: "${src}" must be a relative path inside source/ (no URLs, no ..)`);
+      if (/^[a-z]+:|^[\/\\]|(^|[\/\\])\.\.([\/\\]|$)/i.test(src)) throw new Error(`film.json data.${name}: "${src}" must be a relative path inside source/ (no URLs, no ..)`);
       const r = await fetch(src, { cache: 'no-store' });
       if (!r.ok) throw new Error(`film.json data.${name}: could not read ${src} (${r.status}); preview through a local server, not file://`);
       const txt = await r.text();
@@ -77,21 +77,24 @@
     if (!vals.length) throw new Error(`${where}: column "${col}" of "${m[1]}" has no numbers for "${m[3] || 'last'}"`);   // as motion_fill.py says
     return AGG[m[3] || 'last'](vals);
   };
+  /** A number as a chart or stat reads it: a number, or text that is one ("1,200"). Blank, null and true/false are
+   *  not numbers (unary + would make them 0 or 1), as motion_fill.py leaves them out of sums. */
+  D.num = (v) => (typeof v === 'number' ? v : typeof v === 'string' && typeof D.cell(v) === 'number' ? D.cell(v) : NaN);
   /** Rows for a chart: inline [{label, value}] (or [[label, value]]), or {from, x, y, sort, limit}.
    *  Returns [{label, value, row}]. */
   D.rows = (spec, where = 'film.json') => {
     let out;
     if (Array.isArray(spec)) {
-      out = spec.map((r) => (Array.isArray(r) ? { label: String(r[0]), value: +r[1], row: r }
-        : { label: String(r.label ?? r.x ?? ''), value: +D.value(r.value ?? r.y, where), row: r }));
+      out = spec.map((r) => (Array.isArray(r) ? { label: String(r[0]), value: D.num(r[1]), row: r }
+        : { label: String(r.label ?? r.x ?? ''), value: D.num(D.value(r.value ?? r.y, where)), row: r }));
     } else if (spec && spec.from) {
       const rows = set(spec.from, where);
       const x = spec.x, y = spec.y;
       if (rows.length && (!(x in rows[0]) || !(y in rows[0]))) throw new Error(`${where}: dataset "${spec.from}" needs columns "${x}" and "${y}" (has: ${Object.keys(rows[0]).join(', ')})`);
-      out = rows.map((r) => ({ label: String(r[x]), value: +r[y], row: r }));
+      out = rows.map((r) => ({ label: String(r[x]), value: D.num(r[y]), row: r }));
     } else throw new Error(`${where}: give rows as [{"label": "...", "value": 3}] or {"from": "set", "x": "col", "y": "col"}`);
     const bad = out.filter((r) => !isFinite(r.value));
-    if (bad.length) throw new Error(`${where}: non-numeric values for ${bad.map((r) => r.label).join(', ')}`);
+    if (bad.length) throw new Error(`${where}: blank or non-numeric values for ${bad.map((r) => r.label).join(', ')}`);
     if (spec && spec.sort === 'desc') out.sort((a, b) => b.value - a.value);
     if (spec && spec.sort === 'asc') out.sort((a, b) => a.value - b.value);
     if (spec && spec.limit) out = out.slice(0, spec.limit);

@@ -170,7 +170,7 @@ No cues. Default weight: row 1, column 1.
 | `spark` | json | a small trend line: [3, 5, 4, 8] or {"from": "set", "x": "day", "y": "n"} |
 | `align` | enum: left, center |  |
 
-Cues: `count` counts up on that phrase (otherwise at entry; `"d": 1.3` seconds); `delta` shows the delta chip. Default weight: row 1, column 1.
+Cues: `count` counts up on that phrase, once the number is in (otherwise at entry; `"d": 1.3` seconds); `delta` shows the delta chip. Default weight: row 1, column 1.
 
 ### bars
 
@@ -196,8 +196,8 @@ Cues: `highlight` lights one bar and greys the rest (`"label": "max"`, `"min"` o
 | `unit` | text |  |
 | `format` | text |  |
 | `area` | bool | shade under the line (default true) |
-| `min` | number |  |
-| `max` | number |  |
+| `min` | number | the scale's bottom (default: 0, or the lowest value if below 0) |
+| `max` | number | the scale's top, above `min` (default: a round number over the highest value) |
 
 Cues: `annotate` puts a dot, a stem and a note on one point (`"x": "Fri"`, `"text": "peak: 6"`, `"tone": "good"`). Default weight: row 1.4, column 1.3.
 
@@ -245,7 +245,7 @@ Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"
 | `code` (required) | code | the code, as one string with \n or a list of lines |
 | `title` | text | the file name in the header, e.g. "solution.cpp" |
 
-Cues: `focus` moves the highlight bar (`"lines": [5, 7]` for a range, or `"line": 4`). Default weight: row 1.4, column 1.5.
+Cues: `focus` moves the highlight bar (`"lines": [5, 7]` for a range, or `"line": 4`; whole line numbers of the code, from 1). Default weight: row 1.4, column 1.5.
 
 ### array
 
@@ -265,7 +265,9 @@ Cues: `point` places or moves a named pointer (`"name": "i"`, `"index": 0`, `"to
 ```
 
 A dataset is a CSV with a header row (quoted fields and commas inside quotes are fine; numbers become
-numbers), a JSON array of rows, or rows written inline. Paths are relative to `source/` (no URLs, no `..`).
+numbers), a JSON array of rows, or rows written inline. Paths are relative to `source/` (no URLs, no `..`, and
+not through a link to a file outside it). A chart row or a `stat` whose value is blank, `null` or `true`/`false`
+is an error, not a zero; `motion_fill.py` leaves those out of sums too.
 
 | Reference | Value |
 |---|---|

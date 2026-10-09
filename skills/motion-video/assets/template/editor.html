@@ -213,6 +213,7 @@
       field(sh, 'at', `starts on this line${l ? ': “' + l.cap + '”' : ''}`, shot.at, 'enum', (v) => { shot.at = v; }, lines.map((x) => x.id));
       field(sh, 'split', 'block sizes, e.g. [1.2, 1]', shot.split, 'json', (v) => { if (v === undefined) delete shot.split; else shot.split = v; });
       field(sh, 'layout', 'row or column (default: by frame shape)', shot.layout, 'enum', (v) => { if (v === undefined) delete shot.layout; else shot.layout = v; }, ['row', 'column']);
+      field(sh, 'light', 'the backdrop light’s hue (default: the palette’s lights in turn)', shot.light, 'enum', (v) => { if (v === undefined) delete shot.light; else shot.light = v; }, cw.LOOK.HUES);
       (shot.blocks || []).forEach((b) => {
         const first = b.id && film.shots.slice(0, i).findIndex((s) => (s.blocks || []).some((x) => x.id === b.id));
         const carried = b.id && first >= 0;

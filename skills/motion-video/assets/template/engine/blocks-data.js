@@ -44,7 +44,7 @@
     weight: { row: 1, column: 1 },
     build(c) {
       const { el, box, props: p, u, P } = c;
-      const v = +c.value(p.value);
+      const v = M.data.num(c.value(p.value));
       if (!isFinite(v)) throw new Error(`value ${JSON.stringify(p.value)} is not a number`);
       const fmt = fmtOf(p, v), from = +(p.from || 0);
       const inn = M.el('div', 'in', el);
@@ -80,13 +80,14 @@
       if (lab) M.fit(lab, box.w, 110 * u, TY.label * 1.18 * u, TY.min * u, `${c.where} label`);
       const cueOf = (n) => c.cues.find((x) => x.do === n);
       if (delta) M.init(delta, { autoAlpha: 0 });
-      let counted = 0;
+      let counted = 0, landed = 0;
       const showDelta = (t1) => M.fromTo(delta, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(2.2)' }, t1);
       return {
         enter(t0) {
           M.set(el, { autoAlpha: 1 }, t0);
           if (kick) M.fromTo(kick, { autoAlpha: 0, x: -24 * u }, { autoAlpha: 1, x: 0, duration: 0.5 }, t0);
           M.fromTo(vEl, { autoAlpha: 0, y: 30 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t0 + 0.05);
+          landed = t0 + 0.65;
           if (!cueOf('count')) { M.count(nEl, t0 + 0.15, from, v, fmt, 1.3); counted = t0 + 1.45; } else nEl.textContent = M.fmtNum(from, fmt);
           if (lab) M.fromTo(lab, { autoAlpha: 0, y: 16 * u }, { autoAlpha: 1, y: 0, duration: 0.5 }, t0 + 0.35);
           if (spark) {
@@ -96,7 +97,7 @@
           if (delta && !cueOf('delta')) showDelta(Math.max(t0 + 1.2, counted));
         },
         cues: {
-          count: (cue, t1) => { M.count(nEl, t1, from, v, fmt, +cue.d || 1.3); counted = t1 + (+cue.d || 1.3); },
+          count: (cue, t1) => { const t = Math.max(t1, landed); M.count(nEl, t, from, v, fmt, +cue.d || 1.3); counted = t + (+cue.d || 1.3); return t; },
           delta: (cue, t1) => { const t = Math.max(t1, counted - 0.2); showDelta(t); return t; },
         },
       };
@@ -224,7 +225,8 @@
       rows: { type: 'rows', required: true, help: '[{"label": "Mon", "value": 3}] or {"from": "set", "x": "day", "y": "n"}' },
       title: { type: 'text' }, unit: { type: 'text' }, format: { type: 'text' },
       area: { type: 'bool', help: 'shade under the line (default true)' },
-      min: { type: 'number' }, max: { type: 'number' },
+      min: { type: 'number', help: 'the scale\'s bottom (default: 0, or the lowest value if below 0)' },
+      max: { type: 'number', help: 'the scale\'s top, above min (default: a round number over the highest value)' },
     },
     cues: ['annotate'],
     weight: { row: 1.4, column: 1.3 },
@@ -239,6 +241,7 @@
       const vals = data.map((d) => d.value);
       const lo = p.min !== undefined ? +p.min : Math.min(0, ...vals);
       const hi = p.max !== undefined ? +p.max : nice(Math.max(...vals) * 1.08);
+      if (!(isFinite(lo) && isFinite(hi) && hi > lo)) throw new Error(`the scale needs max above min (min ${lo}, max ${hi})`);
       const fmt = p.format || (vals.every(Number.isInteger) ? 'int' : '0.0');
       const fs = 30 * u;
       // ticks on a round step (1, 2, 2.5 or 5 x 10^n; no 2.5 for whole numbers), three to five of them
@@ -316,7 +319,7 @@
     weight: { row: 1, column: 1 },
     build(c) {
       const { el, box, props: p, u, P } = c;
-      const v = +c.value(p.value), tot = p.total !== undefined ? +c.value(p.total) : 100;
+      const v = M.data.num(c.value(p.value)), tot = p.total !== undefined ? M.data.num(c.value(p.total)) : 100;
       if (!isFinite(v)) throw new Error(`value ${JSON.stringify(p.value)} is not a number`);
       if (!(isFinite(tot) && tot > 0)) throw new Error(`total ${JSON.stringify(p.total)} is not a number above 0`);
       const share = M.clamp(v / tot);

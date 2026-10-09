@@ -5,7 +5,7 @@
 (function () {
   const M = window.M;
   if (!M || !M.tl) return;   // core.js stopped the boot (BOOT_ERROR is set)
-  M.blocks = {};
+  M.blocks = Object.create(null);   // keyed by names from film.json, so no inherited keys ("constructor")
   /** Register a block type. def = {fields, weight: {row, column}, build(ctx) -> {enter?, exit?, cues?}}. */
   M.block = (type, def) => { M.blocks[type] = def; };
   const COMMON = new Set(['type', 'id', 'cues', 'weight', 'note']);
@@ -15,7 +15,7 @@
   // ------------------------------------------------------------------ film.json -> shots
   function normalize(film) {
     if (!film || !Array.isArray(film.shots) || !film.shots.length) throw new Error('film.json needs "shots": [{"at": "<line id>", "blocks": [...]}]');
-    const seen = {};
+    const seen = Object.create(null);   // block ids from film.json: "constructor" is a valid id
     return film.shots.map((s, i) => {
       const where = `film.json shots[${i}]`;
       if (!s.at) throw new Error(`${where}: "at" names the line the shot starts on`);
@@ -127,7 +127,7 @@
     const u = M.u;
     shots.forEach((s, i) => { s.t0 = shotsRt[i].t0; s.t1 = i + 1 < shots.length ? shotsRt[i + 1].t0 : M.TOTAL; });
     // which shots each block id appears in (a block carried across shots must appear in consecutive ones)
-    const span = {};
+    const span = Object.create(null);
     shots.forEach((s, i) => s.blocks.forEach((b) => {
       if (!b.id) return;
       const sp = span[b.id];
@@ -136,9 +136,9 @@
     }));
     // every cue a block gets in any of its shots, so it can plan for them when it is built (room for route
     // chips, whether a countdown is placed by hand)
-    const cuesOf = {};
+    const cuesOf = Object.create(null);
     shots.forEach((s) => s.blocks.forEach((b) => { if (b.id) (cuesOf[b.id] = cuesOf[b.id] || []).push(...(b.cues || [])); }));
-    const live = {};
+    const live = Object.create(null);
     shots.forEach((s, i) => {
       const boxes = M.layout(s, M.G.content);
       const tIn = i === 0 ? 0.12 : s.t0 + 0.04;
@@ -177,7 +177,7 @@
             },
           };
           let api;
-          try { api = def.build(ctx) || {}; } catch (e) { M.errors.push(`${b.where}: ${e.message}`); return; }
+          try { api = def.build(ctx) || {}; } catch (e) { M.errors.push(e.message.startsWith(b.where) ? e.message : `${b.where}: ${e.message}`); return; }   // data errors already name the block
           inst = { el, box, pos: { x: 0, y: 0, s: 1 }, api, def, ctx };
           if (api.enter) api.enter(ctx.tIn);
           else M.fromTo(el, { autoAlpha: 0, y: 30 * u }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'lift' }, ctx.tIn);

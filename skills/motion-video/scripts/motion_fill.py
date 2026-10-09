@@ -9,7 +9,8 @@ script.template.json is script.json with references where numbers go, the same r
 In `cap` a number is written with its format (default: whole numbers as is, else one decimal under 10 and
 none above, like the blocks draw it). In `say` it is spelled out
 in words for the voice ("ten thousand eight hundred", "zero point six"); `|digits` keeps digits there.
-The datasets are the ones source/film.json lists under "data" (paths relative to source/).
+The datasets are the ones source/film.json lists under "data" (paths relative to source/). In a delivered
+package, film.json sits beside script.json in deliver/source/, so run it there: --project deliver/source.
 
 Usage:
   python3 motion_fill.py --project .            write script.json from script.template.json
@@ -50,11 +51,15 @@ def load_sets(source):
         if isinstance(src, list):
             sets[name] = [{k: cell(v) for k, v in r.items()} for r in src]
             continue
-        if not isinstance(src, str) or re.match(r"^[a-z]+:|^/", src, re.I) or "../" in src:
+        # a relative path inside source/, with either slash (Windows), and still inside once links are resolved
+        if not isinstance(src, str) or re.match(r"^[a-z]+:|^[/\\]", src, re.I) or re.search(r"(^|[/\\])\.\.([/\\]|$)", src):
             sys.exit(f"film.json data.{name}: give a relative path inside source/ or inline rows")
-        p = os.path.join(source, src)
+        base = os.path.realpath(source)
+        p = os.path.realpath(os.path.join(base, *re.split(r"[/\\]", src)))
+        if os.path.commonpath([base, p]) != base:
+            sys.exit(f"film.json data.{name}: {src} leads outside source/")
         with open(p, encoding="utf-8-sig", newline="") as f:  # -sig: a spreadsheet export's BOM, as the browser drops it
-            if p.lower().endswith(".json"):
+            if src.lower().endswith(".json"):  # by the name film.json gives, as the browser decides
                 sets[name] = [{k: cell(v) for k, v in r.items()} for r in json.load(f)]
             else:
                 sets[name] = [{k.strip(): cell(v) for k, v in row.items()} for row in csv.DictReader(f)]
@@ -189,10 +194,16 @@ def fill(text, sets, where, spoken):
     return REF.sub(sub, text)
 
 
+def source_of(project):
+    """the folder with film.json: <project>/source, or the project itself in a delivered package (deliver/source)"""
+    s = os.path.join(project, "source")
+    return project if not os.path.isfile(os.path.join(s, "film.json")) and os.path.isfile(os.path.join(project, "film.json")) else s
+
+
 def build(project, template):
     with open(template, encoding="utf-8") as f:
         sc = json.load(f)
-    sets = load_sets(os.path.join(project, "source"))
+    sets = load_sets(source_of(project))
     for ln in sc.get("lines", []):
         for k in ("cap", "say"):
             if isinstance(ln.get(k), str):
@@ -229,7 +240,7 @@ def main():
     with open(out, "w", encoding="utf-8") as f:
         f.write(text)
     n = sum(len(REF.findall(json.dumps(ln))) for ln in json.load(open(tpl, encoding="utf-8")).get("lines", []))
-    print(f"wrote {a.out}: {n} references filled from {', '.join(load_sets(os.path.join(root, 'source')))}")
+    print(f"wrote {a.out}: {n} references filled from {', '.join(load_sets(source_of(root)))}")
 
 
 if __name__ == "__main__":

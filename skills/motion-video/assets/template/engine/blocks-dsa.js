@@ -350,7 +350,12 @@
         cues: {
           focus: (cue, t1) => {
             t1 = Math.max(t1, landed);
-            const ls = (cue.lines || [cue.line || 1]).map(Number);
+            // whole line numbers of the code, counting from 1 ("lines": [5, 7] marks 5 to 7)
+            const raw = cue.lines !== undefined ? [].concat(cue.lines) : [cue.line ?? 1];
+            const ls = raw.map((x) => (typeof x === 'string' && x.trim() !== '' ? Number(x) : x));
+            if (!ls.length) throw new Error('give "line": 4 or "lines": [5, 7]');
+            const k = ls.findIndex((x) => !Number.isInteger(x) || x < 1 || x > src.length);
+            if (k >= 0) throw new Error(`line ${JSON.stringify(raw[k])} is not a line of the code (1 to ${src.length})`);
             const a = Math.min(...ls) - 1, b = Math.max(...ls);
             const top = 18 * u + a * lh, h = (b - a) * lh;
             if (!barOn) { M.set(bar, { top, height: h }, t1); M.fromTo(bar, { autoAlpha: 0, scaleX: 0.3, transformOrigin: '0 50%' }, { autoAlpha: 1, scaleX: 1, duration: 0.35 }, t1); barOn = true; }
