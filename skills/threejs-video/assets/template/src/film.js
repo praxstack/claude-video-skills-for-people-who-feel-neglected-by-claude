@@ -354,7 +354,7 @@ export function buildFilm({ stage, ui }) {
     light(allEdges, 'idle', o, 0.3);
     light([[0, 1], [1, 3]], 'good', o + 0.1, 0.4);
     const recap = new Card(ui, { kicker: 'RECAP', big: 'k stops → k + 1 rounds', small: 'Copy before you update · O(k·E) time · O(n) space', top: 150 });
-    tl.to(recap.p, { on: 1 }, at('o1'), 0.5, 'outBack');
+    tl.to(recap.p, { on: 1 }, at('o1') + 1.0, 0.5, 'outBack'); // after the pull-back clears the labels: under the card they read 1.4:1
     fly(tok, [0, 1, 3], at('o1', 0.1), 1.8);
     tl.to(tok.p, { jump: 0 }, at('o1', 0.75) - 0.01, 0.01).to(tok.p, { jump: 1 }, at('o1', 0.75), 0.55, 'linear');
     tl.to(tok.p, { jump: 0 }, at('o1', 0.75) + 0.6, 0.01).to(tok.p, { jump: 1 }, at('o1', 0.75) + 0.62, 0.55, 'linear');
