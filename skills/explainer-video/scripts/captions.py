@@ -120,8 +120,10 @@ def main():
         os.makedirs(os.path.dirname(ass), exist_ok=True)
         write_ass(tm, ass, a.font, tm.get("width", 1920), tm.get("height", 1080))
         dst = a.burn_out or a.burn.replace(".mp4", "-captioned.mp4")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a.burn, "-vf", f"ass={ass}", "-c:v", "libx264",
-                        "-crf", "18", "-pix_fmt", "yuv420p", "-an", dst], check=True)
+        # ffmpeg's filter syntax reads ' and : inside the path, so name the file relative to the folder it runs in
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.abspath(a.burn), "-vf", "ass=captions.ass",
+                        "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-an", os.path.abspath(dst)],
+                       check=True, cwd=os.path.dirname(ass))
         print("burned captions into", dst)
 
 

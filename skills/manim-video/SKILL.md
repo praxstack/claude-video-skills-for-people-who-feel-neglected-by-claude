@@ -83,9 +83,9 @@ Write `script.json` (`references/script-format.md`): chapters, and per line an `
 ## Phase 3: voice
 
 ```bash
-apt-get update && apt-get install -y libpango1.0-dev libcairo2-dev pkg-config   # once per machine; macOS: brew install pango cairo pkg-config
+sudo apt-get update && sudo apt-get install -y libpango1.0-dev libcairo2-dev pkg-config   # once per machine; macOS: brew install pango cairo pkg-config
 test -d source || cp -r $SKILL/assets/template source
-python3 -m venv .venv && .venv/bin/python -m pip install -r source/requirements.txt   # ~1 min; the venv stays in <project>/.venv
+python3 -m venv .venv && .venv/bin/python -m pip install -r source/requirements.txt   # ~1 min; needs Python 3.12 or 3.13 (else python3.13 -m venv)
 python3 $S/voice.py --project . --emit source/timing.json
 python3 $S/vstate.py advance
 ```
@@ -99,7 +99,7 @@ stamped with a hash; the visuals gate checks that your scene code reads the curr
 
 Write the film in `source/scenes.py`. The demo there implements `examples/mini` line by line; it is the
 pattern to copy. Keep `source/kit/`, and change the look in `source/kit/style.py` (a registry theme from the
-brief is one file: `$S/theme.py emit <id> --format py --out source/kit/theme.py`; guide, **Themes**). The guide
+brief is one file: `python3 $S/theme.py emit <id> --format py --out source/kit/theme.py`; guide, **Themes**). The guide
 (`references/manim-guide.md`) has the timing API, the kit catalogue and recipes for these moments:
 - decode an input,
 - trace a route, or reject an illegal one,
@@ -209,7 +209,7 @@ python3 $S/vstate.py advance
 
 ```bash
 python3 $S/vstate.py notes-md > NOTES.md      # fill every (fill in): tool versions, style, re-render commands
-python3 $S/package.py --project . --to <deliver folder>
+python3 $S/package.py --project . --to <deliver folder>   # a new or empty folder; it never empties one it did not make
 python3 $S/vstate.py advance
 python3 $S/vstate.py report                   # use this for the final message
 ```

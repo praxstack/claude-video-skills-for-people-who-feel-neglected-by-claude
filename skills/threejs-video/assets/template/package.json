@@ -13,5 +13,8 @@
     "inter-ui": "4.1.1",
     "jetbrains-mono": "1.0.6",
     "three": "0.186.1"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
   }
 }

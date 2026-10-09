@@ -29,8 +29,9 @@ Pinned versions (package.json + package-lock.json): `three` 0.186.1, `esbuild` 0
 bundled into `dist/film.js` as woff2 data URLs, so the page works offline from `file://` (Google Fonts are
 blocked here). No Theatre.js and no GSAP: `src/kit/time.js` is the whole animation engine.
 
-Browser and capture: `$S/capture.mjs` finds Playwright and Chromium itself (`/opt/pw-browsers/chromium` here,
-an installed Chrome on a laptop; `CHROME=/path/to/chrome` overrides). `film3d.mjs` always passes `--webgl`
+Browser and capture: `$S/capture.mjs` loads the template's pinned `playwright-core` 1.56.1 (installed by `npm ci`)
+and finds Chromium itself (`/opt/pw-browsers/chromium` here, an installed Chrome on a laptop; `CHROME=/path/to/chrome`
+overrides). `film3d.mjs` always passes `--webgl`
 (SwiftShader) unless `GPU=1` is set.
 
 ## Project anatomy

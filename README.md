@@ -22,8 +22,9 @@ by good intentions:
 - **A natural voice is always tried.** Kokoro offline, then edge-tts, then Piper. A robotic voice, or the claim
   that something is impossible, needs a recorded limit naming at least two things that were tried.
 - **The picture follows the voice.** Narration is synthesized first; every animation reads its real timing.
-- **Nothing ships unchecked.** Voice sync is measured line by line, loudness to broadcast level, black frames
-  and one-frame flickers are detected, and someone has to look at the frames and write down what they saw.
+- **Nothing ships unchecked.** Voice sync is measured line by line, loudness to -16 LUFS, every text in the
+  stills is measured (26 px and 4.5:1 contrast or the gate fails), black frames and one-frame flickers are detected,
+  and someone has to look at the frames and write down what they saw.
 
 ## How a video gets made
 
@@ -36,7 +37,7 @@ by good intentions:
                                  look at      safe              flicker  script
 ```
 
-Each arrow is a gate (`scripts/vstate.py`). State lives in `.video-state.json`, so a crashed render, a closed
+Each arrow is a gate (`vstate.py`, in every skill's `scripts/`). State lives in `.video-state.json`, so a crashed render, a closed
 laptop or a fresh session resumes exactly where it stopped: `vstate.py status` prints the next command.
 
 For coding problems the script follows a five-part format: decode the problem and every example, brute force,
@@ -59,20 +60,39 @@ one, and hands over to the tool skill. The ten tool skills:
 | [`motion-video`](skills/motion-video) | GSAP 3.15 + a block library driven by `film.json` | Claude Motion-style clips: Shorts (9:16), data clips from a CSV, 16:9/1:1/4:5, with a visual editor | ~5.5 under load, 11.7 quiet |
 | [`threejs-video`](skills/threejs-video) | Three.js r186 | 3D toy diorama on a desk at night | 0.6 (1.3 at 720p); 20 to 50x faster on a GPU |
 | [`theatrejs-video`](skills/theatrejs-video) | Theatre.js 0.7 | 2.5D neon city diorama, keyframes you can tweak in Studio | 2 to 4 |
-| [`handdrawn-js-video`](skills/handdrawn-js-video) | Canvas 2D, every frame drawn | Paper-cut, chalkboard or blueprint hand-drawn short | 5 to 8 |
+| [`handdrawn-js-video`](skills/handdrawn-js-video) | Canvas 2D, every frame drawn | Hand-drawn short in six styles (see Looks) | 5 to 8 |
 
 Speeds come from a 4-CPU sandbox that was shared with other renders, so treat them as rough; every skill has a
 `--bench` step that prints the real ETA before a long render. A 6-minute film is about 10,800 frames.
 
 Not sure? Start with `handdrawn-js-video` (fastest, most character) or `manim-video` (classic math look).
 
+## Looks
+
+Every kit ships its own palette (`original`, the default), and any kit can wear one of **30 themes** instead:
+ten families (Pastel, Tokyo Night, Catppuccin, Rosé Pine, Nord, Gruvbox, Everforest, Kanagawa, GitHub, Ayu), each
+in a light, a mid and a dark version. Ask for one by name ("in Catppuccin Mocha", "a light Nord one"), or set it
+with `vstate.py set theme=<id>`. Text colours are re-solved per theme so every word still clears 4.5:1; the
+list and the rules are in [themes.md](shared/references/themes.md).
+
+The hand-drawn kit also has six drawing styles: `paper` (paper cut-outs, the default), `chalk`, `blueprint`,
+`whiteboard` (the graph draws itself in marker), `papercraft-riso` (cut paper printed in halftone riso inks)
+and `watercolor` (washes that bloom under a brush-pen line). Styles and themes combine.
+
 ## Install
 
-**Claude Code**
+**Claude Code**, with the [skills CLI](https://skills.sh):
 
 ```bash
-git clone <this repo> && cd claude-video-skills-for-people-who-feel-neglected-by-claude
-./install.sh                    # all ten into ~/.claude/skills
+npx skills add praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude --skill '*' -g -a claude-code
+```
+
+Or from a clone:
+
+```bash
+git clone https://github.com/praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude
+cd claude-video-skills-for-people-who-feel-neglected-by-claude
+./install.sh                    # all eleven into ~/.claude/skills
 ./install.sh explainer-video gsap-video   # or just the ones you want
 ```
 
@@ -81,8 +101,10 @@ Skills section of settings.
 
 Then ask in plain words: *"Make a video explaining LeetCode 787, Cheapest Flights Within K Stops, with Manim."*
 
-Requirements: Python 3.10+, ffmpeg, Node 18+, Chromium or Chrome. The first run downloads the Kokoro voice model
-(~330 MB). Everything else installs per project.
+Requirements: Python 3.10+ (3.12+ for Manim), ffmpeg, Node 18+ (22+ for HyperFrames), Chromium or Chrome. The first run downloads
+the Kokoro voice model (~330 MB). Everything else installs per project. Where pip refuses to install (Homebrew's
+or Debian/Ubuntu's Python), or the Python is too new for Kokoro (it needs 3.10 to 3.13), the scripts make their
+own environment in `~/.cache/video-skills/venv` from a Python that fits and use it from then on.
 
 ## What you get back
 
@@ -117,8 +139,9 @@ shared/scripts/       the pipeline every skill uses (state machine, voice, music
 shared/references/    quality bar, five-part DSA format, script format, state machine, voice, environment, lessons
 skills/explainer-video/  the router: shared rules, tool choice, hand-over
 skills/<tool>-video/  one skill each: SKILL.md, tool.json, scripts/, references/<tool>-guide.md, assets/template/
-examples/             LC 787 brief + script (full film and a 62-second smoke-test cut)
-tools/                SKILL template, builder brief, sync_shared.py, build_dist.py
+examples/             LC 787 brief + script (full film and a 62-second smoke-test cut), synced into assets/examples/
+tools/                SKILL template, builder brief, sync_shared.py, build_dist.py, selftest.py (CI regression tests)
+audit/                evidence from the 2026-10-07 quality and security audit (findings, report, receipts)
 ```
 
 `shared/` is the source of truth. Each skill carries a copy so it can be installed on its own; run

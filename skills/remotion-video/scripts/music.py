@@ -17,8 +17,14 @@ kinds: whoosh, pop, chime, tick, click, thud, rise).
 import argparse
 import json
 import os
+import sys
 
-import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+
+if __name__ == "__main__":
+    pydeps.ensure("numpy", "soundfile")  # where pip refuses (Homebrew, Debian/Ubuntu): switch to the pipeline's environment
+import numpy as np  # noqa: E402
 
 SR = 48000
 

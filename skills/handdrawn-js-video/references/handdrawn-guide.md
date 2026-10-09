@@ -24,7 +24,7 @@ cp -r $SKILL/assets/template source        # in the project folder
 | @fontsource/caveat-brush (titles, headlines, callouts) | 5.3.0 | `source/fonts/caveat-brush-latin-400-normal.woff` |
 | @fontsource/caveat 700 (the whiteboard style's lettering) | 5.3.0 | `source/fonts/caveat-latin-700-normal.woff` |
 | @fontsource/jetbrains-mono 400 + 700 (code, table digits) | 5.3.0 | `source/fonts/jetbrains-mono-latin-*.woff` |
-| Playwright (only `capture.mjs` uses it) | 1.56.1 | global, `/opt/node22/lib/node_modules/playwright` |
+| Playwright (only `capture.mjs` uses it) | 1.56.1 | `playwright-core` in `source/node_modules` (`npm ci` in phase 3) |
 | Chromium | 1194 | `/opt/pw-browsers/chromium` (found automatically) |
 
 `source/package.json` pins the same versions. To re-vendor or upgrade: `cd source && npm i && npm run vendor`
@@ -391,7 +391,7 @@ Page errors and `console.error` from the page are printed in the log.
 
 ## Laptop differences
 
-- Playwright: `cd source && npm i` installs the pinned `playwright-core`; use an installed Chrome
-  (`CHROMIUM=/path/to/chrome`) or `npx playwright install chromium`.
+- Playwright: phase 3's `npm ci` installs the pinned `playwright-core`. It uses an installed Chrome (found on
+  macOS and in the usual Linux paths, or `CHROMIUM=/path/to/chrome`); without one, `npx playwright install chromium`.
 - Preview in a real browser (`python3 -m http.server`); hardware is faster, so `--workers` can match cores.
 - `edge_voice_swap.py` (in the delivered folder) re-voices with an Edge neural voice, which the sandbox blocks.

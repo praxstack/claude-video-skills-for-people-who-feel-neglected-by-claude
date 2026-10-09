@@ -18,6 +18,7 @@ scripts/legibility.py
 scripts/mix.py
 scripts/music.py
 scripts/package.py
+scripts/pydeps.py
 scripts/qa.py
 scripts/segmanifest.mjs
 scripts/servepath.mjs

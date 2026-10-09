@@ -26,8 +26,20 @@ import json
 import os
 import re
 import subprocess
+import sys
 
-import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+
+if __name__ == "__main__":
+    pydeps.ensure("numpy")  # where pip refuses (Homebrew, Debian/Ubuntu): switch to the pipeline's environment
+import numpy as np  # noqa: E402
+
+
+def edge_fade(start, end, duration):
+    """A black stretch the film may have: a short fade in at the very start or a fade out in the last 2 s.
+    A long black opening, or black from the middle to the end, is not a fade."""
+    return (start <= 0.6 and end <= 1.6) or start >= duration - 2.0
 
 
 def sha(path, n=16):
@@ -36,12 +48,6 @@ def sha(path, n=16):
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()[:n]
-
-
-def edge_fade(start, end, duration):
-    """A black stretch the film may have: a short fade in at the very start or a fade out in the last 2 s.
-    A long black opening, or black from the middle to the end, is not a fade."""
-    return (start <= 0.6 and end <= 1.6) or start >= duration - 2.0
 
 
 UNWRITTEN = {}   # file name -> why ffmpeg could not write it (the contact sheet, a still); main() fails QA on any
@@ -196,14 +202,18 @@ def main():
         check("flicker", not fl, f"{len(fl)} single-frame flashes" + (f" at {fl[:10]} s" if fl else ""))
     else:
         check("flicker", False, "skipped (--skip-flicker): run the full check before the qa gate")
+        checks[-1]["skipped"] = True  # a check that never ran cannot be waived
     lo, hi = float(cfg.get("min_minutes", 0)), float(cfg.get("max_minutes", 99))
     check("length", lo * 60 <= p["duration"] <= hi * 60, f"{p['duration'] / 60:.2f} min (target {lo}-{hi})", level="warn")
 
     for w in a.waive:
         name, _, reason = w.partition("=")
+        reason = reason.strip().strip('"').strip()
+        if not reason:
+            sys.exit(f'--waive {name} needs a reason: --waive {name}="why this is intended"')
         for c in checks:
-            if c["name"] == name and not c["ok"]:
-                c["waived"] = reason.strip().strip('"') or "waived"
+            if c["name"] == name and not c["ok"] and not c.get("skipped"):
+                c["waived"] = reason
 
     # contact sheet and stills
     tiles = 36
