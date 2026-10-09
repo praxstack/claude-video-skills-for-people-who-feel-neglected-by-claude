@@ -85,7 +85,14 @@ with a hash; the visuals gate checks your scene code reads the current one.
 
 Then open every still (Read the PNGs). Check each against `references/quality-bar.md` ("The review pass"): text
 inside the safe area, nothing overlapping or cut off, code glyphs correct, the frame shows what its line says,
-and it would sit comfortably next to the reference films. Fix and re-render stills until it does, then:
+and it would sit comfortably next to the reference films. Then measure every text in the stills:
+
+```bash
+python3 $S/legibility.py --project .     # size and contrast of every text; marked copies in stills/legibility/
+```
+
+It fails any text under 26 px or under 4.5:1 contrast, at every size, with no 3:1 large-text exception; the visuals
+gate needs 0 failing texts. Fix and re-render stills until both the review and the measurement pass, then:
 
 ```bash
 python3 $S/vstate.py attest visuals "Looked at N stills: <what you checked, what you fixed>"
@@ -151,5 +158,6 @@ re-voices it on a laptop (for example with `en-IN-NeerjaNeural`). Do not claim a
 | `references/script-format.md` | Writing script.json; reading timing in scene code |
 | `references/voice-and-audio.md` | Voices, languages, music moods, mix levels, blocked TTS |
 | `references/state-machine.md` | Gates, resume, reopening a phase, long renders |
+| `references/themes.md` | The brief names a theme (palette); how this kit applies one |
 | `references/environment.md` | Paths, fonts, render speeds, the 2-hour cap, laptop differences |
 | `references/lessons-learned.md` | Once per project: why each rule exists |

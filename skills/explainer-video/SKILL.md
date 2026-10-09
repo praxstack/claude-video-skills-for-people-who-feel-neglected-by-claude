@@ -45,15 +45,22 @@ If the person named a tool, use it. Otherwise pick by the look they want and say
 
 No preference and a coding problem: `handdrawn-js-video` (character, speed) or `manim-video` (classic look).
 
+**Looks.** A named palette ("Catppuccin Mocha", "Tokyo Night", "a light Nord one", "pastel") is one of 30 registry
+themes that every kit can wear: keep the tool choice above, write the theme id into the brief's Style section and
+record it with `vstate.py set theme=<id>` (`references/themes.md` lists the ids and how a kit applies one). A
+drawing style (whiteboard, chalkboard, blueprint, paper-craft or risograph, watercolor) means `handdrawn-js-video`,
+whose styles combine with any theme. No look named: keep the kit's own palette (`original`).
+
 ## Find the pipeline
 
 The tool skills carry the scripts (state machine, voice, music, mix, QA, capture). Use the first that exists:
 
 1. An installed skill: `~/.claude/skills/<tool>-video/` (or the project's `.claude/skills/`).
 2. This repository's copy: `$SKILL/../<tool>-video/` when this skill was installed with its siblings.
-3. A project copy, e.g. `/mnt/project-files/video-skills/skills/<tool>-video/`.
-4. The public repository, once published: `git clone https://github.com/praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude`
-   then `./install.sh <tool>-video`.
+3. A copy in the current project or a shared folder (search for `<tool>-video/SKILL.md`).
+4. The repository: `npx skills add praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude --skill <tool>-video`,
+   or `git clone https://github.com/praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude` then
+   `./install.sh <tool>-video`.
 
 Then read that skill's SKILL.md and follow it from `vstate.py status`.
 
@@ -73,4 +80,4 @@ Do not downgrade the deliverable. Build the same thing by hand, in this order:
 ## Reference files
 
 `references/quality-bar.md`, `dsa-five-part-format.md`, `script-format.md`, `voice-and-audio.md`,
-`state-machine.md`, `environment.md`, `lessons-learned.md`.
+`state-machine.md`, `themes.md`, `environment.md`, `lessons-learned.md`.
