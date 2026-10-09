@@ -79,8 +79,9 @@ export const cameraAt = (fr: number): Cam => {
 export const graphAt = (fr: number): GraphState => {
   const g = new GraphState(MAP);
 
-  // p1: four cities pop in as the voice says "Four cities"; each flight entry flies in and draws its edge
-  g.nodes(NODES, (_, i) => ({show: pop(fr, f('p1', 0.1 + i * 0.13))}));
+  // p1: the four cities pop in as the chapter sting leaves (the subject is on screen when the voice says "Four
+  // cities"); then each flight entry flies in and draws its edge
+  g.nodes(NODES, (_, i) => ({show: pop(fr, fStart('p1', 0.3 + i * 0.13))}));
   ENTRIES.forEach((id, i) => {
     const at = BEAT.entryFly(i);
     const e = g.edge(ENTRY_EDGE[id]);
@@ -116,8 +117,8 @@ export const graphAt = (fr: number): GraphState => {
   // b1: brute force walks every route on the map in sync with the tree (see Brute.tsx)
   const b = f('b1');
   const bOut = 1 - ease(fr, fEnd('b1', -0.3), 10);
-  if (fr >= b - sec(0.2) && fr < fEnd('b1')) {
-    g.routeAt(fr, ['e01'], b + sec(0.25), sec(0.4), C.amber, {o: bOut});
+  if (fr >= fStart('b1') && fr < fEnd('b1')) {
+    g.routeAt(fr, ['e01'], fStart('b1', 0.6), sec(0.4), C.amber, {o: bOut}); // the first flight (0 -> 1) as the sting leaves, with the tree's first level
     g.routeAt(fr, ['e01', 'e13'], b + sec(0.6), sec(0.6), C.mint, {o: bOut});
     g.routeAt(fr, ['e01', 'e12', 'e23'], b + sec(1.0), sec(0.7), C.rose, {o: bOut * (1 - 0.6 * ease(fr, b + sec(1.6), 10))});
     g.strike('e23', pop(fr, b + sec(1.5)) * bOut);

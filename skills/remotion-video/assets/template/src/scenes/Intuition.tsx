@@ -13,7 +13,8 @@ import {MAP, PLACE} from './data';
 
 const Q1: React.FC = () => {
   const fr = useF();
-  return <QuestionCard fr={fr} label="Question 1" text="What is simpler to count than stops?" at={f('q1')} think={fThink('q1')} settle={f('a1')} out={fEnd('a1')} />;
+  // the chapter's first line: the card arrives with the subject as the chapter sting leaves, not on the voice
+  return <QuestionCard fr={fr} label="Question 1" text="What is simpler to count than stops?" at={fStart('q1', 0.4)} think={fThink('q1')} settle={f('a1')} out={fEnd('a1')} />;
 };
 
 const Q2: React.FC = () => {
