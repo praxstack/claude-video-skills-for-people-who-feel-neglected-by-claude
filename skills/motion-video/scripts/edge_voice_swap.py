@@ -3,7 +3,8 @@
 
 The video already has a natural offline voice (Kokoro) baked in. Use this only if you prefer an edge-tts
 voice, for example an Indian English one. Every line starts exactly where the animation expects it. A line the new
-voice says too slowly for its slot is spoken again up to 25% faster; if one still cannot fit, nothing is written.
+voice says too slowly for its slot is spoken again in one breath, up to 25% faster; if one still cannot fit, nothing
+is written.
 
 Setup:  pip install edge-tts      (and have ffmpeg on your PATH)
 Run, in the folder with the MP4, timeline.json and bed.m4a:
@@ -18,6 +19,7 @@ import glob
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -29,18 +31,24 @@ mp4s = [f for f in glob.glob("*.mp4") if "-en-" not in f]
 VIDEO = sys.argv[2] if len(sys.argv) > 2 else (mp4s[0] if mp4s else sys.exit("no .mp4 here"))
 lines = json.load(open("timeline.json", encoding="utf-8"))
 tmp = tempfile.mkdtemp()
-TEMPO = 1.35  # the most a spoken line is sped up to fit its slot; faster than this sounds rushed
-RATE = 25     # how much faster (percent) the voice itself may speak a line that is still too long
 
 
-async def say(i, rate=0):
-    ln = lines[i]
-    await edge_tts.Communicate(ln.get("say") or ln["text"], VOICE, rate=f"+{rate}%").save(os.path.join(tmp, f"v{i:03d}.mp3"))
+SENTENCE = re.compile(r"(?<=[.?!])\s+(?=\S)")  # the same split voice.py made
 
 
 async def tts():
-    for i in range(len(lines)):
-        await say(i)
+    # one call per sentence, joined by the line's pause, so the pacing matches the film's own voice
+    for i, ln in enumerate(lines):
+        pause, text = float(ln.get("pause", 0)), (ln.get("say") or ln["text"]).strip()
+        parts = [p for p in SENTENCE.split(text) if p] if pause > 0 else [text]
+        files = [os.path.join(tmp, f"v{i:03d}-{j:02d}.mp3") for j in range(len(parts))]
+        for part, f in zip(parts, files):
+            await edge_tts.Communicate(part, VOICE).save(f)
+        pads = "".join(f"[{j}:a]aresample=48000,aformat=channel_layouts=mono" + (f",apad=pad_dur={pause}" if j < len(files) - 1 else "")
+                       + f"[s{j}];" for j in range(len(files)))
+        subprocess.run(["ffmpeg", "-y", "-v", "error", *sum((["-i", f] for f in files), []), "-filter_complex",
+                        pads + "".join(f"[s{j}]" for j in range(len(files))) + f"concat=n={len(files)}:v=0:a=1",
+                        os.path.join(tmp, f"v{i:03d}.wav")], check=True)
         print(f"{i + 1}/{len(lines)}", end="\r", flush=True)
 asyncio.run(tts())
 
@@ -49,22 +57,33 @@ def length(f):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).decode())
 
 
+TEMPO = 1.35  # the most a spoken line is sped up to fit its slot; faster than this sounds rushed
+RATE = 25     # how much faster (percent) the voice itself may speak a line that is still too long
+
+
 def room(i):
     """The seconds line i has before the next line starts (or the film ends)."""
     ln = lines[i]
     return max((lines[i + 1]["start"] if i + 1 < len(lines) else ln["start"] + ln["dur"]) - ln["start"] - 0.12, 0.5)
 
 
+async def say(i, rate):
+    """Line i again, rate percent faster, in one call: its sentences without the added pauses."""
+    ln, f = lines[i], os.path.join(tmp, f"v{i:03d}-fast.mp3")
+    await edge_tts.Communicate(ln.get("say") or ln["text"], VOICE, rate=f"+{rate}%").save(f)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f, "-ac", "1", "-ar", "48000", os.path.join(tmp, f"v{i:03d}.wav")], check=True)
+
+
 # how much each line must be sped up to end before the next one starts. A line that needs more than TEMPO is
 # spoken again, faster, by the voice itself; one that still cannot fit stops the swap, since it would overlap the next
-need = [length(os.path.join(tmp, f"v{i:03d}.mp3")) / room(i) for i in range(len(lines))]
+need = [length(os.path.join(tmp, f"v{i:03d}.wav")) / room(i) for i in range(len(lines))]
 for i in [i for i, x in enumerate(need) if x > TEMPO]:
     rate = min(RATE, math.ceil((need[i] / TEMPO - 1) * 100) + 3)
     asyncio.run(say(i, rate))
-    need[i] = length(os.path.join(tmp, f"v{i:03d}.mp3")) / room(i)
-    if need[i] > TEMPO and rate < RATE:  # pauses and padding do not shrink with the rate: try the most allowed
+    need[i] = length(os.path.join(tmp, f"v{i:03d}.wav")) / room(i)
+    if need[i] > TEMPO and rate < RATE:  # leading and trailing silence does not shrink with the rate: try the most allowed
         asyncio.run(say(i, RATE))
-        need[i] = length(os.path.join(tmp, f"v{i:03d}.mp3")) / room(i)
+        need[i] = length(os.path.join(tmp, f"v{i:03d}.wav")) / room(i)
 tight = [i for i, x in enumerate(need) if x > TEMPO]
 if tight:
     sys.exit(f"{VOICE} speaks too slowly for {len(tight)} line(s): even {RATE}% faster and sped up {TEMPO}x they would run "
@@ -74,7 +93,7 @@ if tight:
 
 inputs, filt = ["-i", VIDEO, "-i", "bed.m4a"], []
 for i, ln in enumerate(lines):
-    f = os.path.join(tmp, f"v{i:03d}.mp3")
+    f = os.path.join(tmp, f"v{i:03d}.wav")
     inputs += ["-i", f]
     speed = max(1.0, need[i])  # speed up only if a line would run into the next (at most TEMPO, checked above)
     ms = int(ln["start"] * 1000)

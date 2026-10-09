@@ -5,6 +5,9 @@
   if (!M || !M.tl) return;
   const TY = LOOK.TYPE;
   const given = (v) => v !== undefined && v !== null && v !== '';   // a cue setting the author wrote down
+  // a short text the author wrote (a number reads as itself); an object or a list would show as "[object Object]"
+  const isText = (v) => (typeof v === 'string' && v.trim() !== '') || (typeof v === 'number' && Number.isFinite(v));
+  const textOr = (v, what) => { if (given(v) && !isText(v)) throw new Error(`${what} is ${JSON.stringify(v)}; it takes a short text`); return given(v); };
   const toneOf = (P, t) => { const h = M.hue(t || 'accent'); return { fill: P[h], ink: P[h + 'Ink'], on: P['on' + h[0].toUpperCase() + h.slice(1)] }; };
 
   // ------------------------------------------------------------------ question
@@ -117,10 +120,10 @@
           },
           pick: (cue, t1) => {
             t1 = Math.max(t1, landed);
-            const k = idx(cue.n, 'n');
+            const k = idx(cue.n, 'n'), note = textOr(cue.note, '"note"');
             M.to(items[k].it, { borderColor: P.accent, duration: 0.3 }, t1);
-            if (cue.note) M.fromTo(badge(k, cue.note, 'accent', t1 + 0.1), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(2.4)' }, t1 + 0.1);
-            return t1;
+            if (note) M.fromTo(badge(k, String(cue.note), 'accent', t1 + 0.1), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(2.4)' }, t1 + 0.1);
+            return { at: t1, end: t1 + (note ? 0.5 : 0.3) };   // the border lit and the badge in
           },
           reveal: (cue, t1) => {
             const lead = trap !== null ? 0.2 : 0;   // the trap turns red just before the answer turns green
@@ -138,7 +141,7 @@
                 M.fromTo(badge(k, '✗ ' + (notes[k] || 'trap'), 'bad', t1 - 0.1), { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', overlapOk: true }, t1 - 0.1);
               }
             });
-            return t1 - lead;
+            return { at: t1 - lead, end: t1 + 0.6 };   // the trap marked, then the answer lit and its badge in
           },
         },
       };
@@ -280,6 +283,7 @@
             t1 = Math.max(t1, landed);
             const path = (cue.path || []).map(String);
             if (path.length < 2) throw new Error('route needs "path": [from, ..., to]');
+            const own = textOr(cue.total, '"total"'), note = textOr(cue.note, '"note"');   // the chip's sum and remark
             const tc = toneOf(P, cue.tone);
             neutral(t1 - 0.45);   // the last route fades out before this one starts colouring
             const hop = given(cue.hop) ? M.data.num(cue.hop) : 0.5;
@@ -310,7 +314,7 @@
             M.to(token, { autoAlpha: 0, scale: 0.4, duration: 0.3 }, tEnd + 0.35);
             if (cue.chip !== false) {
               const ch = M.el('div', 'chip num', chipsBox, { fontSize: 32 * u + 'px', borderColor: tc.fill, color: tc.ink });
-              ch.textContent = `${path.join(' → ')} = ${cue.total ?? M.fmtNum(total)}${cue.note ? '  ' + cue.note : ''}`;
+              ch.textContent = `${path.join(' → ')} = ${own ? cue.total : M.fmtNum(total)}${note ? '  ' + cue.note : ''}`;
               M.init(ch, { autoAlpha: 0 });
               M.fromTo(ch, { autoAlpha: 0, y: 20 * u, scale: 0.8 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(2)' }, tEnd);
               chipN++;
@@ -321,7 +325,7 @@
             if (!colored.size && !Object.values(nodes).some((nd) => nd.lit)) throw new Error('nothing is lit to clear; a "clear" follows a "route"');
             t1 = Math.max(t1, landed);
             neutral(t1);
-            return t1;
+            return { at: t1, end: t1 + 0.35 };   // every lit edge and node back to grey
           },
           focus: (cue, t1) => {
             t1 = Math.max(t1, landed);
@@ -358,7 +362,12 @@
     weight: { row: 1.4, column: 1.5 },
     build(c) {
       const { el, box, props: p, u, P } = c;
-      const src = Array.isArray(p.code) ? p.code : String(p.code).split('\n');
+      // one string with \n, or a list of lines; at least one line with something on it
+      if (typeof p.code !== 'string' && !Array.isArray(p.code)) throw new Error(`code is ${JSON.stringify(p.code)}; give the code as one string with \\n or a list of lines`);
+      const src = Array.isArray(p.code) ? p.code : p.code.split('\n');
+      const odd = src.findIndex((x) => typeof x !== 'string');
+      if (odd >= 0) throw new Error(`code line ${odd + 1} is ${JSON.stringify(src[odd])}; each line is a text`);
+      if (!src.some((x) => x.trim() !== '')) throw new Error('code has no lines with code on them');
       const panel = M.el('div', 'panel card', el);
       const head = M.el('div', 'head', panel);
       M.el('i', '', head); M.el('i', '', head); M.el('i', '', head);
@@ -398,8 +407,8 @@
           M.fromTo(el, { autoAlpha: 0, y: 30 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t0);
           const st = Math.min(0.07, 1.0 / lns.length);
           M.fromTo(lns, { autoAlpha: 0, x: -14 * u }, { autoAlpha: 1, x: 0, duration: 0.35, stagger: st, ease: 'power2.out' }, t0 + 0.25);
-          landed = t0 + 0.25 + st * lns.length + 0.3;
-          return landed;   // every line in
+          landed = Math.max(t0 + 0.6, t0 + 0.25 + st * (lns.length - 1) + 0.35);
+          return landed;   // the panel and every line in
         },
         cues: {
           focus: (cue, t1) => {
@@ -414,9 +423,10 @@
             if (focused === `${a}-${b}`) throw new Error(`line${b - a > 1 ? 's ' + (a + 1) + ' to ' + b + ' are' : ' ' + b + ' is'} already in focus`);
             focused = `${a}-${b}`;
             const top = 18 * u + a * lh, h = (b - a) * lh;
-            if (!barOn) { M.set(bar, { top, height: h }, t1); M.fromTo(bar, { autoAlpha: 0, scaleX: 0.3, transformOrigin: '0 50%' }, { autoAlpha: 1, scaleX: 1, duration: 0.35 }, t1); barOn = true; }
+            const first = !barOn;
+            if (first) { M.set(bar, { top, height: h }, t1); M.fromTo(bar, { autoAlpha: 0, scaleX: 0.3, transformOrigin: '0 50%' }, { autoAlpha: 1, scaleX: 1, duration: 0.35 }, t1); barOn = true; }
             else M.to(bar, { top, height: h, duration: 0.45, ease: 'power3.inOut' }, t1);
-            return t1;
+            return { at: t1, end: t1 + (first ? 0.35 : 0.45) };   // the bar on its lines
           },
         },
       };
@@ -487,8 +497,9 @@
             const x = x0 + ix * cw;
             if (pt.at === null) { M.set(pt.d, { left: x }, t1); M.fromTo(pt.d, { autoAlpha: 0, y: -20 * u }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'back.out(2)' }, t1); }
             else M.to(pt.d, { left: x, duration: 0.45, ease: 'power3.inOut' }, t1);
+            const end = t1 + (pt.at === null ? 0.4 : 0.45);   // the pointer in, or moved
             pt.at = ix;
-            return t1;
+            return { at: t1, end };
           },
           range: (cue, t1) => {
             const tc = toneOf(P, cue.tone), t = Math.max(t1, landed);
@@ -504,14 +515,14 @@
             const ce = cells[cell(cue.index, 'index')], t = Math.max(t1, landed);
             M.set(ce.tv, { textContent: String(cue.value) }, t);
             M.fromTo(ce.ce, { scale: 1.2 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, t);
-            return t;
+            return { at: t, end: t + 0.4 };
           },
           clear: (cue, t1) => {
             if (!tint.some((x) => x !== null)) throw new Error('no range is tinted to clear; a "clear" follows a "range"');
             const t = Math.max(t1, landed);
             cells.forEach((x) => M.to(x.ce, { backgroundColor: P.panel, borderColor: P.line2, duration: 0.3 }, t));
             tint.fill(null);
-            return t;
+            return { at: t, end: t + 0.3 };
           },
         },
       };

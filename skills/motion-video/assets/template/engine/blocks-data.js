@@ -59,10 +59,14 @@
       const lab = p.label ? M.el('div', 'lab', inn) : null;
       if (lab) M.rich(p.label, lab);
       let delta = null;
-      if (p.delta) {
-        const d = typeof p.delta === 'string' ? { text: p.delta } : p.delta;
-        const hue = M.hue(d.tone || (/^[-−▼]/.test(d.text || '') ? 'bad' : 'good'));
-        delta = M.el('div', 'delta chip num', inn, { color: P[hue + 'Ink'] }, d.text);
+      if (p.delta !== undefined && p.delta !== null && p.delta !== '') {
+        // a text, or {"text": ..., "tone": ...}; a chip with nothing in it would animate and say nothing
+        const d = typeof p.delta === 'string' || typeof p.delta === 'number' ? { text: p.delta } : p.delta;
+        const shown = d && typeof d === 'object' && !Array.isArray(d) && ((typeof d.text === 'string' && d.text.trim() !== '') || (typeof d.text === 'number' && isFinite(d.text)));
+        if (!shown) throw new Error(`delta is ${JSON.stringify(p.delta)}; give a text, or {"text": "+12% vs last week", "tone": "good"}`);
+        if (d.tone !== undefined && d.tone !== null && d.tone !== '' && !LOOK.HUES.includes(d.tone)) throw new Error(`delta tone ${JSON.stringify(d.tone)} is not one of ${LOOK.HUES.join(', ')}`);
+        const hue = M.hue(d.tone || (/^[-−▼]/.test(String(d.text)) ? 'bad' : 'good'));
+        delta = M.el('div', 'delta chip num', inn, { color: P[hue + 'Ink'] }, String(d.text));
       }
       let spark = null;
       if (p.spark) {
@@ -102,8 +106,9 @@
             M.fromTo(spark.path, { drawSVG: '0%' }, { drawSVG: '100%', duration: 1.2, ease: 'power2.inOut' }, t0 + 0.4);
             M.fromTo(spark.dot, { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.4, ease: 'back.out(3)' }, t0 + 1.55);
           }
-          if (delta && !cueOf('delta')) showDelta(Math.max(t0 + 1.2, counted));
-          return Math.max(landed, counted, lab ? t0 + 0.85 : 0, spark ? t0 + 1.95 : 0);   // value, count, label and sparkline in
+          const deltaIn = delta && !cueOf('delta') ? Math.max(t0 + 1.2, counted) + 0.5 : 0;
+          if (deltaIn) showDelta(deltaIn - 0.5);
+          return Math.max(landed, counted, deltaIn, lab ? t0 + 0.85 : 0, spark ? t0 + 1.95 : 0);   // value, count, delta, label and sparkline in
         },
         cues: {
           count: (cue, t1) => {
@@ -115,7 +120,8 @@
           },
           delta: (cue, t1) => {
             if (!delta) throw new Error('there is no delta to show; add "delta": {"text": "+12% vs last week"} or drop the cue');
-            const t = Math.max(t1, counted - 0.2); showDelta(t); return t;
+            const t = Math.max(t1, counted - 0.2); showDelta(t);
+            return { at: t, end: t + 0.5 };
           },
         },
       };
@@ -147,6 +153,8 @@
       const W = box.w, H = box.h - top;
       const tv = p.target ? M.data.num(c.value(p.target.value)) : null;
       if (p.target && !(isFinite(tv) && tv >= 0)) throw new Error(`target needs {"value": a number of 0 or more} (got ${JSON.stringify(p.target.value)})`);
+      const tlab = p.target && p.target.label;
+      if (tlab !== undefined && tlab !== null && tlab !== '' && !(typeof tlab === 'string' && tlab.trim() !== '') && !(typeof tlab === 'number' && isFinite(tlab))) throw new Error(`target label ${JSON.stringify(tlab)} is not a text`);
       if (!p.target && c.cues.some((x) => x.do === 'target')) throw new Error('a "target" cue needs the block\'s target ({"value": 30, "label": "real time"})');
       const big = Math.max(...data.map((d) => d.value), tv || 0);
       const maxV = p.max === undefined || p.max === null || p.max === '' ? big || 1 : M.data.num(p.max);  // all zeros: empty bars, not NaN
@@ -181,7 +189,7 @@
           const x = lw + (pw * tv) / maxV;
           const g = M.svg('g', {}, svg);
           M.svg('line', { x1: x, x2: x, y1: 4 * u, y2: H, stroke: P.text, 'stroke-width': 3 * u, 'stroke-dasharray': `${10 * u} ${8 * u}` }, g);
-          const txt = p.target.label || M.fmtNum(tv, fmt);
+          const txt = p.target.label ? String(p.target.label) : M.fmtNum(tv, fmt);
           const right = x + 10 * u + M.textW(txt, valFont(30 * u)) <= W;
           const tl = M.svg('text', { class: 'val', x: right ? x + 10 * u : x - 10 * u, y: band - 14 * u, 'text-anchor': right ? 'start' : 'end', 'font-size': 30 * u }, g);
           tl.textContent = txt;
@@ -207,7 +215,7 @@
           const g = M.svg('g', {}, svg);
           M.svg('line', { x1: -6 * u, x2: W + 6 * u, y1: y, y2: y, stroke: P.text, 'stroke-width': 3 * u, 'stroke-dasharray': `${10 * u} ${8 * u}` }, g);
           const tl = M.svg('text', { class: 'val', x: W, y: y - 12 * u, 'text-anchor': 'end', 'font-size': 30 * u }, g);
-          tl.textContent = p.target.label || M.fmtNum(tv, fmt);
+          tl.textContent = p.target.label ? String(p.target.label) : M.fmtNum(tv, fmt);
           bars.target = g;
         }
       }
@@ -238,11 +246,16 @@
           landed = t0 + 0.2 + (n - 1) * st + 1.1;
           if (p.highlight && !cueOf('highlight')) highlight(p.highlight, landed + 0.2);
           if (bars.target && !cueOf('target')) M.fromTo(bars.target, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, landed);
-          return landed;   // every bar grown
+          // every bar grown, and the highlight and target line in when they come without a cue
+          return Math.max(landed, p.highlight && !cueOf('highlight') ? landed + 0.7 : 0, bars.target && !cueOf('target') ? landed + 0.4 : 0);
         },
         cues: {
-          highlight: (cue, t1) => { const t = Math.max(t1, landed); highlight(cue.label || p.highlight || 'max', t); return t; },
-          target: (cue, t1) => { const t = Math.max(t1, landed - 0.3); if (bars.target) M.fromTo(bars.target, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, t); return t; },
+          highlight: (cue, t1) => { const t = Math.max(t1, landed); highlight(cue.label || p.highlight || 'max', t); return { at: t, end: t + 0.5 }; },
+          target: (cue, t1) => {
+            const t = Math.max(t1, landed - 0.3);   // the build refuses this cue without a target
+            M.fromTo(bars.target, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, t);
+            return { at: t, end: t + 0.4 };
+          },
         },
       };
     },
@@ -331,11 +344,13 @@
             M.svg('circle', { cx: x, cy: y, r: 12 * u, fill: P[hue], stroke: P.bg, 'stroke-width': 5 * u }, g);
             M.svg('line', { x1: x, x2: x, y1: y - 18 * u, y2: Math.max(8 * u, y - 90 * u), stroke: P[hue + 'Ink'], 'stroke-width': 3 * u }, g);
             const tx = M.svg('text', { class: 'val', x, y: Math.max(8 * u, y - 90 * u) - 12 * u, 'text-anchor': x > W * 0.7 ? 'end' : x < W * 0.3 ? 'start' : 'middle', 'font-size': 32 * u, fill: P[hue + 'Ink'] }, g);
-            tx.textContent = cue.text || M.fmtNum(data[i].value, fmt);
+            const own = cue.text !== undefined && cue.text !== null && cue.text !== '';
+            if (own && !(typeof cue.text === 'string' && cue.text.trim() !== '') && !(typeof cue.text === 'number' && isFinite(cue.text))) throw new Error(`annotate "text" is ${JSON.stringify(cue.text)}; give a short text (or leave it out to show the value)`);
+            tx.textContent = own ? String(cue.text) : M.fmtNum(data[i].value, fmt);
             M.init(g, { autoAlpha: 0 });
             const t = Math.max(t1, landed - 0.4);
             M.fromTo(g, { autoAlpha: 0, y: 14 * u }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'back.out(2)' }, t);
-            return t;
+            return { at: t, end: t + 0.45 };
           },
         },
       };

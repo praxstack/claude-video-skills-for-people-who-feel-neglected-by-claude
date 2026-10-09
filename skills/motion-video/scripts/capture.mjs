@@ -177,6 +177,15 @@ if (!man || JSON.stringify(man.key) !== JSON.stringify(key)) {
   man = { key, segments: segs };
   for (const f of fs.readdirSync(segDir)) if (f.startsWith('seg_')) fs.unlinkSync(path.join(segDir, f));
 }
+// a setting that changes the pictures (JPEG quality, encoder CRF, grab mode, priming, WebGL, the GPU) starts the
+// segments over too: a resumed film would otherwise join segments made one way to segments made another
+const look = { quality: QUALITY, crf: String(CRF), mode: MODE, prime: PRIME, webgl: WEBGL, gpu: WEBGL && !!process.env.GPU };
+if (JSON.stringify(man.look) !== JSON.stringify(look)) {
+  if (man.segments.some((x) => x.done)) console.log('render settings changed since the last run: starting the segments over');
+  man.segments.forEach((x) => { x.done = false; });
+  for (const f of fs.readdirSync(segDir)) if (f.startsWith('seg_')) fs.unlinkSync(path.join(segDir, f));
+  man.look = look;
+}
 const saveMan = () => { fs.writeFileSync(manPath + '.tmp', JSON.stringify(man, null, 1)); fs.renameSync(manPath + '.tmp', manPath); };
 saveMan();
 const todo = man.segments.filter((s) => !s.done);

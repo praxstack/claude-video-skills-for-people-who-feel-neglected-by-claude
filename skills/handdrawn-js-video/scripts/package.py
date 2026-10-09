@@ -115,6 +115,8 @@ def main():
     rep = json.load(open(os.path.join(root, "qa", "report.json")))
     if rep.get("video_sha") != sha(final) or not rep.get("pass"):
         sys.exit("the final video has not passed QA in its current form; run qa.py first")
+    if not os.path.isdir(src):  # the delivered source/ is replaced by a copy of it
+        sys.exit(f"the scene source {src} is missing or not a folder; restore it, then package")
     # the project files copied below must be the project's own: a symlink (or a linked folder) that leads outside it
     # would copy that outside file into a folder meant to be shared
     rr = os.path.realpath(root)
@@ -141,8 +143,10 @@ def main():
     outs = [MARKER, f"{slug}.mp4", "captions.srt", "timeline.json", "NOTES.md", "contact-sheet.png", "bed.m4a",
             "edge_voice_swap.py"] + ([] if os.path.islink(vd) else [os.path.join("voice", "narration.wav")])  # a linked voice/ is replaced
     blocked = [f for f in outs if os.path.isdir(os.path.join(dest, f)) and not os.path.islink(os.path.join(dest, f))]
-    if os.path.lexists(vd) and not os.path.islink(vd) and not os.path.isdir(vd):
-        blocked.append("voice (a file where the voice/ folder goes)")
+    for d in ("voice", "source"):   # a linked voice/ is replaced; a linked source/ was refused above
+        q = os.path.join(dest, d)
+        if os.path.lexists(q) and not os.path.islink(q) and not os.path.isdir(q):
+            blocked.append(f"{d} (a file where the {d}/ folder goes)")
     if blocked:
         sys.exit(f"{dest} has folders or files in the way of the delivery: {', '.join(blocked)}; move them out first")
     notes = os.path.join(root, "NOTES.md")

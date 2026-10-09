@@ -14,10 +14,11 @@
     M.fromTo(words, { autoAlpha: 0, y: size * 0.42 }, { autoAlpha: 1, y: 0, duration: d, stagger: st, ease: 'lift' }, t);
     return t + st * (words.length - 1) + d;
   };
-  /** The highlighter stroke across marked words (left to right). */
+  /** The highlighter stroke across marked words (left to right). Returns when the last stroke is drawn. */
   M.sweep = (marks, t) => {
-    if (!marks.length) return;
+    if (!marks.length) return t;
     M.fromTo(marks, { backgroundSize: '0% 38%' }, { backgroundSize: '100% 38%', duration: 0.42, stagger: 0.09, ease: 'power2.inOut' }, t);
+    return t + 0.42 + 0.09 * (marks.length - 1);
   };
   /** When to sweep: when the voice says the first marked word (not before the words are up), else soon after. */
   const markTime = (c, marks, landed) => {
@@ -85,7 +86,8 @@
       const { words, marks } = M.rich(p.text, t);
       const chipsEl = p.chips && p.chips.length ? M.el('div', 'chips', inn) : null;
       if (chipsEl && p.align === 'center') chipsEl.style.justifyContent = 'center';
-      const chips = (p.chips || []).map((x) => { const ch = M.el('span', 'chip', chipsEl); M.rich(x, ch); return ch; });
+      (p.chips || []).forEach((x, i) => { if (!(typeof x === 'string' && x.trim() !== '') && !(typeof x === 'number' && isFinite(x))) throw new Error(`chips[${i}] is ${JSON.stringify(x)}; a chip is a short text, e.g. "O(n) space"`); });
+      const chips = (p.chips || []).map((x) => { const ch = M.el('span', 'chip', chipsEl); M.rich(String(x), ch); return ch; });
       const base = (M.shape === 'tall' ? TY.statementTall : TY.statement) * ({ xl: 1.3, l: 1, m: 0.72 }[p.size || 'l'] || 1) * u;
       const size = M.fit(t, box.w, box.h - (kick ? 70 * u : 0) - (chipsEl ? 110 * u : 0), base, 40 * u, `${c.where} text`);
       const cueOf = (n) => c.cues.find((x) => x.do === n);
@@ -108,7 +110,8 @@
           },
           mark: (cue, t1) => {
             if (!marks.length) throw new Error('the text has no *marked* words to sweep; mark some (e.g. "the *cheapest* route") or drop the cue');
-            const t = Math.max(t1, landed); M.sweep(marks, t); return t;
+            const t = Math.max(t1, landed);
+            return { at: t, end: M.sweep(marks, t) };   // every marked word stroked
           },
         },
       };
@@ -264,7 +267,7 @@
             const t = Math.max(t1, landed - 0.3);
             M.fromTo(sides[1].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t);
             rightIn = t + 0.6;
-            return t;
+            return { at: t, end: rightIn };   // the card in, so a late cue is caught rather than cut off
           },
           winner: (cue, t1) => {
             if (won) throw new Error('the winner is already stamped; a compare block takes one "winner" (for a second verdict, use a new compare block)');
@@ -281,7 +284,7 @@
             M.init(stamp, { autoAlpha: 0 });
             M.to(w.card, { borderColor: P.good, backgroundColor: M.tint(P.good, P.panel, P.text, 0.12), duration: 0.4 }, t);
             M.fromTo(stamp, { autoAlpha: 0, scale: 1.8, rotation: -8 }, { autoAlpha: 1, scale: 1, rotation: -3, duration: 0.45, ease: 'back.out(2.2)' }, t + 0.05);
-            return t;
+            return { at: t, end: t + 0.5 };   // the card turned and the stamp down
           },
         },
       };

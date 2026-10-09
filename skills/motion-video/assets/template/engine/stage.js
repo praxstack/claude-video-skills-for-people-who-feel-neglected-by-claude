@@ -60,6 +60,13 @@
       if (f.required && (b[k] === undefined || b[k] === null || b[k] === '')) M.errors.push(`${b.where}: "${k}" is required (${f.help || f.type})`);
       if (f.type === 'enum' && f.options && b[k] !== undefined && b[k] !== null && b[k] !== '' && !f.options.includes(b[k])) M.errors.push(`${b.where}: "${k}" is ${JSON.stringify(b[k])}; it takes ${f.options.join(', ')}`);
       if (f.type === 'bool' && b[k] !== undefined && b[k] !== null && typeof b[k] !== 'boolean') M.errors.push(`${b.where}: "${k}" is ${JSON.stringify(b[k])}; it takes true or false (no quotes)`);
+      // text is drawn as written: an object or a list would show as "[object Object]" or "a,b", and a required one
+      // that is only spaces shows nothing
+      if (f.type === 'text' && b[k] !== undefined && b[k] !== null && b[k] !== '') {
+        if (typeof b[k] !== 'string' && !(typeof b[k] === 'number' && isFinite(b[k]))) M.errors.push(`${b.where}: "${k}" is ${JSON.stringify(b[k])}; it takes text`);
+        else if (f.required && String(b[k]).trim() === '') M.errors.push(`${b.where}: "${k}" is blank; it is required (${f.help || f.type})`);
+      }
+      if (f.type === 'list' && b[k] !== undefined && b[k] !== null && !Array.isArray(b[k])) M.errors.push(`${b.where}: "${k}" is ${JSON.stringify(b[k])}; it takes a list, e.g. ["a", "b"]`);
     }
     for (const k of Object.keys(b)) {
       if (k !== 'where' && !COMMON.has(k) && !(k in fields)) M.warnings.push(`${b.where}: "${k}" is not a field of ${b.type} (fields: ${Object.keys(fields).join(', ')})`);
@@ -204,7 +211,7 @@
           // the block leaves, or the shot hands over while the block is still arriving
           let ready = ctx.tIn + 0.7;
           try {
-            if (api.enter) { const r = api.enter(ctx.tIn); if (fin(r)) ready = r; }
+            if (api.enter) { ready = api.enter(ctx.tIn); if (!fin(ready)) throw new Error(`${b.type}'s enter() must return when its entrance lands, in seconds (it returned ${JSON.stringify(ready)}); see "Adding a block" in the guide`); }
             else M.fromTo(el, { autoAlpha: 0, y: 30 * u }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'lift' }, ctx.tIn);
             if (ready > leaves + 0.01) throw new Error(`it takes until ${ready.toFixed(2)} s to enter (from ${ctx.tIn.toFixed(2)} s), but it leaves at ${leaves.toFixed(2)} s; give the shot more time (a longer line, or more lines), carry the block (same id) into the next shot, or use a lighter block`);
           } catch (e) { M.errors.push(e.message.startsWith(b.where) ? e.message : `${b.where}: ${e.message}`); return; }
@@ -223,12 +230,13 @@
           try {
             if (err) throw err;
             if (t < s.t0 - 0.01 || t >= s.t1) throw new Error(`"at": "${c.at}" (${t.toFixed(2)} s) is outside its shot (${s.t0.toFixed(2)}-${s.t1.toFixed(2)} s); put it on a line of this shot, or carry the block (same id) into the next shot and list the cue there`);
-            // a cue that waits for its block to land returns the time it really starts, and one that plays on
-            // returns { at, end, off }: end when what it shows has landed (a route's chip, a count's last number;
-            // its still is taken then), off when it is over (a focus halo has held and faded). Both must come
-            // before the block leaves
+            // every cue returns { at, end, off }: at when it really starts (it may wait for its block to land), end
+            // when what it shows has landed (a route's chip, a count's last number, a card in; its still is taken
+            // then), and optionally off when it is over (a focus halo has held and faded). Both must come before the
+            // block leaves
             const r = fn(c, t);
-            const at = fin(r) ? r : r && fin(r.at) ? r.at : t, end = r && fin(r.end) ? r.end : at, over = Math.max(end, r && fin(r.off) ? r.off : end);
+            if (!r || !fin(r.at) || !fin(r.end)) throw new Error(`${b.type}'s "${c.do}" cue must return { at, end }, when it starts and when it lands (it returned ${JSON.stringify(r)}); see "Adding a block" in the guide`);
+            const at = r.at, end = r.end, over = Math.max(end, fin(r.off) ? r.off : end);
             if (at >= leaves - 0.01) throw new Error(`"at": "${c.at}" waits for the block to finish entering, so it starts at ${at.toFixed(2)} s, but the block leaves at ${leaves.toFixed(2)} s; give the shot more time (a longer line, or more lines) or carry the block (same id) into the next shot`);
             if (over > leaves + 0.01) throw new Error(`"at": "${c.at}" starts at ${at.toFixed(2)} s and plays until ${over.toFixed(2)} s, but the block leaves at ${leaves.toFixed(2)} s; start it on an earlier line, make it shorter, give the shot more time or carry the block (same id) into the next shot`);
             M.event(at, `${c.do} ${inst.el.dataset.k}`, end);

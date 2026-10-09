@@ -250,6 +250,11 @@ def gate_script(pr):
         for k in ("chapter", "cap", "say"):
             if k not in ln or ln[k] in ("", None):
                 missing.append(f"{i}.{k}")
+        # the caption is drawn and the line is spoken: a list, an object or blank text would reach the voice and
+        # the page as is
+        for k in ("cap", "say"):
+            if ln.get(k) not in ("", None) and (not isinstance(ln[k], str) or not ln[k].strip()):
+                missing.append(f"{i}.{k} must be text, not {ln[k]!r}")
         if not ln.get("say_ok"):
             chars = sorted({c for c in str(ln.get("say", "")) if c in TTS_HOSTILE})
             if chars:

@@ -180,7 +180,7 @@ No cues. Default weight: row 1, column 1.
 | `spark` | json | a small trend line, 2 or more numbers: [3, 5, 4, 8] or {"from": "set", "x": "day", "y": "n"} |
 | `align` | enum: left, center |  |
 
-Cues: `count` counts up on that phrase, once the number is in (otherwise at entry; `"d": 1.3` seconds, 0.2 to 10, and the count must end before the block leaves); `delta` shows the delta chip (needs the `delta` field). Default weight: row 1, column 1.
+Cues: `count` counts up on that phrase, once the number is in (otherwise at entry; `"d": 1.3` seconds, 0.2 to 10, and the count must end before the block leaves); `delta` shows the delta chip (needs the `delta` field: a text, or `{"text": ..., "tone": ...}` with text in it). Default weight: row 1, column 1.
 
 ### bars
 
@@ -255,7 +255,7 @@ Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"
 | `code` (required) | code | the code, as one string with \n or a list of lines |
 | `title` | text | the file name in the header, e.g. "solution.cpp" |
 
-Cues: `focus` moves the highlight bar to new lines (`"lines": [5, 7]` for a range, or `"line": 4`; whole line numbers of the code, from 1). Default weight: row 1.4, column 1.5.
+The code needs at least one line with something on it. Cues: `focus` moves the highlight bar to new lines (`"lines": [5, 7]` for a range, or `"line": 4`; whole line numbers of the code, from 1). Default weight: row 1.4, column 1.5.
 
 ### array
 
@@ -368,14 +368,17 @@ When the library lacks a shape (a tree, a grid, a timeline), add a block in a ne
       // build DOM/SVG inside el, sized from box; every text >= LOOK.TYPE.min * u
       let landed = 0;
       return {
-        enter(t0) { /* M.fromTo(...) the entrance at t0; set landed */ },
-        cues: { visit: (cue, t1) => { const t = Math.max(t1, landed); /* M.to(...) at t */ return t; } },  // return when it really starts
+        enter(t0) { /* M.fromTo(..., { duration: 0.6 }, t0) */ landed = t0 + 0.6; return landed; },  // when it has landed
+        cues: { visit: (cue, t1) => { const t = Math.max(t1, landed); /* M.to(..., { duration: 0.4 }, t) */ return { at: t, end: t + 0.4 }; } },
       };
     },
   });
 })();
 ```
 
+`enter()` returns when the entrance has landed, and each cue returns `{ at, end }`: when it really starts and when
+what it shows has landed (add `off` when something plays on after that, like a halo that fades later). The stage
+refuses an entrance or cue still playing when the block leaves, and `motion_check` takes the cue's still at `end`.
 Use `M.to`, `M.fromTo`, `M.set` and `M.init` (never raw `gsap.to`): they record each element and property, so
 `motion_check` finds overlapping tweens. Give hidden things `display: none` until they show if they would
 otherwise take layout room. Put the styles in `styles.css` under `.blk-tree`. Add it to the editor for free:
@@ -391,7 +394,7 @@ keeping it in one film.
 | `"at": "..." is outside its shot` | move the cue to the shot whose lines it falls on (carry the block there) |
 | `waits for the block to finish entering ... but the block leaves` | the block is still entering when its shot ends; give the shot more time or carry the block into the next shot |
 | `takes until ... to enter, but it leaves` | the block's entrance (a line chart takes about 2.3 s) outlasts its shot; give the shot more time or carry the block into the next shot |
-| `plays until ... but the block leaves` | a route, count, countdown, focus or chip row runs past the block's exit; cue it on an earlier line, make it shorter (`hop`, `d`, `secs`, `hold`), or carry the block into the next shot |
+| `plays until ... but the block leaves` | a cue (a route, count, countdown, focus, card, stamp, highlight or chip row) runs past the block's exit; cue it on an earlier line, make it shorter (`hop`, `d`, `secs`, `hold`), or carry the block into the next shot |
 | `"x" is carried into a box 56% of its first one` | same `split` share in every shot it is in |
 | `does not fit its box even at 28 px` | shorten the text, or give the block more of the shot (`split`) |
 | `outside the safe area` on 9:16 | content stays out of the bottom 430 px and right 120 px (at 1080 wide); shorten lines |
