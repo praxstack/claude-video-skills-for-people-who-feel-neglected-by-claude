@@ -131,7 +131,10 @@ if (opt('stills')) {
   const kind = opt('stills');
   const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   let shots;
-  if (kind === 'chapters') shots = TM.chapters.map((c) => [`ch${c.n}-${slug(c.name)}`, c.start + 0.45 * (c.end - c.start)]);
+  // a chapter still 45% in, moved off a caption swap (the old caption fades out as the next line's comes in: ~0.35 s
+  // where both are faint) to just before it, where the previous line is at rest (entrances often start at voiceAt)
+  const offSwap = (t) => { const l = TM.lines.find((x) => t > x.voiceAt - 0.3 && t < x.voiceAt + 0.3); return l ? l.voiceAt - 0.35 : t; };
+  if (kind === 'chapters') shots = TM.chapters.map((c) => [`ch${c.n}-${slug(c.name)}`, offSwap(c.start + 0.45 * (c.end - c.start))]);
   else if (kind === 'lines') shots = TM.lines.map((l) => [`${l.start.toFixed(1).padStart(6, '0')}-${l.id}`, l.voiceAt + 0.65 * l.voiceDur]);
   else if (kind === 'busy') shots = [...TM.lines].sort((x, y) => y.dur - x.dur).slice(0, 8).map((l) => [`${l.start.toFixed(1).padStart(6, '0')}-${l.id}`, l.voiceAt + 0.8 * l.voiceDur]);
   else shots = kind.split(',').map((x) => [`t${(+x).toFixed(2).padStart(7, '0')}`, +x]);

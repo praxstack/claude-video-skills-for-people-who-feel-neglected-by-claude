@@ -40,7 +40,7 @@ KIT.film = function () {
 
   // p1: "Four cities. Each flight is from, to, price."
   D.hl('n', L.p1.voiceAt + 0.05);
-  G.nodesIn(L.p1.voiceAt + 0.25, 0.16); // after the chapter sting has gone (it ends at ch(n) + 0.7)
+  G.nodesIn(K.cardClear(1), 0.12); // as the chapter card leaves, so the cities are there when the voice starts
   D.unhl('n', L.p1.voiceEnd - 0.1);
   // the copies leave as "each flight" is said, 0.3 s apart; the third is in the air at the line's still
   const tFly = K.cue(L.p1, 'each flight') - 0.15;
@@ -104,16 +104,17 @@ KIT.film = function () {
   G.lightAll(c2 - 0.9);
   K.cam(c2 - 0.5, S.brute, 1.1);
   const tree = K.fanTree({ x: 870, y: 300, w: 820, h: 400, branch: 3, depth: 2, r: 30 });
-  const tGrow = L.b1.voiceAt - 0.1;
-  tree.grow(tGrow, 0.5, 'bad');
+  const tGrow = K.cardClear(2); // the tree grows as the card leaves, before the voice starts
+  const per = 0.2; // fast: the whole tree is up by the time the voice starts
+  tree.grow(tGrow, per, 'bad');
   ['1', 'n', 'n<sup style="font-size:0.62em;vertical-align:0.7em;margin-left:2px">2</sup>'].forEach((s, i) => {
     const lab = K.el('div', 'lbl abs', K.layer.hud, { left: 1730, top: 300 + i * 200 - 21, fontSize: 34, letterSpacing: 0, color: K.tok.color.mute }, s);
-    K.hidden(lab); K.show(lab, tGrow + i * 0.5 + 0.2, 0.35, { x: -10 });
+    K.hidden(lab); K.show(lab, tGrow + i * per + 0.1, 0.35, { x: -10 });
     K.hide(lab, ch(3) - 0.9, 0.3);
   });
   // the subject acts too: route after route lights up
   [[0, 1, 3], [0, 1, 2, 3], [0, 1, 2, 0], [0, 1, 2, 0, 1]].forEach((r, i) => {
-    const t = L.b1.voiceAt + 0.5 + i * 0.62; // the graph sits under the sting (gone at ch(2) + 0.7): start after it
+    const t = L.b1.voiceAt + 0.5 + i * 0.62;
     G.route(r, t, 0.5, i % 2 ? 'cool' : 'accent', { tint: false }).clear(t + 0.62, 0.25);
   });
   const tExp = K.cue(L.b1, 'exponential') - 0.45; // lands as "exponential" is said
@@ -124,7 +125,7 @@ KIT.film = function () {
   // ---------------------------------------------------------------- 3 · intuition
   K.cam(ch(3) - 0.5, S.q1, 1.1);
   const q1 = K.question({ n: 1, line: L.q1, text: 'What is simpler to count than stops?' });
-  const r013 = G.route([0, 1, 3], L.q1.voiceAt + 0.45, 1.0, 'accent'); // after the sting has gone
+  const r013 = G.route([0, 1, 3], K.cardClear(3) + 0.1, 1.0, 'accent'); // a route with one stop, drawn as the card leaves
   const stopTag = G.tag(1, '1 STOP', L.q1.voiceAt + 0.9, 'gold', 'top');
   // a1: "Flights. At most k plus one of them."
   q1.answer(L.a1.voiceAt);
@@ -177,7 +178,7 @@ KIT.film = function () {
       { name: 'Bellman-Ford, k + 1 rounds', time: 'O(k·E)', space: 'O(n)', cost: 0.3 },
     ],
   });
-  LD.show(L.x1.voiceAt + 0.3, 0.13); // rungs 2 and 3 sit where the sting was: they slide in after it (gone at ch(4) + 0.7)
+  LD.show(K.cardClear(4), 0.13); // rungs 2 and 3 sit where the sting was: they slide in as it leaves, before the voice
   LD.focus(0, L.x1.voiceAt + 0.6, 'bad');
   LD.strike(0, K.cue(L.x1, 'memo') - 0.3);
   LD.focus(1, K.cue(L.x1, 'memo'), 'accent');
@@ -198,11 +199,12 @@ KIT.film = function () {
   // 30 px code (quality bar: 30 to 36): 58 columns wide, line 6's trailing comment soft-wraps; the subject and the
   // dry-run table share the 566 px column to its right
   const P = K.code({ code: F.code, x: 96, y: 196, fs: 30, lh: 1.2, wrap: 58, title: 'cheapest_flights.cpp' });
-  // the panel lies under the chapter sting (gone at ch(5) + 0.7): it comes in right after
-  P.show(ch(5) + 0.7);
-  P.reveal(ch(5) + 0.8, 1, 5, 0.05);
-  P.reveal(ch(5) + 1.05, 6, 13, 0.04);
-  P.reveal(ch(5) + 1.4, 14, 16, 0.05);
+  // the panel lies under the chapter sting: it comes in as the sting leaves, and the code is written before the voice
+  const in5 = K.cardClear(5);
+  P.show(in5);
+  P.reveal(in5 + 0.1, 1, 5, 0.05);
+  P.reveal(in5 + 0.35, 6, 13, 0.04);
+  P.reveal(in5 + 0.7, 14, 16, 0.05);
   const DT = K.table({ x: 1282, y: 568, cols: ['0', '1', '2', '3'], colTitle: 'city', rows: ['start', 'round 0', 'round 1'], cw: 92, rh: 58, gap: 8, rowGap: 10, labelW: 150, fs: 30 });
   const c = L.c1;
   // "Dry run."

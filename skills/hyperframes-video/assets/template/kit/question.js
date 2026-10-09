@@ -22,6 +22,7 @@
     const num = K.stack(ringBox, { left: 0, top: 0, width: 96, height: 96 }, 'num');
     const check = K.el('div', 'abs', badge, { inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: tok.font.body, fontWeight: 900, fontSize: 46, color: K.on('good', 'onCheck'), background: K.tone('good'), borderRadius: 20 }, '✓');
     K.hidden([card, check, ringBox]);
+    gsap.set(q, { clipPath: 'inset(-20% 100% -20% 0%)' }); // the card slides in empty and types as the line is spoken
     const t0 = ln.voiceAt - 0.2;
     tl.fromTo(card, { opacity: 0, y: -40, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'expo.out', immediateRender: false }, t0);
     tl.fromTo(badge, { rotation: -25, scale: 0.4 }, { rotation: 0, scale: 1, duration: 0.6, ease: 'back.out(2.6)', immediateRender: false }, t0 + 0.05);

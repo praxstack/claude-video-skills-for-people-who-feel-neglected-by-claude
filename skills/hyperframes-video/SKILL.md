@@ -7,7 +7,7 @@ description: Make a finished, narrated explainer MP4 (natural Kokoro voice, musi
 
 HyperFrames (npm `hyperframes`, pinned 0.8.137) renders an HTML page to MP4: it opens `index.html` in headless
 Chrome, seeks the GSAP timeline registered as `window.__timelines["main"]` frame by frame and encodes with ffmpeg.
-The starter project (`assets/template/`, copied to `<project>/source/`) is a complete 62 s film built from a reusable
+The starter project (`assets/template/`, copied to `<project>/source/`) is a complete 71 s film built from a reusable
 kit: one paused GSAP 3.15 timeline whose every tween sits at a line time from the voice (`KIT.L.p3.voiceAt`,
 `KIT.cue(L.p4, 'the answer')`), never a hard-coded second; a persistent graph in a tilted, drifting world; coloured
 chapter light, a perspective floor, bokeh and grain; chapter stings, captions, question cards, a code panel, tables, a
