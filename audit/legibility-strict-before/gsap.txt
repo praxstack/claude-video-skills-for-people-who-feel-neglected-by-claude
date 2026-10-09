@@ -1,0 +1,23 @@
+0000.4-i1.jpg: 5 texts, 0 failing, 0 close calls
+0003.6-p1.jpg: 13 texts, 0 failing, 0 close calls
+0006.8-p2.jpg: 18 texts, 0 failing, 0 close calls
+0009.6-p3.jpg: 21 texts, 0 failing, 0 close calls
+0012.6-p4.jpg: 10 texts, 0 failing, 0 close calls
+0018.8-b1.jpg: 9 texts, 0 failing, 0 close calls
+0023.2-q1.jpg: 12 texts, 0 failing, 0 close calls
+0028.1-a1.jpg: 13 texts, 0 failing, 0 close calls
+0030.6-q2.jpg: 14 texts, 0 failing, 0 close calls
+0035.9-a2.jpg: 16 texts, 0 failing, 0 close calls
+0039.6-x1.jpg: 17 texts, 0 failing, 0 close calls
+0043.1-x2.jpg: 21 texts, 0 failing, 0 close calls
+0049.7-c1.jpg: 26 texts, 0 failing, 0 close calls
+0056.7-o1.jpg: 14 texts, 0 failing, 0 close calls
+ch0-intro.jpg: 5 texts, 0 failing, 0 close calls
+ch1-the-problem.jpg: 18 texts, 0 failing, 0 close calls
+ch2-brute-force.jpg: 8 texts, 0 failing, 0 close calls
+ch3-intuition.jpg: 12 texts, 0 failing, 0 close calls
+ch4-every-approach.jpg: 19 texts, 0 failing, 0 close calls
+ch5-c-and-dry-run.jpg: 26 texts, 0 failing, 0 close calls
+
+297 texts in 20 images; 0 break a rule; smallest 28 px
+marked copies in /home/claude/work/runs/gsap/stills/legibility/ (red = breaks a rule, amber = close call); open them

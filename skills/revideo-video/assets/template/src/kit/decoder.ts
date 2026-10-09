@@ -8,7 +8,7 @@
 //   yield* dec.send(st, 0, g.edge(0, 1).tag!, '100');    // entry 0 flies into the graph
 import {Line, Node, Rect, Txt} from '@revideo/2d';
 import {all, delay, easeOutBack, easeOutCubic, sequence, ThreadGenerator, waitFor} from '@revideo/core';
-import {C, F, S} from './theme';
+import {C, F, inkOf, S} from './theme';
 import {measure} from './text';
 import {fly} from './fx';
 import type {Stage} from './stage';
@@ -45,7 +45,8 @@ export class Decoder {
     this.head = this.mk(prefix, at(0, 0), C.muted);
     o.items.forEach((it, i) => {
       const p = at(pos[i].col, pos[i].row);
-      const bg = new Rect({x: p.x - 6 + (it.length * this.cw) / 2 + 6, y: p.y, width: it.length * this.cw + 16, height: size * 1.4,
+      // 4 px past the brackets' cells: the bracket ink has its own side bearing, and the next ',' or ']' starts right after
+      const bg = new Rect({x: p.x + (it.length * this.cw) / 2, y: p.y, width: it.length * this.cw + 8, height: size * 1.4,
         radius: 8, fill: C.accSoft, stroke: C.acc, lineWidth: 2, opacity: 0});
       this.root.add(bg);
       const txt = this.mk(it, p, C.ink);
@@ -57,7 +58,9 @@ export class Decoder {
       this.items.push({txt, bg, text: it, col: pos[i].col, row: pos[i].row});
     });
     const last = pos[pos.length - 1];
-    this.tail = this.mk(']', at(last.col + o.items[o.items.length - 1].length, last.row), C.muted);
+    const tailAt = at(last.col + o.items[o.items.length - 1].length, last.row);
+    // 8 px of air so the last entry's mark box does not touch the closing bracket
+    this.tail = this.mk(']', {x: tailAt.x + 8, y: tailAt.y}, C.muted);
     this.head.opacity(0);
     this.tail.opacity(0);
     this.items.forEach(it => it.txt.opacity(0));
@@ -83,32 +86,42 @@ export class Decoder {
     this.tail.opacity(1);
     this.items.forEach(it => { it.txt.opacity(1); (it.txt as any).__sep?.opacity(1); });
   }
-  /** Highlight entry i (others dim). */
+  /** Highlight entry i (others step back to 0.6 opacity: 6:1, still readable context). */
   *mark(i: number, color = C.acc, d = 0.3): ThreadGenerator {
     const it = this.items[i];
     it.bg.stroke(color).fill(color === C.acc ? C.accSoft : 'rgba(123,227,181,0.14)');
-    yield* all(...this.items.map((x, j) => all(x.txt.opacity(j === i ? 1 : 0.4, d), x.bg.opacity(j === i ? 1 : 0, d),
-      x.txt.fill(j === i ? color : C.ink, d))));
+    yield* all(...this.items.map((x, j) => all(x.txt.opacity(j === i ? 1 : 0.6, d), x.bg.opacity(j === i ? 1 : 0, d),
+      x.txt.fill(j === i ? inkOf(color) : C.ink, d))));
   }
   *unmark(d = 0.3): ThreadGenerator {
     yield* all(...this.items.map(x => all(x.bg.opacity(0, d), x.txt.opacity(1, d), x.txt.fill(C.ink, d))));
   }
-  /** Tick marks + labels under each number of entry i (e.g. FROM / TO / PRICE). */
-  *annotate(i: number, labels: string[], color = C.acc): ThreadGenerator {
+  /**
+   * Tick marks + labels under each number of entry i (e.g. FROM / TO / PRICE). Numbers sit a few characters
+   * apart, so a label that would touch its left neighbour drops to a second row (a longer tick reaches it).
+   */
+  *annotate(i: number, labels: string[], color = C.acc, stagger = 0.18): ThreadGenerator {
     const it = this.items[i];
     const nums = [...it.text.matchAll(/-?\d+|∞/g)];
     const group = new Node({});
     this.root.add(group);
     this.notes.push(group);
+    const size = S.tiny, rowH = size * 1.3, gapX = 18;
+    const rowEnd: number[] = [];
     const marks = nums.slice(0, labels.length).map((m, j) => {
       const cx = it.txt.x() + (m.index! + m[0].length / 2) * this.cw;
+      const w = measure(labels[j], size, F.mono, 800) + labels[j].length * 2;
+      let row = 0;
+      while (rowEnd[row] !== undefined && cx - w / 2 < rowEnd[row] + gapX) row++;
+      rowEnd[row] = cx + w / 2;
+      const ly = this.size * 2.1 + row * rowH;
       const n = new Node({x: cx, y: it.txt.y(), opacity: 0});
-      n.add(new Line({points: [[0, this.size * 0.75], [0, this.size * 1.55]], stroke: color, lineWidth: 3}));
-      n.add(new Txt({text: labels[j], fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: color, y: this.size * 2.1, letterSpacing: 2}));
+      n.add(new Line({points: [[0, this.size * 0.75], [0, ly - size * 0.62]], stroke: color, lineWidth: 3}));
+      n.add(new Txt({text: labels[j], fontFamily: F.mono, fontWeight: 800, fontSize: size, fill: inkOf(color), y: ly, letterSpacing: 2}));
       group.add(n);
       return n;
     });
-    yield* sequence(0.18, ...marks.map(n => all(n.opacity(1, 0.25), (function* () { n.y(n.y() - 12); yield* n.y(n.y() + 12, 0.35, easeOutBack); })())));
+    yield* sequence(stagger, ...marks.map(n => all(n.opacity(1, 0.25), (function* () { n.y(n.y() - 12); yield* n.y(n.y() + 12, 0.35, easeOutBack); })())));
   }
   *clearNotes(d = 0.25): ThreadGenerator {
     yield* all(...this.notes.map(n => n.opacity(0, d)));

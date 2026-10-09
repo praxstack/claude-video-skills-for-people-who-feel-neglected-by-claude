@@ -160,9 +160,19 @@ def mood_pulse(T, rng):
 
 
 # ----------------------------------------------------------------------------- effects
+WHOOSH_LEN = 0.95  # seconds
+WHOOSH_GAP = 0.10  # the whoosh ends this long before the chapter's first word
+
+
+def whoosh_start(first_word_at):
+    """Start time of a chapter whoosh: it ends WHOOSH_GAP before the first word, so it never masks that word's onset
+    (centred on the chapter start it covered the first syllable: ASR heard "Brute force" as "Route force")."""
+    return first_word_at - WHOOSH_LEN - WHOOSH_GAP
+
+
 def sfx_kind(kind, rng):
     if kind in ("whoosh", "rise"):
-        d = 0.95 if kind == "whoosh" else 1.4
+        d = WHOOSH_LEN if kind == "whoosh" else 1.4
         m = int(d * SR)
         u = np.arange(m) / m
         noise = rng.standard_normal((m, 2))
@@ -246,9 +256,12 @@ def main():
         s = sfx_kind(kind, rng)
         i = int(max(0, at) * SR)
         fx[i:i + len(s)] += s[: len(fx) - i]
+    first_voice = {}
+    for ln in tm["lines"]:
+        first_voice.setdefault(ln["chapter"], ln["voiceAt"])
     for c in tm["chapters"][1:]:
         if not a.no_whoosh:
-            place("whoosh", c["start"] - 0.55)
+            place("whoosh", whoosh_start(first_voice.get(c["n"], c["start"] + 0.25)))
         if a.chime:
             place("chime", c["start"] + 0.1)
     by_id = {ln["id"]: ln for ln in tm["lines"]}

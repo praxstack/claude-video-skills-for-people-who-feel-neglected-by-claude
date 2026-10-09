@@ -33,6 +33,9 @@ and their trust.
    events (pop on a node appearing, whoosh on chapter change, tick on a counter, chime on the answer).
 7. **Chapter cards and lower thirds.** Each chapter opens with a title card or a lower third in the style
    ("01 · THE PROBLEM", like the reference film's "7:00 AM RISE AND SHINE").
+   A card never sits over content: fade the subject, its labels and the caption fully out (0.25-0.3 s)
+   after the chapter's last word, then bring the card in; the card leaves before the next chapter's
+   content fades back in. Check it with 5 fps frames around every chapter change, not one still.
 
 ## Style recipes that hit the bar
 
@@ -58,6 +61,11 @@ Pick one in the brief's Style section and give its tokens (colours, fonts, textu
 - Never let two text blocks overlap, and never let text run off-frame. Long captions wrap to two lines max
   (captions.py splits at 84 characters).
 - Contrast at least 4.5:1 for text against its background.
+- `scripts/legibility.py --project .` measures every text the OCR finds in the review stills, single digits and
+  letters included (size from the glyphs, WCAG contrast from the pixels), and the visuals gate fails until none is
+  under 26 px or under 4.5:1. The gate applies 4.5:1 to every text at every size, with no tolerance; it is not the
+  WCAG 3:1 large-text exception. Dimmed context (code lines that are not active, past steps) still needs 4.5:1;
+  show focus with colour, weight or a highlight bar.
 
 ## Motion
 

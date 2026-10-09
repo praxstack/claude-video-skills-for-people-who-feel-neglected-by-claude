@@ -70,10 +70,10 @@ export function kinetic(text: string, o: {
   };
 }
 
-/** Small uppercase mono label (kickers, axis names). Minimum 26 px. */
+/** Small uppercase mono label (kickers, axis names). 30 px by default, never under 28 (the floor is 26, measured). */
 export function label(text: string, o: {x?: number; y?: number; fill?: string; size?: number; weight?: number; anchor?: 'left' | 'right' | 'center'} = {}) {
   const t = new Txt({
-    text, x: o.x ?? 0, y: o.y ?? 0, fontFamily: F.mono, fontSize: Math.max(26, o.size ?? S.tiny),
+    text, x: o.x ?? 0, y: o.y ?? 0, fontFamily: F.mono, fontSize: Math.max(28, o.size ?? S.tiny),
     fontWeight: o.weight ?? 600, fill: o.fill ?? C.muted, letterSpacing: 2,
   });
   if (o.anchor === 'left') t.offset([-1, 0]);

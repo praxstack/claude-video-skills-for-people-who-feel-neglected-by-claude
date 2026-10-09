@@ -57,14 +57,15 @@ export const ArrowGlyph: React.FC<{color?: string; size?: number}> = ({color = '
   </svg>
 );
 
-/** O(n^(k+1)) -> O(n<sup>k+1</sup>), in mono */
+/** O(n^(k+1)) -> O(n<sup>k+1</sup>), in mono. The superscript is 0.7 em: give BigO 38 px or more wherever it has
+ *  one, so the exponent stays at 26 px or above. */
 export const BigO: React.FC<{s: string; color?: string; style?: React.CSSProperties}> = ({s, color, style}) => {
   const parts = s.split(/\^\(([^)]*)\)|\^([A-Za-z0-9]+)/);
   const out: React.ReactNode[] = [];
   for (let i = 0; i < parts.length; i += 3) {
     if (parts[i]) out.push(<span key={i}>{parts[i]}</span>);
     const sup = parts[i + 1] ?? parts[i + 2];
-    if (sup) out.push(<sup key={i + 'u'} style={{fontSize: '0.62em', marginLeft: '0.05em', verticalAlign: '0.7em', lineHeight: 0}}>{sup}</sup>);
+    if (sup) out.push(<sup key={i + 'u'} style={{fontSize: '0.7em', marginLeft: '0.05em', verticalAlign: '0.6em', lineHeight: 0}}>{sup}</sup>);
   }
   return <span style={{fontFamily: FONT.mono, fontWeight: 700, color, whiteSpace: 'nowrap', ...style}}>{out}</span>;
 };

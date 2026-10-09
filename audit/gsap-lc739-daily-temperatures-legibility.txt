@@ -1,0 +1,4155 @@
+t=0s: 5 texts, 0 failing, 0 close calls
+t=10s: 6 texts, 3 failing, 0 close calls
+    FAIL 23 px < 26                         "INPUTEXAMPLE1"
+    FAIL 23 px < 26                         "day 2 = 75°"
+    FAIL 25 px < 26                         "DAY"
+t=20s: 5 texts, 1 failing, 0 close calls
+    FAIL 25 px < 26                         "today"
+t=30s: 9 texts, 6 failing, 0 close calls
+    FAIL contrast 2.57:1 < 3                "today"
+    FAIL 22 px < 26                         "colder"
+    FAIL 22 px < 26                         "colder"
+    FAIL 22 px < 26                         "colder"
+    FAIL 25 px < 26                         "DAY"
+    FAIL 25 px < 26                         "ANSWER"
+t=40s: 6 texts, 4 failing, 0 close calls
+    FAIL 16 px < 26                         "never"
+    FAIL 16 px < 26                         "never"
+    FAIL 25 px < 26                         "DAY"
+    FAIL 25 px < 26                         "ANSWER"
+t=50s: 4 texts, 0 failing, 0 close calls
+t=60s: 5 texts, 2 failing, 0 close calls
+    FAIL 25 px < 26                         "DAY"
+    FAIL 25 px < 26                         "ANSWER"
+t=70s: 6 texts, 2 failing, 0 close calls
+    FAIL 25 px < 26                         "DAY"
+    FAIL 25 px < 26                         "ANSWER"
+t=80s: 6 texts, 2 failing, 0 close calls
+    FAIL 23 px < 26                         "DAY"
+    FAIL 23 px < 26                         "ANSWER"
+t=90s: 11 texts, 7 failing, 0 close calls
+    FAIL contrast 1.9:1 < 4.5               "THINK"
+    FAIL 21 px < 26, contrast 3.69:1 < 4.5  "done"
+    FAIL 19 px < 26, contrast 3.32:1 < 4.5  "waits"
+    FAIL 19 px < 26, contrast 3.27:1 < 4.5  "waits"
+    FAIL 21 px < 26                         "done"
+    FAIL 23 px < 26                         "DAY"
+    FAIL 23 px < 26                         "ANSWER"
+t=100s: 9 texts, 4 failing, 0 close calls
+    FAIL 21 px < 26                         "today"
+    FAIL 22 px < 26                         "STACK"
+    FAIL 23 px < 26                         "DAY"
+    FAIL 23 px < 26                         "ANSWER"
+t=110s: 12 texts, 4 failing, 0 close calls
+    FAIL 22 px < 26                         "STACK"
+    FAIL 21 px < 26                         "colder"
+    FAIL 23 px < 26                         "DAY"
+    FAIL 23 px < 26                         "ANSWER"
+t=120s: 8 texts, 3 failing, 0 close calls
+    FAIL 22 px < 26                         "STACK"
+    FAIL 22 px < 26                         "colder"
+    FAIL 23 px < 26                         "ANSWER"
+t=130s: 9 texts, 0 failing, 0 close calls
+t=140s: 15 texts, 0 failing, 0 close calls
+t=150s: 20 texts, 0 failing, 0 close calls
+t=160s: 21 texts, 14 failing, 0 close calls
+    FAIL contrast 3.46:1 < 4.5              "vector<int>daiiyTemperatures(vector<int>&temps)"
+    FAIL contrast 3.57:1 < 4.5              "int n=temps.size(;"
+    FAIL contrast 3.46:1 < 4.5              "vector<int>answer(n,0);"
+    FAIL 22 px < 26                         "STACK"
+    FAIL 22 px < 26                         "colder"
+    FAIL contrast 3.46:1 < 4.5              "stack<int> st;"
+    FAIL contrast 1.87:1 < 4.5              "//indices,temps fazing"
+    FAIL contrast 3.56:1 < 4.5              "for(int i=o;i<n;++i)"
+    FAIL contrast 3.55:1 < 4.5              "int j= st.top;st.pop;"
+    FAIL 21 px < 26, contrast 3.61:1 < 4.5  "answer[j] = i - j;"
+    FAIL contrast 1.84:1 < 4.5              "//dayjwaitedi-j"
+    FAIL contrast 3.54:1 < 4.5              "st.push(i);"
+    FAIL contrast 1.85:1 < 4.5              "// Zeft on stack:0"
+    FAIL contrast 3.56:1 < 4.5              "return answer;"
+t=170s: 13 texts, 4 failing, 0 close calls
+    FAIL 23 px < 26                         "STACK"
+    FAIL 22 px < 26                         "colder"
+    FAIL 25 px < 26                         "DAY"
+    FAIL 25 px < 26                         "ANSWER"
+t=180s: 14 texts, 4 failing, 0 close calls
+    FAIL 23 px < 26                         "STACK"
+    FAIL 23 px < 26                         "colder"
+    FAIL 25 px < 26                         "DAY"
+    FAIL 25 px < 26                         "ANSWER"
+t=190s: 14 texts, 5 failing, 0 close calls
+    FAIL contrast 2.8:1 < 3                 "today"
+    FAIL 22 px < 26                         "STACK"
+    FAIL 22 px < 26                         "colder"
+    FAIL 25 px < 26                         "DAY"
+    FAIL 25 px < 26                         "ANSWER"
+t=200s: 11 texts, 4 failing, 0 close calls
+    FAIL 21 px < 26                         "STACK"
+    FAIL 21 px < 26                         "colder"
+    FAIL 25 px < 26                         "day 7 73°"
+    FAIL 25 px < 26                         "day676°"
+
+209 texts in 21 images; 69 break a rule; smallest 16 px
+[
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0001.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 6.74,
+    "box": [
+     146,
+     250,
+     540,
+     282
+    ],
+    "text": "LEETCODE739\u00b7ARRAYS",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 123.8,
+    "contrast": 9.88,
+    "box": [
+     134,
+     285,
+     447,
+     443
+    ],
+    "text": "Daily",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 123.8,
+    "contrast": 12.63,
+    "box": [
+     136,
+     420,
+     988,
+     578
+    ],
+    "text": "Temperatures",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 6.5,
+    "box": [
+     146,
+     627,
+     1029,
+     676
+    ],
+    "text": "Decode\u00b7bruteforce\u00b7intuition\u00b7approaches\u00b7C++",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 17.57,
+    "box": [
+     423,
+     967,
+     1496,
+     1014
+    ],
+    "text": "Decode it, try the obvious way, then find the one-pass trick.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": []
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0002.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.35,
+    "box": [
+     176,
+     106,
+     389,
+     138
+    ],
+    "text": "THEPROBLEM",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 11.94,
+    "box": [
+     473,
+     215,
+     740,
+     244
+    ],
+    "text": "INPUTEXAMPLE1",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 15.9,
+    "box": [
+     474,
+     247,
+     1210,
+     282
+    ],
+    "text": "temperatures = [73, 74, 75, 71, 69, 72, 76, 73]",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 11.76,
+    "box": [
+     621,
+     344,
+     782,
+     374
+    ],
+    "text": "day 2 = 75\u00b0",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.83,
+    "box": [
+     352,
+     762,
+     421,
+     797
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 17.53,
+    "box": [
+     640,
+     965,
+     1280,
+     1016
+    ],
+    "text": "The index is the day: day 2 was 75\u00b0.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 23.4,
+    "contrast": 11.94,
+    "box": [
+     473,
+     215,
+     740,
+     244
+    ],
+    "text": "INPUTEXAMPLE1",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 11.76,
+    "box": [
+     621,
+     344,
+     782,
+     374
+    ],
+    "text": "day 2 = 75\u00b0",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.83,
+    "box": [
+     352,
+     762,
+     421,
+     797
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0003.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.4,
+    "box": [
+     177,
+     108,
+     388,
+     137
+    ],
+    "text": "THEPROBLEM",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 5.87,
+    "box": [
+     642,
+     292,
+     728,
+     328
+    ],
+    "text": "today",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.67,
+    "box": [
+     552,
+     752,
+     625,
+     790
+    ],
+    "text": "DAY",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.92,
+    "box": [
+     479,
+     809,
+     626,
+     847
+    ],
+    "text": "ANSWER",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.52,
+    "box": [
+     467,
+     969,
+     1453,
+     1014
+    ],
+    "text": "Example 1. Day 0 is 73.Next day,74, is warmer: wait 1.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 24.8,
+    "contrast": 5.87,
+    "box": [
+     642,
+     292,
+     728,
+     328
+    ],
+    "text": "today",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0004.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.41,
+    "box": [
+     178,
+     108,
+     388,
+     137
+    ],
+    "text": "THEPROBLEM",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 2.57,
+    "box": [
+     667,
+     348,
+     746,
+     383
+    ],
+    "text": "today",
+    "fail": [
+     "contrast 2.57:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 5.61,
+    "box": [
+     775,
+     354,
+     868,
+     384
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 5.59,
+    "box": [
+     886,
+     354,
+     979,
+     384
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 5.56,
+    "box": [
+     999,
+     354,
+     1092,
+     384
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 104.5,
+    "contrast": 12.24,
+    "box": [
+     1456,
+     432,
+     1691,
+     527
+    ],
+    "text": "WAIT 4!",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 7.01,
+    "box": [
+     363,
+     767,
+     431,
+     802
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.91,
+    "box": [
+     298,
+     822,
+     430,
+     852
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.48,
+    "box": [
+     369,
+     967,
+     1551,
+     1015
+    ],
+    "text": "Day 2 is 75. The next three days are colder. Day 6 hits 76\u00b0: wait 4.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 41.3,
+    "contrast": 2.57,
+    "box": [
+     667,
+     348,
+     746,
+     383
+    ],
+    "text": "today",
+    "fail": [
+     "contrast 2.57:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 5.61,
+    "box": [
+     775,
+     354,
+     868,
+     384
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 5.59,
+    "box": [
+     886,
+     354,
+     979,
+     384
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 5.56,
+    "box": [
+     999,
+     354,
+     1092,
+     384
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 7.01,
+    "box": [
+     363,
+     767,
+     431,
+     802
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.91,
+    "box": [
+     298,
+     822,
+     430,
+     852
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0005.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.34,
+    "box": [
+     176,
+     106,
+     389,
+     138
+    ],
+    "text": "THEPROBLEM",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 16.5,
+    "contrast": 7.43,
+    "box": [
+     1107,
+     353,
+     1185,
+     380
+    ],
+    "text": "never",
+    "fail": [
+     "16 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 16.5,
+    "contrast": 7.4,
+    "box": [
+     1219,
+     353,
+     1296,
+     380
+    ],
+    "text": "never",
+    "fail": [
+     "16 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.95,
+    "box": [
+     355,
+     762,
+     422,
+     797
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.88,
+    "box": [
+     290,
+     818,
+     420,
+     848
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.44,
+    "box": [
+     478,
+     964,
+     1441,
+     1018
+    ],
+    "text": "In full: [1, 1, 4, 2, 1, 1, 0, 0]. The last two never warm up.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 16.5,
+    "contrast": 7.43,
+    "box": [
+     1107,
+     353,
+     1185,
+     380
+    ],
+    "text": "never",
+    "fail": [
+     "16 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 16.5,
+    "contrast": 7.4,
+    "box": [
+     1219,
+     353,
+     1296,
+     380
+    ],
+    "text": "never",
+    "fail": [
+     "16 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.95,
+    "box": [
+     355,
+     762,
+     422,
+     797
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.88,
+    "box": [
+     290,
+     818,
+     420,
+     848
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0006.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.35,
+    "box": [
+     177,
+     106,
+     389,
+     138
+    ],
+    "text": "THEPROBLEM",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 39.9,
+    "contrast": 16.67,
+    "box": [
+     1197,
+     317,
+     1610,
+     361
+    ],
+    "text": "Example3\u00b7[30,60,90]",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.85,
+    "box": [
+     535,
+     808,
+     678,
+     841
+    ],
+    "text": "ANSWER",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.48,
+    "box": [
+     435,
+     966,
+     1481,
+     1015
+    ],
+    "text": "Example 3: [30, 60, 90] \u2192 [1, 1, 0]. The last day is always 0.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": []
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0007.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.13,
+    "box": [
+     176,
+     106,
+     385,
+     138
+    ],
+    "text": "BRUTEFORCE",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.9,
+    "box": [
+     1619,
+     214,
+     1753,
+     250
+    ],
+    "text": "CHECKS",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.91,
+    "box": [
+     350,
+     766,
+     418,
+     801
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.94,
+    "box": [
+     286,
+     821,
+     417,
+     851
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 17.45,
+    "box": [
+     376,
+     966,
+     1542,
+     1016
+    ],
+    "text": "Brute force: from each day, scan right until something is warmer.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 24.8,
+    "contrast": 6.91,
+    "box": [
+     350,
+     766,
+     418,
+     801
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.94,
+    "box": [
+     286,
+     821,
+     417,
+     851
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0008.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.43,
+    "box": [
+     176,
+     106,
+     385,
+     138
+    ],
+    "text": "BRUTEFORCE",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.94,
+    "box": [
+     1587,
+     212,
+     1724,
+     251
+    ],
+    "text": "CHECKS",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 16.63,
+    "box": [
+     1375,
+     312,
+     1728,
+     359
+    ],
+    "text": "O(n) time \u00b7O(1) space",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.95,
+    "box": [
+     346,
+     771,
+     414,
+     806
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.99,
+    "box": [
+     279,
+     825,
+     413,
+     858
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 17.59,
+    "box": [
+     483,
+     967,
+     1436,
+     1015
+    ],
+    "text": "The waste: day 5 gets checked three separate times.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 24.8,
+    "contrast": 6.95,
+    "box": [
+     346,
+     771,
+     414,
+     806
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.99,
+    "box": [
+     279,
+     825,
+     413,
+     858
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0009.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.3,
+    "box": [
+     175,
+     107,
+     333,
+     137
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 10.73,
+    "box": [
+     140,
+     209,
+     332,
+     242
+    ],
+    "text": "QUESTION1",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.81,
+    "box": [
+     1678,
+     242,
+     1785,
+     275
+    ],
+    "text": "THINK",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 48.1,
+    "contrast": 15.32,
+    "box": [
+     139,
+     252,
+     1185,
+     307
+    ],
+    "text": "Scanning left to right: which days are still waiting?",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.91,
+    "box": [
+     375,
+     764,
+     441,
+     801
+    ],
+    "text": "DAY",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.85,
+    "box": [
+     316,
+     817,
+     441,
+     847
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 23.4,
+    "contrast": 6.91,
+    "box": [
+     375,
+     764,
+     441,
+     801
+    ],
+    "text": "DAY",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.85,
+    "box": [
+     316,
+     817,
+     441,
+     847
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0010.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.39,
+    "box": [
+     175,
+     107,
+     333,
+     137
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 10.66,
+    "box": [
+     139,
+     208,
+     337,
+     243
+    ],
+    "text": "QUESTION2",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 48.1,
+    "contrast": 15.24,
+    "box": [
+     137,
+     250,
+     1221,
+     306
+    ],
+    "text": "What order are the waiting temperatures always in?",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 1.9,
+    "box": [
+     1678,
+     243,
+     1784,
+     273
+    ],
+    "text": "THINK",
+    "fail": [
+     "contrast 1.9:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 3.69,
+    "box": [
+     584,
+     373,
+     647,
+     404
+    ],
+    "text": "done",
+    "fail": [
+     "21 px < 26",
+     "contrast 3.69:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 19.3,
+    "contrast": 3.32,
+    "box": [
+     681,
+     373,
+     758,
+     404
+    ],
+    "text": "waits",
+    "fail": [
+     "19 px < 26",
+     "contrast 3.32:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 19.3,
+    "contrast": 3.27,
+    "box": [
+     786,
+     373,
+     862,
+     404
+    ],
+    "text": "waits",
+    "fail": [
+     "19 px < 26",
+     "contrast 3.27:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 9.63,
+    "box": [
+     478,
+     374,
+     542,
+     404
+    ],
+    "text": "done",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 39.9,
+    "contrast": 4.24,
+    "box": [
+     994,
+     368,
+     1069,
+     401
+    ],
+    "text": "today",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.69,
+    "box": [
+     394,
+     760,
+     459,
+     795
+    ],
+    "text": "DAY",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.85,
+    "box": [
+     335,
+     812,
+     459,
+     842
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 26.1,
+    "contrast": 1.9,
+    "box": [
+     1678,
+     243,
+     1784,
+     273
+    ],
+    "text": "THINK",
+    "fail": [
+     "contrast 1.9:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 3.69,
+    "box": [
+     584,
+     373,
+     647,
+     404
+    ],
+    "text": "done",
+    "fail": [
+     "21 px < 26",
+     "contrast 3.69:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 19.3,
+    "contrast": 3.32,
+    "box": [
+     681,
+     373,
+     758,
+     404
+    ],
+    "text": "waits",
+    "fail": [
+     "19 px < 26",
+     "contrast 3.32:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 19.3,
+    "contrast": 3.27,
+    "box": [
+     786,
+     373,
+     862,
+     404
+    ],
+    "text": "waits",
+    "fail": [
+     "19 px < 26",
+     "contrast 3.27:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 9.63,
+    "box": [
+     478,
+     374,
+     542,
+     404
+    ],
+    "text": "done",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.69,
+    "box": [
+     394,
+     760,
+     459,
+     795
+    ],
+    "text": "DAY",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.85,
+    "box": [
+     335,
+     812,
+     459,
+     842
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0011.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.4,
+    "box": [
+     175,
+     107,
+     333,
+     137
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 16.31,
+    "box": [
+     859,
+     318,
+     992,
+     358
+    ],
+    "text": "day 3 71\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 38.5,
+    "contrast": 5.61,
+    "box": [
+     884,
+     378,
+     962,
+     411
+    ],
+    "text": "waits",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 5.99,
+    "box": [
+     989,
+     378,
+     1063,
+     408
+    ],
+    "text": "today",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 10.25,
+    "box": [
+     1362,
+     446,
+     1456,
+     475
+    ],
+    "text": "STACK",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 7.96,
+    "box": [
+     1342,
+     679,
+     1476,
+     717
+    ],
+    "text": "day 2 75\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.84,
+    "box": [
+     390,
+     769,
+     452,
+     801
+    ],
+    "text": "DAY",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.85,
+    "box": [
+     328,
+     820,
+     452,
+     850
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.48,
+    "box": [
+     216,
+     966,
+     1702,
+     1016
+    ],
+    "text": "So keep the waiting days on a stack, falling from bottom to top: a monotonic stack",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 20.6,
+    "contrast": 5.99,
+    "box": [
+     989,
+     378,
+     1063,
+     408
+    ],
+    "text": "today",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 10.25,
+    "box": [
+     1362,
+     446,
+     1456,
+     475
+    ],
+    "text": "STACK",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.84,
+    "box": [
+     390,
+     769,
+     452,
+     801
+    ],
+    "text": "DAY",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.85,
+    "box": [
+     328,
+     820,
+     452,
+     850
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0012.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.36,
+    "box": [
+     175,
+     107,
+     333,
+     137
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 10.75,
+    "box": [
+     140,
+     209,
+     337,
+     242
+    ],
+    "text": "QUESTION3",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 48.1,
+    "contrast": 15.39,
+    "box": [
+     137,
+     250,
+     1244,
+     306
+    ],
+    "text": "Day 5 brings 72Which waiting days does it answer?",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.82,
+    "box": [
+     1677,
+     242,
+     1784,
+     275
+    ],
+    "text": "THINK",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 39.9,
+    "contrast": 4.14,
+    "box": [
+     981,
+     376,
+     1057,
+     408
+    ],
+    "text": "today",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 10.25,
+    "box": [
+     1358,
+     447,
+     1451,
+     476
+    ],
+    "text": "STACK",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 8.46,
+    "box": [
+     1490,
+     453,
+     1564,
+     482
+    ],
+    "text": "colder",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 11.84,
+    "box": [
+     1336,
+     569,
+     1473,
+     610
+    ],
+    "text": "day 4 69\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 15.8,
+    "box": [
+     1338,
+     626,
+     1470,
+     664
+    ],
+    "text": "day 3 71\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 7.86,
+    "box": [
+     1337,
+     682,
+     1464,
+     720
+    ],
+    "text": "day275",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.87,
+    "box": [
+     379,
+     772,
+     441,
+     804
+    ],
+    "text": "DAY",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.87,
+    "box": [
+     317,
+     824,
+     442,
+     853
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 22.0,
+    "contrast": 10.25,
+    "box": [
+     1358,
+     447,
+     1451,
+     476
+    ],
+    "text": "STACK",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 8.46,
+    "box": [
+     1490,
+     453,
+     1564,
+     482
+    ],
+    "text": "colder",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.87,
+    "box": [
+     379,
+     772,
+     441,
+     804
+    ],
+    "text": "DAY",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.87,
+    "box": [
+     317,
+     824,
+     442,
+     853
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0013.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.36,
+    "box": [
+     175,
+     107,
+     333,
+     137
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 39.9,
+    "contrast": 3.81,
+    "box": [
+     990,
+     368,
+     1065,
+     401
+    ],
+    "text": "today",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 10.36,
+    "box": [
+     1368,
+     437,
+     1464,
+     470
+    ],
+    "text": "STACK",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 8.62,
+    "box": [
+     1502,
+     445,
+     1577,
+     475
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 5.96,
+    "box": [
+     1636,
+     577,
+     1769,
+     643
+    ],
+    "text": "STOP",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 7.94,
+    "box": [
+     1348,
+     675,
+     1482,
+     714
+    ],
+    "text": "day275\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.98,
+    "box": [
+     321,
+     816,
+     448,
+     849
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.41,
+    "box": [
+     503,
+     964,
+     1411,
+     1019
+    ],
+    "text": "75\u00b0 is warmer, so stop, and push day 5. Still falling.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 22.0,
+    "contrast": 10.36,
+    "box": [
+     1368,
+     437,
+     1464,
+     470
+    ],
+    "text": "STACK",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 8.62,
+    "box": [
+     1502,
+     445,
+     1577,
+     475
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.98,
+    "box": [
+     321,
+     816,
+     448,
+     849
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0014.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.24,
+    "box": [
+     175,
+     106,
+     448,
+     138
+    ],
+    "text": "EVERYAPPROACH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 7.84,
+    "box": [
+     92,
+     199,
+     385,
+     231
+    ],
+    "text": "EVERYAPPROACH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 5.9,
+    "box": [
+     638,
+     247,
+     726,
+     281
+    ],
+    "text": "TIME",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 5.32,
+    "box": [
+     190,
+     248,
+     369,
+     280
+    ],
+    "text": "APPROACH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.69,
+    "box": [
+     904,
+     245,
+     1016,
+     282
+    ],
+    "text": "SPACE",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 10.6,
+    "box": [
+     191,
+     332,
+     470,
+     373
+    ],
+    "text": "Brute-force scan",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 8.47,
+    "box": [
+     635,
+     438,
+     763,
+     489
+    ],
+    "text": "O(n\u00b7W)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 10.51,
+    "box": [
+     191,
+     444,
+     539,
+     487
+    ],
+    "text": "Temperaturebuckets",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.49,
+    "box": [
+     189,
+     967,
+     1727,
+     1015
+    ],
+    "text": "Buckets: scan from the right, remembering the next day of each temperature. O(n\u00b7W).",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": []
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0015.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.11,
+    "box": [
+     175,
+     106,
+     448,
+     138
+    ],
+    "text": "EVERYAPPROACH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 7.59,
+    "box": [
+     92,
+     199,
+     385,
+     231
+    ],
+    "text": "EVERYAPPROACH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 5.58,
+    "box": [
+     637,
+     245,
+     727,
+     282
+    ],
+    "text": "TIME",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 5.24,
+    "box": [
+     190,
+     248,
+     368,
+     280
+    ],
+    "text": "APPROACH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.57,
+    "box": [
+     903,
+     245,
+     1016,
+     282
+    ],
+    "text": "SPACE",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 10.21,
+    "box": [
+     189,
+     332,
+     470,
+     373
+    ],
+    "text": "Brute-force scan",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 10.91,
+    "box": [
+     192,
+     443,
+     539,
+     489
+    ],
+    "text": "Temperature buckets",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 8.69,
+    "box": [
+     635,
+     438,
+     762,
+     489
+    ],
+    "text": "o(n\u00b7W)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 8.4,
+    "box": [
+     636,
+     552,
+     723,
+     599
+    ],
+    "text": "0(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 12.77,
+    "box": [
+     191,
+     556,
+     466,
+     595
+    ],
+    "text": "Monotonicstack",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 6.15,
+    "box": [
+     902,
+     555,
+     981,
+     598
+    ],
+    "text": "(u)0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 13.12,
+    "box": [
+     190,
+     667,
+     463,
+     712
+    ],
+    "text": "Backward jumps",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 9.29,
+    "box": [
+     636,
+     664,
+     723,
+     711
+    ],
+    "text": "0(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 5.82,
+    "box": [
+     902,
+     667,
+     981,
+     709
+    ],
+    "text": "0(1)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.54,
+    "box": [
+     213,
+     967,
+     1707,
+     1015
+    ],
+    "text": "Backward jumps: hop along answers you already know. O(n) time, O(1) extra space.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": []
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0016.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.19,
+    "box": [
+     175,
+     106,
+     448,
+     138
+    ],
+    "text": "EVERYAPPROACH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 7.35,
+    "box": [
+     92,
+     199,
+     385,
+     231
+    ],
+    "text": "EVERYAPPROACH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 5.32,
+    "box": [
+     638,
+     247,
+     726,
+     281
+    ],
+    "text": "TIME",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 5.08,
+    "box": [
+     190,
+     248,
+     369,
+     280
+    ],
+    "text": "APPROACH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.42,
+    "box": [
+     904,
+     245,
+     1017,
+     282
+    ],
+    "text": "SPACE",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 7.39,
+    "box": [
+     636,
+     329,
+     736,
+     373
+    ],
+    "text": "0(n\u00b2)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 11.73,
+    "box": [
+     1533,
+     323,
+     1647,
+     359
+    ],
+    "text": "STACK",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 9.3,
+    "box": [
+     190,
+     332,
+     471,
+     373
+    ],
+    "text": "Brute-force scan",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 9.14,
+    "box": [
+     1698,
+     331,
+     1786,
+     364
+    ],
+    "text": "colder",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 8.08,
+    "box": [
+     636,
+     441,
+     763,
+     487
+    ],
+    "text": "0(n\u00b7W)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 10.62,
+    "box": [
+     192,
+     445,
+     539,
+     486
+    ],
+    "text": "Temperaturebuckets",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 6.71,
+    "box": [
+     636,
+     553,
+     723,
+     599
+    ],
+    "text": "0(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 9.41,
+    "box": [
+     192,
+     559,
+     466,
+     595
+    ],
+    "text": "Monotonicstack",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 14.63,
+    "box": [
+     1509,
+     545,
+     1672,
+     591
+    ],
+    "text": "day 5 72\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.99,
+    "box": [
+     817,
+     540,
+     1073,
+     610
+    ],
+    "text": "INTERVIEW PICK",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 8.05,
+    "box": [
+     1508,
+     611,
+     1674,
+     659
+    ],
+    "text": "day 275\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 13.86,
+    "box": [
+     190,
+     665,
+     463,
+     712
+    ],
+    "text": "Backward jumps",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 9.99,
+    "box": [
+     636,
+     664,
+     722,
+     711
+    ],
+    "text": "0(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 6.25,
+    "box": [
+     902,
+     667,
+     983,
+     709
+    ],
+    "text": "0(1)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 17.54,
+    "box": [
+     211,
+     968,
+     1705,
+     1016
+    ],
+    "text": "Interview pick: the stack. Linear, and it solves every next-greater-element problem",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": []
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0017.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.33,
+    "box": [
+     176,
+     106,
+     449,
+     138
+    ],
+    "text": "C++ AND DRY RUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.71,
+    "box": [
+     201,
+     196,
+     373,
+     238
+    ],
+    "text": "solution.cpp",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 3.46,
+    "box": [
+     179,
+     261,
+     1017,
+     297
+    ],
+    "text": "vector<int>daiiyTemperatures(vector<int>&temps)",
+    "fail": [
+     "contrast 3.46:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 4.82,
+    "box": [
+     1299,
+     283,
+     1376,
+     316
+    ],
+    "text": "today",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 3.57,
+    "box": [
+     212,
+     301,
+     556,
+     336
+    ],
+    "text": "int n=temps.size(;",
+    "fail": [
+     "contrast 3.57:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 3.46,
+    "box": [
+     211,
+     339,
+     620,
+     375
+    ],
+    "text": "vector<int>answer(n,0);",
+    "fail": [
+     "contrast 3.46:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 11.43,
+    "box": [
+     1575,
+     354,
+     1671,
+     384
+    ],
+    "text": "STACK",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 9.27,
+    "box": [
+     1710,
+     360,
+     1786,
+     390
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 3.46,
+    "box": [
+     212,
+     378,
+     448,
+     413
+    ],
+    "text": "stack<int> st;",
+    "fail": [
+     "contrast 3.46:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 1.87,
+    "box": [
+     688,
+     377,
+     1096,
+     415
+    ],
+    "text": "//indices,temps fazing",
+    "fail": [
+     "contrast 1.87:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 3.56,
+    "box": [
+     213,
+     418,
+     680,
+     453
+    ],
+    "text": "for(int i=o;i<n;++i)",
+    "fail": [
+     "contrast 3.56:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 12.65,
+    "box": [
+     244,
+     457,
+     1080,
+     491
+    ],
+    "text": "while (!st.empty() && temps[i] > temps[st.top()]) ",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 3.55,
+    "box": [
+     277,
+     494,
+     720,
+     531
+    ],
+    "text": "int j= st.top;st.pop;",
+    "fail": [
+     "contrast 3.55:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 3.61,
+    "box": [
+     276,
+     531,
+     574,
+     573
+    ],
+    "text": "answer[j] = i - j;",
+    "fail": [
+     "21 px < 26",
+     "contrast 3.61:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 1.84,
+    "box": [
+     681,
+     533,
+     1033,
+     572
+    ],
+    "text": "//dayjwaitedi-j",
+    "fail": [
+     "contrast 1.84:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 14.57,
+    "box": [
+     1554,
+     537,
+     1689,
+     576
+    ],
+    "text": "day 5 72\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 8.02,
+    "box": [
+     1553,
+     593,
+     1688,
+     633
+    ],
+    "text": "day 2 75\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 3.54,
+    "box": [
+     244,
+     611,
+     426,
+     650
+    ],
+    "text": "st.push(i);",
+    "fail": [
+     "contrast 3.54:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 1.85,
+    "box": [
+     684,
+     689,
+     1002,
+     727
+    ],
+    "text": "// Zeft on stack:0",
+    "fail": [
+     "contrast 1.85:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 3.56,
+    "box": [
+     210,
+     692,
+     443,
+     727
+    ],
+    "text": "return answer;",
+    "fail": [
+     "contrast 3.56:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 17.55,
+    "box": [
+     335,
+     966,
+     1582,
+     1016
+    ],
+    "text": "For each day: while today is warmer than the top, pop j and write i - j.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 27.5,
+    "contrast": 3.46,
+    "box": [
+     179,
+     261,
+     1017,
+     297
+    ],
+    "text": "vector<int>daiiyTemperatures(vector<int>&temps)",
+    "fail": [
+     "contrast 3.46:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 3.57,
+    "box": [
+     212,
+     301,
+     556,
+     336
+    ],
+    "text": "int n=temps.size(;",
+    "fail": [
+     "contrast 3.57:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 3.46,
+    "box": [
+     211,
+     339,
+     620,
+     375
+    ],
+    "text": "vector<int>answer(n,0);",
+    "fail": [
+     "contrast 3.46:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 11.43,
+    "box": [
+     1575,
+     354,
+     1671,
+     384
+    ],
+    "text": "STACK",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 9.27,
+    "box": [
+     1710,
+     360,
+     1786,
+     390
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 3.46,
+    "box": [
+     212,
+     378,
+     448,
+     413
+    ],
+    "text": "stack<int> st;",
+    "fail": [
+     "contrast 3.46:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 1.87,
+    "box": [
+     688,
+     377,
+     1096,
+     415
+    ],
+    "text": "//indices,temps fazing",
+    "fail": [
+     "contrast 1.87:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 3.56,
+    "box": [
+     213,
+     418,
+     680,
+     453
+    ],
+    "text": "for(int i=o;i<n;++i)",
+    "fail": [
+     "contrast 3.56:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 3.55,
+    "box": [
+     277,
+     494,
+     720,
+     531
+    ],
+    "text": "int j= st.top;st.pop;",
+    "fail": [
+     "contrast 3.55:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 3.61,
+    "box": [
+     276,
+     531,
+     574,
+     573
+    ],
+    "text": "answer[j] = i - j;",
+    "fail": [
+     "21 px < 26",
+     "contrast 3.61:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 1.84,
+    "box": [
+     681,
+     533,
+     1033,
+     572
+    ],
+    "text": "//dayjwaitedi-j",
+    "fail": [
+     "contrast 1.84:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 3.54,
+    "box": [
+     244,
+     611,
+     426,
+     650
+    ],
+    "text": "st.push(i);",
+    "fail": [
+     "contrast 3.54:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 1.85,
+    "box": [
+     684,
+     689,
+     1002,
+     727
+    ],
+    "text": "// Zeft on stack:0",
+    "fail": [
+     "contrast 1.85:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 3.56,
+    "box": [
+     210,
+     692,
+     443,
+     727
+    ],
+    "text": "return answer;",
+    "fail": [
+     "contrast 3.56:1 < 4.5"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0018.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.4,
+    "box": [
+     176,
+     108,
+     447,
+     137
+    ],
+    "text": "C++ANDDRYRUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 11.92,
+    "box": [
+     120,
+     202,
+     465,
+     231
+    ],
+    "text": "DRYRUN\u00b7EXAMPLE1",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.91,
+    "box": [
+     1428,
+     225,
+     1521,
+     259
+    ],
+    "text": "PUSH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.89,
+    "box": [
+     1682,
+     225,
+     1754,
+     260
+    ],
+    "text": "POP",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 16.09,
+    "box": [
+     119,
+     240,
+     353,
+     279
+    ],
+    "text": "i = 0 :73\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 16.43,
+    "box": [
+     380,
+     238,
+     813,
+     283
+    ],
+    "text": "stack empty \u2192 push 0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 3.48,
+    "box": [
+     421,
+     339,
+     503,
+     376
+    ],
+    "text": "today",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 10.79,
+    "box": [
+     1385,
+     415,
+     1485,
+     448
+    ],
+    "text": "STACK",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 8.96,
+    "box": [
+     1527,
+     422,
+     1607,
+     452
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 12.66,
+    "box": [
+     1361,
+     662,
+     1508,
+     708
+    ],
+    "text": "day 0 73\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.73,
+    "box": [
+     342,
+     762,
+     408,
+     797
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.92,
+    "box": [
+     275,
+     814,
+     410,
+     849
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.51,
+    "box": [
+     478,
+     968,
+     1441,
+     1015
+    ],
+    "text": "Dry run: push 73. 74 pops it: wait 1. 75 pops 74: wait 1.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 23.4,
+    "contrast": 10.79,
+    "box": [
+     1385,
+     415,
+     1485,
+     448
+    ],
+    "text": "STACK",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 8.96,
+    "box": [
+     1527,
+     422,
+     1607,
+     452
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.73,
+    "box": [
+     342,
+     762,
+     408,
+     797
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.92,
+    "box": [
+     275,
+     814,
+     410,
+     849
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0019.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.41,
+    "box": [
+     176,
+     108,
+     448,
+     137
+    ],
+    "text": "C++ANDDRYRUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 12.03,
+    "box": [
+     119,
+     202,
+     466,
+     231
+    ],
+    "text": "DRYRUN\u00b7EXAMPLE1",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.91,
+    "box": [
+     1428,
+     226,
+     1521,
+     259
+    ],
+    "text": "PUSH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.91,
+    "box": [
+     1682,
+     225,
+     1755,
+     260
+    ],
+    "text": "POP",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 16.37,
+    "box": [
+     379,
+     237,
+     1221,
+     285
+    ],
+    "text": "72\u00b0 > 69\u00b0 \u2192 pop 4, answer[4] = 5 - 4 = 1",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 5.07,
+    "box": [
+     996,
+     343,
+     1077,
+     381
+    ],
+    "text": "today",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 10.46,
+    "box": [
+     1400,
+     420,
+     1501,
+     453
+    ],
+    "text": "STACK",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 8.8,
+    "box": [
+     1543,
+     427,
+     1622,
+     457
+    ],
+    "text": "colder",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 11.84,
+    "box": [
+     1378,
+     553,
+     1522,
+     595
+    ],
+    "text": "day 4 69\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 15.75,
+    "box": [
+     1379,
+     612,
+     1521,
+     655
+    ],
+    "text": "day 3 71\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 8.0,
+    "box": [
+     1378,
+     670,
+     1522,
+     713
+    ],
+    "text": "day 2 75\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.84,
+    "box": [
+     352,
+     768,
+     420,
+     803
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.89,
+    "box": [
+     288,
+     824,
+     419,
+     854
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.49,
+    "box": [
+     649,
+     966,
+     1267,
+     1017
+    ],
+    "text": "72 pops 69 (wait 1) and 71 (wait 2).",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 23.4,
+    "contrast": 10.46,
+    "box": [
+     1400,
+     420,
+     1501,
+     453
+    ],
+    "text": "STACK",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 8.8,
+    "box": [
+     1543,
+     427,
+     1622,
+     457
+    ],
+    "text": "colder",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.84,
+    "box": [
+     352,
+     768,
+     420,
+     803
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.89,
+    "box": [
+     288,
+     824,
+     419,
+     854
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0020.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.33,
+    "box": [
+     176,
+     108,
+     448,
+     137
+    ],
+    "text": "C++ANDDRYRUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 12.08,
+    "box": [
+     119,
+     202,
+     466,
+     231
+    ],
+    "text": "DRYRUN\u00b7EXAMPLE1",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.94,
+    "box": [
+     1428,
+     225,
+     1521,
+     259
+    ],
+    "text": "PUSH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.96,
+    "box": [
+     1682,
+     225,
+     1754,
+     260
+    ],
+    "text": "POP",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 16.42,
+    "box": [
+     119,
+     240,
+     358,
+     279
+    ],
+    "text": "i = 7 : 73\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 16.44,
+    "box": [
+     380,
+     239,
+     771,
+     281
+    ],
+    "text": "73\u00b0 < 76\u00b0 \u2192 push 7",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 2.8,
+    "box": [
+     1214,
+     341,
+     1293,
+     375
+    ],
+    "text": "today",
+    "fail": [
+     "contrast 2.8:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 10.43,
+    "box": [
+     1390,
+     414,
+     1490,
+     447
+    ],
+    "text": "STACK",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 8.82,
+    "box": [
+     1533,
+     421,
+     1611,
+     452
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 12.71,
+    "box": [
+     1367,
+     571,
+     1510,
+     615
+    ],
+    "text": "day 7 73\u00b0",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.43,
+    "box": [
+     1368,
+     667,
+     1500,
+     704
+    ],
+    "text": "day 6 76",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.9,
+    "box": [
+     345,
+     762,
+     413,
+     797
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.95,
+    "box": [
+     280,
+     816,
+     414,
+     849
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.48,
+    "box": [
+     513,
+     965,
+     1402,
+     1016
+    ],
+    "text": "76 pops 72 (wait 1) and 75 (wait 4). Then push 73.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 41.3,
+    "contrast": 2.8,
+    "box": [
+     1214,
+     341,
+     1293,
+     375
+    ],
+    "text": "today",
+    "fail": [
+     "contrast 2.8:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 10.43,
+    "box": [
+     1390,
+     414,
+     1490,
+     447
+    ],
+    "text": "STACK",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 8.82,
+    "box": [
+     1533,
+     421,
+     1611,
+     452
+    ],
+    "text": "colder",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.9,
+    "box": [
+     345,
+     762,
+     413,
+     797
+    ],
+    "text": "DAY",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.95,
+    "box": [
+     280,
+     816,
+     414,
+     849
+    ],
+    "text": "ANSWER",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-hi3qrmlp/t0021.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 17.38,
+    "box": [
+     176,
+     108,
+     447,
+     137
+    ],
+    "text": "C++ANDDRYRUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 11.0,
+    "box": [
+     1308,
+     261,
+     1758,
+     290
+    ],
+    "text": "LC739\u00b7MONOTONICSTACK",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 10.63,
+    "box": [
+     990,
+     423,
+     1080,
+     453
+    ],
+    "text": "STACK",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 9.03,
+    "box": [
+     1116,
+     429,
+     1188,
+     459
+    ],
+    "text": "colder",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 15.99,
+    "box": [
+     1308,
+     514,
+     1697,
+     558
+    ],
+    "text": "stack=daysstillwaiting",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 16.12,
+    "box": [
+     1307,
+     566,
+     1688,
+     611
+    ],
+    "text": "temps fall bottom \u2192 top",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 12.67,
+    "box": [
+     970,
+     595,
+     1097,
+     631
+    ],
+    "text": "day 7 73\u00b0",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 16.28,
+    "box": [
+     1309,
+     620,
+     1733,
+     659
+    ],
+    "text": "warmerday:pop,writei-j",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.33,
+    "box": [
+     969,
+     647,
+     1097,
+     683
+    ],
+    "text": "day676\u00b0",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 17.45,
+    "box": [
+     539,
+     938,
+     1377,
+     990
+    ],
+    "text": "Remember: a falling stack of days still waiting.",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 17.5,
+    "box": [
+     504,
+     994,
+     1413,
+     1042
+    ],
+    "text": "Each warmer day pops them and writes their wait.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 20.6,
+    "contrast": 10.63,
+    "box": [
+     990,
+     423,
+     1080,
+     453
+    ],
+    "text": "STACK",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 9.03,
+    "box": [
+     1116,
+     429,
+     1188,
+     459
+    ],
+    "text": "colder",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 12.67,
+    "box": [
+     970,
+     595,
+     1097,
+     631
+    ],
+    "text": "day 7 73\u00b0",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.33,
+    "box": [
+     969,
+     647,
+     1097,
+     683
+    ],
+    "text": "day676\u00b0",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ }
+]

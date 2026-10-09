@@ -8,7 +8,7 @@
 //   yield* at(voiceEnd('q1')); yield* q.countdown(L.q1.think - 0.1); yield* q.resolve();
 import {Circle, Line, Node, Rect, Txt} from '@revideo/2d';
 import {all, delay, easeInCubic, easeOutCubic, ThreadGenerator, tween} from '@revideo/core';
-import {C, F, S} from './theme';
+import {C, F, inkOf, S} from './theme';
 import {at, L, voiceEnd} from './time';
 
 export class QuestionCard {
@@ -34,7 +34,7 @@ export class QuestionCard {
     });
     const bar = new Rect({width: 10, height: 150, fill: C.acc, radius: [0, 6, 6, 0], shrink: 0});
     const col = new Rect({layout: true, direction: 'column', gap: 10, grow: 1});
-    this.kicker = new Txt({text: o.kicker ?? `QUESTION ${o.n}`, fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: C.acc, letterSpacing: 3});
+    this.kicker = new Txt({text: o.kicker ?? `QUESTION ${o.n}`, fontFamily: F.mono, fontWeight: 800, fontSize: S.tiny, fill: inkOf(C.acc), letterSpacing: 3});
     this.text = new Txt({text: o.text, fontFamily: F.display, fontWeight: 700, fontSize: S.h3, lineHeight: S.h3 * 1.18, fill: C.ink,
       textWrap: true, width: width - 280});
     col.add(this.kicker);

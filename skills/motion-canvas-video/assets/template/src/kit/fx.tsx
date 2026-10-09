@@ -15,7 +15,7 @@ import {
   type PossibleVector2,
   type ThreadGenerator,
 } from '@motion-canvas/core';
-import {C, F, S, alpha} from './theme';
+import {C, F, S, alpha, lift} from './theme';
 import {rng} from './world';
 
 /** Scale a node in from 0 with an overshoot (the node should start at scale 0). */
@@ -43,13 +43,13 @@ export class Chip {
   public readonly node: Rect;
   public readonly txt: Txt;
   public constructor(text: string, color: string = C.accent, props: NodeProps & {fontSize?: number; mono?: boolean} = {}) {
-    const {fontSize = S.small, mono = false, ...rest} = props;
+    const {fontSize = S.label, mono = false, ...rest} = props;
     this.txt = new Txt({
       text,
       fontFamily: mono ? F.mono : F.body,
       fontWeight: mono ? 700 : 600,
       fontSize,
-      fill: color,
+      fill: lift(color),
       letterSpacing: mono ? 0.01 : 0.5,
     });
     this.node = new Rect({
@@ -75,7 +75,7 @@ export class Chip {
   /** change text and colour with a little bump */
   public *set(text: string, color?: string) {
     if (color) {
-      this.txt.fill(color);
+      this.txt.fill(lift(color));
       this.node.stroke(alpha(color, 0.85));
       this.node.fill(alpha(color, 0.14));
       this.node.shadowColor(alpha(color, 0.35));
@@ -116,7 +116,7 @@ export class Counter {
       ...rest,
       children: [
         ...(label
-          ? [new Txt({text: label.toUpperCase(), fontFamily: F.body, fontWeight: 600, fontSize: 20, letterSpacing: 3, fill: C.muted})]
+          ? [new Txt({text: label.toUpperCase(), fontFamily: F.body, fontWeight: 600, fontSize: S.small, letterSpacing: 3, fill: C.muted})]
           : []),
         this.num,
       ],
@@ -178,17 +178,21 @@ export interface BurstOptions {
  * Comic onomatopoeia: a jagged starburst with a hard shadow, speed lines and Bangers lettering.
  *   yield* burst(w.top, '700!', {at: [520, -120]});
  * Runs in, holds, and pops out (pair it with an "sfx": [{"kind": "pop"}] cue on the line).
+ * Text with a digit is lettered in Inter 800 instead: Bangers' 7 reads as 1 (a "700!" burst read "100!").
  */
 export function* burst(layer: Node, text: string, o: BurstOptions): ThreadGenerator {
   const size = o.size ?? 150;
   const color = o.color ?? C.gold;
   const ink = o.ink ?? '#1A1206';
   const seed = o.seed ?? text.length * 31 + Math.round(size);
+  const digits = /\d/.test(text);
+  const family = digits ? F.display : F.comic;
+  const weight = digits ? 800 : 400;
   // Measure the lettering with a plain canvas (a Txt that is not in the scene yet reports no width),
   // then stretch the star sideways to hold it; very long words also get a smaller font.
-  let fontSize = o.fontSize ?? Math.round(size * 0.62);
+  let fontSize = o.fontSize ?? Math.round(size * (digits ? 0.56 : 0.62));
   const inner = size * 0.6;
-  const textW = measure(text, `${fontSize}px ${F.comic}`) + text.length * 2;
+  const textW = measure(text, `${weight} ${fontSize}px ${family}`) + text.length * 2;
   let sx = Math.max(1, (textW / 2 + size * 0.1) / inner);
   if (sx > 1.9) {
     fontSize = Math.floor((fontSize * 1.9) / sx);
@@ -196,10 +200,11 @@ export function* burst(layer: Node, text: string, o: BurstOptions): ThreadGenera
   }
   const label = new Txt({
     text,
-    fontFamily: F.comic,
+    fontFamily: family,
+    fontWeight: weight,
     fontSize,
     fill: ink,
-    letterSpacing: 2,
+    letterSpacing: digits ? 0.5 : 2,
     y: 4,
     rotation: -2,
   });
@@ -250,7 +255,7 @@ export function stamp(layer: Node, text: string, o: {at: PossibleVector2; color?
     radius: 10,
     stroke: color,
     lineWidth: 5,
-    fill: alpha(C.bg, 0.82),
+    fill: alpha(C.bg, 0.9),
     shadowColor: alpha(color, 0.45),
     shadowBlur: 24,
     opacity: 0,

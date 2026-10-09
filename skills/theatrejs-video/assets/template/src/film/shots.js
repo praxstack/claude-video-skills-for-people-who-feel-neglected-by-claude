@@ -7,7 +7,8 @@
 //   s.fromTo(obj, from, to, t, ...)  reset+tween  s.pulse(obj, prop, t, {...}) up and back down
 //   s.stagger([objs], props, t, dur, gap, ease)   s.cam(props, t, dur, ease)  raw Camera moves
 //   T.at(id, frac)  T.after(id, sec)  T.word(id, 'phrase')  T.start(id)  T.end(id)  T.think(id)  T.chapter(n)
-//   R.* recipes (src/theatre/recipes.js): R.focus(rect) camera framing, R.chapter(n) swipe, R.burst, R.fly a route,
+//   R.* recipes (src/theatre/recipes.js): R.focus(rect) camera framing, R.chapter(n) card (content out, card, content
+//       back: { t0, end, back, shown }; re-frame between t0 and back, while nothing is visible), R.burst, R.fly a route,
 //       R.reject, R.question / R.answer, R.mood (sky), R.reset, R.land
 import { recipes } from '../theatre/recipes.js';
 
@@ -18,12 +19,13 @@ export default function shots(s, T, W) {
   // where the graph sits in each part of the film (it never leaves; it moves and shrinks to make room)
   const PLACE = {
     full: { x: 0, y: 0, s: 1 },
-    question: { x: 60, y: 110, s: 0.82 },
-    rows: { x: 220, y: 110, s: 0.82 },
-    ladder: { x: -470, y: 40, s: 0.7 },
-    code: { x: -560, y: -120, s: 0.6 },
+    question: { x: 60, y: 130, s: 0.82 },
+    rows: { x: 240, y: 130, s: 0.82 },
+    ladder: { x: -560, y: 40, s: 0.7 },
+    code: { x: -722, y: -72, s: 0.6 },   // the left column of the chapter-5 desk, above the dry-run table
   };
   const place = (p, t, dur = 1.0) => s.to('Graph', p, t, dur, 'inOut');
+  const hidden = (c) => Math.max(0.3, c.back - c.t0 - 0.05); // re-frame while the chapter card is up: done before the content returns
 
   // ------------------------------------------------------------------ 0 · intro: title over a dolly-in
   s.set('Sky', { top: '#0B0820', bottom: '#3A1740', glow: '#FF7A3D' }, 0);
@@ -31,11 +33,12 @@ export default function shots(s, T, W) {
   s.cam({ z: 30, y: 0, dof: 0.75 }, 0, T.after('i1', 0.7), 'inOut');
   s.set('Caption', { in: 0 }, 0);
   s.to('Title', { in: 1 }, 0.25, 1.1, 'expoOut');
-  s.to('Title', { out: 1 }, T.after('i1', 0.2), 0.5, 'in');
   s.to('Caption', { in: 1 }, T.at('i1', 0.3), 0.5, 'out');
 
   // ------------------------------------------------------------------ 1 · the problem: decode the input
-  R.chapter(1);
+  const c1 = R.chapter(1);
+  // the title flies out as the content fades, before the card arrives (a title peeking out past the band reads as ghost text)
+  s.to('Title', { out: 1 }, Math.max(T.after('i1', 0), c1.t0 - 0.3), 0.3, 'in');
   R.mood('night', T.start('p1'), 2.5);
   const wide = R.union(W.decoder.rect(), G.rect());
   R.focus(wide, T.start('p1'), 1.6, { orbit: -2 });
@@ -43,13 +46,14 @@ export default function shots(s, T, W) {
   const each = T.word('p1', 'each flight');
   s.to('Decoder', { in: 1 }, each - 0.45, 0.6, 'expoOut');
   s.to('Decoder', { rows: 8 }, each - 0.25, 0.9, 'out');
-  // each flight entry flies from the text into the map; its arrow draws as it lands
+  // each flight's price lifts off its row and flies into the map; its arrow draws under it and the weight
+  // appears on the arrow as the chip lands (the chip is gone that frame: no cross-fade, no ghost text)
   const flyAt = each + 0.35;
   [2, 3, 4, 5, 6].forEach((row, j) => {
     const t = flyAt + j * 0.24, [a, b] = W.decoder.rows[row].to.edge.split('-');
     s.to('Decoder', { hl: row }, t - 0.1, 0.18, 'out');
     s.to(`Decoder / fly ${row}`, { u: 1 }, t, 0.7, 'inOut');
-    s.to(edge(a, b), { draw: 1 }, t + 0.45, 0.55, 'out');
+    s.to(edge(a, b), { draw: 1 }, t + 0.15, 0.55, 'inOut');
   });
   s.to('Decoder', { hl: -1 }, flyAt + 5 * 0.24 + 0.3, 0.3, 'in');
 
@@ -75,7 +79,7 @@ export default function shots(s, T, W) {
     s.to(node(i), { tagIn: 1, glow: 0.6 }, T.at('p3', 0.45), 0.4, 'back');
     s.fromTo(node(i), { ring: 0 }, { ring: 1 }, T.at('p3', 0.45), 0.8, 'out');
   }
-  R.burst(0, 'MAX 1 STOP', T.at('p3', 0.72), { color: 'gold', x: 1600, y: 740, size: 0.55, hold: 1.0, shake: 0.3 }); // lower right, once the push has settled
+  R.burst(0, 'MAX 1 STOP', T.word('p3', 'one stop'), { color: 'gold', x: 400, y: 340, size: 0.5, rot: -6, hold: 1.2, shake: 0.3 }); // upper left, the one corner the push leaves empty (lower right would cover node 2's tag)
   R.focus(G.rect([1, 2]), T.at('p3', 0.3), 1.8, { orbit: 3, tilt: 1.5, max: 1.25 });
   // the input is decoded: fade it as the camera pushes past it (a panel half off the frame reads as a mistake)
   s.to('Decoder', { hl: -1, in: 0 }, T.at('p3', 0.4), 0.5, 'inOut');
@@ -88,7 +92,8 @@ export default function shots(s, T, W) {
   const landed = R.fly(0, '0-1-3', T.at('p4', 0.04), 2.3);
   s.to(node(3), { good: 1 }, landed, 0.4, 'out');
   R.burst(1, '700!', T.word('p4', 'the answer'), { color: 'good', x: 1500, y: 740, size: 0.85, hold: 1.3, shake: 0.8 }); // lower right: the camera pulls back and leaves room there
-  R.focus(G.rect([0, 1, 3]), T.at('p4', 0.04), 2.3, { orbit: -4, max: 1.4 });
+  // the whole map stays in frame (node 2 is the road not taken; the caption band must not cover it)
+  R.focus(G.rect(), T.at('p4', 0.04), 2.3, { orbit: -4, zoom: 1.1 });
   R.focus(G.rect(), landed + 0.3, 1.6, { orbit: 0 });
 
   // ------------------------------------------------------------------ 2 · brute force: every route at once
@@ -98,23 +103,25 @@ export default function shots(s, T, W) {
   s.to('Decoder', { in: 0 }, c2.t0, 0.4, 'in');
   for (const i of [0, 1, 2, 3]) s.to(node(i), { tagIn: 0, good: 0, glow: 0 }, c2.t0, 0.3, 'in');
   R.reset(ALL, c2.t0 + 0.2);
-  R.focus(G.rect(), c2.t0, 1.0);
+  R.focus(G.rect(), c2.t0, hidden(c2));
   const b = T.at('b1', 0.02);
   R.fly(0, '0-1-3', b, 1.5, { result: 'hot', sum: false, rings: false });
   R.fly(1, '0-1-2-3', b + 0.25, 1.9, { sum: false, rings: false, heat: false, land: false });
   R.fly(2, '0-1-2-0-1', b + 0.5, 2.2, { sum: false, rings: false, heat: false, land: false });
   for (const [a, c] of [[1, 2], [2, 3], [2, 0]]) s.to(edge(a, c), { hot: 1 }, b + 0.9, 0.5, 'out');
   ALL.forEach(([a, c], j) => { for (const k of [0, 1]) s.fromTo(edge(a, c), { fire: 0 }, { fire: 1 }, b + 0.3 + j * 0.18 + k * 1.0, 0.7, 'inOut'); });
-  R.burst(0, 'EXPONENTIAL!', T.word('b1', 'exponential'), { color: 'bad', x: 1430, y: 200, size: 0.78, hold: 1.0, shake: 0.9 });
-  R.focus(G.rect(), b, 3.0, { orbit: 6, tilt: 2, zoom: 1.12 });
+  // the burst gets a band of its own above the graph (framed in as headroom), so it never covers a node or a weight
+  const gr = G.rect(), headroom = Object.assign([gr[0] + 0.4 * (gr[2] - gr[0]), gr[1] - 190, gr[2], gr[1]], { layer: gr.layer });
+  R.burst(0, 'EXPONENTIAL!', T.word('b1', 'exponential'), { color: 'bad', x: 1400, y: 190, size: 0.64, hold: 1.0, shake: 0.9 });
+  R.focus(R.union(gr, headroom), b, 3.0, { orbit: 6, tilt: 2, zoom: 1.12 });
 
   // ------------------------------------------------------------------ 3 · intuition: questions with a countdown
   const c3 = R.chapter(3);
   R.mood('night', c3.t0, 1.6);
   for (const i of [0, 1, 2]) R.land(i, c3.t0);
   R.reset(ALL, c3.t0 + 0.2);
-  place(PLACE.question, c3.t0);
-  R.focus(R.union(W.question.rect(), G.rect(null, PLACE.question)), c3.t0, 1.0, { extra: { scrim: 0.3, dof: 1 } });
+  place(PLACE.question, c3.t0, hidden(c3));
+  R.focus(R.union(W.question.rect(), G.rect(null, PLACE.question)), c3.t0, hidden(c3), { extra: { scrim: 0.3, dof: 1 } });
   R.question('q1', 1);
   R.focus(R.union(W.question.rect(), G.rect(null, PLACE.question)), T.think('q1').t, T.think('q1').dur + 0.4, { zoom: 1.06, orbit: -2, ease: 'soft' });
   // answer 1: count flights, not stops
@@ -123,12 +130,13 @@ export default function shots(s, T, W) {
   R.fly(0, '0-1-3', T.at('a1', 0.05), 1.6, { sum: false });
   s.set(node(1), { badge: 'flight 1' }, T.at('a1', 0.3));
   s.to(node(1), { badgeIn: 1 }, T.at('a1', 0.3), 0.4, 'back');
-  s.set(node(3), { badge: 'flight 2' }, T.at('a1', 0.75));
+  s.set(node(3), { badge: 'flight 2', badgeAt: 'tr' }, T.at('a1', 0.75)); // top right: 'above' would crowd the 600 chip
   s.to(node(3), { badgeIn: 1 }, T.at('a1', 0.75), 0.4, 'back');
   // question 2: read the old row, write a new one
   R.land(0, T.start('q2'));
   s.to(node(1), { badgeIn: 0 }, T.start('q2'), 0.3, 'in');
   s.to(node(3), { badgeIn: 0 }, T.start('q2'), 0.3, 'in');
+  s.set(node(3), { badgeAt: '' }, T.start('q2') + 0.35); // back to the node's own placement once it is hidden
   R.reset([[0, 1], [1, 3]], T.start('q2'));
   R.question('q2', 2, { flipFrom: true });
   s.to('Camera', { scrim: 0.25 }, T.at('q2'), 0.5, 'inOut');
@@ -144,19 +152,22 @@ export default function shots(s, T, W) {
   s.pulse('Rows', 'flash', T.at('a2', 0.5), { up: 0.15, hold: 0.6, down: 0.6 });
   s.set(node(1), { badge: '100' }, T.at('a2', 0.5));
   s.to(node(1), { badgeIn: 1, good: 1 }, T.at('a2', 0.5), 0.4, 'back');
-  R.focus(R.union(W.rows.rect(), G.rect([0, 1], PLACE.rows)), T.at('a2', 0.3), 1.6, { max: 1.3 });
+  R.focus(R.union(W.question.rect(), W.rows.rect(), G.rect(null, PLACE.rows)), T.at('a2', 0.3), 1.6, { zoom: 1.06, orbit: -1 });
 
   // ------------------------------------------------------------------ 4 · every approach: the ladder
   const c4 = R.chapter(4);
   R.mood('neon', c4.t0, 1.6);
-  s.to('Question', { in: 0 }, c4.t0, 0.35, 'in');
-  s.to('Rows', { in: 0 }, c4.t0, 0.35, 'in');
-  s.to(node(1), { badgeIn: 0, good: 0 }, c4.t0, 0.3, 'in');
+  // the panels leave with the content fade, before the card arrives
+  const clear4 = Math.max(T.after('a2', 0), c4.t0 - 0.3);
+  s.to('Question', { in: 0 }, clear4, 0.3, 'in');
+  s.to('Rows', { in: 0 }, clear4, 0.3, 'in');
+  s.to(node(1), { badgeIn: 0, good: 0 }, clear4, 0.3, 'in');
   R.reset(ALL, c4.t0);
-  place(PLACE.ladder, c4.t0);
+  place(PLACE.ladder, c4.t0, hidden(c4));
   const ladderWide = R.union(W.ladder.rect(), G.rect(null, PLACE.ladder));
-  R.focus(ladderWide, c4.t0, 1.0, { extra: { scrim: 0, dof: 0.7 } });
-  s.to('Ladder', { in: 1, shown: 1, hl: 0 }, T.at('x1') - 0.5, 0.6, 'expoOut');
+  R.focus(ladderWide, c4.t0, hidden(c4), { extra: { scrim: 0, dof: 0.7 } });
+  const ladderIn = Math.max(T.at('x1') - 0.5, c4.end); // after the card has gone, landed before the second rung
+  s.to('Ladder', { in: 1, shown: 1, hl: 0 }, ladderIn, Math.min(0.6, T.at('x1', 0.1) - ladderIn - 0.02), 'expoOut');
   s.to('Ladder', { shown: 2 }, T.at('x1', 0.1), 0.7, 'out');
   s.to('Ladder', { hl: 1 }, T.at('x1', 0.1), 0.5, 'inOut');
   R.focus(ladderWide, T.at('x1'), 2.6, { orbit: -3, zoom: 1.05 });
@@ -170,13 +181,14 @@ export default function shots(s, T, W) {
   // ------------------------------------------------------------------ 5 · C++ and the dry run
   const c5 = R.chapter(5);
   R.mood('night', c5.t0, 1.6);
-  s.to('Ladder', { in: 0 }, c5.t0, 0.35, 'in');
-  place(PLACE.code, c5.t0);
+  s.to('Ladder', { in: 0 }, Math.max(T.after('x2', 0), c5.t0 - 0.3), 0.3, 'in'); // gone before the card arrives
+  place(PLACE.code, c5.t0, hidden(c5));
   const desk = R.union(W.code.rect(), W.table.rect(), G.rect(null, PLACE.code));
-  R.focus(desk, c5.t0, 1.0, { extra: { dof: 0.85 } });
+  const tight = { pad: 12 }; // the 17-line code panel is the tallest thing in the film: frame it snugly so it stays 30 px
+  R.focus(desk, c5.t0, hidden(c5), { ...tight, extra: { dof: 0.85 } });
   const code = W.code, ln = (txt) => code.find(txt);
-  s.to('Code', { in: 1 }, T.start('c1'), 0.7, 'expoOut');
-  s.to('Code', { reveal: code.lines.length }, T.start('c1') + 0.1, 1.4, 'out');
+  s.to('Code', { in: 1 }, Math.max(T.start('c1'), c5.end), 0.7, 'expoOut'); // after the card: no panel shows behind it
+  s.to('Code', { reveal: code.lines.length }, Math.max(T.start('c1'), c5.end) + 0.1, 1.4, 'out');
   s.set('Code', { line: ln('dist[src] = 0') }, T.start('c1'));
   s.to('Table', { in: 1 }, T.at('c1', 0.05), 0.6, 'expoOut');
   s.set(node(0), { badge: '0' }, T.at('c1', 0.05));
@@ -190,7 +202,7 @@ export default function shots(s, T, W) {
   s.pulse('Table', 'flash', r0 + 0.65, { up: 0.12, hold: 0.5, down: 0.5 });
   s.set(node(1), { badge: '100' }, r0 + 0.65);
   s.to(node(1), { badgeIn: 1 }, r0 + 0.65, 0.4, 'back');
-  R.focus(desk, r0 - 0.2, 2.2, { zoom: 1.07, orbit: 3 });
+  R.focus(desk, r0 - 0.2, 2.2, { ...tight, zoom: 1.07, orbit: 2 });
   // round 1: 1 -> 2 and 1 -> 3 fire; 2 -> 3 is skipped (the old dist[2] was still infinity)
   const r1 = T.word('c1', 'round one');
   s.to('Code', { line: ln('next[v] = dist[u] + w') }, r1 - 0.1, 0.5, 'inOut');
@@ -205,14 +217,17 @@ export default function shots(s, T, W) {
   s.to(node(2), { badgeIn: 1 }, r1 + 0.65, 0.4, 'back');
   s.to(node(3), { badgeIn: 1, good: 1 }, r1 + 0.65, 0.4, 'back');
   s.to('Table', { col: 3 }, r1 + 0.7, 0.4, 'out');
-  R.burst(1, '700!', T.after('c1', -0.4), { color: 'good', x: 600, y: 240, size: 0.85, hold: 1.0, shake: 0.6 }); // over the graph, clear of the code
+  // (no "700!" burst here: chapter 5's one burst is COPY FIRST!, and every spot on this desk would cover text;
+  //  the 700 lands in the table, on node 3's badge and in the caption)
 
-  // outro: the one line to remember, then pull back to the whole desk
+  // outro: the one line to remember, then pull back to the whole desk. The dry run is done (its result is in the
+  // caption of c1), so the table makes way for the burst: a burst over the graph or the code would cover their text
   R.mood('dawn', T.start('o1'), 2.0);
-  R.focus(desk, T.start('o1'), 1.6, { zoom: 1.1, orbit: -4 });
-  s.to('Code', { line: ln('vector<int> next = dist') }, T.word('o1', 'copy'), 0.5, 'inOut');
-  R.burst(0, 'COPY FIRST!', T.word('o1', 'copy') + 0.1, { color: 'accent', x: 470, y: 330, size: 0.62, hold: 1.6, shake: 0.5 }); // clear of the code
+  s.to('Table', { in: 0 }, T.start('o1'), 0.5, 'inOut');
+  R.focus(desk, T.start('o1'), 1.6, { ...tight, zoom: 1.1, orbit: 0 }); // square on: an orbit shrinks the far side of the code
+  s.to('Code', { line: ln('vector<int> next = dist') }, T.word('o1', 'copy') - 0.35, 0.5, 'inOut'); // on the line as "copy" is said
+  R.burst(0, 'COPY FIRST!', T.word('o1', 'copy'), { color: 'accent', x: 380, y: 770, size: 0.45, rot: -6, hold: 1.8, shake: 0.5 }); // where the table was
   for (const [a, c] of [[0, 1], [1, 3]]) s.to(edge(a, c), { glow: 1 }, T.at('o1'), 0.6, 'out');
-  R.focus(desk, T.after('o1', -0.6), T.total - T.after('o1', -0.6) - 0.1, { zoom: 0.94 });
+  R.focus(desk, T.after('o1', -0.6), T.total - T.after('o1', -0.6) - 0.1, { ...tight, orbit: 1.5 }); // a slow drift, not a pull-back: the code stays 30 px
   s.to('ChapterTag', { in: 0 }, T.total - 1.0, 0.5, 'in');
 }

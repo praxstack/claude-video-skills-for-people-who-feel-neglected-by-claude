@@ -15,7 +15,7 @@ export default makeScene2D(function* (view) {
   const w = createWorld(view);
   const g = new Graph({nodes: NODES, edges: EDGES, radius: 58});
   w.world.add(g.root);
-  const input = new InputPanel({position: [0, -352], rows: INPUT, title: 'INPUT  ·  EXAMPLE 1'});
+  const input = new InputPanel({position: [0, -297], rows: INPUT, title: 'INPUT  ·  EXAMPLE 1'}); // top edge on FRAME.top
   w.hud.add(input.node);
   const chrome = new Chrome(w, {show: SHOW});
   const f: Film = {w, g, cam: w.camera, input, chrome};

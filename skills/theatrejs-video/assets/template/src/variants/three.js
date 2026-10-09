@@ -82,7 +82,8 @@ async function boot() {
   // ---- the 2D kit on top: HUD pieces + panels in screen space (no 2D graph: it is 3D now)
   const overlay = el('div', { class: 'layer-inner', style: { left: '0px', top: '0px' } }, vp);
   const hud = el('div', { class: 'hud' }, vp);
-  const fake = { hud, layer: () => overlay, vp };
+  const over = el('div', { class: 'hud hud-over' }, vp); // the chapter card, above everything Content fades
+  const fake = { hud, over, layer: () => overlay, vp };
   const flat = Wd.components.filter((c) => c !== Wd.stage && c !== G);
   for (const c of flat) c.mount(fake);
   // the decoder's chips fly to where the 3D edge's midpoint is on screen
@@ -96,6 +97,11 @@ async function boot() {
   window.TOTAL = T.total;
   window.renderFrame = (t) => {
     const V = rig.values(t), cam = V.Camera, gp = V[G.id];
+    // Content fade (chapter changes, see R.chapter): the 3D graph, the 2D panels and the HUD; the card stays
+    const fadeA = clamp(V.Content ? V.Content.in : 1);
+    for (const e of [overlay, hud]) e.style.opacity = fadeA >= 0.999 ? '' : fadeA.toFixed(3);
+    for (const N of nodes) N.g.traverse((o) => { if (o.material) { o.material.transparent = o.isSprite || fadeA < 0.999; o.material.opacity = fadeA; } });
+    for (const g of tokens) g.traverse((o) => { if (o.material) { o.material.transparent = o.isSprite || fadeA < 0.999; o.material.opacity = fadeA; } });
     // Theatre Camera -> orbiting perspective camera (pan x/y, dolly z, orbit, tilt)
     const k = P / Math.max(200, P - cam.z);
     const dist = 17 / k, az = THREE.MathUtils.degToRad(cam.orbit * 4), el_ = THREE.MathUtils.degToRad(52 + cam.tilt * 3);
@@ -116,7 +122,7 @@ async function boot() {
       E.mesh.visible = v.draw > 0.01;
       E.mesh.geometry.setDrawRange(0, Math.floor(E.count * clamp(v.draw) / 3) * 3);
       const c = mix(mix(mix(C.edge, C.accent, v.hot), C.good, v.good), C.bad, v.bad);
-      E.mat.color.setRGB(c[0] / 255, c[1] / 255, c[2] / 255); E.mat.opacity = 1 - 0.7 * clamp(v.dim);
+      E.mat.color.setRGB(c[0] / 255, c[1] / 255, c[2] / 255); E.mat.opacity = (1 - 0.7 * clamp(v.dim)) * fadeA;
       E.mesh.scale.set(gp.s, gp.s, gp.s); // the graph's placement: p' = (p - centre) * s + centre + offset
       E.mesh.position.set((1 - gp.s) * (G.cx - 960) / 100 + gp.x / 100, 0, (1 - gp.s) * (G.cy - 540) / 100 + gp.y / 100);
     }

@@ -44,16 +44,20 @@ int findCheapestPrice(
 
     // ------------------------------------------------------------------ film-wide: lights, chapter cards, camera
     K.autoMoods();
+    // Chapter cards cover the left 900 px from K.cardIn(n) to K.cardClear(n): left-side panels leave before
+    // the first and arrive after the second (see the chapter changes below).
     K.chapterCards();
+    // World text (weights 36 px, SRC/DST 36 px, badges 32 px) must stay >= 26 px on screen, so no view frames
+    // the graph at a scale below about 0.8: each box below leaves the graph at least 0.8 (gsap_check warns < 26 px).
     const VIEW = {
       title: { x: 0, y: 0, s: 1 },
       inputs: { x: 120, y: 175, w: 1600, h: 640 },              // world rects the camera frames
       graph: G.bbox(),
-      left: [G.bbox(), { box: { x: 96, y: 200, w: 780, h: 660 } }],
+      left: [G.bbox(), { box: { x: 96, y: 190, w: 880, h: 690 } }],
       right: [G.bbox(), { box: { x: 940, y: 190, w: 884, h: 690 } }],
-      upperRight: [G.bbox(null, 70), { box: { x: 1000, y: 175, w: 824, h: 420 }, pad: 10 }],
-      corner: [G.bbox(null, 70), { box: { x: 1190, y: 190, w: 634, h: 690 }, pad: 10 }],
-      code: [G.bbox(null, 70), { box: { x: 1130, y: 150, w: 694, h: 440 }, pad: 10 }],
+      upperRight: [G.bbox(null, 70), { box: { x: 980, y: 172, w: 844, h: 494 }, pad: 10 }],
+      corner: [G.bbox(null, 70), { box: { x: 1110, y: 190, w: 714, h: 690 }, pad: 10 }],
+      code: [G.bbox(null, 70), { box: { x: 1120, y: 160, w: 704, h: 500 }, pad: 10 }],
       outro: [G.bbox(), { box: { x: 96, y: 170, w: 1060, h: 720 } }],
     };
     const cam = (t, v, o = {}) => (Array.isArray(v) ? K.cam.to(t, v[0], { ...v[1], ...o }) : K.cam.to(t, v, o));
@@ -61,7 +65,8 @@ int findCheapestPrice(
 
     // ------------------------------------------------------------------ 0 · title (i1)
     {
-      K.titleCard({ kicker: 'LeetCode 787 · graphs', title: 'Cheapest Flights\nWithin K Stops', sub: 'The problem · brute force · intuition · every approach · C++ dry run' }, 0.05, L.i1.end - 0.35);
+      // the title is gone before chapter 1's card starts to come in
+      K.titleCard({ kicker: 'LeetCode 787 · graphs', title: 'Cheapest Flights\nWithin K Stops', sub: 'The problem · brute force · intuition · every approach · C++ dry run' }, 0.05, K.cardIn(1) - 0.5);
       // the mascot: a paper plane crosses the frame on a glowing flight path
       // the arc passes under the subtitle (screen y > 700 where the text is) and above the caption band
       const [p0, c1, c2, p1] = [[-140, 900], [760, 960], [1380, 800], [2080, 380]].map((q) => K.cam.toWorld(q, 0));
@@ -77,7 +82,7 @@ int findCheapestPrice(
 
     // ------------------------------------------------------------------ 1 · the problem
     // p1: four cities pop in; each [from, to, price] entry flies from the input into its edge
-    G.showNodes(['0', '1', '2', '3'], L.p1.at('four'), 0.14);
+    G.showNodes(['0', '1', '2', '3'], Math.max(L.p1.at('four'), K.cardClear(1) - 0.1), 0.14);   // node 0 is on the card's side
     dec.show(L.p1.voiceAt + 0.35);
     dec.mark(0, L.p1.at('four') + 0.3, { until: L.p1.at('each flight') - 0.2 });
     FLIGHTS.forEach((id, i) => {
@@ -86,7 +91,8 @@ int findCheapestPrice(
       const land = dec.chip(2 + i, t, G.edge(id).mid, { text: `[${id[0]}, ${id[1]}, ${G.edge(id).w}]`, dur: 0.75 });
       G.drawEdge(id, land - 0.35, 0.6);
     });
-    G.badgeAt([G.edge('01').mid[0] - 90, G.edge('01').mid[1] - 64], 'from 0 · to 1 · price 100', L.p1.at('from, to') + 0.2, { color: 'amber', until: L.p2.voiceAt + 0.8 });
+    // above node 1, not beside the edge: 520 px wide, it would cross the decoder panel and touch node 1 there
+    G.badgeAt([G.edge('01').mid[0] + 20, G.node('1').p[1] - 100], 'from 0 · to 1 · price 100', L.p1.at('from, to') + 0.2, { color: 'amber', until: L.p2.voiceAt + 0.8 });
 
     // p2: src and dst
     dec.mark(7, L.p2.voiceAt, { until: L.p2.end - 0.2 });
@@ -119,6 +125,10 @@ int findCheapestPrice(
     ['1', '3'].forEach((id) => G.unlightNode(id, L.b1.start - 0.7));
     G.hideToken(L.b1.start - 0.7);
     cam(L.b1.start - 0.75, VIEW.left[0], { ...VIEW.left[1], dur: 1.5 });
+    // the graph stands where chapter 2's card lands, and the camera reframes it behind the card: it fades out before
+    // the card arrives and back in once the card has gone, so the card never cuts across drawn content
+    const graphBehindCard = (n) => { G.fade(K.cardIn(n) - 0.35, 0, 0.3); G.fade(K.cardClear(n), 1, 0.45); };
+    graphBehindCard(2);
     const tree = K.fanTree({ x: 1010, y: 230, w: 800, h: 500, branching: 3, depth: 4, rootLabel: '0', r: (d) => [28, 15, 10, 7, 5][d], heat: ['amber', 'accent', 'rose'] });
     const grown = tree.grow(L.b1.voiceAt + 0.1, 0.42);
     const routes = K.meter({ x: 1010, y: 790, label: 'routes', value: 1, color: 'rose' });
@@ -135,6 +145,7 @@ int findCheapestPrice(
     K.fadeOut(expo, outB);
     K.fadeOut(bigO, outB);
     cam(outB, VIEW.right[0], { ...VIEW.right[1], dur: 1.5 });
+    graphBehindCard(3);   // the graph is in the left half (VIEW.left) when chapter 3's card arrives
     K.question(L.q1, { n: 1, x: 96, w: 800 });
     G.route(L.q1.at('count') - 0.2, ['0', '1', '3'], { leg: 0.7, color: 'violet', trail: true });
     const qStop = G.badge('1', 'stop', L.q1.at('stops'), { color: 'amber' });
@@ -153,7 +164,7 @@ int findCheapestPrice(
     G.clearTrails(outA);
     G.hideToken(outA);
     cam(outA, VIEW.upperRight[0], { ...VIEW.upperRight[1], dur: 1.2 });
-    const tb = K.table({ x: 1030, y: 610, cols: ['0', '1', '2', '3'], colHead: 'city', cw: 120, ch: 74,
+    const tb = K.table({ x: 1030, y: 676, cols: ['0', '1', '2', '3'], colHead: 'city', cw: 120, ch: 72,
       rows: [{ id: 'old', label: 'old', values: ['0', '∞', '∞', '∞'] }, { id: 'new', label: 'new', values: ['0', '∞', '∞', '∞'], hidden: true }] });
     tb.show(L.q2.voiceAt + 0.2);
     tb.showRow('new', L.q2.at('new one'));
@@ -165,37 +176,40 @@ int findCheapestPrice(
     tb.set('new', 1, '100', L.a2.voiceAt + 0.6, { color: 'accent' });
     G.fire('12', L.a2.at('exactly') - 0.1, 'rose', 0.6);
     tb.ring('old', 1, L.a2.at('exactly'), { color: 'rose', dur: 0.9 });
-    K.note('read old → write new', L.a2.voiceAt + 0.1, { x: 96, y: 380, size: 48, color: 'accent', until: L.a2.end - 0.15 });
-    K.note('one round = one more flight', L.a2.at('one round'), { x: 96, y: 480, size: 48, color: 'mint', until: L.a2.end - 0.15 });
-    K.callout('+1 flight', L.a2.at('one flight'), { x: 430, y: 720, color: 'mint', size: 70, rot: 6, hold: 0.6 });   // the empty left half, under the notes
+    // left-side notes and the burst are gone before chapter 4's card sweeps in over the left half
+    K.note('read old → write new', L.a2.voiceAt + 0.1, { x: 96, y: 380, size: 48, color: 'accent', until: K.cardIn(4) - 0.4 });
+    K.note('one round = one more flight', L.a2.at('one round'), { x: 96, y: 480, size: 48, color: 'mint', until: K.cardIn(4) - 0.4 });
+    K.callout('+1 FLIGHT', L.a2.at('exactly one flight'), { x: 430, y: 720, color: 'mint', size: 70, rot: 6, hold: 0.6 });   // the empty left half, under the notes
 
     // ------------------------------------------------------------------ 4 · every approach
     const outQ = L.x1.start - 0.75;
     tb.hide(outQ);
     cam(outQ, VIEW.corner[0], { ...VIEW.corner[1], dur: 1.5 });
-    const ladder = K.ladder({ x: 96, y: 215, w: 1060, title: 'Every approach', rungs: [
+    // 990 px wide so the graph beside it keeps scale 0.8; it arrives once chapter 4's card has gone
+    const ladder = K.ladder({ x: 96, y: 215, w: 990, title: 'Every approach', rungs: [
       { name: 'Brute-force DFS', time: 'O(n^(k+1))', space: 'O(k)', cost: 0.95 },
       { name: 'DFS + memo', time: 'O(k·E)', space: 'O(n·k)', cost: 0.42 },
       { name: 'Bellman-Ford, k + 1 rounds', time: 'O(k·E)', space: 'O(n)', cost: 0.36 },
     ] });
-    ladder.show(L.x1.start + 0.55);
-    ladder.rung(0, L.x1.start + 0.7);
-    ladder.rung(1, L.x1.voiceAt + 0.5);
-    ladder.focus(1, L.x1.voiceAt + 0.6);
+    const in4 = K.cardClear(4);
+    ladder.show(in4);
+    ladder.rung(0, in4 + 0.1);
+    ladder.rung(1, Math.max(L.x1.voiceAt + 0.5, in4 + 0.35));
+    ladder.focus(1, Math.max(L.x1.voiceAt + 0.6, in4 + 0.45));
     // x2: Bellman-Ford: every flight relaxes once per round, k + 1 rounds
     ladder.rung(2, L.x2.voiceAt);
     ladder.focus(2, L.x2.voiceAt + 0.2);
     [0, 1].forEach((r) => FLIGHTS.forEach((id, i) => G.fire(id, L.x2.at('k plus one') + r * 1.1 + i * 0.13, r ? 'mint' : 'amber', 0.6)));
-    ladder.pick(2, L.x2.at('order n space'));
+    ladder.pick(2, L.x2.at('order k times'));   // early enough to hold well over a second before the ladder leaves
 
     // ------------------------------------------------------------------ 5 · C++ and the dry run (c1)
     const outL = L.c1.start - 0.75;
-    ladder.hide(outL);
+    ladder.hide(K.cardIn(5) - 0.4, 0.35);   // gone before chapter 5's card covers the left half
     cam(outL, VIEW.code[0], { ...VIEW.code[1], dur: 1.5 });
-    const code = K.codePanel({ x: 96, y: 190, w: 1000, code: CODE, size: 28, maxLines: 14 });
-    code.show(L.c1.start + 0.6);
-    code.revealAll(L.c1.start + 0.75, 0.03);
-    const dt = K.table({ x: 1150, y: 610, cols: ['0', '1', '2', '3'], colHead: 'city', cw: 116, ch: 74, labelW: 120,
+    const code = K.codePanel({ x: 96, y: 188, w: 1000, code: CODE, size: 30, maxLines: 14 });
+    code.show(K.cardClear(5));
+    code.revealAll(K.cardClear(5) + 0.15, 0.03);
+    const dt = K.table({ x: 1150, y: 680, cols: ['0', '1', '2', '3'], colHead: 'city', cw: 116, ch: 72, labelW: 120,
       rows: [{ id: 'dist', label: 'dist', values: ['0', '∞', '∞', '∞'] }, { id: 'next', label: 'next', values: ['0', '∞', '∞', '∞'], hidden: true }] });
     dt.show(L.c1.voiceAt - 0.1);
     code.focus(L.c1.voiceAt, LINE.dist0);
@@ -233,7 +247,7 @@ int findCheapestPrice(
     G.unlightNode('0', L.o1.start);
     const win = G.route(L.o1.voiceAt + 0.3, ['0', '1', '3'], { leg: 0.8, color: 'mint' });
     G.lightNode('3', win.end, 'mint');
-    K.resultCard({ x: 1210, y: 215, w: 610, kicker: 'Bellman-Ford · k + 1 rounds', big: '700', color: 'mint',
-      lines: ['k stops → k + 1 rounds', 'copy before you update', 'O(k·E) time · O(n) space'] }, L.o1.at('copy') - 0.2);
+    K.resultCard({ x: 1210, y: 215, w: 610, kicker: 'Bellman-Ford', big: '700', color: 'mint',
+      lines: ['k stops → k + 1 rounds', 'copy before you update', 'O(k·E) time · O(n) space'] }, L.o1.voiceAt + 0.1);   // lands while the line is read
   },
 };

@@ -61,4 +61,11 @@ async function boot() {
   window.STUDIO = { studio, rig, T };
   return true;
 }
-window.READY = boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f66">${String(e.stack || e)}</pre>`); throw e; });
+window.READY = boot().catch((e) => {
+  console.error(e);
+  const pre = document.createElement('pre'); // textContent: the stack can quote narration text, which is data, not markup
+  pre.style.color = '#f66';
+  pre.textContent = String(e.stack || e);
+  document.body.appendChild(pre);
+  throw e;
+});

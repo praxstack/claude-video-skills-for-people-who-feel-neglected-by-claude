@@ -1,0 +1,138 @@
+{
+ "video": "out/lc787-mini-revideo.mp4",
+ "video_sha": "8dfdd1ab9bafd9ca",
+ "at": "2026-10-07T11:02:30.764819+00:00",
+ "probe": {
+  "duration": 62.233333,
+  "vcodec": "h264",
+  "pix_fmt": "yuv420p",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30.0,
+  "acodec": "aac",
+  "sr": 48000
+ },
+ "checks": [
+  {
+   "name": "format",
+   "ok": true,
+   "detail": "h264/yuv420p 1920x1080@30.00 audio aac 48000 Hz",
+   "level": "fail"
+  },
+  {
+   "name": "duration",
+   "ok": true,
+   "detail": "62.23s vs timing 62.23s",
+   "level": "fail"
+  },
+  {
+   "name": "loudness",
+   "ok": true,
+   "detail": "integrated -16.1 LUFS, true peak -1.4 dBTP (target -16 LUFS; peak must be <= -0.5, mix aims for -1.5)",
+   "level": "fail"
+  },
+  {
+   "name": "voice-sync",
+   "ok": true,
+   "detail": "14/14 lines found at their time",
+   "level": "fail"
+  },
+  {
+   "name": "black",
+   "ok": true,
+   "detail": "0 black stretches > 1 s",
+   "level": "fail"
+  },
+  {
+   "name": "static",
+   "ok": true,
+   "detail": "0 shots frozen > 8 s (keep something moving: a drift, a highlight, a pulse)",
+   "level": "warn"
+  },
+  {
+   "name": "flicker",
+   "ok": true,
+   "detail": "0 single-frame flashes",
+   "level": "fail"
+  },
+  {
+   "name": "length",
+   "ok": false,
+   "detail": "1.04 min (target 2.0-8.0)",
+   "level": "warn"
+  }
+ ],
+ "pass": true,
+ "voice_sync": [
+  [
+   "i1",
+   0.0,
+   0.974917568853885
+  ],
+  [
+   "p1",
+   0.0,
+   0.9712377707060873
+  ],
+  [
+   "p2",
+   0.0,
+   0.9669765514680388
+  ],
+  [
+   "p3",
+   0.0,
+   0.9653404328030609
+  ],
+  [
+   "p4",
+   0.0,
+   0.9740153097434048
+  ],
+  [
+   "b1",
+   0.0,
+   0.9663180847607822
+  ],
+  [
+   "q1",
+   0.0,
+   0.9724771651805276
+  ],
+  [
+   "a1",
+   0.0,
+   0.9794459969209793
+  ],
+  [
+   "q2",
+   0.0,
+   0.9730635631761524
+  ],
+  [
+   "a2",
+   0.0,
+   0.9759299708050325
+  ],
+  [
+   "x1",
+   0.0,
+   0.9691984687773441
+  ],
+  [
+   "x2",
+   0.0,
+   0.9734199166474972
+  ],
+  [
+   "c1",
+   0.0,
+   0.9686267736555318
+  ],
+  [
+   "o1",
+   0.0,
+   0.9727757115602671
+  ]
+ ]
+}

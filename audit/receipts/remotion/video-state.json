@@ -1,0 +1,220 @@
+{
+ "version": 1,
+ "tool": "remotion",
+ "slug": "lc787-mini-remotion",
+ "format": "dsa-5part",
+ "created": "2026-10-07T04:16:30+00:00",
+ "phase": "complete",
+ "phases": {
+  "brief": {
+   "status": "done",
+   "at": "2026-10-07T04:16:30+00:00",
+   "warnings": []
+  },
+  "script": {
+   "status": "done",
+   "at": "2026-10-07T04:16:30+00:00",
+   "warnings": [
+    "estimated length 1.0 min (about ±10%) is outside 2.0-8.0 min"
+   ]
+  },
+  "voice": {
+   "status": "done",
+   "at": "2026-10-07T04:16:57+00:00",
+   "warnings": []
+  },
+  "visuals": {
+   "status": "done",
+   "at": "2026-10-08T07:49:14+00:00",
+   "warnings": []
+  },
+  "render": {
+   "status": "done",
+   "at": "2026-10-08T07:57:54+00:00",
+   "warnings": []
+  },
+  "mix": {
+   "status": "done",
+   "at": "2026-10-08T07:58:07+00:00",
+   "warnings": []
+  },
+  "qa": {
+   "status": "done",
+   "at": "2026-10-08T07:58:51+00:00",
+   "warnings": [
+    "qa: length: 1.04 min (target 2.0-8.0)"
+   ]
+  },
+  "deliver": {
+   "status": "done",
+   "at": "2026-10-08T07:58:51+00:00",
+   "warnings": []
+  }
+ },
+ "config": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "min_minutes": 2.0,
+  "max_minutes": 8.0
+ },
+ "attest": [
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T05:49:12+00:00",
+   "text": "Opened all 21 stills at full size (14 line stills + 7 busy moments 16.6/21.5/26.8/34.6/39.3/48.4/55.8 s) and the legibility marked copies. legibility.py: 309 texts, 0 failing, 0 close calls, smallest 28 px (was 39/202 failing, 19 px, 2.2:1). Fixed in the template kit: faint #6B665E->#9A958B, code comments/punct lifted, other code lines dim to 0.8 (not ~0.4), active lines bold; SIZE.label/small 30; graph tags/badges/value pills never under 30 px on screen (graphText minPx); DP table headers/labels, ladder (no 0.55 rung fade), tree sub-labels, decoder notes, chips raised; SAFE.top 96, chapter tag moved down, captions bottom-anchored at 984; sting overlay 0.5->0.3 and the old chapter tag fades before the next sting. Timing: entry labels land 0.25 s before their word, code 200 cell lands at round one, p4 route paced to the voice and fare total lands on 'seven hundred'. Layout: x2/o1/a2 camera pushes softened so nothing crosses 96 px, BOOM burst moved off the edge, brute-force O() chip lifted out of the caption band, code recap chips moved above the line, FLIGHT 1/2 labels moved off node 1. No overlaps, no text off-frame or within 96 px of an edge (chapter tag OCR box padding only)."
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T10:13:30+00:00",
+   "text": "Re-shot all 21 stills after the chapter-change fix and re-checked them (montage plus full size for changed ones: a1, p4, t0039.30 sting). legibility.py: 310 texts, 0 failing, 0 close calls, smallest 28 px. Since the first attest: p4 route and fare total paced to the voice (total lands on 'seven hundred'), FLIGHT 1/2 labels moved off node 1, and chapter stings now live only in the 0.8 s gap (in at the previous chapter's end, wiped away the frame before chapterStart), the corner tag pops at the chapter start, the ladder and code panel no longer start under the band, and the subject finishes moving inside the gap. Checked every chapter change at 10 fps (t-1.0 to t+0.5): no band over content of either chapter, no flying title crossing content, no text popping in one frame. No overlaps, nothing off-frame or within 96 px of an edge."
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-07T10:50:48+00:00",
+   "text": "Opened qa/contact-sheet.png (36 frames across the film) and all 10 qa/stills (6 chapter stills, lines c1, o1, p4, x2). Every chapter reads: title, decoder with START/END, k chip and fare receipt filling to 700, brute-force tree with the k+1 cut line and BOOM, question cards with countdown, FLIGHT 1/2 labels clear of node 1, old/new rows, the ladder with the interview pick, code with the active line beside the map and the dry-run table, recap card. Stings appear only in the chapter gaps. Captions sit in the band and never cover the subject; nothing clipped or off-frame. QA numbers: -16.1 LUFS, -1.4 dBTP, voice sync 14/14, 0 black, 0 frozen, 0 flicker; only warning is length 1.04 min against a 2-8 min target (this is the 1-minute starter by design)."
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-08T06:52:04+00:00",
+   "text": "Strict legibility gate (26 px, 4.5:1, no tolerance) on 21 stills (14 line stills + 7 busy moments at 16.6/21.5/26.8/34.6/39.3/48.4/55.8 s): 0 failing, 0 close calls, smallest text 27.5 px ('every route' at 39.6/43.1 s). Fixed the one failing text: the decoder's active entry '[0,1,100]' (3.6 s, measured 4.09:1) now measures 4.76:1 after its highlight outline/tint moved from amber #FFB547 to a new amberHi #FFD27A (kit/tokens.ts; scenes/Problem.tsx). Opened every still at full size and fixed two defects: an empty dashed ladder slot shown for ~6 s before its rung landed (kit/Ladder.tsx now draws nothing until a rung lands) and the BOOM! burst on the brute-force tree covering the speed lines of the node-1 cost label (scenes/Brute.tsx moved to x 1690, y 262, size 200). Checked: no overlaps of text, nothing clipped or off-frame, no text within 96 px of an edge, captions in the band and off the subject, code glyphs correct (!= and ++ unligated). Not fixed (see report): the chapter sting band passes over the subject while it slides into its next place inside the 0.8 s gap (39.3 s), and a flying price chip crosses a row for ~0.4 s at 5.6 s.",
+   "source_hash": "1acf75abb43e496e"
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-08T07:42:00+00:00",
+   "text": "Opened qa/contact-sheet.png (36 tiles) and all 10 qa/stills (ch0 title, ch1 decoder done with START/END and k boxed, ch2 brute-force tree with cut line, ch3 Q1 card with FLIGHT 1/2 and the k stops -> k+1 flights chip, ch4 ladder with all three rungs and round 1 of 2, ch5 code with active line 12-13 and the dry-run table, lines p4 (fare receipt 700, 700! burst, END ring), c1, o1 recap card, x2 round 2 of 2). Every frame reads; captions sit in the band and never cover the subject; nothing clipped or within 96 px of an edge; no empty ladder slot; BOOM! clear of the tree label; != and ++ shown unligated. Seen and not fixed: on the contact sheet the 02, 04 and 05 sting bands sit over the subject while it slides into its next place during the 0.8 s chapter gap. Report: PASS, -16.1 LUFS, -1.4 dBTP, voice sync 14/14, 0 black, 0 frozen, 0 flicker; one warning: length 1.04 min against a 2-8 min target (the 1-minute starter by design).",
+   "source_hash": "1acf75abb43e496e"
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-08T07:49:14+00:00",
+   "text": "Re-shot the same 21 stills (14 lines + 16.6/21.5/26.8/34.6/39.3/48.4/55.8 s) after two template fixes. Chapter stings: the subject now fades out from the previous chapter's last word, moves while invisible (gapMove keys in placeAt) and fades back in over 0.4 s from chapterStart once the band has gone (subjectShown in kit/Chapter.tsx). Checked frames 535/552/566/578 (ch2) and 1158/1172/1187/1198 (ch4) plus t0039.30: the band sweeps over empty ground, the subject returns at its new place after the wipe, and nothing pops. Decoder: the price copies start just past the end of their row and fade in (InputDecoder fromEnd), so the '100' no longer crosses the '],' of [1,2,100]; checked frames 158/167/176 and 0003.6-p1. Opened 0003.6-p1 and t0039.30 at full size and the full set as a montage: other stills are unchanged, with no overlaps, nothing clipped, nothing within 96 px of an edge, and captions in the band. Legibility (strict): 311 texts, 0 failing, 0 close calls, smallest 27.5 px, lowest 4.75:1.",
+   "source_hash": "4e7b0cbf142d274d"
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-08T07:58:50+00:00",
+   "text": "Opened qa/contact-sheet.png (36 tiles) and qa/stills (ch2 brute force at full size, the others unchanged from the previous pass). The 02, 04 and 05 sting tiles now show the band over empty ground with no subject under it. The subject is back at its new place in the next tile, the decoder price copies start outside the panel, captions sit in the band, and nothing is clipped. Report: PASS, -16.1 LUFS, -1.4 dBTP, voice sync 14/14, 0 black, 0 frozen, 0 flicker; one warning: length 1.04 min against the 2-8 min target (the 1-minute starter by design).",
+   "source_hash": "4e7b0cbf142d274d"
+  }
+ ],
+ "limits": [],
+ "notes": [],
+ "log": [
+  {
+   "at": "2026-10-07T04:16:30+00:00",
+   "kind": "advance",
+   "text": "brief -> script"
+  },
+  {
+   "at": "2026-10-07T04:16:30+00:00",
+   "kind": "advance",
+   "text": "script -> voice"
+  },
+  {
+   "at": "2026-10-07T04:16:57+00:00",
+   "kind": "advance",
+   "text": "voice -> visuals"
+  },
+  {
+   "at": "2026-10-07T05:49:12+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-07T10:49:00+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-07T10:49:41+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-07T10:50:48+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-07T10:50:55+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  },
+  {
+   "at": "2026-10-07T15:24:51+00:00",
+   "kind": "stale",
+   "text": "visuals",
+   "fails": [
+    "every text in the stills is at least 26 px with 4.5:1 contrast (legibility: 1 texts failing)"
+   ]
+  },
+  {
+   "at": "2026-10-08T06:52:04+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-08T07:40:45+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-08T07:41:04+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-08T07:42:01+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-08T07:42:14+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  },
+  {
+   "at": "2026-10-08T07:46:31+00:00",
+   "kind": "stale",
+   "text": "visuals",
+   "fails": [
+    "stills are newer than every scene source file",
+    "your review of the stills is for the current scene source"
+   ]
+  },
+  {
+   "at": "2026-10-08T07:49:14+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-08T07:57:54+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-08T07:58:07+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-08T07:58:51+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-08T07:58:51+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  }
+ ],
+ "artifacts": {
+  "silent": {
+   "sha": "fb3a7b60cf2a95f5",
+   "source_hash": "4e7b0cbf142d274d",
+   "at": "2026-10-08T07:57:54+00:00"
+  }
+ }
+}

@@ -1,6 +1,6 @@
 ---
 name: hyperframes-video
-description: Make a finished, narrated explainer MP4 (natural Kokoro voice, music, effects baked in) with HyperFrames: one HTML + GSAP composition rendered frame-exact by the HyperFrames CLI, in a dark editorial look with per-chapter coloured light, a perspective floor, a tilted camera that pushes and pans over one persistent glowing graph with a hopping mascot, comic callout bursts, chapter stings, question cards with a think countdown, a code panel with an active-line highlight and a dry-run table. Use it for LeetCode/DSA walkthroughs and concept explainers when someone asks for a HyperFrames video, an HTML/GSAP motion-graphics explainer, or a polished animated explainer rendered to MP4 (never an interactive page).
+description: Make a finished, narrated explainer MP4 (natural Kokoro voice, music, effects baked in) with HyperFrames (one HTML + GSAP composition rendered frame-exact by the HyperFrames CLI) in a dark editorial look with per-chapter coloured light, a perspective floor, a tilted camera that pushes and pans over one persistent glowing graph with a hopping mascot, comic callout bursts, chapter stings, question cards with a think countdown, a code panel with an active-line highlight and a dry-run table. Use it for LeetCode/DSA walkthroughs and concept explainers when someone asks for a HyperFrames video, an HTML/GSAP motion-graphics explainer, or a polished animated explainer rendered to MP4 (never an interactive page).
 ---
 
 # HyperFrames explainer videos

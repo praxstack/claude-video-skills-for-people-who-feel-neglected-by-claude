@@ -7,14 +7,14 @@
 //                         cells that just changed; pulse it on every step), col (column highlight, glides; -1 off),
 //                         x, y
 import { C } from './tokens.js';
-import { clamp, el, setStyle, setText } from './util.js';
+import { clamp, el, setStyle, setText, mix, css } from './util.js';
 
 export class Table {
   constructor({ id = 'Table', x, y, cols, rows, title = '', cell = 96, layer = 'subject' }) {
     Object.assign(this, { id, x, y, cols, rows, title, cell, layerName: layer });
-    this.labelW = Math.max(...rows.map((r) => r.label.length)) * 18 + 40;
+    this.labelW = Math.max(...rows.map((r) => r.label.length)) * 34 * 0.6 + 40; // .tbl-label is 34 px mono
   }
-  rect() { return [this.x, this.y, this.x + this.labelW + this.cols.length * this.cell + 52, this.y + (this.title ? 60 : 22) + 44 + this.rows.length * 84 + 22]; }
+  rect() { return Object.assign([this.x, this.y, this.x + this.labelW + this.cols.length * this.cell + 52, this.y + (this.title ? 70 : 22) + 48 + this.rows.length * 84 + 22], { layer: this.layerName }); }
   objects() { return { [this.id]: { in: 0, step: 0, flash: 0, col: -1, x: 0, y: 0 } }; }
   mount(stage) {
     const c = this.cell;
@@ -46,10 +46,13 @@ export class Table {
         setText(e, val);
         const changed = String(prev[ci]) !== String(val);
         const k = changed ? f : 0;
+        // a changed cell flashes with a mint tint, border, glow and text; the tint stays dark enough that the
+        // text keeps 4.5:1 at every moment of the flash (a bright fill with a text colour switch dips to 3.7:1)
         setStyle(e, 'transform', `scale(${(1 + 0.16 * k).toFixed(4)})`);
-        setStyle(e, 'background', k > 0.001 ? `rgba(123,227,181,${(0.12 + 0.55 * k).toFixed(3)})` : '');
-        setStyle(e, 'borderColor', k > 0.001 ? C.good : '');
-        setStyle(e, 'color', String(val) === '∞' ? C.inkDim : k > 0.5 ? '#0d241a' : C.ink);
+        setStyle(e, 'background', k > 0.001 ? `rgba(123,227,181,${(0.08 + 0.22 * k).toFixed(3)})` : '');
+        setStyle(e, 'borderColor', k > 0.001 ? css(mix('#4a4470', C.good, Math.min(1, k * 2))) : '');
+        setStyle(e, 'boxShadow', k > 0.001 ? `0 0 ${(26 * k).toFixed(1)}px rgba(123,227,181,${(0.45 * k).toFixed(3)})` : '');
+        setStyle(e, 'color', String(val) === '∞' ? C.inkDim : css(mix(C.ink, C.good, k)));
       });
     });
     setStyle(this.colBar, 'opacity', v.col < -0.5 ? '0' : clamp(v.col + 1).toFixed(3));

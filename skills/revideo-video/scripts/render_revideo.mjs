@@ -24,6 +24,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 
+import { manifestOk } from './segmanifest.mjs';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const flag = k => argv.includes('--' + k);
@@ -285,7 +286,9 @@ const segDir = path.join(BUILD, 'segments');
 fs.mkdirSync(segDir, {recursive: true});
 const manPath = path.join(segDir, 'manifest.json');
 const key = {fps: FPS, width: TIMING.width, height: TIMING.height, frames: FRAMES, segment: SEG, timing: TIMING.hash, src: srcHash(), crf: CRF};
+// a resumed manifest is accepted only if this script could have written it (see segmanifest.mjs)
 let man = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : null;
+if (man && !manifestOk(man, FRAMES)) { log('segments/manifest.json is not one this script wrote: starting the segments over'); man = null; }
 if (!man || JSON.stringify(man.key) !== JSON.stringify(key)) {
   if (man && man.segments.some(s => s.done)) log('scenes, timing or settings changed since the last run: starting the segments over');
   for (const f of fs.readdirSync(segDir)) if (f.startsWith('seg_')) fs.rmSync(path.join(segDir, f), {force: true});

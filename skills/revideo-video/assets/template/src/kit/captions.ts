@@ -8,12 +8,15 @@ import {at, LINES} from './time';
 
 export class Captions {
   readonly root = new Node({});
+  /** Between the scrim and the caption text: lower thirds go here, so the scrim never darkens them. */
+  readonly lower = new Node({});
   readonly box: Rect;
   readonly txt: Txt;
   private shown = false;
   constructor(parent: Node) {
     parent.add(this.root);
     this.root.add(new Img({src: scrimTex(W, 300), y: H / 2 - 150, width: W, height: 300}));
+    this.root.add(this.lower);
     this.box = new Rect({layout: true, y: H / 2 - 90, opacity: 0, alignItems: 'center', justifyContent: 'center'});
     this.txt = new Txt({
       text: '', fontFamily: F.text, fontWeight: 500, fontSize: S.caption, lineHeight: 54, fill: C.ink,

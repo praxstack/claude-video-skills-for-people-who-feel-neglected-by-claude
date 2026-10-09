@@ -1,10 +1,11 @@
-// The stage: backdrop with depth (light pool, parallax dot grid, dust, vignette, grain), a camera over the
+// The stage: backdrop with depth (light pool, parallax dot grid, dust, vignette), grain, a camera over the
 // world, screen-space layers, the HUD, the caption band and the chapter cards. Build it once per film:
 //
 //   const st = setupStage(view, {kicker: 'LC 787'});
 //   st.world.add(graph.root);     // the persistent subject lives in the world (the camera moves it)
 //   st.fg.add(panel);             // screen-space panels (code, tables, question cards)
 //   st.fx.add(...)                // bursts and flying copies, above everything but HUD/captions/cards
+//   st.lower.add(lowerThird.root) // lower thirds: above the caption scrim (in fg the scrim darkened them to 3.7:1)
 //   yield st.run();               // background: ticker, captions, chapter cards, HUD (spawn, don't wait)
 import {Circle, Img, Node, Rect, Txt, View2D, Gradient} from '@revideo/2d';
 import {
@@ -77,6 +78,8 @@ export interface Stage {
   top: Node;
   hud: Hud;
   captions: Captions;
+  /** Lower thirds: screen space, above the caption scrim and below the caption text. */
+  lower: Node;
   cards: Node;
   cam: Camera;
   /** Background work: ticker, captions, chapter cards, HUD. `yield st.run()` (no star) at the top. */
@@ -116,6 +119,9 @@ export function setupStage(view: View2D, o: StageOptions = {}): Stage {
   grid.add(new Img({src: tiledDots(dots, 40, 23), width: 40 * tile, height: 23 * tile, opacity: 0.07}));
   const motes = new Node({});
   backdrop.add(motes);
+  // the vignette darkens the backdrop only: drawn over the corners of the frame, it took a lower third or a
+  // HUD chip from 6:1 down to 2:1, so every layer with text sits above it
+  backdrop.add(new Img({src: vignetteTex(W, H, 0.62), width: W, height: H}));
   const mr = rng(11);
   for (let i = 0; i < 34; i++) {
     const x0 = (mr() - 0.5) * W, y0 = (mr() - 0.5) * H, sp = 6 + mr() * 14, ph = mr() * 10, sz = 2 + mr() * 3.5;
@@ -149,10 +155,9 @@ export function setupStage(view: View2D, o: StageOptions = {}): Stage {
   const top = new Node({});
   root.add(top);
 
-  // ---- overlay: vignette + grain (static unless GRAIN_HOLD > 0)
+  // ---- overlay: grain (static unless GRAIN_HOLD > 0); the vignette is part of the backdrop (above)
   const overlay = new Node({});
   root.add(overlay);
-  overlay.add(new Img({src: vignetteTex(W, H, 0.62), width: W, height: H}));
   // film grain: one speck texture drawn 1:1 at a whole-pixel offset (cheap); see GRAIN_HOLD for animating it
   const grain = new Img({src: grainTex(2048, 1152), width: 2048, height: 1152, opacity: 0.4});
   overlay.add(grain);
@@ -173,7 +178,7 @@ export function setupStage(view: View2D, o: StageOptions = {}): Stage {
     return new Vector2((p.x - TIMING.width / 2) / s, (p.y - TIMING.height / 2) / s);
   };
 
-  const st: Stage = {view, backdrop, pool, drift, camNode, world, fg, fx, top, hud, captions, cards, cam, screenPos,
+  const st: Stage = {view, backdrop, pool, drift, camNode, world, fg, fx, top, hud, captions, lower: captions.lower, cards, cam, screenPos,
     run: null as any};
   st.run = function* () {
     yield* all(

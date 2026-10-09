@@ -110,7 +110,10 @@ Motion Canvas editor with the voice playing.
 
 Then open every still (Read the PNGs). Check each against `references/quality-bar.md` ("The review pass"): text
 inside the safe area, nothing overlapping or cut off, code glyphs correct, the frame shows what its line says,
-and it would sit comfortably next to the reference films. Fix and re-render stills until it does, then:
+and it would sit comfortably next to the reference films. Run `python3 $S/legibility.py --project .` (every
+text at least 26 px and 4.5:1; the gate requires 0 failures) and fix each red box in `stills/legibility/`: the
+kit's sizes and colours pass as shipped (motion-canvas-guide.md, "Legibility"), so failures usually come from a
+smaller camera zoom, a new colour or text caught mid-fade. Fix and re-render stills until it does, then:
 
 ```bash
 python3 $S/vstate.py attest visuals "Looked at N stills: <what you checked, what you fixed>"

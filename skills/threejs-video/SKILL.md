@@ -117,7 +117,9 @@ node $S/film3d.mjs stills busy --project . --q final      # the 8 longest lines 
 
 Then open every still (Read the images). Check each against `references/quality-bar.md` ("The review pass"): text
 inside the safe area, nothing overlapping or cut off, code glyphs correct, the frame shows what its line says,
-and it would sit comfortably next to the reference films. Fix and re-render stills until it does, then:
+and it would sit comfortably next to the reference films. Then measure the text:
+`python3 $S/legibility.py --project .` (size and contrast of every text; the visuals gate fails until 0 fail) and
+open the marked copies in `stills/legibility/`. Fix and re-render stills until both are clean, then:
 
 ```bash
 python3 $S/vstate.py attest visuals "Looked at N stills: <what you checked, what you fixed>"
@@ -202,13 +204,18 @@ re-voices it on a laptop (for example with `en-IN-NeerjaNeural`). Do not claim a
   (`tok.p.route`) must change with `tl.set`, never `tl.to`. Two tweens on one property: the later one takes over
   from wherever the earlier one is at that moment, so order them in time, not in code.
 - **Panels hide the graph.** Frame with `cam.fit(g.bounds(), box)` for every shot that shares the screen with a
-  panel; hand-tuned targets drift as soon as the layout changes.
+  panel (`g.bounds(null, { flags: [0, 3] })` when nodes carry START/GOAL flags, so they stay above the caption
+  band); hand-tuned targets drift as soon as the layout changes.
 - **Three.js r186**: `PCFSoftShadowMap` is gone (use `PCFShadowMap` + `light.shadow.radius`); colours are
   sRGB-managed, so pass hex strings and let `THREE.Color` convert.
 - **A phrase that is not in the line's `say`** makes `word(id, '...')` throw with the line's text, and an
   unknown line id throws listing the real ids: after editing `say`, re-voice before fixing the scenes.
 - **Digits in Bangers**: its 7 reads as a 1, so a "700!" burst read "100!". `Burst` sets any text with digits in
   Inter ExtraBold (slanted); keep numbers that matter out of the comic font.
+- **Small or faint text**: the kit's smallest text is 30 px (weight tags and chips 32, table heads 30, code 30,
+  tree notes 30) and secondary text is `C.inkSoft`/`C.inkFaint`/`C.comment`, at least 6:1 on a panel; keep a new
+  film at or above these. Text still fading in at a still is a timing bug: land it earlier (see the guide's
+  "Text that lands before the still" and "Chapter banners").
 - **Bursts live about a second**: line stills (taken partway into each line) miss them. Shoot their exact times
   too (`film3d.mjs stills 16.8,41.2`) and check the burst reads.
 

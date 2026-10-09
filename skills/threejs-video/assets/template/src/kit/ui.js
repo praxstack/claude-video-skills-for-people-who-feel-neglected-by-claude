@@ -7,16 +7,16 @@
 //   new TitleCard(ui, { kicker, title, title2, sub })          p: on, k (entrance 0..1)
 //   new Card(ui, { kicker, big, small, top })                  p: on
 //   new QuestionCard(ui, { n, text })  + .countdown(tl, lineId)  p: on, ring 1..0, num
-//   new CodePanel(ui, { code, file, x, y, w, size })           p: on, shown (lines revealed), active (1-based line), hl
+//   new CodePanel(ui, { code, file, x, y, w, size, lh })       p: on, shown (lines revealed), active (1-based line), hl
 //   new ArrayRow(ui, { label, values, heads, x, y })  .cell(i)  p: on;  cell: v, flash 0..1, tone
 //   new Ladder(ui, { rungs: [{ name, time, space, cost }], x, y })  .rung(i): on, hi;  p: on, pick, pickOn
 //   new Burst(ui, { text, tone, world | pos, size })            p: on (pop 0..1, use outBack), out 0..1
 //   chip(ui, { world | pos, text, tone, cls })                 an Anchor: on, text, tone, scale, dx, dy
 //   new Decoder(ui, rows) .row(i) .tok(id) .target(id, () => Vector3)    tok: hi, sent, fly 0..1 (flies to the target)
-//   new RecTree(ui, { tree: [0, [1, [2], [3]]], title, x, y, w, h }) .node(i) .level(tl, depth, time)   node: on, tone, note
+//   new RecTree(ui, { tree: [0, [1, [2], [3]]], title, x, y, w, h }) .node(i) .level(tl, depth, time)   node: on, tone, note, noteOn
 import { el, fmt, setText, setStyle, show, Anchor } from './overlay.js';
 import { C } from './style.js';
-import { E, clamp, lerp, rand, LINES, CHAPTERS, at, think as thinkOf } from './time.js';
+import { E, clamp, lerp, mixHex, rand, LINES, CHAPTERS, at, think as thinkOf } from './time.js';
 
 const ease = (u, e = 'out') => E[e](clamp(u));
 
@@ -124,10 +124,11 @@ export class QuestionCard {
     this.arc = ring.querySelector('.arc'); this.num = ring.querySelector('.num'); this.Cc = Cc;
     this.p = { on: 0, ring: 1, num: -1 }; ui.add(this);
   }
-  /** show the card from the question's voice until `until`, the ring counting down the line's think pause */
-  countdown(tl, id, until) {
+  /** show the card from the question's voice (or `from`, e.g. after a chapter banner) until `until`, the ring
+   *  counting down the line's think pause */
+  countdown(tl, id, until, { from } = {}) {
     const [a, b] = thinkOf(id);
-    tl.to(this.p, { on: 1 }, at(id) - 0.3, 0.45, 'outBack');
+    tl.to(this.p, { on: 1 }, from ?? at(id) - 0.3, 0.45, 'outBack');
     tl.set(this.p, { num: Math.round(b - a) }, a);
     tl.to(this.p, { ring: 0, num: 0 }, a, b - a, 'linear');
     if (until) tl.to(this.p, { on: 0 }, until, 0.35, 'in');
@@ -163,10 +164,10 @@ export function highlightCpp(line) {
   return out.join('');
 }
 export class CodePanel {
-  constructor(ui, { code, file = 'solution.cpp', x = 960, y = 150, w = 864, size = 28 }) {
+  constructor(ui, { code, file = 'solution.cpp', x = 960, y = 150, w = 864, size = 30, lh = 1.36 }) {
     this.e = el('div', 'codep', ui.layers.hud);
     Object.assign(this.e.style, { left: x + 'px', top: y + 'px', width: w + 'px' });
-    this.e.style.setProperty('--code-size', size + 'px');
+    this.e.style.setProperty('--code-size', size + 'px'); this.e.style.setProperty('--code-lh', String(lh));
     const bar = el('div', 'bar', this.e);
     for (const c of ['#ff5f57', '#febc2e', '#28c840']) el('i', null, bar).style.background = c;
     el('span', 'fn', bar, fmt(file));
@@ -174,7 +175,11 @@ export class CodePanel {
     this.hl = el('div', 'hl', this.body);
     this.lines = code.replace(/\s+$/, '').split('\n').map((src, i) => {
       const ln = el('div', 'ln', this.body);
-      el('span', 'no', ln, String(i + 1)); el('span', 'code', ln, highlightCpp(src) || ' ');
+      el('span', 'no', ln, String(i + 1));
+      // the indent becomes padding, so a line too long for the panel wraps 2ch right of its own indent
+      const ind = src.match(/^ */)[0].length;
+      const c = el('span', 'code', ln, highlightCpp(src.slice(ind)) || ' ');
+      if (ind) c.style.paddingLeft = `${ind + 2}ch`;
       return ln;
     });
     this.p = { on: 0, shown: 0, active: 0, hl: 0 }; this.geo = null; ui.add(this);
@@ -236,12 +241,15 @@ export class Ladder {
   constructor(ui, { rungs, x = 960, y = 170, pickLabel = 'INTERVIEW PICK' }) {
     this.e = el('div', 'ladder', ui.layers.hud);
     Object.assign(this.e.style, { left: x + 'px', top: y + 'px' });
-    el('div', 'hd', this.e, '<span>approach</span><span style="width:200px;text-align:right">time</span><span style="width:130px;text-align:right">space</span>');
+    el('div', 'hd', this.e, '<span>approach</span><span>time</span><span>space</span>');
     this.rungs = rungs.map((r) => {
-      const e = el('div', 'rung', this.e);
+      // a rung that is not on yet takes no room: .rwrap is a one-track grid whose row grows 0fr -> 1fr, so the
+      // panel grows with each rung instead of holding empty slots for rungs still to come
+      const wrap = el('div', 'rwrap', this.e), clip = el('div', 'rclip', wrap);
+      const e = el('div', 'rung', clip);
       el('div', 'nm', e, fmt(r.name)); el('div', 'tm', e, fmt(r.time)); el('div', 'sp', e, fmt(r.space || ''));
       const bar = el('div', 'bar', e);
-      return { e, bar, cost: r.cost ?? 0.5, p: { on: 0, hi: 0, tone: r.tone || C.cool } };
+      return { wrap, clip, e, bar, cost: r.cost ?? 0.5, p: { on: 0, hi: 0, tone: r.tone || C.cool } };
     });
     this.stamp = el('div', 'stamp', null, fmt(pickLabel));
     this.p = { on: 0, pick: -1, pickOn: 0 }; ui.add(this);
@@ -251,6 +259,9 @@ export class Ladder {
     if (!show(this.e, this.p.on, `translateX(${((1 - ease(this.p.on)) * 60).toFixed(1)}px)`)) return;
     this.rungs.forEach((r, i) => {
       const { on, hi, tone } = r.p;
+      const k = ease(clamp(on / 0.6));            // room opens over the first 60% of the fade-in
+      setStyle(r.wrap, 'gridTemplateRows', `${k.toFixed(4)}fr`);
+      setStyle(r.clip, 'overflow', k < 1 ? 'hidden' : 'visible');
       setStyle(r.e, 'opacity', clamp(on).toFixed(3));
       setStyle(r.e, 'transform', `translateX(${((1 - ease(on)) * 40).toFixed(1)}px)`);
       setStyle(r.e, 'borderColor', hi > 0.01 ? tone : 'transparent');
@@ -298,6 +309,7 @@ export class Burst {
 }
 
 // ------------------------------------------------------------------ input decoder
+const DEC_ROW = 54; // px, the row height in film.css (.decoder .row)
 // rows: array of rows; a row is an array of parts: 'plain text' or ['token text', 'id'].
 export class Decoder {
   constructor(ui, rows, { x = 96, y = 150 } = {}) {
@@ -334,7 +346,7 @@ export class Decoder {
   apply() {
     if (!show(this.e, this.p.on, `translateY(${((1 - ease(this.p.on)) * -30).toFixed(1)}px)`)) { for (const k of this.toks.values()) show(k.fly, 0); return; }
     for (const r of this.rowsE) {
-      setStyle(r.e, 'opacity', clamp(r.p.on).toFixed(3)); setStyle(r.e, 'height', `${(48 * ease(r.p.on)).toFixed(1)}px`);
+      setStyle(r.e, 'opacity', clamp(r.p.on).toFixed(3)); setStyle(r.e, 'height', `${(DEC_ROW * ease(r.p.on)).toFixed(1)}px`);
       setStyle(r.e, 'transform', `translateX(${((1 - ease(r.p.on)) * 24).toFixed(1)}px)`);
     }
     const root = this.ui.root.getBoundingClientRect(), sc = this.ui.scale;
@@ -347,7 +359,10 @@ export class Decoder {
         const pr = this.ui.project(typeof k.target === 'function' ? k.target() : k.target);
         const cx = (x0 + pr.x) / 2, cy = Math.min(y0, pr.y) - 120; // arc over the top
         const x = (1 - f) * (1 - f) * x0 + 2 * f * (1 - f) * cx + f * f * pr.x, y = (1 - f) * (1 - f) * y0 + 2 * f * (1 - f) * cy + f * f * pr.y;
-        show(k.fly, Math.min(1, f * 8, (1 - f) * 6), `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${(1.1 - 0.3 * f).toFixed(3)}) rotate(${(Math.sin(f * Math.PI) * -6).toFixed(2)}deg)`);
+        // opaque for the whole flight: a faded chip loses its text contrast on the board (4.5:1 rule), so the flyer
+        // grows from the token's own size, lifts, and shrinks only a little (to 0.88) into its target before it hides
+        const flyScale = 1 + 0.1 * Math.sin(f * Math.PI) - 0.12 * Math.max(0, (f - 0.875) / 0.125);
+        show(k.fly, 1, `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${flyScale.toFixed(3)}) rotate(${(Math.sin(f * Math.PI) * -6).toFixed(2)}deg)`);
       } else show(k.fly, 0);
     }
   }
@@ -355,7 +370,8 @@ export class Decoder {
 
 // ------------------------------------------------------------------ recursion tree (brute force)
 // tree: nested arrays [label, child, child, ...]; nodes are numbered in breadth-first order: .node(i) props
-// on 0..1, tone '#hex' ('' = node colour), note '' (text under a leaf, e.g. '700 ✓'), and the edge into it lights with on.
+// on 0..1, tone '#hex' ('' = node colour), note '' (text under a leaf, e.g. '700 ✓') with noteOn 0..1 (fade; set the
+// note and noteOn: 0 together, then tween noteOn to 1), and the edge into it lights with on.
 export class RecTree {
   constructor(ui, { tree, title = '', x = 1180, y = 170, w = 640, h = 420, colors = C.node, r = 30 }) {
     this.e = el('div', 'rtree', ui.layers.hud);
@@ -367,8 +383,9 @@ export class RecTree {
     const root = walk(tree, 0, null);
     let leaf = 0; const place = (n) => { if (!n.kids.length) n.x = leaf++; else { n.kids.forEach(place); n.x = (n.kids[0].x + n.kids[n.kids.length - 1].x) / 2; } };
     place(root);
-    const D = Math.max(...nodes.map((n) => n.d)), sx = (w - 2 * r) / Math.max(1, leaf - 1), sy = (h - 2 * r - 30) / Math.max(1, D);
-    for (const n of nodes) { n.px = r + n.x * sx; n.py = r + n.d * sy; depthOf.push(n.d); }
+    // mx: side margin wide enough for a note under the outermost leaf (a 30 px '2 stops ✗' is ~150 px wide)
+    const mx = r + 60, D = Math.max(...nodes.map((n) => n.d)), sx = (w - 2 * mx) / Math.max(1, leaf - 1), sy = (h - 2 * r - 44) / Math.max(1, D);
+    for (const n of nodes) { n.px = mx + n.x * sx; n.py = r + n.d * sy; depthOf.push(n.d); }
     // breadth-first numbering so .node(i) reads level by level
     const bfs = [...nodes].sort((a, b) => a.d - b.d || a.px - b.px);
     const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
@@ -383,8 +400,8 @@ export class RecTree {
       o.g = mk('g', { transform: `translate(${n.px},${n.py})` });
       o.c = mk('circle', { r, fill: col, stroke: C.outline, 'stroke-width': 5 }, o.g);
       o.t = mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': r * 1.1, fill: C.outline }, o.g); o.t.textContent = n.label;
-      o.note = mk('text', { y: r + 28, 'text-anchor': 'middle', 'font-size': 24, fill: C.ink }, o.g);
-      o.col = col; o.p = { on: 0, tone: '', note: '' };
+      o.note = mk('text', { y: r + 34, 'text-anchor': 'middle', 'font-size': 30, fill: C.ink }, o.g);
+      o.col = col; o.p = { on: 0, tone: '', note: '', noteOn: 1 };
     }
     this.p = { on: 0 }; ui.add(this);
   }
@@ -400,7 +417,9 @@ export class RecTree {
       o.g.setAttribute('transform', `translate(${o.n.px},${o.n.py}) scale(${s.toFixed(3)})`);
       if (o.line) { o.line.setAttribute('opacity', (a * 0.8).toFixed(3)); o.line.setAttribute('stroke', o.p.tone || C.ink); }
       o.c.setAttribute('fill', o.p.tone || o.col);
-      if (o.note._v !== o.p.note) { o.note._v = o.p.note; o.note.textContent = o.p.note; o.note.setAttribute('fill', o.p.tone || C.ink); }
+      // note text in the tone lightened toward white (a red note at full saturation is only ~4.6:1 on the panel)
+      if (o.note._v !== o.p.note) { o.note._v = o.p.note; o.note.textContent = o.p.note; o.note.setAttribute('fill', o.p.tone ? mixHex(o.p.tone, '#ffffff', 0.3) : C.ink); }
+      o.note.setAttribute('opacity', clamp(o.p.noteOn).toFixed(3));
     }
   }
 }

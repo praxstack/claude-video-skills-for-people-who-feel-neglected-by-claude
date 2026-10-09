@@ -1,0 +1,4060 @@
+t=0s: 6 texts, 0 failing, 0 close calls
+t=10s: 3 texts, 1 failing, 0 close calls
+    FAIL 23 px < 26                         "START"
+t=20s: 6 texts, 2 failing, 0 close calls
+    FAIL 22 px < 26                         "moves"
+    FAIL 18 px < 26                         "TOP"
+t=30s: 9 texts, 3 failing, 0 close calls
+    FAIL 23 px < 26                         "moves"
+    FAIL 18 px < 26                         "TOP"
+    FAIL 23 px < 26                         "ways ="
+t=40s: 13 texts, 3 failing, 0 close calls
+    FAIL 23 px < 26                         "moves"
+    FAIL 19 px < 26                         "ways"
+    FAIL 25 px < 26                         "ways="
+t=50s: 13 texts, 3 failing, 0 close calls
+    FAIL 22 px < 26                         "moves"
+    FAIL 19 px < 26                         "ways"
+    FAIL 25 px < 26                         "ways="
+t=60s: 14 texts, 2 failing, 0 close calls
+    FAIL 18 px < 26                         "TOP"
+    FAIL 19 px < 26                         "ways"
+t=70s: 3 texts, 1 failing, 0 close calls
+    FAIL 10 px < 26                         "ways"
+t=80s: 9 texts, 1 failing, 0 close calls
+    FAIL 11 px < 26                         "ways"
+t=90s: 6 texts, 2 failing, 0 close calls
+    FAIL 14 px < 26, contrast 3.2:1 < 4.5   "TOP"
+    FAIL 15 px < 26, contrast 2.58:1 < 4.5  "Ways"
+t=100s: 4 texts, 2 failing, 0 close calls
+    FAIL 21 px < 26                         "TOP"
+    FAIL 21 px < 26                         "ways"
+t=110s: 7 texts, 3 failing, 0 close calls
+    FAIL contrast 2.89:1 < 4.5              "lastmove +1"
+    FAIL contrast 2.96:1 < 4.5              "lastmove +2"
+    FAIL 15 px < 26                         "ways"
+t=120s: 5 texts, 1 failing, 0 close calls
+    FAIL 15 px < 26, contrast 2.55:1 < 4.5  "ways"
+t=130s: 4 texts, 0 failing, 0 close calls
+t=140s: 5 texts, 2 failing, 0 close calls
+    FAIL 21 px < 26                         "TOP"
+    FAIL 21 px < 26                         "Ways"
+t=150s: 4 texts, 1 failing, 0 close calls
+    FAIL 14 px < 26, contrast 2.28:1 < 4.5  "TOP"
+t=160s: 5 texts, 4 failing, 0 close calls
+    FAIL 22 px < 26                         "TOP"
+    FAIL contrast 1.27:1 < 4.5              "CHAPT"
+    FAIL contrast 1.71:1 < 3                "Everyapproach"
+    FAIL 23 px < 26                         "ways"
+t=170s: 11 texts, 1 failing, 0 close calls
+    FAIL 7 px < 26                          "ways"
+t=180s: 17 texts, 1 failing, 0 close calls
+    FAIL 7 px < 26                          "ways"
+t=190s: 12 texts, 8 failing, 0 close calls
+    FAIL contrast 2.58:1 < 4.5              "l int climbstairs("
+    FAIL 12 px < 26                         "TOP"
+    FAIL contrast 2.1:1 < 4.5               "for"
+    FAIL contrast 2.4:1 < 4.5               "int"
+    FAIL contrast 1.97:1 < 4.5              "//from i-2 andi-l"
+    FAIL contrast 2.44:1 < 4.5              "return"
+    FAIL contrast 1.97:1 < 3                "//ways(n)"
+    FAIL 14 px < 26                         "ways"
+t=200s: 15 texts, 10 failing, 0 close calls
+    FAIL contrast 2.62:1 < 4.5              "int climbstairs(int n){"
+    FAIL contrast 3.11:1 < 4.5              "int a =l,"
+    FAIL contrast 2.0:1 < 3                 "/ /ways(0),ways(1)"
+    FAIL contrast 2.37:1 < 4.5              "for（int"
+    FAIL 23 px < 26, contrast 3.2:1 < 4.5   "n;++i)("
+    FAIL contrast 2.45:1 < 4.5              "int"
+    FAIL contrast 2.01:1 < 4.5              "//fromi-2and i-1"
+    FAIL contrast 3.14:1 < 4.5              "return b;"
+    FAIL contrast 1.99:1 < 3                "/ / ways(n)"
+    FAIL 14 px < 26                         "ways"
+t=210s: 15 texts, 6 failing, 0 close calls
+    FAIL contrast 2.6:1 < 4.5               "int climbstairs(int n)"
+    FAIL contrast 3.17:1 < 4.5              "inta=l,b=l"
+    FAIL contrast 1.97:1 < 4.5              "(/ways(0),ways(1"
+    FAIL 23 px < 26                         "c=a+"
+    FAIL contrast 2.0:1 < 3                 "/ /ways(n)"
+    FAIL 14 px < 26                         "ways"
+t=220s: 12 texts, 6 failing, 0 close calls
+    FAIL contrast 2.64:1 < 3                "int climbstairs(int n)"
+    FAIL contrast 3.23:1 < 4.5              "int a =l,b ="
+    FAIL contrast 1.99:1 < 3                "/ / ways(0), ways(1)"
+    FAIL contrast 2.52:1 < 4.5              "for（int i =2"
+    FAIL 23 px < 26, contrast 3.18:1 < 4.5  "<= n;++i)"
+    FAIL contrast 1.99:1 < 3                "//fromi-2andi-1"
+t=230s: 8 texts, 1 failing, 0 close calls
+    FAIL 15 px < 26                         "ways"
+
+206 texts in 24 images; 64 break a rule; smallest 7 px
+[
+ {
+  "image": "/tmp/legib-3z_tmslk/t0001.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 31.6,
+    "contrast": 6.43,
+    "box": [
+     233,
+     281,
+     898,
+     316
+    ],
+    "text": "LEETCODE7O\u00b7DYNAMICPROGRAMMING",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 118.3,
+    "contrast": 16.15,
+    "box": [
+     69,
+     335,
+     565,
+     480
+    ],
+    "text": "Climbing",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 3.54,
+    "box": [
+     1655,
+     416,
+     1696,
+     441
+    ],
+    "text": "TOP",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 119.7,
+    "contrast": 10.35,
+    "box": [
+     69,
+     483,
+     400,
+     596
+    ],
+    "text": "Stairs",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 44.0,
+    "contrast": 18.12,
+    "box": [
+     589,
+     933,
+     1329,
+     985
+    ],
+    "text": "Decode the problem, try brute force,",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 44.0,
+    "contrast": 18.25,
+    "box": [
+     363,
+     986,
+     1557,
+     1033
+    ],
+    "text": "then four questions that show why the answer is Fibonacci.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": []
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0002.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.15,
+    "box": [
+     165,
+     91,
+     379,
+     123
+    ],
+    "text": "THEPROBLEM",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 9.81,
+    "box": [
+     269,
+     526,
+     354,
+     556
+    ],
+    "text": "START",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 44.0,
+    "contrast": 18.2,
+    "box": [
+     250,
+     959,
+     1666,
+     1011
+    ],
+    "text": "A staircase has n steps. You start on the floor, step O; the top is step n.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 23.4,
+    "contrast": 9.81,
+    "box": [
+     269,
+     526,
+     354,
+     556
+    ],
+    "text": "START",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0003.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.15,
+    "box": [
+     181,
+     91,
+     379,
+     123
+    ],
+    "text": "THEPROBLEM",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.19,
+    "box": [
+     1339,
+     226,
+     1433,
+     263
+    ],
+    "text": "INPUT",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 6.26,
+    "box": [
+     1340,
+     352,
+     1443,
+     382
+    ],
+    "text": "moves",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 9.92,
+    "box": [
+     1460,
+     346,
+     1640,
+     389
+    ],
+    "text": "+1 or +2",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 17.9,
+    "contrast": 10.92,
+    "box": [
+     625,
+     407,
+     668,
+     432
+    ],
+    "text": "TOP",
+    "fail": [
+     "18 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.24,
+    "box": [
+     443,
+     958,
+     1474,
+     1012
+    ],
+    "text": "Each move climbs exactly 1 step or exactly 2 steps.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 22.0,
+    "contrast": 6.26,
+    "box": [
+     1340,
+     352,
+     1443,
+     382
+    ],
+    "text": "moves",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 17.9,
+    "contrast": 10.92,
+    "box": [
+     625,
+     407,
+     668,
+     432
+    ],
+    "text": "TOP",
+    "fail": [
+     "18 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0004.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 30.3,
+    "contrast": 11.61,
+    "box": [
+     1547,
+     67,
+     1720,
+     100
+    ],
+    "text": "EXAMPLE1",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 18.31,
+    "box": [
+     183,
+     93,
+     378,
+     122
+    ],
+    "text": "THEPROBLEM",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.22,
+    "box": [
+     1347,
+     220,
+     1443,
+     257
+    ],
+    "text": "INPUT",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.26,
+    "box": [
+     1349,
+     348,
+     1453,
+     378
+    ],
+    "text": "moves",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 17.9,
+    "contrast": 10.97,
+    "box": [
+     618,
+     405,
+     660,
+     429
+    ],
+    "text": "TOP",
+    "fail": [
+     "18 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.22,
+    "box": [
+     1350,
+     494,
+     1725,
+     526
+    ],
+    "text": "OUTPUT\u00b7DISTINCTWAYS",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 6.19,
+    "box": [
+     1347,
+     538,
+     1740,
+     574
+    ],
+    "text": "away=a sequenceof moves",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.23,
+    "box": [
+     1631,
+     806,
+     1753,
+     843
+    ],
+    "text": "ways =",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.17,
+    "box": [
+     308,
+     959,
+     1611,
+     1009
+    ],
+    "text": "Example 1, n = 2: climb 1 + 1, or take one 2-step. The answer is 2.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 23.4,
+    "contrast": 6.26,
+    "box": [
+     1349,
+     348,
+     1453,
+     378
+    ],
+    "text": "moves",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 17.9,
+    "contrast": 10.97,
+    "box": [
+     618,
+     405,
+     660,
+     429
+    ],
+    "text": "TOP",
+    "fail": [
+     "18 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.23,
+    "box": [
+     1631,
+     806,
+     1753,
+     843
+    ],
+    "text": "ways =",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0005.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 30.3,
+    "contrast": 11.58,
+    "box": [
+     1542,
+     65,
+     1720,
+     100
+    ],
+    "text": "EXAMPLE2",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 17.93,
+    "box": [
+     1745,
+     65,
+     1845,
+     101
+    ],
+    "text": "n=3",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 18.27,
+    "box": [
+     181,
+     89,
+     379,
+     124
+    ],
+    "text": "THE PROBLEM",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.23,
+    "box": [
+     1349,
+     218,
+     1445,
+     255
+    ],
+    "text": "INPUT",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 6.26,
+    "box": [
+     1350,
+     346,
+     1454,
+     376
+    ],
+    "text": "moves",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.23,
+    "box": [
+     1352,
+     494,
+     1729,
+     526
+    ],
+    "text": "OUTPUT\u00b7DISTINCTWAYS",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 6.19,
+    "box": [
+     1350,
+     539,
+     1744,
+     573
+    ],
+    "text": "away=a sequenceofmoves",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 9.87,
+    "box": [
+     1357,
+     580,
+     1520,
+     615
+    ],
+    "text": "1+1+1",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 9.83,
+    "box": [
+     1353,
+     631,
+     1455,
+     674
+    ],
+    "text": "1+2",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 9.94,
+    "box": [
+     1359,
+     694,
+     1451,
+     727
+    ],
+    "text": "2+1",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 19.3,
+    "contrast": 7.01,
+    "box": [
+     119,
+     722,
+     199,
+     760
+    ],
+    "text": "ways",
+    "fail": [
+     "19 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.22,
+    "box": [
+     1635,
+     807,
+     1759,
+     844
+    ],
+    "text": "ways=",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.2,
+    "box": [
+     364,
+     958,
+     1554,
+     1009
+    ],
+    "text": "Example 2, n = 3: 1 + 1 + 1, 1 + 2, and 2 + 1. The answer is 3.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 23.4,
+    "contrast": 6.26,
+    "box": [
+     1350,
+     346,
+     1454,
+     376
+    ],
+    "text": "moves",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 19.3,
+    "contrast": 7.01,
+    "box": [
+     119,
+     722,
+     199,
+     760
+    ],
+    "text": "ways",
+    "fail": [
+     "19 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.22,
+    "box": [
+     1635,
+     807,
+     1759,
+     844
+    ],
+    "text": "ways=",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0006.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 30.3,
+    "contrast": 11.62,
+    "box": [
+     1541,
+     63,
+     1720,
+     101
+    ],
+    "text": "EXAMPLE 2",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 18.2,
+    "box": [
+     1745,
+     65,
+     1845,
+     100
+    ],
+    "text": "n=3",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 18.15,
+    "box": [
+     182,
+     92,
+     379,
+     124
+    ],
+    "text": "THEPROBLEM",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.19,
+    "box": [
+     1347,
+     219,
+     1443,
+     256
+    ],
+    "text": "INPUT",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 6.25,
+    "box": [
+     1350,
+     348,
+     1453,
+     378
+    ],
+    "text": "moves",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 10.0,
+    "box": [
+     1532,
+     343,
+     1655,
+     384
+    ],
+    "text": "or +2",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.23,
+    "box": [
+     1351,
+     494,
+     1726,
+     526
+    ],
+    "text": "OUTPUT\u00b7DISTINCTWAYS",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 6.22,
+    "box": [
+     1349,
+     538,
+     1741,
+     574
+    ],
+    "text": "away =asequenceof moves",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 9.77,
+    "box": [
+     1354,
+     578,
+     1518,
+     616
+    ],
+    "text": "1+1+1",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 19.3,
+    "contrast": 6.98,
+    "box": [
+     121,
+     722,
+     201,
+     760
+    ],
+    "text": "ways",
+    "fail": [
+     "19 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.29,
+    "box": [
+     1633,
+     806,
+     1757,
+     843
+    ],
+    "text": "ways=",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.19,
+    "box": [
+     494,
+     935,
+     1426,
+     984
+    ],
+    "text": "Tempting: 1 + 2 and 2 + 1 use the same moves,",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.38,
+    "box": [
+     386,
+     988,
+     1532,
+     1032
+    ],
+    "text": "so count them once? That gives 2. Wrong: order matters.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 22.0,
+    "contrast": 6.25,
+    "box": [
+     1350,
+     348,
+     1453,
+     378
+    ],
+    "text": "moves",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 19.3,
+    "contrast": 6.98,
+    "box": [
+     121,
+     722,
+     201,
+     760
+    ],
+    "text": "ways",
+    "fail": [
+     "19 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 24.8,
+    "contrast": 6.29,
+    "box": [
+     1633,
+     806,
+     1757,
+     843
+    ],
+    "text": "ways=",
+    "fail": [
+     "25 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0007.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 30.3,
+    "contrast": 11.81,
+    "box": [
+     1551,
+     65,
+     1718,
+     101
+    ],
+    "text": "CHANGEN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 18.44,
+    "box": [
+     1741,
+     65,
+     1841,
+     102
+    ],
+    "text": "n=4",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 18.31,
+    "box": [
+     183,
+     93,
+     378,
+     122
+    ],
+    "text": "THEPROBLEM",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.22,
+    "box": [
+     1348,
+     221,
+     1442,
+     255
+    ],
+    "text": "INPUT",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 17.9,
+    "contrast": 10.76,
+    "box": [
+     909,
+     290,
+     957,
+     317
+    ],
+    "text": "TOP",
+    "fail": [
+     "18 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 6.34,
+    "box": [
+     1350,
+     345,
+     1514,
+     381
+    ],
+    "text": "1\u2264n\u226445",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.33,
+    "box": [
+     1351,
+     494,
+     1725,
+     526
+    ],
+    "text": "OUTPUT\u00b7DISTINCTWAYS",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 6.42,
+    "box": [
+     1356,
+     574,
+     1538,
+     617
+    ],
+    "text": "ways(45)=",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 38.5,
+    "contrast": 11.27,
+    "box": [
+     1356,
+     625,
+     1656,
+     669
+    ],
+    "text": "1,836,311,903",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.34,
+    "box": [
+     1355,
+     682,
+     1692,
+     717
+    ],
+    "text": "INT_MAX=2,147,483,647",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 19.3,
+    "contrast": 7.16,
+    "box": [
+     122,
+     722,
+     202,
+     759
+    ],
+    "text": "ways",
+    "fail": [
+     "19 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 11.3,
+    "box": [
+     1358,
+     739,
+     1576,
+     774
+    ],
+    "text": "fits in anintv",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 6.97,
+    "box": [
+     515,
+     802,
+     816,
+     841
+    ],
+    "text": "2,3,5...apattern?",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 44.0,
+    "contrast": 18.33,
+    "box": [
+     397,
+     960,
+     1519,
+     1010
+    ],
+    "text": "n \u2264 45, and even ways(45) = 1,836,311,903 fits in an int.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 17.9,
+    "contrast": 10.76,
+    "box": [
+     909,
+     290,
+     957,
+     317
+    ],
+    "text": "TOP",
+    "fail": [
+     "18 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 19.3,
+    "contrast": 7.16,
+    "box": [
+     122,
+     722,
+     202,
+     759
+    ],
+    "text": "ways",
+    "fail": [
+     "19 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0008.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.45,
+    "box": [
+     191,
+     91,
+     380,
+     123
+    ],
+    "text": "BRUTEFORCE",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 9.6,
+    "contrast": 6.81,
+    "box": [
+     98,
+     609,
+     143,
+     632
+    ],
+    "text": "ways",
+    "fail": [
+     "10 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.47,
+    "box": [
+     323,
+     959,
+     1595,
+     1012
+    ],
+    "text": "Every branch that lands on step 4 is one way: 5 leaves, 5 ways.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 9.6,
+    "contrast": 6.81,
+    "box": [
+     98,
+     609,
+     143,
+     632
+    ],
+    "text": "ways",
+    "fail": [
+     "10 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0009.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.31,
+    "box": [
+     191,
+     91,
+     380,
+     123
+    ],
+    "text": "BRUTEFORCE",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 85.3,
+    "contrast": 7.04,
+    "box": [
+     1619,
+     305,
+     1804,
+     392
+    ],
+    "text": "0(2n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 6.99,
+    "box": [
+     1671,
+     391,
+     1753,
+     431
+    ],
+    "text": "time",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 38.5,
+    "contrast": 17.51,
+    "box": [
+     1606,
+     479,
+     1816,
+     525
+    ],
+    "text": "o(n)space",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.78,
+    "box": [
+     1657,
+     576,
+     1762,
+     614
+    ],
+    "text": "n=30:",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 11.0,
+    "contrast": 6.7,
+    "box": [
+     70,
+     612,
+     115,
+     635
+    ],
+    "text": "ways",
+    "fail": [
+     "11 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 6.72,
+    "box": [
+     1621,
+     606,
+     1799,
+     648
+    ],
+    "text": "3,524,577",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.77,
+    "box": [
+     1674,
+     647,
+     1747,
+     682
+    ],
+    "text": "calls",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 10.98,
+    "box": [
+     1211,
+     836,
+     1535,
+     888
+    ],
+    "text": "leaves onstep4:5",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 11.0,
+    "contrast": 6.7,
+    "box": [
+     70,
+     612,
+     115,
+     635
+    ],
+    "text": "ways",
+    "fail": [
+     "11 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0010.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.15,
+    "box": [
+     191,
+     93,
+     336,
+     122
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 50.9,
+    "contrast": 13.99,
+    "box": [
+     507,
+     201,
+     1394,
+     256
+    ],
+    "text": "Question1:forgetthefirstmove.What",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 50.9,
+    "contrast": 13.99,
+    "box": [
+     506,
+     268,
+     1353,
+     320
+    ],
+    "text": "couldyourlastmoveontostepnbe?",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 13.8,
+    "contrast": 3.2,
+    "box": [
+     1267,
+     460,
+     1303,
+     480
+    ],
+    "text": "TOP",
+    "fail": [
+     "14 px < 26",
+     "contrast 3.2:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 15.1,
+    "contrast": 2.58,
+    "box": [
+     551,
+     834,
+     612,
+     861
+    ],
+    "text": "Ways",
+    "fail": [
+     "15 px < 26",
+     "contrast 2.58:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 45.4,
+    "contrast": 18.31,
+    "box": [
+     201,
+     961,
+     1721,
+     1009
+    ],
+    "text": "Question 1: forget the first move. What could your last move onto step n be?",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 13.8,
+    "contrast": 3.2,
+    "box": [
+     1267,
+     460,
+     1303,
+     480
+    ],
+    "text": "TOP",
+    "fail": [
+     "14 px < 26",
+     "contrast 3.2:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 15.1,
+    "contrast": 2.58,
+    "box": [
+     551,
+     834,
+     612,
+     861
+    ],
+    "text": "Ways",
+    "fail": [
+     "15 px < 26",
+     "contrast 2.58:1 < 4.5"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0011.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.31,
+    "box": [
+     189,
+     92,
+     336,
+     122
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 10.9,
+    "box": [
+     1400,
+     196,
+     1449,
+     223
+    ],
+    "text": "TOP",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 6.97,
+    "box": [
+     374,
+     730,
+     462,
+     771
+    ],
+    "text": "ways",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 44.0,
+    "contrast": 18.32,
+    "box": [
+     256,
+     958,
+     1663,
+     1011
+    ],
+    "text": "Only two options: a 1-step from step n - 1, or a 2-step from step n - 2.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 20.6,
+    "contrast": 10.9,
+    "box": [
+     1400,
+     196,
+     1449,
+     223
+    ],
+    "text": "TOP",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 6.97,
+    "box": [
+     374,
+     730,
+     462,
+     771
+    ],
+    "text": "ways",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0012.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.31,
+    "box": [
+     189,
+     92,
+     336,
+     122
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 2.89,
+    "box": [
+     1015,
+     295,
+     1216,
+     335
+    ],
+    "text": "lastmove +1",
+    "fail": [
+     "contrast 2.89:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 2.96,
+    "box": [
+     1482,
+     297,
+     1682,
+     333
+    ],
+    "text": "lastmove +2",
+    "fail": [
+     "contrast 2.96:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 37.1,
+    "contrast": 11.41,
+    "box": [
+     1041,
+     405,
+     1085,
+     432
+    ],
+    "text": "TOP",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 15.1,
+    "contrast": 7.45,
+    "box": [
+     342,
+     775,
+     406,
+     805
+    ],
+    "text": "ways",
+    "fail": [
+     "15 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 17.86,
+    "box": [
+     453,
+     932,
+     1462,
+     983
+    ],
+    "text": "No and no: every climb has exactly one last move.",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 44.0,
+    "contrast": 18.06,
+    "box": [
+     552,
+     984,
+     1361,
+     1036
+    ],
+    "text": "So ways(n) = ways(n - 1) + ways(n - 2),",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 27.5,
+    "contrast": 2.89,
+    "box": [
+     1015,
+     295,
+     1216,
+     335
+    ],
+    "text": "lastmove +1",
+    "fail": [
+     "contrast 2.89:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 2.96,
+    "box": [
+     1482,
+     297,
+     1682,
+     333
+    ],
+    "text": "lastmove +2",
+    "fail": [
+     "contrast 2.96:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 15.1,
+    "contrast": 7.45,
+    "box": [
+     342,
+     775,
+     406,
+     805
+    ],
+    "text": "ways",
+    "fail": [
+     "15 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0013.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.15,
+    "box": [
+     191,
+     93,
+     336,
+     122
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 55.0,
+    "contrast": 14.01,
+    "box": [
+     516,
+     200,
+     1379,
+     257
+    ],
+    "text": "Question3:wheredoestherowstart,",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 50.9,
+    "contrast": 13.92,
+    "box": [
+     514,
+     266,
+     1246,
+     318
+    ],
+    "text": "and in which order do you fill it?",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 15.1,
+    "contrast": 2.55,
+    "box": [
+     552,
+     834,
+     612,
+     861
+    ],
+    "text": "ways",
+    "fail": [
+     "15 px < 26",
+     "contrast 2.55:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 44.0,
+    "contrast": 18.31,
+    "box": [
+     258,
+     961,
+     1664,
+     1009
+    ],
+    "text": "Question 3: where does the row start, and in which order do you fill it?",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 15.1,
+    "contrast": 2.55,
+    "box": [
+     552,
+     834,
+     612,
+     861
+    ],
+    "text": "ways",
+    "fail": [
+     "15 px < 26",
+     "contrast 2.55:1 < 4.5"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0014.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.15,
+    "box": [
+     187,
+     92,
+     336,
+     122
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 15.77,
+    "box": [
+     473,
+     511,
+     647,
+     545
+    ],
+    "text": "emptyclimb",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 44.0,
+    "contrast": 18.27,
+    "box": [
+     346,
+     932,
+     1571,
+     985
+    ],
+    "text": "At the bottom: ways(0) = 1 (the empty climb) and ways(1) = 1.",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 44.0,
+    "contrast": 18.15,
+    "box": [
+     758,
+     985,
+     1164,
+     1034
+    ],
+    "text": "Then fill left to right.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": []
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0015.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.45,
+    "box": [
+     191,
+     92,
+     336,
+     122
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 11.1,
+    "box": [
+     1404,
+     193,
+     1455,
+     219
+    ],
+    "text": "TOP",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 6.95,
+    "box": [
+     371,
+     736,
+     454,
+     769
+    ],
+    "text": "Ways",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 44.0,
+    "contrast": 18.42,
+    "box": [
+     377,
+     933,
+     1540,
+     982
+    ],
+    "text": "1, 1, 2, 3, 5, 8: each number is the sum of the two before it",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.45,
+    "box": [
+     589,
+     985,
+     1329,
+     1034
+    ],
+    "text": "That is Fibonacci: ways(n) = F(n + 1).",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 20.6,
+    "contrast": 11.1,
+    "box": [
+     1404,
+     193,
+     1455,
+     219
+    ],
+    "text": "TOP",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 20.6,
+    "contrast": 6.95,
+    "box": [
+     371,
+     736,
+     454,
+     769
+    ],
+    "text": "Ways",
+    "fail": [
+     "21 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0016.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.15,
+    "box": [
+     191,
+     93,
+     336,
+     123
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 50.9,
+    "contrast": 14.04,
+    "box": [
+     529,
+     201,
+     1337,
+     251
+    ],
+    "text": "Question 4:tofill the nextcell,how",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 50.9,
+    "contrast": 14.06,
+    "box": [
+     524,
+     262,
+     1370,
+     317
+    ],
+    "text": "much of the row do you really need?",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 13.8,
+    "contrast": 2.28,
+    "box": [
+     1266,
+     458,
+     1308,
+     481
+    ],
+    "text": "TOP",
+    "fail": [
+     "14 px < 26",
+     "contrast 2.28:1 < 4.5"
+    ],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 13.8,
+    "contrast": 2.28,
+    "box": [
+     1266,
+     458,
+     1308,
+     481
+    ],
+    "text": "TOP",
+    "fail": [
+     "14 px < 26",
+     "contrast 2.28:1 < 4.5"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0017.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.15,
+    "box": [
+     192,
+     92,
+     336,
+     122
+    ],
+    "text": "INTUITION",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 22.0,
+    "contrast": 8.6,
+    "box": [
+     1440,
+     168,
+     1492,
+     200
+    ],
+    "text": "TOP",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 1.27,
+    "box": [
+     848,
+     415,
+     953,
+     445
+    ],
+    "text": "CHAPT",
+    "fail": [
+     "contrast 1.27:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 83.9,
+    "contrast": 1.71,
+    "box": [
+     1117,
+     466,
+     1739,
+     569
+    ],
+    "text": "Everyapproach",
+    "fail": [
+     "contrast 1.71:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 5.73,
+    "box": [
+     324,
+     754,
+     414,
+     794
+    ],
+    "text": "ways",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 22.0,
+    "contrast": 8.6,
+    "box": [
+     1440,
+     168,
+     1492,
+     200
+    ],
+    "text": "TOP",
+    "fail": [
+     "22 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 1.27,
+    "box": [
+     848,
+     415,
+     953,
+     445
+    ],
+    "text": "CHAPT",
+    "fail": [
+     "contrast 1.27:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 83.9,
+    "contrast": 1.71,
+    "box": [
+     1117,
+     466,
+     1739,
+     569
+    ],
+    "text": "Everyapproach",
+    "fail": [
+     "contrast 1.71:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 5.73,
+    "box": [
+     324,
+     754,
+     414,
+     794
+    ],
+    "text": "ways",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0018.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 28.9,
+    "contrast": 18.15,
+    "box": [
+     120,
+     86,
+     444,
+     129
+    ],
+    "text": "O4 EVERYAPPROACH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 6.79,
+    "box": [
+     1087,
+     172,
+     1167,
+     209
+    ],
+    "text": "TIME",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.57,
+    "box": [
+     124,
+     175,
+     490,
+     206
+    ],
+    "text": "CHEAPERASYOUCLIMB \u4e2a",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 7.03,
+    "box": [
+     1320,
+     174,
+     1419,
+     207
+    ],
+    "text": "SPACE",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 16.56,
+    "box": [
+     1083,
+     670,
+     1168,
+     716
+    ],
+    "text": "0(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 17.38,
+    "box": [
+     126,
+     676,
+     457,
+     712
+    ],
+    "text": "Memoizedrecursion",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 16.9,
+    "box": [
+     1078,
+     803,
+     1174,
+     849
+    ],
+    "text": "0(2n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 17.96,
+    "box": [
+     121,
+     807,
+     371,
+     848
+    ],
+    "text": "Plain recursion",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 38.5,
+    "contrast": 6.63,
+    "box": [
+     1318,
+     804,
+     1398,
+     847
+    ],
+    "text": "0(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 6.9,
+    "contrast": 5.58,
+    "box": [
+     1482,
+     826,
+     1512,
+     843
+    ],
+    "text": "ways",
+    "fail": [
+     "7 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.2,
+    "box": [
+     261,
+     958,
+     1656,
+     1012
+    ],
+    "text": "Memoize ways(i), so each step is solved once: O(n) time, O(n) space.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 6.9,
+    "contrast": 5.58,
+    "box": [
+     1482,
+     826,
+     1512,
+     843
+    ],
+    "text": "ways",
+    "fail": [
+     "7 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0019.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.15,
+    "box": [
+     185,
+     91,
+     441,
+     123
+    ],
+    "text": "EVERYAPPROACH",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 6.82,
+    "box": [
+     1091,
+     162,
+     1173,
+     200
+    ],
+    "text": "TIME",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 6.69,
+    "box": [
+     100,
+     165,
+     476,
+     197
+    ],
+    "text": "CHEAPERASYOUCLIMB \u4e2a",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 7.09,
+    "box": [
+     1330,
+     162,
+     1433,
+     199
+    ],
+    "text": "SPACE",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 16.69,
+    "box": [
+     1084,
+     396,
+     1176,
+     449
+    ],
+    "text": "0(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 16.89,
+    "box": [
+     102,
+     406,
+     335,
+     445
+    ],
+    "text": "Twovariables",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 38.5,
+    "contrast": 6.71,
+    "box": [
+     1329,
+     402,
+     1403,
+     446
+    ],
+    "text": "0(1)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 17.19,
+    "box": [
+     98,
+     538,
+     352,
+     581
+    ],
+    "text": "Bottom-up row",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 39.9,
+    "contrast": 6.65,
+    "box": [
+     1328,
+     537,
+     1411,
+     583
+    ],
+    "text": "0(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 16.46,
+    "box": [
+     1086,
+     673,
+     1176,
+     722
+    ],
+    "text": "0(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 17.73,
+    "box": [
+     99,
+     681,
+     443,
+     717
+    ],
+    "text": "Memoized recursion",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 39.9,
+    "contrast": 6.54,
+    "box": [
+     1327,
+     674,
+     1411,
+     720
+    ],
+    "text": "0(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 16.9,
+    "box": [
+     1081,
+     810,
+     1180,
+     859
+    ],
+    "text": "0(2n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 18.11,
+    "box": [
+     97,
+     815,
+     353,
+     857
+    ],
+    "text": "Plain recursion",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 39.9,
+    "contrast": 6.63,
+    "box": [
+     1327,
+     811,
+     1411,
+     857
+    ],
+    "text": "0(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 6.9,
+    "contrast": 6.12,
+    "box": [
+     1497,
+     833,
+     1531,
+     853
+    ],
+    "text": "ways",
+    "fail": [
+     "7 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.14,
+    "box": [
+     393,
+     960,
+     1523,
+     1012
+    ],
+    "text": "Two variables: O(n) time, O(1) space. The interview pick",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 6.9,
+    "contrast": 6.12,
+    "box": [
+     1497,
+     833,
+     1531,
+     853
+    ],
+    "text": "ways",
+    "fail": [
+     "7 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0020.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.31,
+    "box": [
+     191,
+     93,
+     441,
+     122
+    ],
+    "text": "C++ANDDRYRUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 2.58,
+    "box": [
+     125,
+     352,
+     455,
+     385
+    ],
+    "text": "l int climbstairs(",
+    "fail": [
+     "contrast 2.58:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 12.4,
+    "contrast": 10.67,
+    "box": [
+     1758,
+     365,
+     1795,
+     386
+    ],
+    "text": "TOP",
+    "fail": [
+     "12 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 11.0,
+    "box": [
+     241,
+     391,
+     459,
+     424
+    ],
+    "text": "int a = l, b",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 5.02,
+    "box": [
+     660,
+     389,
+     994,
+     428
+    ],
+    "text": "// ways(0), ways(1)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 2.1,
+    "box": [
+     245,
+     431,
+     310,
+     461
+    ],
+    "text": "for",
+    "fail": [
+     "contrast 2.1:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 2.4,
+    "box": [
+     314,
+     471,
+     372,
+     495
+    ],
+    "text": "int",
+    "fail": [
+     "contrast 2.4:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 1.97,
+    "box": [
+     662,
+     467,
+     995,
+     499
+    ],
+    "text": "//from i-2 andi-l",
+    "fail": [
+     "contrast 1.97:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 2.44,
+    "box": [
+     242,
+     621,
+     372,
+     651
+    ],
+    "text": "return",
+    "fail": [
+     "contrast 2.44:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 1.97,
+    "box": [
+     662,
+     617,
+     837,
+     656
+    ],
+    "text": "//ways(n)",
+    "fail": [
+     "contrast 1.97:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 13.8,
+    "contrast": 6.51,
+    "box": [
+     1090,
+     716,
+     1148,
+     744
+    ],
+    "text": "ways",
+    "fail": [
+     "14 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.18,
+    "box": [
+     509,
+     959,
+     1407,
+     1010
+    ],
+    "text": "a and b start as ways(O) and ways(1): both 1.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 31.6,
+    "contrast": 2.58,
+    "box": [
+     125,
+     352,
+     455,
+     385
+    ],
+    "text": "l int climbstairs(",
+    "fail": [
+     "contrast 2.58:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 12.4,
+    "contrast": 10.67,
+    "box": [
+     1758,
+     365,
+     1795,
+     386
+    ],
+    "text": "TOP",
+    "fail": [
+     "12 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 2.1,
+    "box": [
+     245,
+     431,
+     310,
+     461
+    ],
+    "text": "for",
+    "fail": [
+     "contrast 2.1:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 27.5,
+    "contrast": 2.4,
+    "box": [
+     314,
+     471,
+     372,
+     495
+    ],
+    "text": "int",
+    "fail": [
+     "contrast 2.4:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 1.97,
+    "box": [
+     662,
+     467,
+     995,
+     499
+    ],
+    "text": "//from i-2 andi-l",
+    "fail": [
+     "contrast 1.97:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 2.44,
+    "box": [
+     242,
+     621,
+     372,
+     651
+    ],
+    "text": "return",
+    "fail": [
+     "contrast 2.44:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 1.97,
+    "box": [
+     662,
+     617,
+     837,
+     656
+    ],
+    "text": "//ways(n)",
+    "fail": [
+     "contrast 1.97:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 13.8,
+    "contrast": 6.51,
+    "box": [
+     1090,
+     716,
+     1148,
+     744
+    ],
+    "text": "ways",
+    "fail": [
+     "14 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0021.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.31,
+    "box": [
+     191,
+     93,
+     440,
+     122
+    ],
+    "text": "C++ANDDRYRUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 2.62,
+    "box": [
+     143,
+     347,
+     585,
+     383
+    ],
+    "text": "int climbstairs(int n){",
+    "fail": [
+     "contrast 2.62:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 11.11,
+    "box": [
+     1781,
+     358,
+     1822,
+     383
+    ],
+    "text": "TOP",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 3.11,
+    "box": [
+     220,
+     387,
+     419,
+     419
+    ],
+    "text": "int a =l,",
+    "fail": [
+     "contrast 3.11:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 2.0,
+    "box": [
+     650,
+     386,
+     992,
+     422
+    ],
+    "text": "/ /ways(0),ways(1)",
+    "fail": [
+     "contrast 2.0:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 2.37,
+    "box": [
+     220,
+     426,
+     387,
+     459
+    ],
+    "text": "for\uff08int",
+    "fail": [
+     "contrast 2.37:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 3.2,
+    "box": [
+     580,
+     427,
+     759,
+     460
+    ],
+    "text": "n;++i)(",
+    "fail": [
+     "23 px < 26",
+     "contrast 3.2:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 2.45,
+    "box": [
+     294,
+     468,
+     349,
+     494
+    ],
+    "text": "int",
+    "fail": [
+     "contrast 2.45:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 2.01,
+    "box": [
+     653,
+     463,
+     995,
+     498
+    ],
+    "text": "//fromi-2and i-1",
+    "fail": [
+     "contrast 2.01:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 11.34,
+    "box": [
+     288,
+     501,
+     405,
+     540
+    ],
+    "text": "a=b;",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 11.39,
+    "box": [
+     287,
+     541,
+     404,
+     581
+    ],
+    "text": "b = c;",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 3.14,
+    "box": [
+     219,
+     622,
+     383,
+     655
+    ],
+    "text": "return b;",
+    "fail": [
+     "contrast 3.14:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 1.99,
+    "box": [
+     653,
+     619,
+     834,
+     659
+    ],
+    "text": "/ / ways(n)",
+    "fail": [
+     "contrast 1.99:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 13.8,
+    "contrast": 6.72,
+    "box": [
+     1094,
+     722,
+     1153,
+     748
+    ],
+    "text": "ways",
+    "fail": [
+     "14 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.2,
+    "box": [
+     312,
+     956,
+     1608,
+     1013
+    ],
+    "text": "Then slide up one step: a takes b, b takes c. At the end, return b.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 31.6,
+    "contrast": 2.62,
+    "box": [
+     143,
+     347,
+     585,
+     383
+    ],
+    "text": "int climbstairs(int n){",
+    "fail": [
+     "contrast 2.62:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 3.11,
+    "box": [
+     220,
+     387,
+     419,
+     419
+    ],
+    "text": "int a =l,",
+    "fail": [
+     "contrast 3.11:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 2.0,
+    "box": [
+     650,
+     386,
+     992,
+     422
+    ],
+    "text": "/ /ways(0),ways(1)",
+    "fail": [
+     "contrast 2.0:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 2.37,
+    "box": [
+     220,
+     426,
+     387,
+     459
+    ],
+    "text": "for\uff08int",
+    "fail": [
+     "contrast 2.37:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 3.2,
+    "box": [
+     580,
+     427,
+     759,
+     460
+    ],
+    "text": "n;++i)(",
+    "fail": [
+     "23 px < 26",
+     "contrast 3.2:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 28.9,
+    "contrast": 2.45,
+    "box": [
+     294,
+     468,
+     349,
+     494
+    ],
+    "text": "int",
+    "fail": [
+     "contrast 2.45:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 2.01,
+    "box": [
+     653,
+     463,
+     995,
+     498
+    ],
+    "text": "//fromi-2and i-1",
+    "fail": [
+     "contrast 2.01:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 3.14,
+    "box": [
+     219,
+     622,
+     383,
+     655
+    ],
+    "text": "return b;",
+    "fail": [
+     "contrast 3.14:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 1.99,
+    "box": [
+     653,
+     619,
+     834,
+     659
+    ],
+    "text": "/ / ways(n)",
+    "fail": [
+     "contrast 1.99:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 13.8,
+    "contrast": 6.72,
+    "box": [
+     1094,
+     722,
+     1153,
+     748
+    ],
+    "text": "ways",
+    "fail": [
+     "14 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0022.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 30.3,
+    "contrast": 11.63,
+    "box": [
+     1567,
+     68,
+     1708,
+     107
+    ],
+    "text": "DRYRUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 18.52,
+    "box": [
+     1735,
+     72,
+     1832,
+     105
+    ],
+    "text": "n=5",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 18.31,
+    "box": [
+     191,
+     93,
+     441,
+     122
+    ],
+    "text": "C++ANDDRYRUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 2.6,
+    "box": [
+     124,
+     341,
+     577,
+     378
+    ],
+    "text": "int climbstairs(int n)",
+    "fail": [
+     "contrast 2.6:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 11.63,
+    "box": [
+     1798,
+     354,
+     1841,
+     379
+    ],
+    "text": "TOP",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 3.17,
+    "box": [
+     206,
+     384,
+     512,
+     417
+    ],
+    "text": "inta=l,b=l",
+    "fail": [
+     "contrast 3.17:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 1.97,
+    "box": [
+     654,
+     383,
+     980,
+     419
+    ],
+    "text": "(/ways(0),ways(1",
+    "fail": [
+     "contrast 1.97:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 10.58,
+    "box": [
+     203,
+     420,
+     764,
+     461
+    ],
+    "text": "for (int i = 2; i <= n; ++i) {",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 30.3,
+    "contrast": 6.99,
+    "box": [
+     279,
+     466,
+     350,
+     496
+    ],
+    "text": "int",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 11.27,
+    "box": [
+     338,
+     466,
+     495,
+     498
+    ],
+    "text": "c=a+",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 5.07,
+    "box": [
+     643,
+     463,
+     1000,
+     498
+    ],
+    "text": "// from i-2 and i-1",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 3.08,
+    "box": [
+     204,
+     623,
+     373,
+     659
+    ],
+    "text": "return b;",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 2.0,
+    "box": [
+     644,
+     620,
+     829,
+     660
+    ],
+    "text": "/ /ways(n)",
+    "fail": [
+     "contrast 2.0:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 13.8,
+    "contrast": 6.57,
+    "box": [
+     1096,
+     724,
+     1157,
+     754
+    ],
+    "text": "ways",
+    "fail": [
+     "14 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.47,
+    "box": [
+     720,
+     965,
+     1196,
+     1010
+    ],
+    "text": "i = 2: c = 2. i = 3: c = 3.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 31.6,
+    "contrast": 2.6,
+    "box": [
+     124,
+     341,
+     577,
+     378
+    ],
+    "text": "int climbstairs(int n)",
+    "fail": [
+     "contrast 2.6:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 3.17,
+    "box": [
+     206,
+     384,
+     512,
+     417
+    ],
+    "text": "inta=l,b=l",
+    "fail": [
+     "contrast 3.17:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 1.97,
+    "box": [
+     654,
+     383,
+     980,
+     419
+    ],
+    "text": "(/ways(0),ways(1",
+    "fail": [
+     "contrast 1.97:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 11.27,
+    "box": [
+     338,
+     466,
+     495,
+     498
+    ],
+    "text": "c=a+",
+    "fail": [
+     "23 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 2.0,
+    "box": [
+     644,
+     620,
+     829,
+     660
+    ],
+    "text": "/ /ways(n)",
+    "fail": [
+     "contrast 2.0:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 13.8,
+    "contrast": 6.57,
+    "box": [
+     1096,
+     724,
+     1157,
+     754
+    ],
+    "text": "ways",
+    "fail": [
+     "14 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0023.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 30.3,
+    "contrast": 11.68,
+    "box": [
+     1568,
+     71,
+     1708,
+     107
+    ],
+    "text": "DRY RUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 26.1,
+    "contrast": 18.31,
+    "box": [
+     191,
+     93,
+     440,
+     122
+    ],
+    "text": "C++ANDDRYRUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 2.64,
+    "box": [
+     118,
+     355,
+     572,
+     390
+    ],
+    "text": "int climbstairs(int n)",
+    "fail": [
+     "contrast 2.64:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 8.56,
+    "box": [
+     1805,
+     368,
+     1849,
+     392
+    ],
+    "text": "TOP",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 3.23,
+    "box": [
+     199,
+     397,
+     474,
+     430
+    ],
+    "text": "int a =l,b =",
+    "fail": [
+     "contrast 3.23:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 1.99,
+    "box": [
+     640,
+     393,
+     995,
+     434
+    ],
+    "text": "/ / ways(0), ways(1)",
+    "fail": [
+     "contrast 1.99:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 2.52,
+    "box": [
+     200,
+     437,
+     475,
+     470
+    ],
+    "text": "for\uff08int i =2",
+    "fail": [
+     "contrast 2.52:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 3.18,
+    "box": [
+     512,
+     436,
+     762,
+     475
+    ],
+    "text": "<= n;++i)",
+    "fail": [
+     "23 px < 26",
+     "contrast 3.18:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 1.99,
+    "box": [
+     641,
+     476,
+     998,
+     512
+    ],
+    "text": "//fromi-2andi-1",
+    "fail": [
+     "contrast 1.99:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 10.65,
+    "box": [
+     198,
+     637,
+     369,
+     677
+    ],
+    "text": "return b;",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 38.5,
+    "contrast": 5.08,
+    "box": [
+     640,
+     635,
+     830,
+     678
+    ],
+    "text": "/ / ways(n)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 45.4,
+    "contrast": 18.32,
+    "box": [
+     394,
+     958,
+     1523,
+     1011
+    ],
+    "text": "The loop ends with b = 8: eight ways to climb five steps.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 33.0,
+    "contrast": 2.64,
+    "box": [
+     118,
+     355,
+     572,
+     390
+    ],
+    "text": "int climbstairs(int n)",
+    "fail": [
+     "contrast 2.64:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 3.23,
+    "box": [
+     199,
+     397,
+     474,
+     430
+    ],
+    "text": "int a =l,b =",
+    "fail": [
+     "contrast 3.23:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 34.4,
+    "contrast": 1.99,
+    "box": [
+     640,
+     393,
+     995,
+     434
+    ],
+    "text": "/ / ways(0), ways(1)",
+    "fail": [
+     "contrast 1.99:1 < 3"
+    ],
+    "near": []
+   },
+   {
+    "px": 31.6,
+    "contrast": 2.52,
+    "box": [
+     200,
+     437,
+     475,
+     470
+    ],
+    "text": "for\uff08int i =2",
+    "fail": [
+     "contrast 2.52:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 23.4,
+    "contrast": 3.18,
+    "box": [
+     512,
+     436,
+     762,
+     475
+    ],
+    "text": "<= n;++i)",
+    "fail": [
+     "23 px < 26",
+     "contrast 3.18:1 < 4.5"
+    ],
+    "near": []
+   },
+   {
+    "px": 33.0,
+    "contrast": 1.99,
+    "box": [
+     641,
+     476,
+     998,
+     512
+    ],
+    "text": "//fromi-2andi-1",
+    "fail": [
+     "contrast 1.99:1 < 3"
+    ],
+    "near": []
+   }
+  ]
+ },
+ {
+  "image": "/tmp/legib-3z_tmslk/t0024.jpg",
+  "height": 1080,
+  "texts": [
+   {
+    "px": 26.1,
+    "contrast": 18.31,
+    "box": [
+     190,
+     93,
+     440,
+     122
+    ],
+    "text": "C++ANDDRYRUN",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 38.5,
+    "contrast": 11.64,
+    "box": [
+     1274,
+     146,
+     1318,
+     174
+    ],
+    "text": "TOP",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 15.1,
+    "contrast": 6.62,
+    "box": [
+     535,
+     536,
+     602,
+     566
+    ],
+    "text": "ways",
+    "fail": [
+     "15 px < 26"
+    ],
+    "near": []
+   },
+   {
+    "px": 39.9,
+    "contrast": 10.2,
+    "box": [
+     743,
+     647,
+     1177,
+     692
+    ],
+    "text": "lastmove: +1 or +2",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 41.3,
+    "contrast": 16.74,
+    "box": [
+     612,
+     705,
+     1307,
+     753
+    ],
+    "text": "ways(n) = ways(n-1) + ways(n-2)",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 35.8,
+    "contrast": 11.89,
+    "box": [
+     653,
+     767,
+     1265,
+     816
+    ],
+    "text": "Fibonacci.O(n)time:O(1)space",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 44.0,
+    "contrast": 18.14,
+    "box": [
+     258,
+     935,
+     1665,
+     980
+    ],
+    "text": "The last move is a 1 or a 2, so each count is the sum of the two before:",
+    "fail": [],
+    "near": []
+   },
+   {
+    "px": 42.6,
+    "contrast": 18.23,
+    "box": [
+     626,
+     983,
+     1293,
+     1035
+    ],
+    "text": "Fibonacci. O(n) time, O(1) space.",
+    "fail": [],
+    "near": []
+   }
+  ],
+  "fails": [
+   {
+    "px": 15.1,
+    "contrast": 6.62,
+    "box": [
+     535,
+     536,
+     602,
+     566
+    ],
+    "text": "ways",
+    "fail": [
+     "15 px < 26"
+    ],
+    "near": []
+   }
+  ]
+ }
+]

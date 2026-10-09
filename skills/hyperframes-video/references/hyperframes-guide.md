@@ -85,27 +85,35 @@ number of seconds is not (re-voicing would leave the picture behind). `K.finish(
 
 ## 4. Kit catalogue
 
-Tones are names from `tokens.js` (`accent`, `good`, `bad`, `cool`, `gold`, `violet`, `ink`, `mute`, `dim`) or a hex.
-World coordinates are 1920x1080 in `#world`; HUD coordinates are screen pixels.
+Tones are names from `tokens.js` (`accent`, `accentText` (the orange for text on a bright light), `good`, `bad`, `cool`, `gold`, `violet`, `ink`, `mute`, `dim`) or a hex.
+`mute` (#B8B2A7) is secondary text, `dim` (#9C968B) the quietest text: both stay at least 4.5:1 on the panels and the
+background, so de-emphasise with them (or with `tok.dimOpacity`, 0.8, which code lines and ladder rungs step back
+to) and show focus with colour, weight or a highlight bar, never with near-invisible text.
+Sizes are `tok.size` (px at 1080p): title 116, headline 84, body 44, caption 40, code 30, label 30, chip 30, world 32,
+node 30. Nothing on screen goes under 26 px (legibility.py fails it); 30 is the floor the kit uses.
+World coordinates are 1920x1080 in `#world`; HUD coordinates are screen pixels. Text in `#world` (node labels, weight
+chips, tags) is counter-scaled: the camera sets `--inv` = 1 / zoom on `#world`, and `K.wfs(base)` /
+`K.wscale(base)` / `K.wgrow(base)` keep it at least `tok.size.world` px on screen when a shot zooms out, so a graph
+shrunk to a thumbnail keeps readable labels (give such shots enough zoom that the labels do not crowd).
 
 | Piece | Call (one-line example) |
 |---|---|
 | Builders | `K.el('div', 'chip mono', parent, {left: 100, top: 40}, html)`, `K.svg('circle', {r: 9}, svg)`, `K.rand(seed)` (never `Math.random`), `K.decor(el)` (decorative: skipped by `--check`) |
 | Tweens | `K.hidden(els)` at build, `K.show(el, t, 0.5, {y: 24})`, `K.hide(el, t)`, `K.pop(el, t)`, `K.pulse`, `K.shake`, `K.drawable(path)` + `K.draw(path, t, d)`, `K.count(el, t, d, a, b)`, `K.type(el, t, nChars)`, `K.riseChars(el, t)` |
-| Changing value | `const v = K.stack(parent, {left, top, width, height}); v.to(t, '100', {color, mode: 'flip'})` (reversible) |
+| Changing value | `const v = K.stack(parent, {left, top, width, height}); v.to(t, '100', {color, mode: 'flip'})` (reversible). `mode: 'fade'` is sequential (old text out, then the new one in), so a changing label never shows two texts at once |
 | Background | `K.background({floor: true, bokeh: 22, grain: true, vignette: true})`: per-chapter key/rim lights, canvas perspective floor, bokeh, grain, vignette; `K.sweep(t)` |
 | Camera | `K.cam.init(shot)`, `K.cam(t, {cx, cy, zoom, sx, sy, tilt}, d, ease)`, `K.cam.push(t, d, 1.05)`, `K.cam.drift(9)`, `K.cam.toScreen(wx, wy, t)` |
 | Header | `K.chrome({tag: 'LC 787', title})`: brand, chapter tag, chapter pips |
 | Title | `const T = K.titleCard({kicker, lines: ['Cheapest Flights', 'Within K Stops'], at, flourish: true}); T.out(t)` |
-| Chapter stings | `K.chapterCards({skip: [0]})`: one sting per chapter, mostly in the pause before it; tag + pips update |
+| Chapter stings | `K.chapterCards({skip: [0], hold: 0.1})`: one sting per chapter; tag + pips update. It never covers content: at the previous chapter's last spoken word the subject layers (`#cam` world, `#hud` panels) fade out over 0.3 s, the card enters 0.3 s later over empty ground and leaves at start + hold (fading 0.3 s), then the subject fades back in over 0.25 s. Anything film.js brings in under the card appears with the layers after it has gone; land the first entrances of a chapter by start + 0.7 so its first review still is not mid-fade. Keep film-specific overlays outside `#cam`/`#hud` (such as the title card) out by the last word too |
 | Lower third | `K.lowerThird('EXAMPLE 2', t, 3, {tone: 'gold'})` |
 | Captions | `K.captions({emphasis: /(\b\d+\b|∞)/g})`: every line's `cap`, bottom band, two lines max, O(...) set in mono |
 | Graph (subject) | `const G = K.graph({nodes, edges, r: 50})`; `G.nodesIn(t, 0.16)`, `G.edgeIn(i, t, d)`, `G.light(id, t, tone)`, `G.lightAll(t)`, `G.ring(id, t, tone)`, `G.pulse(id, t)`, `G.edgeTone(i, t, tone)`, `G.fire(i, t, tone, d)`, `G.route(ids, t, d, tone, {lightNodes, tint})` -> `{clear, dim, reject, end}`, `G.tag(id, 'START', t, tone, side)`, `G.edgeTag(i, 'FLIGHT 1', t, tone)`, `G.value(id, t, html, {side, tone})`, `G.dim(t, 0.28, keepIds)` / `G.undim(t)`, `G.idx(u, v)`, `G.pos(id)`, `G.mid(i)` |
 | Mascot | `G.mascotAt(id, t)`, `G.hop([0, 1, 3], t, 1.0, {trail: 'good', onLand})` -> `{lands, end, trail}`, `G.blink(t)`, `G.look(t, dx)`, `G.mascotOut(t)` |
-| Input decoder | `const D = K.decoder({rows: F.input, y: 230, fs: 30}); D.tok('e0', 1, '[0,1,100]'); D.hl('e0', t); D.fly('e0', t, 0.75, K.cam.toScreen(x, y, t + 0.75)); D.dimTok; D.show; D.hide; D.pos(id)` |
+| Input decoder | `const D = K.decoder({rows: F.input, y: 206, fs: 30}); D.tok('e0', 1, '[0,1,100]'); D.hl('e0', t); D.fly('e0', t, 0.75, K.cam.toScreen(x, y, t + 0.75)); D.dimTok; D.show; D.hide; D.pos(id)` |
 | Question card | `const Q = K.question({n: 1, line: L.q1, text}); Q.answer(L.a1.voiceAt); Q.out(t)` (ring counts `think` seconds) |
-| Code panel | `const P = K.code({code: F.code, x: 96, y: 196, fs: 26, title: 'solution.cpp'}); P.show(t); P.reveal(t, 1, 5); P.focus(t, [6, 7]); P.unfocus(t); P.lineY(n); P.out(t)` |
-| Table / DP row | `const TB = K.table({x, y, cols: ['0','1','2','3'], colTitle: 'city', rows: ['old','new'], rowGap: 46}); TB.show(t); TB.rowIn(r, t); TB.fill(r, vals, t); TB.set(r, c, '100', t, {tone}); TB.mark; TB.strike(r, c, t); TB.arrow([0,0], [1,1], t, tone, '+100'); TB.center(r, c); TB.out(t)` |
+| Code panel | `const P = K.code({code: F.code, x: 96, y: 196, fs: 30, lh: 1.2, wrap: 58, title: 'solution.cpp'}); P.show(t); P.reveal(t, 1, 5); P.focus(t, [6, 7]); P.unfocus(t); P.lineY(n); P.out(t)`. Code is 30-36 px; `wrap` (columns) soft-wraps a long line on screen before its trailing `//` comment (the line keeps its number); `P.focus` steps the other lines back to `tok.dimOpacity` |
+| Table / DP row | `const TB = K.table({x, y, cols: ['0','1','2','3'], colTitle: 'city', rows: ['old','new'], rowGap: 58, labelFs: 36}); TB.show(t); TB.rowIn(r, t); TB.fill(r, vals, t); TB.set(r, c, '100', t, {tone}); TB.mark; TB.strike(r, c, t); TB.arrow([0,0], [1,1], t, tone, '+100'); TB.center(r, c); TB.out(t)`. Headers and row labels are `labelFs` (30; 36 for short x-height-only words like "new"); an arrow between two cells of one row arcs under the row (`{bend}` = depth) |
 | Ladder | `const LD = K.ladder({x, y, w, rungs: [{name, time, space, cost}]}); LD.show(t); LD.focus(i, t, tone); LD.strike(i, t); LD.pick(i, t, 'INTERVIEW PICK'); LD.out(t)` |
 | Burst | `K.burst('700!', t, {x, y, tone: 'gold', size: 0.85, hold: 1.4, rot: 8})` (add a `pop` sfx to the line) |
 | HUD widgets | `K.meter({x, y, label: 'COST', value: '0'})` (`.show`, `.count(t, d, a, b)`, `.to(t, '700', tone)`, `.out`), `K.pips({x, y, label, max})` (`.fill(i, t, tone)`), `K.note(html, t, {x, y, tone, size})`, `K.headline(html, t, {y, size, tone})`, `K.fanTree({x, y, w, h, branch, depth})` (`.grow(t, perLevel, tone)`, `.out`) |
@@ -116,7 +124,7 @@ World coordinates are 1920x1080 in `#world`; HUD coordinates are screen pixels.
 point on the subject where its piece appears, and draw that piece as the copy lands.
 
 ```js
-const D = K.decoder({ rows: F.input, y: 230 });
+const D = K.decoder({ rows: F.input, y: 206 });
 trip.forEach((s, i) => D.tok('e' + i, 1, s));
 D.show(K.chapter(1).start - 0.2);
 const t0 = K.cue(L.p1, 'each flight');
@@ -139,7 +147,7 @@ line `Q.answer(L.a1.voiceAt)`.
 fire the matching edge on the graph at the same moment (`G.fire(E(0, 1), t - 0.2, 'good')`), so the table and the
 subject tell the same story.
 
-**Code walkthrough synced to the voice**: reveal in chunks as the chapter starts, then move the highlight with
+**Code walkthrough synced to the voice**: reveal in chunks as the chapter sting leaves (`ch(5) + 0.35` on), then move the highlight with
 cues: `P.focus(K.cue(L.c1, 'round zero'), [6, 7])`, `P.focus(K.cue(L.c1, 'round one'), [10, 11])`; fill the dry-run
 table on the same cues.
 
@@ -215,6 +223,8 @@ Other CLI tools that help while building: `npx hyperframes validate` (JS errors,
 | `KIT.cue: "..." is not in the say of p4` | cue phrase must be a substring of `say` (spoken words, not `cap`) | quote the spoken text |
 | Snapshot files are `frame-NN-at-Ts.png` in `snapshots/` | CLI default | use `--stills`, which renames them to `<start>-<id>.png` in `stills/` |
 | Text blurry at the tilt | 3D-transformed text is resampled | keep reading text (code, tables, questions) in `#hud`, not in `#world` |
+| legibility.py fails a text that reads fine in the film | it was still fading or popping in at the line's still (65% into the voice), or a world label shrank with a zoomed-out shot | land entrances well before the still (start them earlier, shorten them); size world text with `K.wfs`/`K.wscale` so it keeps `tok.size.world` on screen |
+| A chapter sting covers content | content outside the faded layers (`#cam`, `#hud`), such as a title card in `#cards`, is still on screen when the card enters (last word + 0.3) | put subject content in the world or the HUD (the kit fades both around every card), or hide the overlay by the previous chapter's last word |
 | `--check` reports a deliberate overlap (a badge on purpose over a panel) | the audit cannot know intent | put `data-layout-allow-overlap` (or `-overflow`, `-occlusion`) on that text element; `K.decor(el)` for pure decoration |
 | A full-frame overlay makes every text "occluded" in `--check` | a gradient with alpha > 0.6 counts as opaque | draw such overlays as pseudo-elements (`#fx.vig::after`), which hit-testing ignores |
 | `hyperframes render` warns about missing browser | `HYPERFRAMES_BROWSER_PATH` unset | the render script sets it to the sandbox headless shell |

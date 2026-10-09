@@ -31,6 +31,46 @@ def frontmatter(text):
     return out
 
 
+FALLBACK_USED = False
+
+
+def yaml_errors(text):
+    """Strict YAML problems in the frontmatter. Claude Code reads it leniently, but strict parsers (the skills
+    CLI, uploads) reject a plain value containing ": " (hyperframes and revideo did, until 2026-10-07)."""
+    m = re.match(r"^---\n(.*?)\n---", text, re.DOTALL)
+    if not m:
+        return []
+    try:
+        import yaml
+    except ImportError:
+        yaml = None
+    if yaml is not None:
+        try:
+            d = yaml.safe_load(m.group(1))
+            return [] if isinstance(d, dict) else ["frontmatter is not a YAML mapping"]
+        except yaml.YAMLError as e:
+            return [f"frontmatter is not valid YAML: {str(e).splitlines()[0]}"]
+    global FALLBACK_USED
+    FALLBACK_USED = True
+    errs = []
+    for line in m.group(1).splitlines():
+        km = re.match(r"^([A-Za-z_-]+):[ \t]*(.*)$", line)
+        if not km or not km.group(2) or km.group(2)[0] in "|>":
+            continue
+        v = km.group(2)
+        if v[0] in "\"'":
+            q = v[0]
+            body = v[1:]
+            # a quoted scalar ends with the same quote (an inner quote is doubled for ' or backslash-escaped for ")
+            ok = (re.fullmatch(r'(?:[^"\\]|\\.)*"', body) if q == '"' else re.fullmatch(r"(?:[^']|'')*'", body))
+            if not ok:
+                errs.append(f"frontmatter {km.group(1)!r}: unterminated or badly escaped {q}-quoted value")
+            continue
+        if ": " in v or v.endswith(":") or " #" in v or v[0] in "-?:,[]{}#&*!%@`":
+            errs.append(f"frontmatter {km.group(1)!r} needs quotes: a plain YAML value cannot contain ': ' or ' #'")
+    return errs
+
+
 def validate(path):
     """The same rules the skill-creator validator and the claude.ai upload apply."""
     errs = []
@@ -49,6 +89,7 @@ def validate(path):
         errs.append(f"name {name!r} differs from folder {os.path.basename(path)!r}")
     if not desc or len(desc) > 1024 or "<" in desc or ">" in desc:
         errs.append(f"description missing, over 1024 chars, or has angle brackets ({len(desc)} chars)")
+    errs += yaml_errors(open(md, encoding="utf-8").read())
     if "{{" in open(md, encoding="utf-8").read():
         errs.append("unfilled {{...}} placeholder in SKILL.md")
     nested = [os.path.join(dp, "SKILL.md") for dp, dns, fns in os.walk(path)
@@ -84,6 +125,9 @@ def main():
                     z.write(full, os.path.relpath(full, skills_dir))
                     count += 1
         print(f"ok   {n}: {count} files, {os.path.getsize(out) / 1e6:.2f} MB -> dist/{n}.skill")
+    if FALLBACK_USED:
+        print("note: PyYAML is not installed, so the frontmatter was checked with the built-in fallback (quoted values"
+              " terminated, plain values without ': ' or ' #'); install pyyaml for the full parser, as CI does")
     sys.exit(1 if bad else 0)
 
 

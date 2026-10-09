@@ -93,13 +93,17 @@ the previous one is at that moment, so seeking any `t` in any order gives the sa
   `el` (degrees above), `fov`, `frame [fx, fy]` (where the target lands on screen, `[0.5, 0.5]` = centre; a lens
   shift, not a turn), `drift` (slow float, 0 = locked). `cam.shot(tl, time, SHOT.x, d = 1.4, ease)` moves there
   (d 0 = cut); `cam.shake(tl, time, d, amount)`; `cam.fit(points, [l, t, r, b], {az, el})` returns a shot that
-  fits those points into that box of the 1920x1080 frame. `cam.shot(tl, at('b1'), cam.fit(g.bounds(), [60, 150, 1140, 860], { az: -16, el: 52 }))`
+  fits those points into that box of the 1920x1080 frame. `cam.shot(tl, at('b1'), cam.fit(g.bounds(null, { flags: [0, 3] }), [96, 160, 1140, 860], { az: -16, el: 52 }))`
 - **`new Graph(stage, ui, { nodes, edges, pillar = 2.6, arc = 1 })`** - nodes `{ id, pos: [x, z], color, h }`
   on a board about -12..12 by -7..7; edges `[a, b, w, { labelAt, bend }]`. `g.n(id)` props: `rise` 0..1 (grow
   from the board), `glow`, `tone`, `dim`, `lift`, `value`/`valueOn`/`valueTone` (badge above), `tag`/`tagOn`/
   `tagTone` (flag below). `g.e(a, b)` props: `draw` 0..1, `glow` (GLOW.* levels; above 1 blooms), `tone`, `dim`,
-  `fire` 0..1 (a bead travels; outside 0..1 hidden), `label`, `labelOn`, `labelTone`. Helpers: `g.top(id)`,
-  `g.mid(a, b)`, `g.curve(a, b)`, `g.routePoint(route, u)`, `g.bounds(ids?)`. `tl.to(g.e(0, 1), { draw: 1 }, at('p1'), 0.6)`
+  `fire` 0..1 (a bead travels; outside 0..1 hidden), `label`, `labelOn`, `labelTone`, `labelPop` (pulse it when the
+  label changes: `tl.set` the new label, then `tl.pulse(g.e(a, b), { labelPop: 1 }, t, 0.45)`). Weight tags are
+  32 px; move one with `labelAt` when it sits on a pillar or next to another tag. Helpers: `g.top(id)`,
+  `g.mid(a, b)`, `g.curve(a, b)`, `g.routePoint(route, u)`, `g.bounds(ids?, { flags })` (islands, pillars with
+  their badges, arcs with their weight tags, and the flags of the node ids in `flags`, so `cam.fit` keeps all of
+  them on screen). `tl.to(g.e(0, 1), { draw: 1 }, at('p1'), 0.6)`
 - **`new Token(stage, g, { color, ghost, size })`** - props `route` (set it), `u` 0..route.length-1 (one unit per
   flight), `on`, `jump` (tween 0 -> 1 = one hop), `hop` (arc height), `shake` 0..1 (a "no" wobble), `x y z`
   offsets; `tok.where()` = its position. `tl.to(tok.p, { u: 2 }, at('p4'), 2, 'inOut')`
@@ -113,15 +117,20 @@ Overlay (DOM, crisp at any size; text accepts `**bold**` and `^(superscript)` vi
   "01 THE PROBLEM" corner tag. Automatic from TIMING.
 - **`new TitleCard(ui, { kicker, title, title2, sub })`** - props `on`, `k` (entrance 0..1).
 - **`new Card(ui, { kicker, big, small, top })`** - centred card (recap, definitions); prop `on`.
-- **`new QuestionCard(ui, { n, text }).countdown(tl, 'q1', until)`** - shows at the question's voice, the ring
-  and number count down its think pause, hides at `until`.
-- **`new CodePanel(ui, { code, file, x, y, w, size })`** - syntax-coloured C++, ligatures off, wraps with a
-  hanging indent. Props `on`, `shown` (lines revealed), `active` (1-based line), `hl`. `code.reveal(tl, n, time)`,
-  `code.focus(tl, 9, time)` (the highlight bar glides to line 9).
+- **`new QuestionCard(ui, { n, text }).countdown(tl, 'q1', until, { from })`** - shows at the question's voice
+  (or at `from`; pass `{ from: enter('q1') }` when the question opens a chapter), the ring and number count down
+  its think pause, hides at `until`.
+- **`new CodePanel(ui, { code, file, x, y, w, size = 30, lh = 1.36 })`** - syntax-coloured C++, ligatures off.
+  Keep `size` at 30-36 (the quality bar's code size): indent with 2 spaces and give the panel about 1040 px so
+  most lines fit; a line too long wraps and continues 2ch right of its own indent. Comments are `C.comment`,
+  dimmer than code but about 7:1. Props `on`, `shown` (lines revealed), `active` (1-based line), `hl`.
+  `code.reveal(tl, n, time)`, `code.focus(tl, 9, time)` (the highlight bar glides to line 9).
 - **`new ArrayRow(ui, { label, values, heads, x, y })`** - a DP/dist row. `row.write(tl, i, v, time, tone)`
   flashes and writes a cell; `row.cell(i)` props `v`, `flash`, `tone`.
-- **`new Ladder(ui, { rungs: [{ name, time, space, cost, tone }], x, y })`** - complexity ladder; `lad.rung(i)`
-  props `on`, `hi`; `lad.p` props `on`, `pick` (rung index), `pickOn` (the "INTERVIEW PICK" stamp).
+- **`new Ladder(ui, { rungs: [{ name, time, space, cost, tone }], x, y })`** - complexity ladder, 880 px wide
+  (put it at x 944 for the right half); a rung takes no room until its `on` rises, so the panel grows rung by
+  rung. `lad.rung(i)` props `on`, `hi`; `lad.p` props `on`, `pick` (rung index), `pickOn` (the "INTERVIEW PICK"
+  stamp, which hangs below the picked rung's right corner, clear of its text).
 - **`new Burst(ui, { text: '700!', tone, world: () => v3 | pos: [x, y], size })`** - comic burst;
   `burst.pop(tl, time, hold)`.
 - **`chip(ui, { world: () => v3 | pos: [x, y], text, tone, cls: 'chip big', format: (n) => ..., offset, pivot })`**
@@ -131,21 +140,36 @@ Overlay (DOM, crisp at any size; text accepts `**bold**` and `^(superscript)` vi
   `dec.row(i).on`, `dec.tok(id)` props `hi`, `sent`, `fly`; `dec.target(id, () => g.top(1)).send(tl, id, time)`
   flies a copy of the token into the 3D scene.
 - **`new RecTree(ui, { tree: [0, [1, [2], [3]]], title, x, y, w, h })`** - recursion tree; `tree.level(tl, depth,
-  time)` reveals a level; `tree.node(i)` props `on`, `tone`, `note` (breadth-first order).
+  time)` reveals a level; `tree.node(i)` props `on`, `tone`, `note`, `noteOn` (breadth-first order). A note is a
+  30 px verdict under a leaf ('700 ✓') in its tone lightened toward white: `tl.set` the note with `noteOn: 0`,
+  then tween `noteOn` to 1 with the leaf, so it never switches mid-fade.
 
 ## Recipes
 
 Small helpers at the top of `buildFilm` in `film.js` (`light`, `fire`, `fly`, `teleport`, `resetEdges`,
-`badges`, `badgesOff`) cover most beats; copy them into a new film.
+`badge`, `badges`, `badgesOff`, `relabel`, `enter`, `leave`) cover most beats; copy them into a new film.
 
-**Decode an input** (p1): show the decoder, raise one pillar per node, then per flight show its row and send it.
+**Text that lands before the still.** Line stills are taken 65% into each line's voice and chapter stills 45%
+into the chapter; anything still fading in then is a timing bug, not a legibility one. Let rows, badges and
+notes land a beat before the words that name them. A badge or label that changes text switches with `tl.set`
+at the start of its tween (`badge(i, value, tone, time)`, `relabel(a, b, label, tone, time)`), never at the end.
+
+**Chapter banners.** The banner sweeps in 0.78 s before a chapter starts and sweeps out 0.5-0.8 s into it.
+Nothing may sit under it: a chapter's panels and badges leave by `leave(id)` (= `end(id) - 0.35`, with a fade of
+0.3 s or less) on its last line, and the next chapter's panels enter at `enter(id)` (= `start(id) + 0.7`, once
+the banner has gone) on its first; the 3D subject may change behind the banner. Check in motion after the
+render: `ffmpeg -ss <start-0.6> -t 1.6 -i build/silent.mp4 -vf fps=10,scale=960:-1,tile=4x4 -frames:v 1 chN.jpg`
+for every chapter.
+
+**Decode an input** (p1): show the decoder as the banner leaves, raise one pillar per node, land the flight rows,
+then send each flight from its row into its arc.
 
 ```js
-tl.to(dec.p, { on: 1 }, start('p1') - 0.1, 0.45);
-NODES.forEach((n, i) => tl.to(g.n(n.id), { rise: 1 }, at('p1', 0.12) + i * 0.13, 0.65, 'outBack'));
+tl.to(dec.p, { on: 1 }, enter('p1'), 0.4);
+NODES.forEach((n, i) => tl.to(g.n(n.id), { rise: 1 }, at('p1', 0.12) + i * 0.13, 0.65, 'outBack'));   // behind the banner
+EDGES.forEach((_, i) => tl.to(dec.row(2 + i), { on: 1 }, word('p1', 'Each flight') - 0.2 + i * 0.08, 0.3));
 EDGES.forEach(([a, b], i) => {
-  const t0 = word('p1', 'Each flight') + 0.15 + i * 0.32;
-  tl.to(dec.row(2 + i), { on: 1 }, t0 - 0.1, 0.3);
+  const t0 = word('p1', 'Each flight') + 0.15 + i * 0.32;   // every row is in before the first flyer leaves
   dec.target(`f${i}`, () => g.mid(a, b)).send(tl, `f${i}`, t0, 0.55);
   tl.to(g.e(a, b), { draw: 1, labelOn: 1 }, t0 + 0.5, 0.6, 'out');
 });
@@ -169,15 +193,16 @@ token: `fire(1, 3, t, 0.5, C.bad); light([[1, 3]], 'dim', t + 0.5); chip(ui, { w
 'not this round', tone: C.bad, pivot: [-50, 0] })`, `tl.pulse(tok.p, { shake: 1 }, t, 0.6)`.
 
 **Think countdown** (q1): `new QuestionCard(ui, { n: 1, text }).countdown(tl, 'q1', at('a1') - 0.1)` and a
-camera shot that puts the graph under the card: `cam.fit(g.bounds(), [260, 400, 1660, 880], { az: -4, el: 42 })`.
+camera shot that puts the graph under the card: `cam.fit(g.bounds(), [260, 410, 1660, 880], { az: -4, el: 42 })`.
 Keep something moving during the pause (a pulse on the edges in question).
 
 **DP row update** (q2/a2, c1): two `ArrayRow`s (`dist`, `next`); each relaxation fires the edge, then
 `next.write(tl, v, value, t + 0.6)` and the node badge `tl.to(g.n(v), { value: '100', valueTone: C.good }, ...)`.
 Copy with `dist.write(...)` per cell at the end of the round.
 
-**Code walkthrough synced to lines** (c1): `code.reveal` in chunks at the line's start, then `code.focus(tl, n,
-word('c1', 'Round zero') - 0.3)` before each spoken step, and the matching 3D action right after it.
+**Code walkthrough synced to lines** (c1): `code.reveal(tl, 15, enter('c1') + 0.05, 0.6)` (the lines cascade in,
+all shown before the first focus), then `code.focus(tl, n, word('c1', 'Round zero') - 0.3)` before each spoken
+step, and the matching 3D action right after it.
 
 **Camera moves**: one `cam.shot` per line (dolly in on the subject of the sentence, orbit 10-30 degrees between
 beats, pull back for recaps). Hand-tune shots that show the board alone (`{ target, dist, az, el }`); solve every

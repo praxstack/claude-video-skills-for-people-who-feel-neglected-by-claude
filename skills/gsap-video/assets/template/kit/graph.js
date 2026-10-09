@@ -101,9 +101,10 @@
       const pillG = K.svg('g', { transform: `translate(${f1(mid[0])},${f1(mid[1])})` }, gLabels);
       const pill = K.svg('g', { 'data-k': `weight ${id}` }, pillG);
       const label = e.label ?? (e.w !== undefined ? String(e.w) : '');
-      const pw = Math.max(62, label.length * 20 + 32);
-      const prect = K.svg('rect', { x: -pw / 2, y: -25, width: pw, height: 50, rx: 25, class: 'pill-rect' }, pill);
-      const ptxt = K.svg('text', { y: 11, 'text-anchor': 'middle', class: 'pill-text mono' }, pill);
+      // weights are 36 px in world space so they stay >= 28 px on screen at camera scale 0.8 (frame the graph no smaller)
+      const pw = Math.max(72, K.textW(label, '700 36px "JetBrains Mono"') + 34);
+      const prect = K.svg('rect', { x: -pw / 2, y: -29, width: pw, height: 58, rx: 29, class: 'pill-rect' }, pill);
+      const ptxt = K.svg('text', { y: 13, 'text-anchor': 'middle', class: 'pill-text mono' }, pill);
       ptxt.textContent = label;
       K.init(base, { drawSVG: '0%', autoAlpha: 0 });
       K.init(head, { autoAlpha: 0, scale: 0.4, transformOrigin: '50% 50%' });
@@ -114,7 +115,7 @@
     });
     G.edge = (id) => { const e = G.edges[id]; if (!e) throw new Error(`graph has no edge "${id}" (edges: ${Object.keys(G.edges).join(' ')})`); return e; };
     /** A world point beside edge id's weight pill, `d` px outward from the graph's centre (for edge labels). */
-    G.beside = (id, d = 66) => { const e = G.edge(id); return [e.mid[0] + e.out[0] * d, e.mid[1] + e.out[1] * d]; };
+    G.beside = (id, d = 74) => { const e = G.edge(id); return [e.mid[0] + e.out[0] * d, e.mid[1] + e.out[1] * d]; };
     G.edgeBetween = (a, b) => G.edge(Object.keys(G.edges).find((k) => G.edges[k].from === String(a) && G.edges[k].to === String(b)) || eid(a, b));
 
     // ---------------------------------------------------------------- appearing
@@ -269,7 +270,7 @@
     /** A coloured flag pill beside a node, joined to it (SRC / DST). side: left | right | top | bottom. */
     G.flag = (id, text, color, t, side = 'left') => {
       const n = G.node(id), c = K.col(color);
-      const w = K.textW(text, '800 26px Inter') + 36, h = 48, gap = R + 16, len = 30;
+      const w = K.textW(text, '800 36px Inter') + 40, h = 58, gap = R + 16, len = 28;   // 36 px: >= 28 px on screen at scale 0.8
       const dir = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] }[side];
       const ax = n.p[0] + dir[0] * gap, ay = n.p[1] + dir[1] * gap;
       const bx = ax + dir[0] * len, by = ay + dir[1] * len;
@@ -277,8 +278,8 @@
       const py = side === 'top' ? by - h : side === 'bottom' ? by : by - h / 2;
       const g = K.svg('g', { 'data-k': `flag ${text}` }, gLabels);
       K.svg('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
-      K.svg('rect', { x: px, y: py, width: w, height: h, rx: 12, fill: c }, g);
-      const tx = K.svg('text', { x: px + w / 2, y: py + h / 2 + 9, 'text-anchor': 'middle', class: 'flag-text' }, g);
+      K.svg('rect', { x: px, y: py, width: w, height: h, rx: 14, fill: c }, g);
+      const tx = K.svg('text', { x: px + w / 2, y: py + h / 2 + 13, 'text-anchor': 'middle', class: 'flag-text' }, g);
       tx.textContent = text;
       K.init(g, { autoAlpha: 0, scale: 0.4, svgOrigin: `${ax} ${ay}` });
       K.to(g, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(2)' }, t);
@@ -288,16 +289,16 @@
     /** A small pill near a node (default: above it). Returns the element; hide it with K.fadeOut(el, t). */
     G.badge = (id, text, t, o = {}) => {
       const n = G.node(id);
-      return G.badgeAt([n.p[0] + (o.dx ?? 0), n.p[1] + (o.dy ?? -(R + 42))], text, t, o);
+      return G.badgeAt([n.p[0] + (o.dx ?? 0), n.p[1] + (o.dy ?? -(R + 46))], text, t, o);
     };
     /** The same pill at a world point (e.g. G.edge('01').mid for "flight 1"). */
     G.badgeAt = (p, text, t, o = {}) => {
       const c = K.col(o.color ?? 'amber');
-      const w = K.textW(text, '700 26px "JetBrains Mono"') + 30;
+      const w = K.textW(text, '700 32px "JetBrains Mono"') + 34;   // 32 px world: >= 26 px on screen at scale 0.8
       const g = K.svg('g', { transform: `translate(${f1(p[0])},${f1(p[1])})`, 'data-k': `badge ${text}` }, gLabels);
       const inner = K.svg('g', {}, g);
-      K.svg('rect', { x: -w / 2, y: -22, width: w, height: 44, rx: 10, fill: K.C.panel, stroke: c, 'stroke-width': 2.5 }, inner);
-      const tx = K.svg('text', { y: 9, 'text-anchor': 'middle', class: 'badge-text mono', fill: c }, inner);
+      K.svg('rect', { x: -w / 2, y: -26, width: w, height: 52, rx: 12, fill: K.C.panel, stroke: c, 'stroke-width': 2.5 }, inner);
+      const tx = K.svg('text', { y: 11.5, 'text-anchor': 'middle', class: 'badge-text mono', fill: c }, inner);
       tx.textContent = text;
       K.init(inner, { autoAlpha: 0, scale: 0.3, transformOrigin: '50% 50%' });
       K.pop(inner, t, 0.5);

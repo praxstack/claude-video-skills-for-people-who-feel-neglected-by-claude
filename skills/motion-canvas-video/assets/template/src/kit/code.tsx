@@ -1,4 +1,6 @@
 // Code panel: a window with syntax colours, ligatures off, chunked reveal and an active-line highlight.
+// Focus is shown by the bar and by colour: the active lines keep their full syntax colours, the others turn
+// a muted grey that still reads at 5.5:1 or more (quality bar: 4.5:1). Never fade context lines out.
 //
 //   const cp = new CodePanel({position: [-430, -40], width: 980, height: 700, title: 'solution.cpp', code: CPP});
 //   w.hud.add(cp.node);
@@ -11,9 +13,12 @@
 // Ligatures: JetBrains Mono turns != <= ++ into single glyphs. Any non-zero letterSpacing makes the canvas
 // draw them as separate characters; the panel always sets letterSpacing 0.01.
 import {Circle, Code, Node, Rect, Txt, lines as codeLines, type NodeProps} from '@motion-canvas/2d';
-import {Vector2, all, createSignal, easeInOutCubic, easeOutCubic, map, type ThreadGenerator} from '@motion-canvas/core';
+import {Color, Vector2, all, createSignal, easeInOutCubic, easeOutCubic, type ThreadGenerator} from '@motion-canvas/core';
 import {C, F, S, alpha, cpp} from './theme';
 import {panel} from './cards';
+
+/** the grey that unfocused code recedes to (5.1:1 on the panel by itself) */
+const RECEDE = '#938E86';
 
 export class CodePanel {
   public readonly node: Rect;
@@ -21,7 +26,7 @@ export class CodePanel {
   private readonly bar: Rect;
   private readonly full: string[];
   private readonly padX = 34;
-  private readonly padTop = 76;
+  private readonly padTop = 72;
   private shown = 0;
 
   public constructor(
@@ -36,7 +41,7 @@ export class CodePanel {
     this.node.add(new Circle({position: [-width / 2 + 30, -height / 2 + 30], size: 14, fill: '#FF5F57'}));
     this.node.add(new Circle({position: [-width / 2 + 54, -height / 2 + 30], size: 14, fill: '#FEBC2E'}));
     this.node.add(new Circle({position: [-width / 2 + 78, -height / 2 + 30], size: 14, fill: '#28C840'}));
-    this.node.add(new Txt({position: [0, -height / 2 + 30], text: title, fontFamily: F.mono, fontSize: 22, fill: C.muted, letterSpacing: 0.01}));
+    this.node.add(new Txt({position: [0, -height / 2 + 30], text: title, fontFamily: F.mono, fontSize: S.small, fill: C.muted, letterSpacing: 0.01}));
     this.node.add(new Rect({position: [0, -height / 2 + 56], width: width - 4, height: 2, fill: '#2A2930'}));
     // active-line bar (behind the code)
     this.bar = new Rect({
@@ -57,11 +62,12 @@ export class CodePanel {
       fontSize,
       letterSpacing: 0.01, // ligatures off
       code: '',
-      // unselected lines recede but stay readable
+      // unselected lines recede into a muted grey (colour, not transparency): every syntax colour mixed 60%
+      // towards RECEDE stays at 5.5:1 or more on the panel, the active line keeps its full colour
       drawHooks: {
         token(ctx, text, position, color, selection) {
-          ctx.fillStyle = color;
-          ctx.globalAlpha *= map(0.4, 1, selection);
+          const k = 0.6 * (1 - Math.max(0, Math.min(1, selection)));
+          ctx.fillStyle = k > 0.001 ? Color.lerp(color, RECEDE, k).css() : color;
           ctx.fillText(text, position.x, position.y);
         },
       },
@@ -79,10 +85,15 @@ export class CodePanel {
   public *hide(d = 0.4): ThreadGenerator {
     yield* this.node.opacity(0, d);
   }
-  /** Show the first `n` lines of the code (animated diff). reveal(Infinity) shows everything. */
+  /** Show the first `n` lines of the code (animated diff; d = 0 sets it at once). reveal(Infinity) shows everything. */
   public *reveal(n: number, d = 0.6): ThreadGenerator {
     this.shown = Math.min(this.full.length, n);
-    yield* this.code.code(this.full.slice(0, this.shown).join('\n'), d);
+    const text = this.full.slice(0, this.shown).join('\n');
+    if (d <= 0) {
+      this.code.code(text);
+      return;
+    }
+    yield* this.code.code(text, d);
   }
   /** Highlight line `ln` or the block [a, b] (0-based, inclusive). Other lines recede. */
   public *focus(ln: number | [number, number], d = 0.4): ThreadGenerator {

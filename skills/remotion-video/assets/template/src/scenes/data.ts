@@ -32,7 +32,7 @@ export const PLACE: Record<string, Place> = {
   question: {x: 960, y: 655, s: 0.7, o: 1},
   question2: {x: 520, y: 665, s: 0.62, o: 1},
   ladder: {x: 1505, y: 560, s: 0.58, o: 1},
-  code: {x: 1530, y: 335, s: 0.56, o: 1},
+  code: {x: 1562, y: 342, s: 0.5, o: 1}, // right column above the dry-run table; tags stay 30 px (Graph minPx)
   outro: {x: 640, y: 500, s: 0.86, o: 1},
 };
 

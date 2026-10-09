@@ -33,6 +33,34 @@ def sha(path, n=16):
     return h.hexdigest()[:n]
 
 
+def symlinks_under(src):
+    """Symlinks anywhere in the source tree (outside the skipped caches): copying through them would put files
+    from outside the project into a folder meant to be shared."""
+    out = []
+    for dp, dn, fn in os.walk(src):
+        dn[:] = [d for d in dn if d not in SKIP]
+        for n in dn + fn:
+            if os.path.islink(os.path.join(dp, n)):
+                out.append(os.path.relpath(os.path.join(dp, n), src))
+    return out
+
+
+def unsafe_dest(root, dest, inside):
+    """Why the deliver folder must not be written to, or None. Checked before anything is copied: the folder is
+    emptied and refilled, so a symlink in its path would redirect deletes and writes outside the project.
+    A relative deliver path (the default) must resolve inside the project; an absolute one the user chose with --to
+    may live anywhere, but neither the folder nor its source/ may be a symlink."""
+    sd = os.path.join(dest, "source")
+    for p in (dest, sd):
+        if os.path.islink(p):
+            return f"{p} is a symlink; refusing to delete or write through it"
+    if inside:
+        real_root, real_dest = os.path.realpath(root), os.path.realpath(dest)
+        if os.path.commonpath([real_root, real_dest]) != real_root:
+            return f"the deliver folder resolves outside the project ({real_dest}); refusing to write there"
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
@@ -46,7 +74,11 @@ def main():
         cfg["deliver"] = os.path.abspath(a.to)
         json.dump(st, open(sp, "w"), indent=1, ensure_ascii=False)
     dest = cfg.get("deliver", "deliver")
+    inside = not os.path.isabs(dest)
     dest = dest if os.path.isabs(dest) else os.path.join(root, dest)
+    why = unsafe_dest(root, dest, inside)
+    if why:
+        sys.exit(why)
     final = os.path.join(root, cfg.get("final", f"out/{slug}.mp4"))
     rep = json.load(open(os.path.join(root, "qa", "report.json")))
     if rep.get("video_sha") != sha(final) or not rep.get("pass"):
@@ -68,11 +100,15 @@ def main():
         shutil.copy2(os.path.join(root, src), os.path.join(dest, name))
     shutil.copy2(os.path.join(HERE, "edge_voice_swap.py"), os.path.join(dest, "edge_voice_swap.py"))
 
+    src = os.path.join(root, cfg.get("source", "source"))
+    links = symlinks_under(src)
+    if links:
+        sys.exit("the scene source holds symlinks, which would copy files from outside the project into the deliverable; "
+                 "replace them with real files: " + ", ".join(links[:5]))
     sd = os.path.join(dest, "source")
     if os.path.isdir(sd):
-        shutil.rmtree(sd)
-    src = os.path.join(root, cfg.get("source", "source"))
-    shutil.copytree(src, sd, ignore=lambda d, names: [n for n in names if n in SKIP or n.endswith((".mp4", ".mov"))])
+        shutil.rmtree(sd)  # unsafe_dest() already refused a symlinked deliver/ or deliver/source
+    shutil.copytree(src, sd, symlinks=True, ignore=lambda d, names: [n for n in names if n in SKIP or n.endswith((".mp4", ".mov"))])
     for f in ("brief.md", "script.json", "timing.json"):
         shutil.copy2(os.path.join(root, f), os.path.join(sd, f))
     vs = os.path.join(sd, "pipeline")

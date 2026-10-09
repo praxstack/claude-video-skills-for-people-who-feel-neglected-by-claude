@@ -1,0 +1,11 @@
+{
+ "tool": "handdrawn",
+ "films": [
+  {
+   "file": "lc787-mini-handdrawn.mp4",
+   "bytes": 30393728,
+   "sha256": "bc0d5917f0d1b0743ae1db3bbf675c8051dc2c63fb141a9e0c4ee95bf21cf703"
+  }
+ ],
+ "missing": []
+}

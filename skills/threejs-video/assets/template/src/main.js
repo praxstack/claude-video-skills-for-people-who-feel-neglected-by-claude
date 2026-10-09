@@ -41,7 +41,7 @@ function cssVars() {
   const r = document.documentElement.style;
   const set = (k, v) => r.setProperty(k, v);
   set('--f-ui', FONT.ui); set('--f-mono', FONT.mono); set('--f-comic', FONT.comic);
-  set('--ink', C.ink); set('--ink-soft', C.inkSoft); set('--ink-faint', C.inkFaint); set('--panel', C.panel); set('--panel-line', C.panelLine);
+  set('--ink', C.ink); set('--ink-soft', C.inkSoft); set('--ink-faint', C.inkFaint); set('--comment', C.comment); set('--panel', C.panel); set('--panel-line', C.panelLine);
   set('--outline', C.outline); set('--hot', C.hot); set('--good', C.good); set('--bad', C.bad); set('--cool', C.cool); set('--gold', C.gold); set('--token', C.token);
 }
 
@@ -85,4 +85,11 @@ function preview(renderFrame, t0) {
 }
 
 window.TOTAL = TOTAL;
-window.READY = init().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f66;position:absolute;top:0;left:0;font:20px monospace;white-space:pre-wrap;z-index:9">${String(e.stack || e)}</pre>`); throw e; });
+window.READY = init().catch((e) => {
+  console.error(e);
+  const pre = document.createElement('pre'); // textContent: the stack can quote narration text, which is data, not markup
+  pre.style.cssText = 'color:#f66;position:absolute;top:0;left:0;font:20px monospace;white-space:pre-wrap;z-index:9';
+  pre.textContent = String(e.stack || e);
+  document.body.appendChild(pre);
+  throw e;
+});

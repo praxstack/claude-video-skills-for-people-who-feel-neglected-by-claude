@@ -1,0 +1,31 @@
+0000.4-i1.png: 5 texts, 0 failing, 0 close calls
+0003.6-p1.png: 10 texts, 0 failing, 0 close calls
+0006.8-p2.png: 13 texts, 0 failing, 0 close calls
+0009.6-p3.png: 17 texts, 0 failing, 0 close calls
+0012.6-p4.png: 12 texts, 0 failing, 0 close calls
+0018.8-b1.png: 9 texts, 0 failing, 0 close calls
+0023.2-q1.png: 10 texts, 0 failing, 0 close calls
+0028.1-a1.png: 11 texts, 0 failing, 0 close calls
+0030.6-q2.png: 10 texts, 0 failing, 0 close calls
+0035.9-a2.png: 11 texts, 0 failing, 0 close calls
+0039.6-x1.png: 20 texts, 0 failing, 0 close calls
+0043.1-x2.png: 21 texts, 0 failing, 0 close calls
+0049.7-c1.png: 29 texts, 0 failing, 0 close calls
+0056.7-o1.png: 9 texts, 1 failing, 0 close calls
+    FAIL contrast 4.25:1 < 4.5              "Copy beforeyouupdate."
+t0003.58.png: 7 texts, 0 failing, 0 close calls
+t0016.40.png: 13 texts, 0 failing, 0 close calls
+t0018.78.png: 7 texts, 0 failing, 0 close calls
+t0019.60.png: 8 texts, 0 failing, 0 close calls
+t0023.14.png: 6 texts, 0 failing, 0 close calls
+t0024.00.png: 9 texts, 0 failing, 0 close calls
+t0037.80.png: 12 texts, 0 failing, 0 close calls
+t0038.00.png: 13 texts, 0 failing, 0 close calls
+t0039.52.png: 7 texts, 0 failing, 0 close calls
+t0040.30.png: 14 texts, 0 failing, 0 close calls
+t0048.20.png: 22 texts, 0 failing, 0 close calls
+t0049.66.png: 5 texts, 0 failing, 0 close calls
+t0056.00.png: 31 texts, 0 failing, 0 close calls
+
+341 texts in 27 images; 1 break a rule; smallest 28 px
+marked copies in /home/claude/work/runs/hyperframes/stills/legibility/ (red = breaks a rule, amber = close call); open them

@@ -5,7 +5,7 @@ import {
   all, createSignal, delay, easeInBack, easeInCubic, easeInOutCubic, easeOutBack, easeOutCubic, sequence,
   ThreadGenerator, tween, Vector2, waitFor,
 } from '@revideo/core';
-import {C, F} from './theme';
+import {C, F, inkOf} from './theme';
 import {onFrame, rng} from './time';
 import {measure} from './text';
 import type {Stage} from './stage';
@@ -15,9 +15,12 @@ export {shake} from './graph';
  * Comic burst: a jagged star with a word in a comic face, popping with overshoot and speed lines.
  *   yield* burst(st.fx, '700!', {x: 420, y: -260});
  * It removes itself after `hold` seconds. Spawn it (`yield burst(...)`, no star) to keep animating meanwhile.
+ * The speed lines reach about 1.8x the star's half-width; in a crowded frame (code beside a table) pass
+ * `rays: false` so they do not cross text, and put the star in an empty corner.
  */
 export function* burst(parent: Node, text: string, o: {
   x?: number; y?: number; size?: number; color?: string; ink?: string; rot?: number; hold?: number; seed?: number;
+  rays?: boolean;
 } = {}): ThreadGenerator {
   const size = o.size ?? 104, color = o.color ?? C.gold, ink = o.ink ?? '#1A0E08';
   const r = rng(o.seed ?? text.length * 7 + 3);
@@ -42,7 +45,7 @@ export function* burst(parent: Node, text: string, o: {
   const word = new Txt({text, fontFamily: face, fontWeight: weight, fontStyle: digits ? 'italic' : 'normal', fontSize: size, fill: ink,
     y: size * 0.04, letterSpacing: digits ? 0 : 1});
   const rays = new Node({});
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < (o.rays === false ? 0 : 12); i++) {
     const a = (i / 12) * Math.PI * 2 + r() * 0.2;
     const d0 = new Vector2(Math.cos(a) * rx * 1.25, Math.sin(a) * ry * 1.3);
     const d1 = d0.scale(1.45);
@@ -87,7 +90,7 @@ export function* fly(st: Stage, text: string, from: Node | Vector2, to: Node | V
   const size = o.size ?? 34, d = o.d ?? 0.8;
   const pill = new Rect({position: a, layout: true, padding: [4, 12], radius: 10, fill: 'rgba(24,23,28,0.95)',
     stroke: o.color ?? C.acc, lineWidth: 2, shadowColor: o.color ?? C.acc, shadowBlur: 22});
-  pill.add(new Txt({text, fontFamily: o.family ?? F.mono, fontWeight: 700, fontSize: size, fill: o.color ?? C.acc, letterSpacing: 0.01}));
+  pill.add(new Txt({text, fontFamily: o.family ?? F.mono, fontWeight: 700, fontSize: size, fill: inkOf(o.color ?? C.acc), letterSpacing: 0.01}));
   st.top.add(pill);
   const ctrl = a.add(b).scale(0.5).add([0, -(o.arc ?? 160)]);
   const s1 = (o.toSize ?? size) / size;

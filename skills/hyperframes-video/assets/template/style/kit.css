@@ -35,13 +35,13 @@ svg text.mono { font-family: var(--f-mono); font-variant-ligatures: none; font-f
 #caps { z-index: 60; }
 
 /* ---------- chrome: header, chapter pips, progress ---------- */
-.brand { position: absolute; left: 96px; top: 92px; display: flex; align-items: center; gap: 16px; font-size: 26px; white-space: nowrap; }
+.brand { position: absolute; left: 96px; top: 90px; display: flex; align-items: center; gap: 16px; font-size: var(--s-label); white-space: nowrap; }
 .brand .tag { font-family: var(--f-mono); font-weight: 700; color: var(--accent); letter-spacing: 0.06em; }
-.brand .sep { width: 2px; height: 24px; background: var(--line2); }
+.brand .sep { width: 2px; height: 28px; background: var(--line2); }
 .brand .name { color: var(--mute); font-weight: 500; }
-.chtag { position: relative; height: 44px; display: flex; align-items: center; gap: 12px; white-space: nowrap; }
-.chtag .n { font-family: var(--f-comic); font-size: 34px; letter-spacing: 0.04em; padding-top: 4px; }
-.chtag .t { font-family: var(--f-display); font-weight: 800; font-style: italic; font-size: 26px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); }
+.chtag { position: relative; height: 48px; display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.chtag .n { font-family: var(--f-comic); font-size: 38px; letter-spacing: 0.04em; padding-top: 4px; }
+.chtag .t { font-family: var(--f-display); font-weight: 800; font-style: italic; font-size: var(--s-label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); }
 .pips { position: absolute; right: 96px; top: 96px; display: flex; gap: 10px; align-items: center; }
 .pip { width: 46px; height: 8px; border-radius: 4px; background: var(--line2); position: relative; overflow: hidden; }
 .pip i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); }
@@ -57,7 +57,7 @@ svg text.mono { font-family: var(--f-mono); font-variant-ligatures: none; font-f
 .sting .num { position: relative; font-family: var(--f-comic); font-size: 168px; line-height: 1; color: var(--c); padding-top: 18px; }
 .sting .ttl { position: relative; display: flex; flex-direction: column; gap: 6px; }
 .sting .ttl b { font-family: var(--f-display); font-weight: 900; font-style: italic; font-size: 86px; letter-spacing: -0.01em; text-transform: uppercase; line-height: 0.95; }
-.sting .ttl span { font-family: var(--f-mono); font-size: 26px; letter-spacing: 0.28em; color: var(--mute); text-transform: uppercase; }
+.sting .ttl span { font-family: var(--f-mono); font-size: var(--s-label); letter-spacing: 0.24em; color: var(--mute); text-transform: uppercase; }
 
 /* ---------- captions ---------- */
 #caps.scrim::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 250px; background: linear-gradient(to bottom, rgba(5,5,7,0) 0%, rgba(5,5,7,0.72) 70%, rgba(5,5,7,0.82) 100%); }
@@ -70,13 +70,13 @@ svg text.mono { font-family: var(--f-mono); font-variant-ligatures: none; font-f
   box-shadow: 0 24px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.03) inset, 0 2px 0 rgba(255,255,255,0.05) inset; }
 .chip { position: absolute; display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; border-radius: 999px; padding: 8px 20px; font-size: var(--s-chip); font-weight: 600;
   background: var(--panel2); border: 2px solid var(--line2); box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
-.lbl { font-family: var(--f-mono); font-variant-ligatures: none; font-size: 26px; letter-spacing: 0.08em; color: var(--mute); white-space: nowrap; }
+.lbl { font-family: var(--f-mono); font-variant-ligatures: none; font-size: var(--s-label); letter-spacing: 0.08em; color: var(--mute); white-space: nowrap; }
 .hlbox { position: absolute; border-radius: 10px; opacity: 0; }
 
 /* decoder (raw input text) */
 .decoder { position: absolute; }
 .decoder .row { position: absolute; white-space: pre; color: var(--ink); }
-.decoder .id { color: var(--mute); } .decoder .pn { color: #a19b90; } .decoder .nu { color: var(--ink); }
+.decoder .id { color: var(--mute); } .decoder .pn { color: var(--mute); } .decoder .nu { color: var(--ink); }
 
 /* question card */
 .qcard { position: absolute; display: flex; align-items: center; gap: 26px; padding: 24px 36px 24px 26px; }
@@ -88,13 +88,14 @@ svg text.mono { font-family: var(--f-mono); font-variant-ligatures: none; font-f
 
 /* code panel */
 .code { position: absolute; overflow: hidden; }
-.code .bar { position: absolute; left: 0; right: 0; top: 0; height: 58px; border-bottom: 2px solid var(--line); }
-.code .dot { position: absolute; top: 22px; width: 14px; height: 14px; border-radius: 50%; }
-.code .fname { position: absolute; left: 112px; top: 14px; font-size: 26px; color: var(--mute); }
+.code .bar { position: absolute; left: 0; right: 0; top: 0; height: 56px; border-bottom: 2px solid var(--line); }
+.code .dot { position: absolute; top: 21px; width: 14px; height: 14px; border-radius: 50%; }
+.code .fname { position: absolute; left: 112px; top: 9px; font-size: var(--s-label); color: var(--mute); }
 .code .ln { position: absolute; left: 0; white-space: pre; color: var(--ink); }
-.code .ln .no { display: inline-block; text-align: right; color: #7a7482; }
+/* line numbers stay at full strength (5.9:1) while code lines step back; a wrapped continuation has an empty number */
+.code .ln .no { display: inline-block; text-align: right; color: #9A94A3; }
 .code .cursor { position: absolute; left: 10px; border-radius: 10px; opacity: 0; }
-.tk-kw { color: #FF8A5C; } .tk-ty { color: #7FB2FF; } .tk-nu { color: #FFC857; } .tk-cm { color: #7d776e; font-style: italic; }
+.tk-kw { color: #FF8A5C; } .tk-ty { color: #7FB2FF; } .tk-nu { color: #FFC857; } .tk-cm { color: #B4AEA3; font-style: italic; } /* comments 7.8:1, 5.4:1 stepped back */
 .tk-fn { color: #7BE3B5; } .tk-st { color: #E3A6FF; } .tk-op { color: #c9c3b8; }
 
 /* table / array rows */
@@ -107,8 +108,8 @@ svg text.mono { font-family: var(--f-mono); font-variant-ligatures: none; font-f
 /* complexity ladder */
 .ladder { position: absolute; }
 .rung { position: absolute; left: 0; border-radius: 18px; }
-.rung .nm { position: absolute; left: 28px; top: 16px; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
-.rung .cx { position: absolute; left: 28px; top: 62px; font-family: var(--f-mono); font-variant-ligatures: none; font-size: 27px; color: var(--mute); white-space: nowrap; }
+.rung .nm { position: absolute; left: 28px; top: 12px; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.rung .cx { position: absolute; left: 28px; top: 60px; font-family: var(--f-mono); font-variant-ligatures: none; font-size: var(--s-label); color: #C4BEB3; white-space: nowrap; }
 .rung .cx b { font-weight: 700; }
 .rung .bar { position: absolute; right: 28px; top: 32px; height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
 .rung .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; transform-origin: 0 50%; }

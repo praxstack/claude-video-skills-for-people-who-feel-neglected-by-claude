@@ -60,14 +60,14 @@ source/
     project.meta      size 1920x1080, fps 30, background, editor exporter settings
     render.ts         the harness behind render.html (do not edit)
     kit/              reusable pieces (below). Keep; extend with new pieces when a film needs them
-      theme.ts        palette C, fonts F, sizes S, FRAME (safe area 96 px, caption band 180 px), C++ colours
+      theme.ts        palette C, fonts F, sizes S, FRAME (safe area 96 px, caption band 180 px, header line), C++ colours
       clock.ts        timing helpers (waitUntilLine, waitUntilCue, ...), background()
       world.tsx       createWorld: layers, camera, backdrop with parallax, vignette, grain, film clock
       chrome.tsx      captions, chapter cards, chapter tag, show title, progress bar (all from TIMING)
       graph.tsx       Graph (persistent subject) and Route (token flights, reject)
       decoder.tsx     InputPanel (raw input whose entries fly into the subject)
       cards.tsx       panel(), QuestionCard (countdown ring), TitleCard
-      code.tsx        CodePanel (syntax colours, ligatures off, active-line bar)
+      code.tsx        CodePanel (syntax colours, ligatures off, active-line bar, context lines recede to grey)
       table.tsx       Table (DP rows, dry runs)
       ladder.tsx      Ladder (complexity rungs, the pick)
       tree.tsx        BranchFan (brute-force explosion)
@@ -106,8 +106,14 @@ Rules that keep a film in sync:
   all before rendering.
 - `film.tsx` ends with `yield* waitUntilTime(TOTAL)`. The harness warns if the scene length differs from
   `TIMING.total` by more than 2 frames.
-- Chapter cards are drawn by `Chrome` in the gap before each chapter; move the camera for a chapter at
-  `chapter(n).start - 0.6` so the move happens under the card.
+- Chapter cards are drawn by `Chrome` in the silence between chapters (from just after the last word of one to
+  just before the first word of the next, about 1.2 s); move the camera for a chapter at `chapter(n).start - 0.6`
+  so the move happens under the card, and start the chapter's panels at its first line (or as the card leaves,
+  `waitUntilLine(id, -0.12)`), never under the card, or the card slides out over content already on screen.
+- The card is opaque and moves in CLEAR (0.3 s) after the previous chapter's last word. A chapter's final
+  clean-up therefore starts at `voiceEnd(last line)` and finishes within 0.25 s; nothing from the old chapter is
+  left under the band. The subject (the world layer) fades out at that last word and fades back in as the band
+  leaves, so the chapter's camera move happens under the card while the subject is hidden.
 
 ## 5. Kit catalogue
 
@@ -125,13 +131,13 @@ Layers from `createWorld(view)`: `w.world` (moved by the camera: the subject), `
 | QuestionCard | `new QuestionCard({position, width})`: `ask(n, text)`, `countdown(seconds)`, `answer(text, color)`, `hide()` | `yield* q.countdown(line('q1').think)` |
 | TitleCard | `new TitleCard({kicker, lines, accent?, subtitle?})`: `in(d, arc)`, `out(d)` | plane flies a dashed arc under the title |
 | Chrome | `new Chrome(w, {show, cardFor?, label?, captions?})`: `run()` | `yield chrome.run()` once in film.tsx |
-| CodePanel | `new CodePanel({position, width, height, code, title?, fontSize?})`: `show`, `reveal(n, d)`, `focus(line or [a, b])`, `clearFocus`, `hide` | `yield cp.focus(CODE.relax)` |
+| CodePanel | `new CodePanel({position, width, height, code, title?, fontSize?})` (fontSize 30 by default; at 30 px a line holds 56 characters in 1090 px, so wrap long signatures): `show`, `reveal(n, d)`, `focus(line or [a, b])`, `clearFocus`, `hide` | `yield cp.focus(CODE.relax)` |
 | Table | `new Table({position, cols, rows: [{label, values?}], cellW?, cellH?, labelW?, headLabel?})`: `showHeader`, `showRow(r)`, `copyRow(a, b)`, `set(r, c, v, color)`, `flash`, `mark`, `markRow`, `hide` | `yield* t.copyRow(0, 1)` |
-| Ladder | `new Ladder({position, rungs: [{name, time, space, cost 0..1, note?}], width?, rungH?})`: `show(i)`, `pick(i, label?)`, `hide` | `yield lad.pick(2)` |
+| Ladder | `new Ladder({position, rungs: [{name, time, space, cost 0..1, note?}], width?, rungH?})`: `show(i)`, `pick(i, label?)` (gold outline; the star tab hangs below the last rung, above any other), `hide` | `yield lad.pick(2)` |
 | BranchFan | `new BranchFan({position, branch, depth, width, height, rootLabel?})`: `grow(d, onLevel?)`, `prune(leaves, color?)`, `hide` | `yield fan.grow(1.6, n => counter.to(n))` |
-| Chip | `new Chip(text, color, {position, fontSize?, mono?})`: `show`, `hide`, `set(text, color?)` | `const c = new Chip('k + 1 = 2', C.gold, {position: [500, 0]})` |
+| Chip | `new Chip(text, color, {position, fontSize?, mono?})` (30 px by default; the text is the colour lifted towards ink, so it reads on its own tint): `show`, `hide`, `set(text, color?)` | `const c = new Chip('k + 1 = 2', C.gold, {position: [500, 0]})` |
 | Counter | `new Counter({label, position})`: `show`, `to(v, d)`, `color(c)`, `hide` | ticks the number as it tweens |
-| burst | `burst(layer, text, {at, size?, color?, rotation?, hold?})` (runs in, holds, pops out; widens to fit text) | `yield burst(w.top, '700!', {at: [560, -150], size: 140})` |
+| burst | `burst(layer, text, {at, size?, color?, rotation?, hold?})` (runs in, holds, pops out; widens to fit text; text with a digit is lettered in Inter 800, since Bangers' 7 reads as 1) | `yield burst(w.top, '700!', {at: [610, -95], size: 118})` |
 | stamp | `stamp(layer, text, {at, color?, rotation?, fontSize?})` returns `{node, slam()}` | `yield all(st.slam(), cam.shake(0.7))` |
 | small fx | `pop(node)`, `appear(node)`, `vanish(node)`, `bump(node)`, `ripple(layer, at, color)`, `floatUp(layer, text, at)`, `drawArrow(layer, a, b)` | `yield floatUp(w.top, '+100', pointIn(w.top, g.root, g.along(0, 1)))` |
 | coordinates | `posIn(layer, node)`, `pointIn(layer, fromNode, p)` | place a hud/top item over a moving world point |
@@ -139,6 +145,25 @@ Layers from `createWorld(view)`: `w.world` (moved by the camera: the subject), `
 Style tokens live in `theme.ts`: `C` (bg, panel, ink, muted, accent #FF5B2E, good, bad, cool, gold), `F`
 (display/body Inter, mono JetBrains Mono, comic Bangers), `S` sizes, `FRAME` safe area. Change the palette there,
 not in scenes.
+
+Legibility (the visuals gate runs `legibility.py` on the stills: nothing under 26 px, 4.5:1 contrast):
+
+- `S` is what the kit uses: `small` 28 (the floor: header, panel titles, notes, table heads), `label` 30 (chips,
+  row labels, kickers, ladder chips), `code` 30, `mono` 32, `caption` 40, `body` 42, `headline` 84. The chapter
+  tag is 30 px and the show title 28 px, both on `FRAME.headerY` (text 96 px below the top edge); captions end
+  on `FRAME.captionBottom` (96 px above the bottom edge).
+- Text colours: `ink` and `muted` (#A39E96, 6.5:1 on the panels) only. `dim` (#6B6760, 3:1) is for strokes and
+  decoration, never text. Code comments are #A8A196. Text on a tint of its own colour uses `lift(color)`.
+- Show focus with colour, weight or a bar, never by fading text: unfocused code lines turn grey (5.5:1 or more),
+  receded ladder rungs keep their text and dim only their cost bar, `g.focusOn()` fades shapes but turns labels
+  muted.
+- Chapter cards: the title is #FFF4EC on a deep burnt-orange band (#B23A12 to #7C230A, 5.9:1 or more); the
+  numeral is #FFF4EC with a dark shadow. The bright accent is not used as a text ground (white on it is 3.1:1).
+- World-layer text (pills 40, values 38, tags 42 px) is scaled by the camera: keep the zoom at 0.8 or more while
+  the small print is on (`labels(false)` for a thumbnail below that). Node labels (0.95 x radius) stay readable
+  down to zoom 0.5.
+- A label with no ascender or capital (`new`, `one`) is only x-height tall and measures about 25% small; write
+  plain-word labels in capitals (`NEW`, `ROUND 0`).
 
 ## 6. Recipes
 
@@ -187,8 +212,8 @@ Code walkthrough synced to lines (active-line bar moves as the voice explains):
 
 ```tsx
 yield* waitUntilLine('c1');
-yield all(cp.focus(CODE.init), t.showRow(0));
-yield* waitUntilCue('c1', 'Round zero', -0.2);
+yield all(cp.focus(CODE.init), t.showRow(0, 0.05, 0.3));   // quick pop: the row settles before it is copied
+yield* waitUntilCue('c1', 'Round zero');
 yield chain(all(cp.focus(CODE.copy, 0.3), t.copyRow(0, 1, 0.45)),
             all(cp.focus(CODE.relax, 0.3), g.fire(0, 1, C.good, 0.45)));
 ```
@@ -197,15 +222,15 @@ Camera moves (under the chapter card, then small moves inside a chapter):
 
 ```tsx
 yield* waitUntilTime(chapter(2).start - 0.6);
-yield cam.frame(g.center(), [-540, 40], 0.74, 1.2);          // subject left, room on the right
-yield all(cam.frame(g.center(), [640, -292], 0.5, 1.2), g.labels(false, 0.4));   // thumbnail corner
+yield cam.frame(g.center(), [-520, 30], 0.8, 1.2);           // subject left, room on the right (zoom >= 0.8: weights stay >= 28 px)
+yield all(cam.frame(g.center(), [650, -255], 0.5, 1.2), g.labels(false, 0.4));   // thumbnail corner, small print off
 yield cam.pushIn(g.pos(3), 1.25, 0.8);                        // emphasis
 ```
 
 Chapter clean-up (everything a chapter added leaves before the next card):
 
 ```tsx
-yield* waitUntilLineEnd('b1', -0.05);
+yield* waitUntilTime(voiceEnd('b1'));   // clear within 0.25 s of the last word
 yield all(fan.hide(), routes.hide(), g.resetAll(0.3), delay(0.5, vanish(fan.node, 0)));
 ```
 
@@ -234,6 +259,9 @@ python3 $S/mc.py editor --project .                 # the Motion Canvas editor a
   frames) rendered in 2.4 minutes, so a 6-minute film takes about 15. With six other render jobs on the same
   CPUs it ran at 1.0 to 1.4 frames/s in total (23 to 32 minutes for the mini film): bench first.
 - Stills are rendered by the same harness, so a still is exactly the frame the video will show.
+- `python3 $S/legibility.py --project .` measures every text in the stills (about 2 minutes for 14 on a busy
+  machine) and marks failures in `stills/legibility/`. A text caught mid-fade is a timing problem: make it land
+  before the still (stills sit at 65% of each line's voice), do not hide it.
 
 ## 8. Gotchas (symptom, fix)
 

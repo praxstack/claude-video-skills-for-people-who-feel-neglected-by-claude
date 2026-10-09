@@ -71,6 +71,8 @@ def ripple(mob, color, scale=1.9, width=6):
 
 
 def pulse(mob, color=None, scale=1.15):
+    """Scale + colour flash. The colour goes on fills too: use it on text or strokes, not on a filled cell with
+    text on it (the cell floods and its text vanishes; ArrayRow.focus rings the cell instead)."""
     return Indicate(mob, color=color, scale_factor=scale) if color else Indicate(mob, scale_factor=scale)
 
 

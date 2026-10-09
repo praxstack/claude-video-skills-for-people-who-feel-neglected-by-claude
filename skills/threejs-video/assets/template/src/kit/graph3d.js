@@ -7,9 +7,10 @@
 //   g.n(0)        node props:  rise 0..1 (grow out of the board), glow 0..1+, tone '#hex', dim 0..1, lift,
 //                              value '' + valueOn 0..1 + valueTone (badge above), tag '' + tagOn (flag below)
 //   g.e(0, 1)     edge props:  draw 0..1, glow, tone, dim 0..1, fire 0..1 (bead position; outside (0,1) hidden),
-//                              labelOn 0..1, label (defaults to the weight), labelTone
+//                              labelOn 0..1, label (defaults to the weight), labelTone, labelPop (pulse it on a change)
 //   g.top(i)      a node's top (Vector3), g.mid(a, b) an edge's apex, g.routePoint([0, 1, 3], u) for travel
-//   g.bounds()    points that outline the whole graph (islands, raised pillars + badges, arcs): feed to cam.fit()
+//   g.bounds(ids, { flags })  points that outline the graph (islands, raised pillars + badges, arcs + weight tags,
+//                 and the flags of the node ids in flags): feed to cam.fit()
 //   Tween the props with the Timeline (tl.to(g.e(0, 1), { draw: 1 }, at('p1'), 0.6)); g.apply(t) runs each frame.
 import * as THREE from 'three';
 import { C, GLOW, FONT } from './style.js';
@@ -45,14 +46,19 @@ export class Graph {
   top(id) { const n = this.nodes.find((x) => x.id === id); return v3(n.x, n.base + n.h * Math.max(0, n.p.rise) + n.p.lift + 0.02, n.z); }
   mid(a, b) { return this.map.get(`${a}>${b}`).curve.getPoint(0.5); }
   curve(a, b) { return this.map.get(`${a}>${b}`).curve; }
-  bounds(ids) {
+  bounds(ids, { flags = [] } = {}) {
     const pts = [];
     for (const n of this.nodes) {
       if (ids && !ids.includes(n.id)) continue;
       for (let k = 0; k < 8; k++) pts.push(v3(n.x + 2.75 * Math.cos(k * Math.PI / 4), 0.1, n.z + 2.75 * Math.sin(k * Math.PI / 4)));
       pts.push(v3(n.x, n.base + n.h + 1.6, n.z));   // pillar + value badge
+      if (flags.includes(n.id)) pts.push(v3(n.x, -1.9, n.z + 1.7));   // the flag (tag) that hangs below the island
     }
-    for (const e of this.edges) if (!ids || (ids.includes(e.a) && ids.includes(e.b))) pts.push(e.curve.getPoint(0.5).add(v3(0, 0.4, 0)));
+    for (const e of this.edges) {
+      if (ids && !(ids.includes(e.a) && ids.includes(e.b))) continue;
+      pts.push(e.curve.getPoint(0.5).add(v3(0, 0.4, 0)));
+      pts.push(e.curve.getPoint(e.labelAt).add(v3(0, 1.4, 0)));   // the weight tag stands above its point
+    }
     return pts;
   }
 
@@ -124,8 +130,8 @@ export class Graph {
     const bead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), beadM);
     tube.castShadow = true;
     this.stage.scene.add(tube, halo, arrow, bead);
-    const e = { a, b, w, curve, tube, tubeM, halo, haloM, arrow, arrowM, bead, beadM, SEG, per: RAD * 6, AT };
-    e.p = { draw: 0, glow: GLOW.idle, tone: C.edge, dim: 0, fire: -1, labelOn: 0, label: String(w ?? ''), labelTone: '' };
+    const e = { a, b, w, curve, tube, tubeM, halo, haloM, arrow, arrowM, bead, beadM, SEG, per: RAD * 6, AT, labelAt };
+    e.p = { draw: 0, glow: GLOW.idle, tone: C.edge, dim: 0, fire: -1, labelOn: 0, label: String(w ?? ''), labelTone: '', labelPop: 0 };
     e.tag = this.ui.anchor({ world: () => curve.getPoint(labelAt), offset: [0, -14], cls: 'wtag' });
     this.map.set(`${a}>${b}`, e);
     return e;
@@ -166,6 +172,7 @@ export class Graph {
       e.bead.visible = f > 0 && f < 1;
       if (e.bead.visible) { e.bead.position.copy(e.curve.getPoint(f)); e.beadM.color.set(p.tone).multiplyScalar(3.2); e.bead.scale.setScalar(0.7 + Math.sin(f * Math.PI) * 0.6); }
       e.tag.on = p.labelOn * clamp((p.draw - 0.4) / 0.3); e.tag.text = p.label; e.tag.tone = p.labelTone;
+      e.tag.scale = 1 + 0.28 * p.labelPop;   // tl.pulse(g.e(a, b), { labelPop: 1 }, t) when the label changes
     }
   }
 }

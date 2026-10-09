@@ -25,6 +25,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 
+import { manifestOk } from './segmanifest.mjs';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const flag = (k) => argv.includes('--' + k);
@@ -202,7 +203,9 @@ const segDir = path.join(path.dirname(OUT), 'segments');
 fs.mkdirSync(segDir, { recursive: true });
 const manPath = path.join(segDir, 'manifest.json');
 const key = { tool: 'hyperframes', fps: FPS, quality: QUALITY, frames: NFRAMES, segment: SEG, timing: TM.hash, source: treeHash(SRC) };
+// a resumed manifest is accepted only if this script could have written it (see segmanifest.mjs)
 let man = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : null;
+if (man && !manifestOk(man, NFRAMES)) { console.log('segments/manifest.json is not one this script wrote: starting the segments over'); man = null; }
 if (man && (flag('force') || JSON.stringify(man.key) !== JSON.stringify(key))) {
   if (man.segments.some((s) => s.done)) console.log(flag('force') ? '--force: starting the segments over' : 'source, timing or settings changed since the last run: starting the segments over');
   man = null;

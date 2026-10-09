@@ -9,7 +9,8 @@ Manim Community Edition 0.21.0 (Python, Cairo renderer) draws the film as code. 
 chapter in `source/scenes.py`, built from a kit (`source/kit/`) that already carries the look:
 - a painted backdrop with a world grid,
 - a persistent weighted graph whose active path glows, and a plane token that flies routes,
-- chapter cards that collapse into a corner tag, and question cards with a countdown ring,
+- chapter cards on an emptied stage (the subject fades out first and back in after the card) that collapse into a
+  corner tag, and question cards with a countdown ring,
 - an input decoder whose entries fly into the graph,
 - DP rows, a complexity ladder, a syntax-coloured code panel (no ligatures) and comic bursts,
 - a MovingCameraScene camera that pushes in and breathes during holds.
@@ -139,8 +140,16 @@ python3 $S/render_manim.py --project . --stills chapters --workers 2      # plus
 
 Then open every still (Read the images, and `stills/sheet.png`). Check each against `references/quality-bar.md`
 ("The review pass"): text inside the safe area, nothing overlapping or cut off, code glyphs correct, the frame
-shows what its line says, and it would sit comfortably next to the reference films. Fix and re-render stills
-until it does, then:
+shows what its line says, and it would sit comfortably next to the reference films. Then measure the text:
+
+```bash
+python3 $S/legibility.py --project .      # every text >= 26 px and >= 4.5:1; marked copies in stills/legibility/
+```
+
+Open the marked copies. Fix by size and colour, not by hiding: the kit's sizes (`SIZE`, 32 px floor for small
+labels, code 30 px) and MUTED secondary text pass; text still fading in at a still's moment means it lands too
+late. Size and move the graph with `g.place()`/`g.pose()`/`g.settle()`, never a plain `g.scale()`, which shrinks
+its weights. Fix and re-render stills until both the look and the measure pass, then:
 
 ```bash
 python3 $S/vstate.py attest visuals "Looked at N stills: <what you checked, what you fixed>"

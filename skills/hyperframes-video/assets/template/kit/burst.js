@@ -45,7 +45,7 @@
     K.drawable(ls);
     tl.set(wrap, { opacity: 1 }, t);
     tl.fromTo(g, { scale: 0, rotation: -30, transformOrigin: '50% 50%' }, { scale: 1, rotation: 0, duration: 0.42, ease: 'back.out(3.2)', immediateRender: false }, t);
-    tl.fromTo(word, { scale: 0.2, rotation: 12 }, { scale: 1, rotation: 0, duration: 0.45, ease: 'back.out(3.6)', immediateRender: false }, t + 0.06);
+    tl.fromTo(word, { scale: 0.8, rotation: 12 }, { scale: 1, rotation: 0, duration: 0.45, ease: 'back.out(3.6)', immediateRender: false }, t + 0.06); // starts at 0.8: legible from its first frames
     ls.forEach((l, i) => K.draw(l, t + 0.05 + (i % 3) * 0.03, 0.22, 'power2.out'));
     tl.to(ls, { drawSVG: '100% 100%', duration: 0.3, ease: 'power2.in' }, t + 0.35);
     tl.to(wrap, { scale: 1.06, duration: Math.max(0.2, (o.hold ?? 1.2) - 0.2), ease: 'sine.inOut' }, t + 0.45);

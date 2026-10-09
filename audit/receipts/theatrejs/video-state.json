@@ -1,0 +1,188 @@
+{
+ "version": 1,
+ "tool": "theatrejs",
+ "slug": "lc787-mini-theatre",
+ "format": "dsa-5part",
+ "created": "2026-10-07T04:17:27+00:00",
+ "phase": "complete",
+ "phases": {
+  "brief": {
+   "status": "done",
+   "at": "2026-10-07T04:17:27+00:00",
+   "warnings": []
+  },
+  "script": {
+   "status": "done",
+   "at": "2026-10-07T04:17:27+00:00",
+   "warnings": [
+    "estimated length 1.0 min (about ±10%) is outside 2.0-8.0 min"
+   ]
+  },
+  "voice": {
+   "status": "done",
+   "at": "2026-10-07T04:18:50+00:00",
+   "warnings": []
+  },
+  "visuals": {
+   "status": "done",
+   "at": "2026-10-08T08:01:14+00:00",
+   "warnings": []
+  },
+  "render": {
+   "status": "done",
+   "at": "2026-10-08T08:07:08+00:00",
+   "warnings": []
+  },
+  "mix": {
+   "status": "done",
+   "at": "2026-10-08T08:07:25+00:00",
+   "warnings": []
+  },
+  "qa": {
+   "status": "done",
+   "at": "2026-10-08T08:08:46+00:00",
+   "warnings": [
+    "qa: length: 1.04 min (target 2.0-8.0)"
+   ]
+  },
+  "deliver": {
+   "status": "done",
+   "at": "2026-10-08T08:08:54+00:00",
+   "warnings": []
+  }
+ },
+ "config": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "min_minutes": 2.0,
+  "max_minutes": 8.0
+ },
+ "attest": [
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T06:03:31+00:00",
+   "text": "Looked at all 20 stills at full size plus 4 extra frames (47.9, 48.6, 58.2, 61.6 s). legibility.py: 0 of 287 texts fail (was 41 of 272), smallest 26.1 px (src = 0, x-height), lowest contrast 4.71:1 on a 40 px table cell. Fixed: edge weights, badges, tags, chips 32-34 px with a per-kind screen minimum; decoder 32 px, tilt 6; code 30 px with a wider gutter and a straight active-line stripe; table/ladder headers 28-34 px; dimmed text kept above 4.5:1 (weights mix to inkDim, code dim 0.2). Layout: projection-aware R.focus keeps panels in frame and below the chapter tag; tag moved to 96 px from the top; decoder chips fly sideways out of the panel; planes dock at the arrowhead so node numbers stay visible; flight 2 badge moved off the 600 chip; MAX 1 STOP burst moved to the empty upper left (it covered node 2's STOP? tag); EXPONENTIAL! burst given its own headroom band (it covered node 1); bursts land 0.18 s early; c1 700! burst removed (covered desk text, value already in table, badge and caption); table fades out in o1 to make room for COPY FIRST!; o1 framed square-on. Remaining: chips and planes mid-flight cross text for a few frames (p1, p2), which is motion."
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T10:16:41+00:00",
+   "text": "Re-shot all 20 stills after the chapter-change fix and looked at the line and chapter sheets plus x1 at full size, and 12 transition frames (2.6-3.5, 38.6-39.5, 49.0-49.9 s): the title, question/rows, ladder and code panels now leave before the swipe band and enter after it, and the chapter tag appears only once the band has gone. legibility.py: 0 of 287 texts fail, smallest 26.1 px, lowest contrast 4.71:1. Earlier fixes stand: 30-36 px graph labels and code, readable dimmed text, projection-aware framing below the chapter tag, bursts moved off text, c1 700! burst removed."
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-07T10:54:42+00:00",
+   "text": "Opened qa/contact-sheet.png (36 frames) and the 10 qa stills at full size (6 chapter stills, p4, x2, c1, o1). Every frame shows the graph or its panel in the safe area with captions in the band and nothing under them; chapter swipes cover a frame on their own with no panel behind them; code at 30 px with line 8/12 highlighted reads cleanly; the dry-run table, badges and weights are readable; bursts sit in empty space (700! lower right in p4, COPY FIRST! where the table was in o1). Numbers: -16.1 LUFS, -1.4 dBTP true peak, 14/14 lines in sync, 0 black, 0 frozen, 0 flicker. Warning: length 1.04 min is under the 2-8 min target because this is the 62 s starter demo."
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-08T08:01:14+00:00",
+   "text": "Re-shot all 20 stills (same default still times) after the chapter-card fix and looked at the chapter and line sheets plus b1, q1, x1 and c1 at full size, and 45 transition frames in scratch (9 per chapter change: voice end -0.1 s to +1.4 s at ch1-ch5). Fix: R.chapter now fades all content (Content.in: subject, panels, caption, tag, bursts) fully out over 0.28 s after the last word, the band swipes in only over the bare sky/city (in 0.34 s, hold, out 0.32 s), and the content fades back in from the first line's slot start, fully back at the first word; the card lives in stage.over above the HUD. In the frames: ch1 title and caption gone before the band, ch2 graph, 700! burst and caption gone (no node 3 or 600 edge under the band), ch3/ch4/ch5 question, rows, ladder and code gone; the band never overlaps any content and the old caption never shows under it; camera/graph re-framing happens while hidden. Ladder entrance shortened so it lands before the second rung (removed an interrupted-tween warning). legibility.py: 0 of 287 texts fail (was 0), smallest 26.1 px (src = 0), lowest contrast 4.71:1 (a 40 px 100 weight).",
+   "source_hash": "f32144f987d6fc05"
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-08T08:08:46+00:00",
+   "text": "Opened qa/contact-sheet.png (36 tiles) and the 10 qa stills (6 chapter, p4, x2, c1, o1). The three tiles that land on a chapter change (02, 04, 05) show the band alone over the bare sky and city: no graph, panel, caption or tag under or around it; one tile after the ch3 card shows the graph and caption fading back in. Stills: graph and panels in the safe area, captions in the band, code at 30 px with the active line, table/badges/weights readable, bursts in empty space (700! lower right, COPY FIRST! where the table was). Seen, not fixed: in ch2 a plane token crosses node 2's number mid-flight (motion). Report: -16.1 LUFS, -1.4 dBTP, 14/14 lines in sync, 0 black, 0 frozen, 0 flicker; warning: length 1.04 min (62 s starter demo, under the 2-8 min target).",
+   "source_hash": "f32144f987d6fc05"
+  }
+ ],
+ "limits": [],
+ "notes": [],
+ "log": [
+  {
+   "at": "2026-10-07T04:17:27+00:00",
+   "kind": "advance",
+   "text": "brief -> script"
+  },
+  {
+   "at": "2026-10-07T04:17:27+00:00",
+   "kind": "advance",
+   "text": "script -> voice"
+  },
+  {
+   "at": "2026-10-07T04:18:50+00:00",
+   "kind": "advance",
+   "text": "voice -> visuals"
+  },
+  {
+   "at": "2026-10-07T06:03:31+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-07T10:10:29+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-07T10:13:46+00:00",
+   "kind": "reopen",
+   "text": "chapter-change check (6b): ladder and code panels appeared behind the chapter swipe, the title badge and fading panels showed past the band, and the chapter tag appeared while the band was still on screen; fixed the timing in the template",
+   "phase": "visuals"
+  },
+  {
+   "at": "2026-10-07T10:16:41+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-07T10:52:52+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-07T10:53:28+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-07T10:54:42+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-07T10:55:12+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  },
+  {
+   "at": "2026-10-08T07:59:22+00:00",
+   "kind": "reopen",
+   "text": "chapter card slid over the previous chapter's graph and caption; content now fades out before the card and back after it",
+   "phase": "visuals"
+  },
+  {
+   "at": "2026-10-08T08:01:14+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-08T08:07:08+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-08T08:07:25+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-08T08:08:46+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-08T08:08:54+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  }
+ ],
+ "artifacts": {
+  "silent": {
+   "sha": "da5fee0697c7d8a8",
+   "source_hash": "f32144f987d6fc05",
+   "at": "2026-10-08T08:07:08+00:00"
+  }
+ }
+}

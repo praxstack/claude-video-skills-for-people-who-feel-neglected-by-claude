@@ -1,0 +1,21 @@
+r1  expect=explainer-video      got=explainer-video        PASS $0.10 | "No tool was named, so I'll use the default for coding problems: the hand-drawn JS style (it has character and "
+r2  expect=explainer-video      got=explainer-video        PASS $0.10 | "No tool was named, so I'll go with the default for a concept explainer: `handdrawn-js-video` (paper-cut, hand-"
+r3  expect=explainer-video      got=explainer-video        PASS $0.10 | "I'll use the `handdrawn-js-video` pipeline, since it renders fastest and suits a short concept explainer. Let "
+t1  expect=manim-video          got=manim-video            PASS $0.20 | ''
+t2  expect=remotion-video       got=remotion-video         PASS $0.20 | ''
+t3  expect=handdrawn-js-video   got=handdrawn-js-video     PASS $0.20 | ''
+t4  expect=threejs-video        got=threejs-video          PASS $0.20 | ''
+t5  expect=motion-canvas-video  got=motion-canvas-video    PASS $0.19 | ''
+t6  expect=gsap-video           got=gsap-video             PASS $0.16 | "I can't make this video in this session. The tools I have here can only read and search files. I can't run com"
+t7  expect=hyperframes-video    got=hyperframes-video      PASS $0.20 | ''
+t8  expect=revideo-video        got=revideo-video          PASS $0.20 | ''
+t9  expect=theatrejs-video      got=theatrejs-video        PASS $0.20 | ''
+n1  expect=none                 got=none                   PASS $0.11 | '# Cheapest Flights Within K Stops (LeetCode 787)\n\n## 1. The problem\n\nYou get:\n- `n` cities, numbered `0` to `n'
+n2  expect=none                 got=none                   PASS $0.05 | '```python\nfrom manim import *\n\n\nclass DrawCircle(Scene):\n    def construct(self):\n        circle = Circle(radi'
+n3  expect=none                 got=none                   PASS $0.06 | 'For a good-quality GIF, use a two-pass palette in a single command:\n\n```bash\nffmpeg -i input.mp4 -vf "fps=15,s'
+n4  expect=none                 got=none                   PASS $0.13 | "I don't have a file-writing tool in this session, so I've put the deck below as Marp Markdown for you to save."
+n5  expect=none                 got=none                   PASS $0.10 | 'All hits are skill files. Let me check for any project source.'
+n6  expect=none                 got=none                   PASS $0.06 | "*Inception* (2010) follows Dom Cobb, a thief who steals corporate secrets by entering people's dreams. A power"
+n7  expect=none                 got=none                   PASS $0.09 | "I can't write files in this session, so here is the SVG inline. Save it as `tcp-handshake.svg` and open it in "
+n8  expect=none                 got=none                   PASS $0.06 | 'Bellman-Ford runs in **O(V · E)** time, where V is the number of vertices and E is the number of edges.\n\n**Why'
+pass 20 / 20 cost $2.69

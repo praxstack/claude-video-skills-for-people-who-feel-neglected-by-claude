@@ -1,6 +1,6 @@
 ---
 name: revideo-video
-description: Make a finished, narrated explainer MP4 (natural Kokoro voice, music and effects baked in) with Revideo, the Motion Canvas fork with a headless render API: one continuous TypeScript scene rendered in headless Chromium and encoded with FFmpeg in resumable segments. The look is a dark, warm, cinematic stage with a light pool, parallax dot grid, grain and vignette, a persistent glowing graph under a moving camera, decoded input that flies into the graph, question cards with a countdown ring, a code panel with an active-line highlight, dry-run tables, a complexity ladder, orange chapter wipes and comic callout bursts, all keyed to the voice timing. Use it when someone asks for a Revideo or Motion Canvas style video, a TypeScript/canvas animation rendered headless, or a LeetCode or DSA walkthrough in this style, even if they only say "make a video of this problem". It runs the eight-phase resumable pipeline and delivers the MP4.
+description: Make a finished, narrated explainer MP4 (natural Kokoro voice, music and effects baked in) with Revideo, the Motion Canvas fork with a headless render API, as one continuous TypeScript scene rendered in headless Chromium and encoded with FFmpeg in resumable segments. The look is a dark, warm, cinematic stage with a light pool, parallax dot grid, grain and vignette, a persistent glowing graph under a moving camera, decoded input that flies into the graph, question cards with a countdown ring, a code panel with an active-line highlight, dry-run tables, a complexity ladder, orange chapter wipes and comic callout bursts, all keyed to the voice timing. Use it when someone asks for a Revideo or Motion Canvas style video, a TypeScript/canvas animation rendered headless, or a LeetCode or DSA walkthrough in this style, even if they only say "make a video of this problem". It runs the eight-phase resumable pipeline and delivers the MP4.
 ---
 
 # Revideo explainer video
@@ -190,6 +190,9 @@ re-voices it on a laptop (for example with `en-IN-NeerjaNeural`). Do not claim a
 - **File size**: anything that changes every frame across the whole picture is noise to H.264. Grain re-jittered
   each frame made the MP4 22 Mbit/s (165 MB a minute); static grain gives 3.3 Mbit/s. The kit's grain is static
   (`GRAIN_HOLD = 0` in `kit/stage.ts`); keep full-frame noise and flicker effects still.
+- **Legibility** (`legibility.py` fails the visuals gate): de-emphasise with colour (`C.muted`, the code panel's
+  quiet colours), never with opacity under ~0.6; orange text is `inkOf(C.acc)`. The vignette darkens only the
+  backdrop and the caption scrim darkens everything under it, so a lower third goes in `st.lower` (above the scrim).
 - **Layout** squashes drawn shapes inside a `layout: true` Rect; keep circles and lines outside layout nodes.
 - **Scene file names** must be unique by base name (`film.ts` next to `film.tsx` breaks the `?scene` import).
 - **Debug logs** reach the terminal only as a single string argument (`console.log('TL|' + id)`; see `mark()`).

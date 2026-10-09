@@ -8,7 +8,7 @@
     "build": "node tools/build.mjs",
     "state": "node tools/build.mjs --state",
     "build:3d": "node tools/build.mjs --3d",
-    "studio": "node tools/build.mjs --studio && cd .. && python3 -m http.server 8080"
+    "studio": "node tools/build.mjs --studio && cd .. && python3 -m http.server 8080 --bind 127.0.0.1"
   },
   "dependencies": {
     "@fontsource/bangers": "5.3.0",

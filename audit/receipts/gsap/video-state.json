@@ -1,0 +1,129 @@
+{
+ "version": 1,
+ "tool": "gsap",
+ "slug": "lc787-mini-gsap",
+ "format": "dsa-5part",
+ "created": "2026-10-07T04:15:48+00:00",
+ "phase": "complete",
+ "phases": {
+  "brief": {
+   "status": "done",
+   "at": "2026-10-07T04:15:48+00:00",
+   "warnings": []
+  },
+  "script": {
+   "status": "done",
+   "at": "2026-10-07T04:15:48+00:00",
+   "warnings": [
+    "estimated length 1.0 min (about ±10%) is outside 2.0-8.0 min"
+   ]
+  },
+  "voice": {
+   "status": "done",
+   "at": "2026-10-07T04:16:10+00:00",
+   "warnings": []
+  },
+  "visuals": {
+   "status": "done",
+   "at": "2026-10-07T05:44:48+00:00",
+   "warnings": []
+  },
+  "render": {
+   "status": "done",
+   "at": "2026-10-07T05:49:38+00:00",
+   "warnings": []
+  },
+  "mix": {
+   "status": "done",
+   "at": "2026-10-07T06:03:56+00:00",
+   "warnings": []
+  },
+  "qa": {
+   "status": "done",
+   "at": "2026-10-07T06:05:58+00:00",
+   "warnings": [
+    "qa: length: 1.04 min (target 2.0-8.0)"
+   ]
+  },
+  "deliver": {
+   "status": "done",
+   "at": "2026-10-07T06:06:26+00:00",
+   "warnings": []
+  }
+ },
+ "config": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "min_minutes": 2.0,
+  "max_minutes": 8.0
+ },
+ "attest": [
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T05:44:48+00:00",
+   "text": "Opened all 20 stills (6 chapter + 14 line) at full size plus 6 burst stills. legibility.py: 297 texts, 0 failing, 0 close calls, smallest 27.5 px (SRC at camera scale 0.81), lowest contrast 4.79 large / 5.08 normal. Fixed: weights/SRC/DST/badges 36/32 px world with views >= 0.8 scale; code 30 px, dim code 0.75 opacity, comments/line numbers lighter; HUD, kicker, table and ladder labels 28-36 px; decoder title overflow; decoder chips now slide out along their own row with more padding (a chip rising over the rows above overlapped them); intro badge moved above node 1 (it crossed the decoder panel); result-card kicker overflow; INTERVIEW PICK stamp crowding O(n); code panel clear of the HUD; ch4/ch5 cards no longer cover the notes, burst, ladder or code (left panels leave before K.cardIn and enter after K.cardClear; gsap_check now audits this). No text within 96 px of an edge, no captions over the subject."
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T05:57:59+00:00",
+   "text": "Re-shot all 20 stills after fading the graph out behind the chapter 2 and 3 cards (pixel-identical to the set I had opened at full size). legibility.py: 297 texts, 0 failing, 0 close calls, smallest 27.5 px, lowest contrast 4.79 (large) / 5.08. gsap_check ok with 0 warnings, including the new chapter-card audit of screen elements and world text."
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-07T06:05:57+00:00",
+   "text": "Opened qa/contact-sheet.png (36 frames) and all 10 qa stills at full size: title, 5 chapter stills, lines p4, x2, c1, o1. Text is large and readable, no overlaps or clipping, nothing within 96 px of an edge, captions clear of the subject; chapter cards sweep over empty space (graph faded behind cards 2 and 3). line-c1 catches the next[2] cell mid-roll (old infinity sliding out above the new 200) for about 0.2 s; it is a motion frame, not a lasting overlap. QA: -16.1 LUFS, -1.4 dBTP, 14/14 lines in sync, 0 black, 0 frozen, 0 flicker; length warning 1.04 min is the starter's mini script."
+  }
+ ],
+ "limits": [],
+ "notes": [],
+ "log": [
+  {
+   "at": "2026-10-07T04:15:48+00:00",
+   "kind": "advance",
+   "text": "brief -> script"
+  },
+  {
+   "at": "2026-10-07T04:15:48+00:00",
+   "kind": "advance",
+   "text": "script -> voice"
+  },
+  {
+   "at": "2026-10-07T04:16:10+00:00",
+   "kind": "advance",
+   "text": "voice -> visuals"
+  },
+  {
+   "at": "2026-10-07T05:44:48+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-07T05:49:38+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-07T06:03:56+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-07T06:05:58+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-07T06:06:26+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  }
+ ],
+ "artifacts": {
+  "silent": {
+   "sha": "ff5cf5b8bdf4e3c5",
+   "source_hash": "1b0e4c9408735a74",
+   "at": "2026-10-07T15:23:00+00:00"
+  }
+ }
+}

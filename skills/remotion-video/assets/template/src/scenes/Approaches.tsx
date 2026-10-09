@@ -11,7 +11,7 @@ import {PLACE} from './data';
 
 const LadderScene: React.FC = () => {
   const fr = useF();
-  const o = ease(fr, chapterStart(4) - sec(0.2), 12) * (1 - ease(fr, fEnd('x2', -0.3), 10));
+  const o = ease(fr, chapterStart(4), 12) * (1 - ease(fr, fEnd('x2', -0.3), 10)); // after the chapter sting, never under it
   return (
     <Ladder fr={fr} x={96} y={226} w={1080} o={o} rungs={[
       {name: 'Brute-force DFS', time: 'O(n^(k+1))', space: 'O(k)', cost: 1, color: C.rose, at: chapterStart(4), note: 'every route'},

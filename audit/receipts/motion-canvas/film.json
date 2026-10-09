@@ -1,0 +1,11 @@
+{
+ "tool": "motion-canvas",
+ "films": [
+  {
+   "file": "lc787-mini-mc.mp4",
+   "bytes": 21014893,
+   "sha256": "2c5170a0bf2d532c0d6c9344294374113ee1b23f908d582367bdfe2f01092f1c"
+  }
+ ],
+ "missing": []
+}

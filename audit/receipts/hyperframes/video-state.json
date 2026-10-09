@@ -1,0 +1,251 @@
+{
+ "version": 1,
+ "tool": "hyperframes",
+ "slug": "lc787-mini-hyperframes",
+ "format": "dsa-5part",
+ "created": "2026-10-07T04:16:10+00:00",
+ "phase": "complete",
+ "phases": {
+  "brief": {
+   "status": "done",
+   "at": "2026-10-07T04:16:10+00:00",
+   "warnings": []
+  },
+  "script": {
+   "status": "done",
+   "at": "2026-10-07T04:16:11+00:00",
+   "warnings": [
+    "estimated length 1.0 min (about ±10%) is outside 2.0-8.0 min"
+   ]
+  },
+  "voice": {
+   "status": "done",
+   "at": "2026-10-07T04:16:30+00:00",
+   "warnings": []
+  },
+  "visuals": {
+   "status": "done",
+   "at": "2026-10-08T07:48:48+00:00",
+   "warnings": []
+  },
+  "render": {
+   "status": "done",
+   "at": "2026-10-08T07:52:27+00:00",
+   "warnings": []
+  },
+  "mix": {
+   "status": "done",
+   "at": "2026-10-08T07:52:42+00:00",
+   "warnings": []
+  },
+  "qa": {
+   "status": "done",
+   "at": "2026-10-08T07:54:35+00:00",
+   "warnings": [
+    "qa: length: 1.04 min (target 2.0-8.0)"
+   ]
+  },
+  "deliver": {
+   "status": "done",
+   "at": "2026-10-08T07:54:35+00:00",
+   "warnings": []
+  }
+ },
+ "config": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "min_minutes": 2.0,
+  "max_minutes": 8.0,
+  "deliver": "/home/claude/work/runs/hyperframes/deliver"
+ },
+ "attest": [
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T05:59:52+00:00",
+   "text": "Opened all 24 stills (14 line stills + 10 event stills: the 5 chapter stings at start-0.05, the 700! and NOPE! bursts, the INTERVIEW PICK stamp, the dry-run end) at full size and the stills/legibility marked copies. Fixed: all text raised to >=30 px (world labels counter-scaled with --inv so graph chips/node labels stay >=32 px at every zoom; code 30 px soft-wrapped; table labels 30-36 px; chapter tag 48 px row; brand 30 px), mute/dim colours and 0.8 step-back so every secondary text is >=4.5:1; decoder fly copies no longer double over their source; entrances that were mid-fade at a still now land before it; chapter stings now run start-0.5..start+0.7 with old content out by start-0.5 and new content entering after, so no sting covers content; ladder shot zoom 0.56 so chips do not crowd; same-row table arrow (a2) now arcs under the row instead of hiding behind cells; NOPE! burst moved clear of the arc; edge tags/STOP? tags clear of chips; node 1 clear of the decoder. legibility.py: 0 of 311 texts failing, 0 close calls, smallest 28 px, lowest contrast 4.25:1 (59 px headline, 3:1 rule). --check: 0 errors, 0 warnings, 3 transient (title letters rising in at 0.75-0.88 s). Known residue: during each 1.2 s sting the persistent graph moves underneath it, so a few chips are cut by the slab edge (t0039.52)."
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T10:20:27+00:00",
+   "text": "Second pass after the chapter-change tile sheets (step 6b) from the first silent render: fixed in the template (a) the chapter tag ghost (K.stack 'fade' mode cross-faded old and new text for ~8 frames, so '02 BRUTE FORCE' sat over '01 THE PROBLEM' and the code panel tab bar over the dry run at t=50.4; the fade is now sequential: old out, then new in), (b) content entering under a sting: the brute-force route lights (b1), the Q1 route, the ladder rungs and the code panel now start after the sting leaves (ch(n)+0.7), the NOPE! burst is gone before the chapter 4 sting; also moved the P.focus cues so the highlight bar follows the reveal. Re-shot the 14 line stills and 13 event stills (5 stings at start-0.05, b1/q1/x1 openings at +0.5..0.7 s, 700!, NOPE! x2, INTERVIEW PICK, dry-run end) and looked at every one at full size: no overlap, nothing clipped, nothing inside 96 px of an edge, captions clear of the subject. legibility.py: 0 of 341 texts failing, 0 close calls, smallest 28 px ('new', 36 px font, x-height only), lowest contrast 4.25:1 on the 59 px 'Copy before you update.' headline (3:1 rule for large text; every text under 32 px is >= 4.7:1). --check: 0 errors, 0 warnings, 3 transient (title letters rising in at 0.75-0.88 s, by design)."
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-07T10:59:45+00:00",
+   "text": "Opened qa/contact-sheet.png (36 frames) and all 10 qa stills (6 chapter stills at 45% in, line stills p4, x2, c1, o1) at full size. Every frame reads: chapter tag and brand at top left, pips top right, captions in the band; no text under 30 px, no overlap, nothing clipped or inside 96 px of an edge. The 700! burst sits clear of GOAL and the cost meter; the ladder's INTERVIEW PICK rung and 'round 2 of 2' chip are clear of the graph; the code panel's highlight bar is on lines 10-11 while the dry-run table fills; the outro headline, route and caption do not touch. QA numbers: -16.1 LUFS integrated, -1.4 dBTP true peak, 14/14 lines voice-synced, 0 black, 0 frozen, 0 flicker; the only warning is the film length (1.04 min against the 2-8 min default), which is the brief's intended mini film. Chapter-change tile sheets (6b, 10 fps from start-0.6) after the re-render: no ghost chapter tag, no sting over new content, no single-frame pops; the sting slides over the previous chapter's graph as it exits and the next chapter's graph enters only after the sting has left."
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-08T07:11:01+00:00",
+   "text": "Strict legibility (python3 legibility.py, 4.5:1 and 26 px, no tolerance) on 27 stills (14 line stills, 13 event stills at the same times as before): 0 failing, 0 close calls; smallest 28 px ('new'); lowest contrast 4.64->5.2 range, see legibility.json. Fixed: (1) outro headline 'Copy before you update.' accent #FF5B2E was 4.25:1 on the chapter-5 green: added text-only token accentText #FF7F55 (5.27:1) in kit/tokens.js and used it on that headline only (graph/tags keep accent). (2) burst word entrance (kit/burst.js) started at scale 0.2 so 'NOPE!' at 37.80 s was 7 px: now starts at 0.8, legible from its first frame. (3) 'NOPE!' burst fill #FF4F6E -> #B81C40 (white word was 3.4:1 over its cream highlight; 5.2:1 now), set on that call only. (4) '700!' burst moved 25 px up and 'NOPE!' 40 px down so spikes no longer touch the mascot or the table cell. Layout check (render_hyperframes --check, 14 lines): 0 errors, 0 warnings, 3 transient (title letters rising in at 0.75-0.88 s, by design). Looked at every still at full size with Read: no overlaps, nothing clipped, nothing within 96 px of an edge, captions clear of the subject; deliberate: INTERVIEW PICK stamp on the Bellman-Ford card border (covers no text). Chapter stings at 18.78, 23.14, 39.52, 49.66 s slide over the previous chapter's graph as it exits; the transition strips at the end decide whether that counts as a chapter card over content.",
+   "source_hash": "385c29acc95550ec"
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-08T07:11:14+00:00",
+   "text": "Strict legibility (legibility.py: 26 px and 4.5:1 on every text, no tolerance) on 27 stills (14 line stills plus 13 event stills at the same times as before): 342 texts, 0 failing, 0 close calls. Smallest text 27.5 px ('new', 36 px font). Lowest contrast 4.70:1 ('LEETCODE 787 MEDIUM', title still 0000.4). Fixed: (1) outro headline 'Copy before you update.' accent #FF5B2E measured 4.25:1 on the chapter-5 green: added text-only token accentText #FF7F55 (5.27:1), used on that headline only, graph and tags keep accent. (2) kit/burst.js word entrance started at scale 0.2, so 'NOPE!' at 37.80 s was 7 px: now starts at 0.8 (legible on its first frame). (3) 'NOPE!' fill #FF4F6E -> #B81C40 on that call only: white word was 3.4:1 over the burst's cream highlight, now 5.2:1. (4) '700!' burst 25 px up and 'NOPE!' 40 px down so spikes no longer touch the mascot or the table cell. Layout check (render_hyperframes --check, 14 lines): 0 errors, 0 warnings, 3 transient (title letters rising at 0.75-0.88 s, by design). Looked at every still at full size with Read: no overlaps, nothing clipped, nothing within 96 px of an edge, captions clear of the subject. Deliberate: INTERVIEW PICK stamp on the Bellman-Ford card border (covers no text). Chapter stings at 18.78, 23.14, 39.52, 49.66 s slide over the previous chapter's graph as it exits: the transition strips decide that.",
+   "source_hash": "385c29acc95550ec"
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-08T07:38:18+00:00",
+   "text": "Opened qa/contact-sheet.png (36 tiles) and all 10 qa stills (6 chapter stills, lines p4, x2, c1, o1) with Read. Per-chapter light changes (orange, rose, blue, violet, green), the camera moves between tiles, and the cards vary, so it does not read as slides. Outro headline 'Copy before you update.' is now the lighter accentText orange and reads clearly on the green. 700! burst clears the mascot and the COST meter. Ladder: INTERVIEW PICK and 'round 2 of 2' are clear of the graph. Code highlight on lines 10-11 while the dry-run table fills (round 1: 0,100,200 then 700). No text under 26 px, no overlap, nothing clipped or within 96 px of an edge, captions in the band. Contact sheet tile at about 23.5 s: the 03 sting is leaving while the Q1 card starts sliding in above it, and the two do not overlap. Report (full qa.py, flicker included): -16.1 LUFS integrated, -1.4 dBTP true peak, voice sync 14/14, 0 black, 0 frozen, 0 flicker; only warning is length 1.04 min against the 2-8 min default (intended mini film).",
+   "source_hash": "385c29acc95550ec"
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-08T07:48:48+00:00",
+   "text": "Chapter-card fix (template kit/cards.js chapterCards, used by every chapter): at the previous chapter's last spoken word the subject layers (#cam world and #hud panels) fade out over 0.3 s, the card enters 0.3 s later over empty ground, leaves at start+0.1 (fade 0.3 s), then the subject fades back in over 0.25 s. The intro title in film.js now goes out at i1.voiceEnd-0.25, so the chapter 1 card (in from 2.78 s) also lands on empty ground. Run source now also carries the template's kit/core.js and kit/cards.js (K.esc escaping). Re-shot the 14 line stills and the same 13 event times. Strict legibility.py: 333 texts, 0 failing, 0 close calls, smallest 27.5 px ('new'), lowest 4.70:1 ('LEETCODE 787 MEDIUM'). --check: 0 errors, 0 warnings, 3 transient (title letters rising at 0.75-0.88 s, by design). Looked with Read at every changed frame at full size: cards at 3.58, 18.78, 23.14, 39.52 and 49.66 s sit over only lights, floor, header and caption, with no graph, panel or chip under them. Post-card frames 19.60 (tree root and graph), 24.00 (Q1 typing), 40.30 (ladder rungs) are fully faded back in; 17.70 test frame shows the full chapter-1 graph before the fade. Line stills unchanged: no overlaps, nothing clipped, nothing within 96 px of an edge, captions clear of the subject.",
+   "source_hash": "2d2418b0e01095dc"
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-08T07:54:34+00:00",
+   "text": "Opened qa/contact-sheet.png (36 tiles) and the 10 qa stills with Read. The four chapter cards caught on the sheet (02, 03, 04, 05) sit over empty ground: lights, floor, header and caption only, with no graph, panel or chip under them; the next subject is back in the tile after each card. Chapter stills: title; k=1 graph with START/GOAL; brute-force tree; Q1 answered with FLIGHT 1/2; ladder round 1 of 2; code with lines 10-11 highlighted and the dry run filling. Line stills p4 (700! clear of mascot and COST), x2 (round 2 of 2), c1, o1 (accentText outro headline readable on green). No text under 26 px, no overlap, nothing clipped or within 96 px of an edge, captions in the band. Report (full qa.py, flicker included): -16.1 LUFS, -1.4 dBTP, voice sync 14/14, 0 black, 0 frozen, 0 flicker; only warning is length 1.04 min against the 2-8 min default (intended mini film).",
+   "source_hash": "2d2418b0e01095dc"
+  }
+ ],
+ "limits": [],
+ "notes": [],
+ "log": [
+  {
+   "at": "2026-10-07T04:16:10+00:00",
+   "kind": "advance",
+   "text": "brief -> script"
+  },
+  {
+   "at": "2026-10-07T04:16:11+00:00",
+   "kind": "advance",
+   "text": "script -> voice"
+  },
+  {
+   "at": "2026-10-07T04:16:30+00:00",
+   "kind": "advance",
+   "text": "voice -> visuals"
+  },
+  {
+   "at": "2026-10-07T05:59:52+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-07T06:13:54+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-07T10:57:11+00:00",
+   "kind": "gate-failed",
+   "text": "mix",
+   "fails": [
+    "final is newer than the silent render"
+   ]
+  },
+  {
+   "at": "2026-10-07T10:57:24+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-07T10:59:46+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-07T10:59:46+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  },
+  {
+   "at": "2026-10-07T15:24:46+00:00",
+   "kind": "stale",
+   "text": "visuals",
+   "fails": [
+    "every text in the stills is at least 26 px with 4.5:1 contrast (legibility: 1 texts failing)"
+   ]
+  },
+  {
+   "at": "2026-10-08T07:11:01+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-08T07:11:22+00:00",
+   "kind": "gate-failed",
+   "text": "render",
+   "fails": [
+    "render is newer than every scene source file"
+   ]
+  },
+  {
+   "at": "2026-10-08T07:36:20+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-08T07:36:36+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-08T07:38:19+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-08T07:38:27+00:00",
+   "kind": "gate-failed",
+   "text": "deliver",
+   "fails": [
+    "delivered MP4 is the exact file that passed QA"
+   ]
+  },
+  {
+   "at": "2026-10-08T07:38:44+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  },
+  {
+   "at": "2026-10-08T07:48:48+00:00",
+   "kind": "stale",
+   "text": "visuals",
+   "fails": [
+    "you looked at the newest stills and wrote down what you checked (attest visuals)",
+    "your review of the stills is for the current scene source"
+   ]
+  },
+  {
+   "at": "2026-10-08T07:48:48+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-08T07:52:27+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-08T07:52:42+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-08T07:54:35+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-08T07:54:35+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  }
+ ],
+ "artifacts": {
+  "silent": {
+   "sha": "ae329c20e085f165",
+   "source_hash": "2d2418b0e01095dc",
+   "at": "2026-10-08T07:52:27+00:00"
+  }
+ }
+}

@@ -1,50 +1,69 @@
 """CodePanel: Manim's Code (Pygments + Paragraph) in the film's palette, with an active-line highlight and
 chunked reveal.
 
-    code = CodePanel(CPP, language="cpp", size=28).move_to(LEFT * 3)
+    code = CodePanel(CPP, language="cpp", size=30).move_to(LEFT * 3)
     code.hide_lines()                       # start with every line hidden (reveal in chunks as they are explained)
     self.play(*code.reveal(0, 4))           # lines 0..4 (0-based, inclusive) type in
-    self.play(*code.focus(5, 6))            # highlight bar moves to lines 5-6, the rest dims
+    self.play(*code.focus(5, 6))            # highlight bar moves to lines 5-6, the rest dims (still >= 4.5:1)
     self.play(*code.unfocus())
     glyphs = code.find(9, "dist[u]")        # the glyphs of a substring on line 9 (pulse them with the subject)
 
 Ligatures: Code/Paragraph render through Text, which cannot switch off OpenType 'calt', so the code font must be
 one without programming ligatures. DejaVu Sans Mono (shipped in fonts/) keeps != <= ++ -> as typed. Do not
 switch to JetBrains Mono or Fira Code here (Manim raises an error for them, or they turn != into a single glyph).
+
+Legibility (quality bar: code 30-36 px, every text >= 4.5:1): the panel is set at 30 px and never scaled below
+it (max_width only shrinks it down to min_size; wrap long lines instead, about 50 columns fit beside a side
+panel). Focus is the amber bar and highlight; the other lines dim to DIM_OPACITY, and every token colour below
+stays above 4.5:1 on the panel even dimmed (the old 0.38 dim left comments at 1.8:1, practically invisible).
 """
 from manim import (DOWN, LEFT, RIGHT, UP, Code, FadeIn, RoundedRectangle, VGroup, rate_functions)
 from pygments.style import Style
 from pygments.token import (Comment, Keyword, Name, Number, Operator, Punctuation, String, Text, Token)
 
 from .fx import conceal, soft_shadow, unconceal
-from .style import AMBER, CYAN, DIM, INK, MINT, MONO, MUTED, PANEL, VIOLET, Z, fs
+from .style import AMBER, CYAN, DIM, INK, MINT, MONO, PANEL, Z, fs
+
+DIM_OPACITY = 0.78          # inactive lines in focus(); with the colours below the dimmest token stays >= 5:1
+CODE_COMMENT = "#AEB7D5"    # 8.4:1 on PANEL, 5.6:1 dimmed
+CODE_KEYWORD = "#BBA8FF"    # violet lifted for code: 8.2:1, 5.5:1 dimmed
+CODE_PUNCT = "#BCC3DD"
+CODE_OP = "#FFAE90"
+CODE_LINENO = "#8D98BC"     # line numbers: 5.9:1 (they were #4E5A86, 2.5:1)
 
 
 class FilmCodeStyle(Style):
-    """Pygments style in the film palette (keywords violet, types cyan, numbers amber, comments muted)."""
+    """Pygments style in the film palette (keywords violet, types cyan, numbers amber, comments grey-blue)."""
     background_color = PANEL
-    line_number_color = "#4E5A86"
+    line_number_color = CODE_LINENO
     styles = {
         Token: INK, Text: INK,
-        Comment: f"italic {MUTED}", Comment.Single: f"italic {MUTED}", Comment.Multiline: f"italic {MUTED}",
-        Keyword: VIOLET, Keyword.Type: CYAN, Keyword.Constant: AMBER,
+        Comment: f"italic {CODE_COMMENT}", Comment.Single: f"italic {CODE_COMMENT}",
+        Comment.Multiline: f"italic {CODE_COMMENT}",
+        Keyword: CODE_KEYWORD, Keyword.Type: CYAN, Keyword.Constant: AMBER,
         Name: INK, Name.Function: "#9CC8FF", Name.Builtin: CYAN, Name.Class: CYAN,
         Number: AMBER, Number.Integer: AMBER, Number.Float: AMBER,
-        Operator: "#FF9E7A", Punctuation: "#AEB6D3",
+        Operator: CODE_OP, Punctuation: CODE_PUNCT,
         String: MINT,
     }
 
 
 class CodePanel(VGroup):
-    def __init__(self, source, language="cpp", size=28, line_numbers=True, window=True, max_width=None):
+    def __init__(self, source, language="cpp", size=30, line_numbers=True, window=True, max_width=None,
+                 min_size=30, line_spacing=0.6, buff=0.28):
         super().__init__()
         self.code = Code(code_string=source, language=language, formatter_style=FilmCodeStyle,
                          background="window" if window else "rectangle", add_line_numbers=line_numbers,
-                         paragraph_config={"font": MONO, "font_size": fs(size), "line_spacing": 0.75},
+                         paragraph_config={"font": MONO, "font_size": fs(size), "line_spacing": line_spacing},
                          background_config={"fill_color": PANEL, "stroke_color": DIM, "stroke_width": 1.5,
-                                            "corner_radius": 0.22, "buff": 0.32, "fill_opacity": 0.96})
+                                            "corner_radius": 0.22, "buff": buff, "fill_opacity": 0.96})
         if max_width and self.code.width > max_width:
-            self.code.scale_to_fit_width(max_width)
+            k = max(max_width / self.code.width, min(1.0, min_size / size))
+            if k < max_width / self.code.width - 1e-6:
+                import sys
+                print(f"CODE-TOO-WIDE: {self.code.width:.2f} units at {size} px > max_width {max_width}; kept at "
+                      f"{min_size} px. Wrap the longest lines.", file=sys.stderr, flush=True)
+            self.code.scale(k)
         self.lines = self.code.code_lines
         self.numbers = getattr(self.code, "line_numbers", None)
         self.bg = self.code.background
@@ -92,8 +111,9 @@ class CodePanel(VGroup):
             g = self.lines[i]
         return g
 
-    def focus(self, i, j=None, dim=0.38):
-        """Move the highlight to lines i..j and dim the others."""
+    def focus(self, i, j=None, dim=DIM_OPACITY):
+        """Move the highlight to lines i..j and dim the others (to `dim` opacity; keep it >= 0.75 so dimmed code
+        stays readable)."""
         j = i if j is None else j
         g = self._span(i, j)
         h = g.height + 0.16

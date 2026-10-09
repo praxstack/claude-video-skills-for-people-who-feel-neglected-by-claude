@@ -1,0 +1,143 @@
+{
+ "version": 1,
+ "tool": "revideo",
+ "slug": "lc787-mini-revideo",
+ "format": "dsa-5part",
+ "created": "2026-10-07T04:16:57+00:00",
+ "phase": "complete",
+ "phases": {
+  "brief": {
+   "status": "done",
+   "at": "2026-10-07T04:16:57+00:00",
+   "warnings": []
+  },
+  "script": {
+   "status": "done",
+   "at": "2026-10-07T04:16:57+00:00",
+   "warnings": [
+    "estimated length 1.0 min (about ±10%) is outside 2.0-8.0 min"
+   ]
+  },
+  "voice": {
+   "status": "done",
+   "at": "2026-10-07T04:17:27+00:00",
+   "warnings": []
+  },
+  "visuals": {
+   "status": "done",
+   "at": "2026-10-07T10:44:29+00:00",
+   "warnings": []
+  },
+  "render": {
+   "status": "done",
+   "at": "2026-10-07T11:01:45+00:00",
+   "warnings": []
+  },
+  "mix": {
+   "status": "done",
+   "at": "2026-10-07T11:01:57+00:00",
+   "warnings": []
+  },
+  "qa": {
+   "status": "done",
+   "at": "2026-10-07T11:03:32+00:00",
+   "warnings": [
+    "qa: length: 1.04 min (target 2.0-8.0)"
+   ]
+  },
+  "deliver": {
+   "status": "done",
+   "at": "2026-10-07T11:03:39+00:00",
+   "warnings": []
+  }
+ },
+ "config": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "min_minutes": 2.0,
+  "max_minutes": 8.0
+ },
+ "attest": [
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T10:10:42+00:00",
+   "text": "Opened all 14 line stills and 6 chapter stills at full size plus marked legibility copies (c1, p4, x2). legibility.py: 249 texts, 0 failing, 0 close calls, smallest 30 px, lowest contrast 5.65:1 (was 29/168 failing, 18 px, 2.1:1). Fixed in the template: sizes (tiny 30, small 32, code 30 with 37 px lines, label floor 28, node labels >= 30 px on screen when the graph is scaled down, tags/badges/chips keep screen size via holders); contrast (muted #B3ADA2, orange text #FF8A5C via inkOf, code dims by colour not 0.38 opacity, ladder and decoder dim by colour/0.6, vignette moved to the backdrop, lower third moved above the caption scrim into st.lower: EXAMPLE 1 was 3.7:1); timing (n->k swap, kicker/title and outro lines land earlier; merged problem-chapter all() fixed LATE p2). Overlaps found and fixed: reject note over node 0 -> above node 1; cross off the weight tag (0.22 along); FLIGHT 1/2 and ROUND 0 badges moved outside the tags with a 25 px gap (-134); vertical-edge tags offset by their own extent; 700! bursts pulled inside the frame and off the return line; outro footnote spacing; decoder mark box touching the closing bracket (box 4 px overhang, tail +8 px). Code reflowed to 17 lines <= 58 cols so the 30 px panel fits beside the graph. Removed: weight tags on the chapter-4 decorative thumbnail only. No LATE cues; all text >= 96 px from edges; captions clear of the subject in every still."
+  },
+  {
+   "phase": "visuals",
+   "at": "2026-10-07T10:44:29+00:00",
+   "text": "Reopened after QA: the code-chapter 700! burst's speed lines crossed the end of the return line and the r = 1 label (contact sheet tile ~55.7 s). Added burst({rays: false}) and moved that burst to the code panel's empty lower-right corner (x 180, y 195, size 56); checked 4 stills at 55.55-56.6 s: clear of all text. Re-shot all 14 line + 6 chapter stills (a2 stalled once under load and was re-shot) and viewed them on one sheet against the earlier full-size review: unchanged. legibility.py: 249 texts, 0 failing, 0 close calls, smallest 30 px, lowest 5.65:1. Earlier full-size review still holds (badges 25 px clear of tags, decoder box clear of brackets, lower third above the scrim, no LATE cues, 96 px safe area)."
+  },
+  {
+   "phase": "qa",
+   "at": "2026-10-07T11:03:32+00:00",
+   "text": "Opened qa/contact-sheet.png (36 tiles: varied camera, cards, graph states) and all 10 qa/stills (6 chapter, 4 line) plus full frames at 47.0 and 55.0 s and 5 fps sheets at 47.4-49.0 and 55.3-56.9 s. First pass found the code-chapter 700! burst's speed lines crossing the return line and r = 1; fixed (rays: false, moved into the panel corner), re-rendered, re-mixed, re-ran QA: burst now clear. Chapter-change sheets (10 fps around each of 6 chapter starts): cards cover the frame while layouts change, no double images, ghost text or one-frame pops. QA numbers: -16.1 LUFS, -1.4 dBTP, 14/14 lines in sync, 0 black, 0 frozen, 0 flicker. Length 1.04 min is below the 2-8 min guide by design (the brief is a ~70 s smoke test). Known and left: the INTERVIEW PICK sticker overlaps the Bellman-Ford row's top border (covers no text); the chapter-1 700! burst's rays brush node 3's ring."
+  }
+ ],
+ "limits": [],
+ "notes": [],
+ "log": [
+  {
+   "at": "2026-10-07T04:16:57+00:00",
+   "kind": "advance",
+   "text": "brief -> script"
+  },
+  {
+   "at": "2026-10-07T04:16:57+00:00",
+   "kind": "advance",
+   "text": "script -> voice"
+  },
+  {
+   "at": "2026-10-07T04:17:27+00:00",
+   "kind": "advance",
+   "text": "voice -> visuals"
+  },
+  {
+   "at": "2026-10-07T10:10:42+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-07T10:19:51+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-07T10:20:08+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-07T10:24:44+00:00",
+   "kind": "reopen",
+   "text": "QA contact sheet: the code-chapter 700! burst's speed lines crossed the return line and the r = 1 label; burst moved into the panel's empty corner without rays",
+   "phase": "visuals"
+  },
+  {
+   "at": "2026-10-07T10:44:29+00:00",
+   "kind": "advance",
+   "text": "visuals -> render"
+  },
+  {
+   "at": "2026-10-07T11:01:45+00:00",
+   "kind": "advance",
+   "text": "render -> mix"
+  },
+  {
+   "at": "2026-10-07T11:01:57+00:00",
+   "kind": "advance",
+   "text": "mix -> qa"
+  },
+  {
+   "at": "2026-10-07T11:03:32+00:00",
+   "kind": "advance",
+   "text": "qa -> deliver"
+  },
+  {
+   "at": "2026-10-07T11:03:39+00:00",
+   "kind": "advance",
+   "text": "deliver -> complete"
+  }
+ ]
+}

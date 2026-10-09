@@ -9,6 +9,9 @@
 //           dof (0..1 background blur), scrim (0..1 darkens the subject when a card sits in front),
 //           drift (handheld float amplitude, 1 = subtle), shake (impact shake amplitude)
 //   Sky     top, bottom, glow (rgba), glowY (0..1 height of the horizon glow), city (0..1 opacity of the sharp city)
+//   Content in (0..1): the subject and panels layers and the HUD (captions, tag, bursts) fade together. R.chapter
+//           takes it to 0 before the chapter card enters and back to 1 after the card has gone, so the card only
+//           ever crosses the sky and the city. The card itself sits in `stage.over`, above the HUD, and never fades.
 import { W, H, C, P } from './tokens.js';
 import { el, rgb, css, rng, setStyle, rgba } from './util.js';
 
@@ -20,6 +23,34 @@ const LAYERS = [
   ['panels', -140, 0],
   ['fore', -620, 300],
 ];
+
+const DEPTH = Object.fromEntries(LAYERS.map(([name, depth]) => [name, depth]));
+
+/** how many screen px one layer px of `layer` covers when the camera has dollied to z (the dolly part only) */
+export function layerScale(layer, z = 0) {
+  const d = DEPTH[layer] ?? 0;
+  return (P + d) / Math.max(80, P + d - z);
+}
+
+/**
+ * Where a point (x, y) of a layer lands on screen for a camera {x, y, z, orbit, tilt, roll}: the same transform
+ * Stage.apply() gives the layer (pan, dolly, perspective, orbit, tilt, roll), without drift and shake.
+ * R.focus() uses it to keep panels on nearer layers, tilted panels and orbiting shots inside the frame.
+ */
+export function projectPoint(layer, x, y, cam = {}) {
+  const depth = DEPTH[layer] ?? 0;
+  const { x: cx = 0, y: cy = 0, z = 0, orbit = 0, tilt = 0, roll = 0 } = cam;
+  const dist = Math.max(80, P + depth - z), k = P / dist, S = (P + depth) / dist;
+  const th = (orbit * Math.PI) / 180, ph = (tilt * Math.PI) / 180, rr = (roll * Math.PI) / 180;
+  const tx = (-cx - depth * Math.sin(th)) * k, ty = (-cy + depth * Math.sin(ph)) * k;
+  // CSS applies the transform list right to left: scale, rotateZ(roll), rotateY(orbit), rotateX(-tilt), perspective
+  let X = (x - W / 2) * S, Y = (y - H / 2) * S, Z = 0;
+  [X, Y] = [X * Math.cos(rr) - Y * Math.sin(rr), X * Math.sin(rr) + Y * Math.cos(rr)];
+  [X, Z] = [X * Math.cos(th) + Z * Math.sin(th), -X * Math.sin(th) + Z * Math.cos(th)];
+  [Y, Z] = [Y * Math.cos(-ph) - Z * Math.sin(-ph), Y * Math.sin(-ph) + Z * Math.cos(-ph)];
+  const w = 1 - Z / dist;
+  return [W / 2 + X / w + tx, H / 2 + Y / w + ty];
+}
 
 export class Stage {
   // grain: 'still' (default: a fixed texture that also dithers gradient banding), 'moving' (a new offset every
@@ -34,6 +65,7 @@ export class Stage {
     return {
       Camera: { x: 0, y: 0, z: 0, orbit: 0, tilt: 0, roll: 0, dof: 0.6, scrim: 0, drift: 1, shake: 0 },
       Sky: { ...this.sky },
+      Content: { in: 1 },
     };
   }
 
@@ -53,6 +85,7 @@ export class Stage {
       if (name === 'subject') this.scrimEl = el('div', { class: 'scrim' }, this.vp);
     }
     this.hud = el('div', { class: 'hud' }, this.vp);
+    this.over = el('div', { class: 'hud hud-over' }, this.vp); // the chapter card: above everything Content fades
     this.vignette = el('div', { class: 'vignette' }, this.vp);
     this.grain = el('div', { class: 'grain' }, this.vp);
     if (this.opts.grain !== 'off') this.grain.style.backgroundImage = `url(${noiseTile(256, this.opts.seed)})`;
@@ -172,6 +205,9 @@ export class Stage {
       setStyle(this.farBlur, 'opacity', dof.toFixed(3));
       setStyle(this.farSharp, 'opacity', String(Math.max(0, Math.min(1, s.city))));
     }
+    // Content fade (chapter changes): '' at full opacity, so the layers composite as usual between cards
+    const a = Math.min(1, Math.max(0, V.Content.in)), op = a >= 0.999 ? '' : a.toFixed(3);
+    for (const e of [this.L.subject.outer, this.L.panels.outer, this.hud]) setStyle(e, 'opacity', op);
     setStyle(this.scrimEl, 'opacity', Math.max(0, Math.min(1, c.scrim)).toFixed(3));
     setStyle(this.skyEl, 'background',
       `radial-gradient(120% 70% at 50% ${(s.glowY * 100).toFixed(1)}%, ${css(s.glow)} 0%, ${css(s.glow, 0)} 62%), linear-gradient(180deg, ${css(s.top)} 0%, ${css(s.bottom)} 100%)`);

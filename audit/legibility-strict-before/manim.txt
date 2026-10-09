@@ -1,0 +1,23 @@
+00000.4-i1.jpg: 4 texts, 0 failing, 0 close calls
+00003.6-p1.jpg: 11 texts, 0 failing, 0 close calls
+00006.8-p2.jpg: 17 texts, 0 failing, 0 close calls
+00009.6-p3.jpg: 19 texts, 0 failing, 0 close calls
+00012.6-p4.jpg: 10 texts, 0 failing, 0 close calls
+00018.8-b1.jpg: 8 texts, 0 failing, 0 close calls
+00023.2-q1.jpg: 9 texts, 0 failing, 0 close calls
+00028.1-a1.jpg: 8 texts, 0 failing, 0 close calls
+00030.6-q2.jpg: 10 texts, 0 failing, 0 close calls
+00035.9-a2.jpg: 10 texts, 0 failing, 0 close calls
+00039.6-x1.jpg: 10 texts, 0 failing, 0 close calls
+00043.1-x2.jpg: 12 texts, 0 failing, 0 close calls
+00049.7-c1.jpg: 23 texts, 0 failing, 0 close calls
+00056.7-o1.jpg: 9 texts, 0 failing, 0 close calls
+ch0-intro.png: 4 texts, 0 failing, 0 close calls
+ch1-the-problem.png: 19 texts, 0 failing, 0 close calls
+ch2-brute-force.png: 9 texts, 0 failing, 0 close calls
+ch3-intuition.png: 7 texts, 0 failing, 0 close calls
+ch4-every-approach.png: 13 texts, 0 failing, 0 close calls
+ch5-c-and-dry-run.png: 27 texts, 0 failing, 0 close calls
+
+239 texts in 20 images; 0 break a rule; smallest 29 px
+marked copies in /home/claude/work/runs/manim/stills/legibility/ (red = breaks a rule, amber = close call); open them

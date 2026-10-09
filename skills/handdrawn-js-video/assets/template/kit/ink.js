@@ -147,7 +147,7 @@ function buildBackdrop() {
     const x = r() * pw, y = r() * ph, R = 120 + r() * 420, deep = r() < 0.55;
     const gr = g.createRadialGradient(x, y, 0, x, y, R);
     gr.addColorStop(0, deep ? S.bgDeep : S.bgLight); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.globalAlpha = 0.10 + r() * 0.14; g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R);
+    g.globalAlpha = (0.10 + r() * 0.14) * (deep ? S.deepBlob ?? 1 : 1); g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R);
   }
   g.globalAlpha = 1;
   const pat = g.createPattern(TEX.fiber, 'repeat'); g.fillStyle = pat; g.fillRect(0, 0, pw, ph); g.fillRect(0, 0, pw, ph);
@@ -213,7 +213,8 @@ function roughen(p, seed, amp, ends = true) {
 // dash, dashOffset, glow (colour), tip (pen blob while drawing), cap, ends (overshoot)}
 function inkLine(ctx, pts, o = {}) {
   const prog = o.prog ?? 1, from = o.from ?? 0;
-  if (prog - from <= 0.001 || pts.length < 2 || (o.alpha ?? 1) <= 0.003) return;
+  const base = ctx.globalAlpha; // inherit the group's fade (a board sliding out, a tree fading): multiply, never reset
+  if (prog - from <= 0.001 || pts.length < 2 || base * (o.alpha ?? 1) <= 0.003) return;
   const seed0 = o.t != null ? boilSeed(o.seed ?? 1, o.t) : seedOf(o.seed ?? 1);
   const amp = (o.amp ?? S.stroke.rough) * (o.t != null ? S.boilAmp : 1), w = o.w ?? S.stroke.w, color = o.color || S.ink;
   const passes = o.passes ?? S.stroke.passes;
@@ -221,7 +222,7 @@ function inkLine(ctx, pts, o = {}) {
   for (let k = 0; k < passes; k++) {
     const rp = roughen(pts, seed0 + k * 101, amp * (k ? 1.3 : 1), o.ends ?? true);
     const part = polySlice(rp, from, prog);
-    ctx.globalAlpha = (o.alpha ?? 1) * (k ? 0.55 : 1);
+    ctx.globalAlpha = base * (o.alpha ?? 1) * (k ? 0.55 : 1);
     ctx.lineWidth = k ? Math.max(1, w * 0.5) : w;
     ctx.strokeStyle = S.stroke.chalk ? chalkStyle(ctx, color) : color;
     if (o.dash) { ctx.setLineDash(o.dash); ctx.lineDashOffset = o.dashOffset || 0; }
@@ -292,6 +293,16 @@ function cutout(g, pts, color, o = {}) {
   if ((o.tex ?? 1) > 0) { g.save(); pathPts(g, body); g.clip(); fiberFill(g, bbox(body), 1.4 * (o.tex ?? 1), seed); g.restore(); }
   return body;
 }
+// mix two #rrggbb colours (u = 0 -> a, 1 -> b), cached in 1/20 steps
+function mixHex(a, b, u) {
+  if (!a.startsWith('#') || !b.startsWith('#')) return u < 0.5 ? a : b;
+  const k = Math.round(clamp(u) * 20);
+  return cached(`mix:${a}:${b}:${k}`, () => {
+    const p = parseInt(a.slice(1, 7), 16), q = parseInt(b.slice(1, 7), 16), f = k / 20;
+    const ch = (sh) => Math.round(((p >> sh) & 255) * (1 - f) + ((q >> sh) & 255) * f);
+    return '#' + [16, 8, 0].map((sh) => ch(sh).toString(16).padStart(2, '0')).join('');
+  });
+}
 function hexA(hex, a) {
   if (!hex.startsWith('#')) return hex;
   const n = parseInt(hex.slice(1, 7), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
@@ -345,7 +356,7 @@ function drawCard(ctx, x, y, w, h, o = {}) { blit(ctx, cardSprite(w, h, o), x, y
 // ------------------------------------------------------------------ tags, stamps
 // luggage tag with a short label (edge weights, prices, small notes)
 function tagSprite(label, o = {}) {
-  const size = o.size || 32, f = o.font || 'hand';
+  const size = o.size || S.size.tag, f = o.font || 'hand';
   return cached(`tag:${S.name}:${label}:${size}:${o.color || ''}:${f}`, () => {
     const tw = measureText(label, f, size), w = tw + 30, h = size * 1.15;
     return sprite(w + 70, h + 50, w / 2 + 35, h / 2 + 25, (g) => {
@@ -356,15 +367,25 @@ function tagSprite(label, o = {}) {
     }, 2.5);
   });
 }
+// a torn paper slip (w x h, centred on 0,0) to letter a short note on, so it reads on any part of the paper
+function slipSprite(w, h, seed = 1) {
+  w = Math.round(w); h = Math.round(h);
+  return cached(`slip:${S.name}:${w}x${h}:${seed}`, () => sprite(w + 50, h + 50, w / 2 + 25, h / 2 + 25, (g) => {
+    cutout(g, tear(rrPts(-w / 2, -h / 2, w, h, 4), 1.6, seed, 6), S.card, { seed, edge: 3, shadow: 7, tex: 0.5, hatch: false, line: S.ink });
+  }, 2.5));
+}
 function stampSprite(label, color, size) {
+  color = textInk(color); // a stamp is text: its deep shade keeps it readable on the open paper
   return cached(`stamp:${label}:${color}:${size}`, () => {
-    const tw = measureText(label, 'hand', size), w = tw + 44, h = size + 30;
+    const tw = measureText(label, 'hand', size), w = tw + 64, h = size + 46; // clear room between the words and the frame
     return sprite(w + 30, h + 30, w / 2 + 15, h / 2 + 15, (g) => {
+      g.fillStyle = S.card; g.globalAlpha = 0.9; g.fillRect(-w / 2, -h / 2, w, h); g.globalAlpha = 1; // stamped on a slip: readable on any backdrop
       g.strokeStyle = color; g.lineWidth = 5; g.strokeRect(-w / 2, -h / 2, w, h);
       g.lineWidth = 2; g.strokeRect(-w / 2 + 7, -h / 2 + 7, w - 14, h - 14);
-      drawText(g, label, 0, size * 0.36, { font: 'hand', size, color, align: 'center' });
+      // stamp ink is heavy: a same-colour outline thickens the thin hand lettering so it stays readable
+      drawText(g, label, 0, size * 0.36, { font: 'hand', size, color, align: 'center', halo: color, haloW: Math.max(2, size * 0.06) });
       g.globalCompositeOperation = 'destination-out'; const r = mulberry32(hashStr(label));
-      for (let i = 0; i < 260; i++) { g.globalAlpha = 0.25 + r() * 0.5; g.fillRect(-w / 2 + r() * w, -h / 2 + r() * h, 1 + r() * 3, 1 + r() * 2); }
+      for (let i = 0; i < 160; i++) { g.globalAlpha = 0.2 + r() * 0.35; g.fillRect(-w / 2 + r() * w, -h / 2 + r() * h, 1 + r() * 2, 1 + r() * 1.5); }
     }, 2);
   });
 }

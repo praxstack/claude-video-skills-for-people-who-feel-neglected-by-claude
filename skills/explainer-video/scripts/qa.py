@@ -76,6 +76,7 @@ def voice_sync(final, narration, tm, sr=16000):
         i0, i1 = int(s * sr), int((s + d) * sr)
         ref = v[i0:i1]
         if len(ref) < sr * 0.2 or np.abs(ref).max() < 1e-3:
+            res.append((ln["id"], None, 0.0))  # no usable voice for this line: counted as not found, never skipped
             continue
         pad = int(0.5 * sr)
         j0, j1 = max(0, i0 - pad), min(len(a), i1 + pad)
@@ -154,7 +155,7 @@ def main():
           f"integrated {I} LUFS, true peak {peak} dBTP (target -16 LUFS; peak must be <= -0.5, mix aims for -1.5)")
     sync = voice_sync(video, os.path.join(root, "voice", "narration.wav"), tm)
     bad = [(i, lag, round(c, 2)) for i, lag, c in sync if lag is None or abs(lag) > 0.12 or c < 0.35]
-    check("voice-sync", sync and not bad, f"{len(sync) - len(bad)}/{len(sync)} lines found at their time"
+    check("voice-sync", len(sync) == len(tm["lines"]) and not bad, f"{len(sync) - len(bad)}/{len(tm['lines'])} lines found at their time"
           + (f"; off: {bad[:6]}" if bad else ""))
     err = run(["ffmpeg", "-nostats", "-i", video, "-vf", "blackdetect=d=1.0:pix_th=0.03:pic_th=0.995", "-an", "-f", "null", "-"]).stderr
     blacks = [(s, e) for s, e in intervals(err, "black") if s > 0.6 and (e or p["duration"]) < p["duration"] - 2.0]
@@ -166,6 +167,8 @@ def main():
     if not a.skip_flicker:
         fl = flicker(video, p["fps"])
         check("flicker", not fl, f"{len(fl)} single-frame flashes" + (f" at {fl[:10]} s" if fl else ""))
+    else:
+        check("flicker", False, "skipped (--skip-flicker): run the full check before the qa gate")
     lo, hi = float(cfg.get("min_minutes", 0)), float(cfg.get("max_minutes", 99))
     check("length", lo * 60 <= p["duration"] <= hi * 60, f"{p['duration'] / 60:.2f} min (target {lo}-{hi})", level="warn")
 

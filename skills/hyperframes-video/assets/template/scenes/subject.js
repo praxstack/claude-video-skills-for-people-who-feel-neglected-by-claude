@@ -28,13 +28,13 @@ window.FILM = {
   shots: {
     title: { cx: 960, cy: 560, zoom: 0.8, sx: 960, sy: 640, tilt: 16 },
     inputs: { cx: 960, cy: 560, zoom: 0.8, sx: 960, sy: 664, tilt: 10 },
-    ex1: { cx: 960, cy: 560, zoom: 0.9, sx: 880, sy: 622, tilt: 9 },
+    ex1: { cx: 960, cy: 560, zoom: 0.86, sx: 880, sy: 636, tilt: 9 },   // node 1 clears the input panel
     ex1close: { cx: 960, cy: 545, zoom: 1.0, sx: 860, sy: 590, tilt: 7 },
-    brute: { cx: 960, cy: 560, zoom: 0.62, sx: 470, sy: 590, tilt: 12 },
+    brute: { cx: 960, cy: 560, zoom: 0.68, sx: 480, sy: 590, tilt: 12 },
     q1: { cx: 960, cy: 560, zoom: 0.8, sx: 960, sy: 650, tilt: 9 },
     q2: { cx: 960, cy: 560, zoom: 0.68, sx: 560, sy: 650, tilt: 9 },
-    ladder: { cx: 960, cy: 560, zoom: 0.5, sx: 380, sy: 580, tilt: 12 },
-    code: { cx: 960, cy: 560, zoom: 0.42, sx: 1590, sy: 360, tilt: 6 },
+    ladder: { cx: 960, cy: 560, zoom: 0.56, sx: 392, sy: 580, tilt: 12 }, // big enough that the 32 px weight chips do not crowd
+    code: { cx: 960, cy: 560, zoom: 0.55, sx: 1541, sy: 362, tilt: 6 },   // top of the column right of the code
     outro: { cx: 960, cy: 560, zoom: 0.8, sx: 960, sy: 640, tilt: 12 },
   },
 
@@ -44,14 +44,15 @@ window.FILM = {
     'flights = [[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]]',
   ],
 
-  // Exactly the code compiled in the brief (only the spacing before trailing comments is tightened to fit).
+  // Exactly the code compiled in the brief (only the spacing before trailing comments is tightened to fit; at 30 px
+  // the panel soft-wraps line 6's comment onto an unnumbered continuation row, see film.js).
   code: `int findCheapestPrice(int n, vector<vector<int>>& flights,
                       int src, int dst, int k) {
     const int INF = 1e9;
     vector<int> dist(n, INF);
     dist[src] = 0;
     for (int round = 0; round <= k; ++round) { // k stops = k+1 flights
-        vector<int> next = dist;               // read old, write new
+        vector<int> next = dist; // read old, write new
         for (auto& f : flights) {
             int u = f[0], v = f[1], w = f[2];
             if (dist[u] != INF && dist[u] + w < next[v])

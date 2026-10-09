@@ -14,7 +14,7 @@ from manim import (DOWN, LEFT, RIGHT, UP, FadeIn, Indicate, LaggedStart, Rounded
                    rate_functions)
 
 from .fx import conceal, ripple, soft_shadow, unconceal
-from .style import AMBER, CYAN, DIM, INK, MUTED, PANEL, VIOLET, Z
+from .style import AMBER, CYAN, DIM, INK, MUTED, PANEL, SIZE, VIOLET, Z
 from .text import Mono, T
 
 FIELD_COLORS = (CYAN, VIOLET, AMBER)
@@ -22,7 +22,7 @@ FIELD_COLORS = (CYAN, VIOLET, AMBER)
 
 class InputDecoder(VGroup):
     def __init__(self, name, entries, fields=("from", "to", "price"), colors=FIELD_COLORS, per_row=1, size=32,
-                 panel=True, title="INPUT", more=()):
+                 panel=True, title="INPUT", more=(), more_size=None):
         super().__init__()
         self.entries_data = entries
         head = Mono(f"{name} = [", size, INK)
@@ -54,7 +54,7 @@ class InputDecoder(VGroup):
         body = VGroup(head, rows, close)
         rows.next_to(head, DOWN, buff=0.16, aligned_edge=LEFT).shift(RIGHT * 0.45)
         close.next_to(rows, DOWN, buff=0.16, aligned_edge=LEFT).align_to(head, LEFT)
-        legend = Mono("[" + ", ".join(fields) + "]", 26, MUTED)
+        legend = Mono("[" + ", ".join(fields) + "]", SIZE["small"], MUTED)
         k = 1
         for i, f in enumerate(fields):
             legend[k:k + len(f)].set_color(colors[i % len(colors)])
@@ -67,12 +67,15 @@ class InputDecoder(VGroup):
         anchor = close
         for i, item in enumerate(more):
             txt, col = (item, INK) if isinstance(item, str) else item
-            m = Mono(txt, size, col).next_to(anchor, DOWN, buff=0.3 if i == 0 else 0.14, aligned_edge=LEFT)
+            # the extra inputs are short lowercase names (src, k): a size up, so "src" (x-height only) still reads
+            # at 26 px or more
+            m = Mono(txt, more_size or size + 6, col).next_to(anchor, DOWN, buff=0.3 if i == 0 else 0.14,
+                                                              aligned_edge=LEFT)
             self.more.add(m)
             anchor = m
         content = VGroup(body, legend, self.more)
         if panel:
-            kicker = T(title, 26, MUTED, "BOLD")
+            kicker = T(title, SIZE["small"], MUTED, "BOLD")
             kicker.next_to(content, UP, buff=0.3).align_to(content, LEFT)
             box = RoundedRectangle(corner_radius=0.2, width=max(content.width, kicker.width) + 0.7,
                                    height=content.height + kicker.height + 0.95, stroke_color=DIM, stroke_width=1.5,

@@ -9,7 +9,9 @@
    KIT.cam.push(t, d, factor)                      slow push-in (or pull-out with factor < 1) on the current shot
    KIT.cam.toScreen(wx, wy, t)                     where a world point is on screen at time t (fly-ins aim here)
    KIT.cam.drift(amp)                              start the wander (called once by the film)
-   Moves must not overlap in time; a hard cut is d = 0 (use it only under a chapter sting). */
+   Moves must not overlap in time; a hard cut is d = 0 (use it only under a chapter sting).
+   Every move also eases the CSS variable --inv (= 1 / zoom) on #world, with the same timing. World labels read it
+   (KIT.wfs, KIT.wscale) so they keep at least KIT.tok.size.world px on screen however far the camera pulls back. */
 (function () {
   'use strict';
   const K = window.KIT, tl = K.tl;
@@ -18,7 +20,7 @@
   let state = { cx: W / 2, cy: H / 2, zoom: 1, sx: W / 2, sy: H / 2, tilt: 0 };
   let start = state;
   const moves = [];
-  const wv = (s) => ({ x: s.sx - s.cx * s.zoom, y: s.sy - s.cy * s.zoom, scale: s.zoom });
+  const wv = (s) => ({ x: s.sx - s.cx * s.zoom, y: s.sy - s.cy * s.zoom, scale: s.zoom, '--inv': +(1 / s.zoom).toFixed(5) });
   const cv = (s) => ({ rotationX: s.tilt, transformPerspective: P });
 
   function cam(t, shot, d = 1.2, ease = 'power3.inOut') {

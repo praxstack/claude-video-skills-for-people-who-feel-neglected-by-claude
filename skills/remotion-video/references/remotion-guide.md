@@ -108,7 +108,7 @@ All times are in seconds. `lib/timing.ts` turns them into frames:
 | `fThink('q1')` | `[start, end]` of q1's think pause |
 | `fPhrase('p4', 'seven hundred', -0.2)` | the voice reaching that phrase. It is estimated from the character position in `say` and is good to about 0.2 s. It throws if the phrase is missing. |
 | `fStart('p1')`, `fEnd('p1')` | the line's whole slot: lead-in, voice, pad and think |
-| `chapterStart(2)`, `chapterEnd(2)` | chapter boundaries (the sting plays in the gap before a start) |
+| `chapterStart(2)`, `chapterEnd(2)` | chapter boundaries (the sting plays in the gap between `chapterEnd(1)` and `chapterStart(2)`; start new content at `chapterStart` or later) |
 | `sec(0.6)` | a duration in frames |
 | `L.p3`, `TIMING`, `lineAt(fr)`, `chapterAt(fr)` | raw access |
 
@@ -135,19 +135,32 @@ Motion helpers (`lib/motion.ts`). All of them take absolute frames:
 
 ## 4. Kit catalogue
 
-All positions are px in the 1920x1080 frame. The safe area is x 96 to 1824 and y 72 to 880; the caption band
-starts at 900. Components take `fr` (from `useF()`) unless they read TIMING themselves.
+All positions are px in the 1920x1080 frame. The safe area (`SAFE`) is x 96 to 1824 and y 96 to 880: text stays
+96 px from every edge, also at the extreme frame of a camera push. The caption band is y 900 to 984; its text is
+bottom-anchored just above `SAFE.bottom` (984), so a two-line caption grows upward. Components take `fr` (from `useF()`) unless they read
+TIMING themselves.
+
+Text size and contrast (checked by `legibility.py`, see quality-bar.md): `SIZE` is title 128, headline 84, body 44,
+caption 40, code 30, label 30, small 30. `SIZE.small` is the smallest the kit draws (chips, weight tags, table
+headers, notes); never go under it, so a camera pull-back or the checker's tolerance cannot take text below the
+26 px floor. Words in lowercase only (x-height) read smaller than their font size: use caps or 32 px and up.
+Secondary text uses `C.muted` or `C.faint` (both at least 4.5:1 on the stage and on panels); de-emphasise with
+colour, weight or a highlight bar, never with opacity under about 0.8.
 
 **Chrome and type**
 
 - **`tokens.ts`**
-  - `C`: the palette. `bg`, `ink`, `muted`, `accent` (orange, the thing being looked at), `amber`, `mint`
-    (valid/answer), `rose` (illegal/wrong), `cyan`, `violet`, `burst`.
+  - `C`: the palette. `bg`, `ink`, `muted` (secondary text), `faint` (tertiary: line numbers, used entries;
+    still at least 5:1 on panels), `accent` (orange, the thing being looked at), `accentText` (the accent for
+    small text on an accent-tinted fill), `amber`, `amberHi` (the outline and tint of the decoder's active entry,
+    lighter so the text on it keeps 4.5:1), `mint` (valid/answer), `rose` (illegal/wrong), `cyan`,
+    `violet`, `burst`.
   - `FONT`: `sans` Inter, `serif` Instrument Serif, `mono` JetBrains Mono, `comic` Bangers.
   - `SIZE`, `SAFE`, `NO_LIGA`, `SHADOW`, `glow()`.
 - **`Panel`, `Label`, `Chip`, `Dots`, `ArrowGlyph`, `BigO`, `RichText`** (`kit/Panel.tsx`)
   - `<Chip color={C.mint} size={34}>k stops</Chip>` is a pill.
-  - `<BigO s="O(n^(k+1))" />` draws real superscripts.
+  - `<BigO s="O(n^(k+1))" />` draws real superscripts (0.7 em): set BigO at 38 px or more so the exponent
+    stays above the 26 px floor.
   - `<RichText text="0 → 1 costs 700, O(k·E)" />` tints numbers, sets `[arrays]` in mono and draws `→` as an
     SVG arrow.
 - **`TitleCard`**
@@ -155,8 +168,13 @@ starts at 900. Components take `fr` (from `useF()`) unless they read TIMING them
   - Words spring in, a rule grows and a plane loops over the title.
 - **`ChapterStings`, `ChapterTag`, `ChapterProgress`** (`kit/Chapter.tsx`): no props; driven by
   `TIMING.chapters`.
-  - Stings: a comic halftone band ("02 · BRUTE FORCE") that fills the gap before each chapter, then flies into
-    the corner tag.
+  - Stings: a comic halftone band ("02 · BRUTE FORCE") that lives only in the gap between chapters
+    (`stingTimes(n)`): it sweeps in when the previous chapter ends, holds, and wipes away the frame before
+    `chapterStart(n)`; then the corner tag pops in. So a chapter's content must be gone by its `fEnd` (last line)
+    and the next chapter's content must start at `chapterStart(n)` or later, never under the band. The band only
+    sweeps over empty ground: the subject fades out at the previous chapter's last word, moves while invisible
+    (`gapMove(n, PLACE.x)` as a `placeAt` key) and fades back in at its new place after the band has left
+    (`subjectShown(fr)`, multiplied into `placeAt`'s opacity).
 - **`Captions`**: no props. The bottom band shows the current line's `cap` from 0.12 s before its voice, wraps
   to two balanced lines, and draws numbers and `→` via RichText.
 - **`Backdrop`, `Dust`, `Finish`**: the depth and light layer.
@@ -189,12 +207,16 @@ starts at 900. Components take `fr` (from `useF()`) unless they read TIMING them
   - `.strike(edgeId, v)`: a rose X on the edge (illegal or blocked).
 - **Draw:** `<Graph data={MAP} st={g} place={placeAt(fr)} uid="map" />` draws floor shadows, edges that draw on
   (the arrowhead appears at the end), glow layers, weight tags, and shaded nodes with badges and value pills.
+- **Text keeps its screen size:** weight tags, badges and value pills never draw under `minPx` (default
+  `SIZE.small`, 30 px) whatever `place.s` is, and grow their pills to fit. A small placement (a thumbnail next to
+  code or a table) therefore needs room: about `s >= 0.5` for a 1000-unit-wide graph.
 
 **Explaining pieces**
 
 - **`InputDecoder`**: the raw input as text. Tagged entries `{{id|text}}` light up (`hl`), fly into the
   subject (`fly`), get notes (`notes`) and fade once used (`done`). `inputLayout(spec, x, y)` gives entry
-  boxes for aiming.
+  boxes for aiming. `fromEnd: true` on a flight starts the copy just past the end of its row (fading in), so it
+  never crosses the rest of the row on its way out.
 - **`QuestionCard`**
   - `<QuestionCard fr label="Question 1" text="..." at={f('q1')} think={fThink('q1')} settle={f('a1')} out={fEnd('a1')} />`
   - The countdown ring runs exactly the think pause; the card settles smaller for the answer.
@@ -203,16 +225,19 @@ starts at 900. Components take `fr` (from `useF()`) unless they read TIMING them
   - Nodes `{id, parent, label, sub, at, tone: 'ok' | 'cut' | 'win' | 'dim', toneAt}` appear level by level.
   - `limit={{depth, label, at}}` draws the k+1 line; cut nodes get an X badge.
 - **`DPTable`**: rows of keyed cells. A `CellKey` is `[frame, value, color?]`; the cell pops and glows when it
-  changes. Props: `cols`, `rows: [{label, sub?, at, cells, color?}]`, `cw`, `ch`, `labelW`, `rowGap`, `fs`.
+  changes. Props: `cols`, `rows: [{label, sub?, at, cells, color?}]`, `cw`, `ch`, `labelW`, `labelFs`
+  (row label size, default 34; sub-labels are 28 px caps), `rowGap`, `fs` (cell text, default 38).
   `dpLayout(...).cell(r, c)` gives a cell centre (for arrows and bursts).
 - **`Ladder`**: complexity rungs.
   - Each rung is `{name, time: 'O(k·E)', space, cost: 0..1, color, at, note}`, climbing upward as approaches
     improve.
   - `focus={[[frame, i]]}` highlights a rung; `pick={{i, at}}` stamps "INTERVIEW PICK".
 - **`CodePanel`**
-  - `<CodePanel fr x y code={CPP} fs={28} lh={36} title="solution.cpp" badge="k + 1 rounds" reveal={[[first, last, frame]]} active={[[frame, first, last]]} pulse={[[frame, line]]} />`
-  - Ligatures are off and C++/Python are coloured. The active-line highlight glides between ranges and other
-    lines dim. `codeLayout()` gives line positions.
+  - `<CodePanel fr x y code={CPP} fs={30} lh={36} title="solution.cpp" badge="k + 1 rounds" reveal={[[first, last, frame]]} active={[[frame, first, last]]} pulse={[[frame, line]]} />`
+  - Code is 30 to 36 px (`fs`); 18 lines at 30/36 fit beside a table. Ligatures are off and C++/Python are
+    coloured. The active-line highlight glides between ranges; the active lines turn bold and the others dim
+    to `CODE_DIM` (0.8 opacity, still above 4.5:1; line numbers do not dim). `codeLayout()` gives line
+    positions.
 - **`Burst`**
   - `<Burst fr at text="700!" x y size={240} rot={-8} seed={3} hold={50} />`
   - A comic star with an offset shadow, halftone, speed lines, overshoot and wobble. Text with digits uses
@@ -233,11 +258,14 @@ Every recipe below is live in the mini film; the file is named so you can copy f
 
 **Trace a route** (`director.ts` p4)
 
-- `g.routeAt(fr, ['e01', 'e13'], f('p4', 0.05), sec(2.2), C.accent, {token: 'plane'})`: the path lights edge
-  by edge while a plane flies it.
+- `g.routeAt(fr, ['e01', 'e13'], BEAT.routeStart(), BEAT.routeDur, C.accent, {token: 'plane'})`: the path
+  lights edge by edge while a plane flies it, paced to the voice listing the cities ("zero, one, three").
+  `routeAt` eases in-out over legs + 0.35, so with two legs the token lands at about 47% and 67% of `dur`
+  (`BEAT.leg1()`, `BEAT.leg2()`).
+- A fare receipt in the HUD fills in leg by leg (`StopsAndFare`); its total lands on the spoken number
+  (`BEAT.totalAt()`, the "seven hundred" of "costs seven hundred"), not seconds later.
 - At the answer, `routeAt` again in `C.mint`, with `g.value('3', '700', C.mint, pop(fr, answer))` and
   `g.pulse('3', ...)`.
-- A fare receipt in the HUD fills in leg by leg (`StopsAndFare`).
 
 **Reject an illegal route** (`director.ts` b1, `Brute.tsx`)
 
@@ -274,8 +302,10 @@ Every recipe below is live in the mini film; the file is named so you can copy f
 
 **Move the persistent subject between chapters** (`director.ts` `placeAt`)
 
-- One `track` over `PLACE` entries keyed to chapter starts, e.g. `[chapterStart(4) - sec(0.4), PLACE.ladder, sec(1.0)]`.
-- The graph never disappears; it slides, shrinks and re-centres.
+- One `track` over `PLACE` entries. Inside a chapter, key moves to lines (`[fStart('q2'), PLACE.question2, sec(0.9)]`).
+- Between chapters use `gapMove(n, PLACE.ladder)`: the subject fades out at the last word, moves while it is
+  invisible under the sting, and fades back in at the new place once the band is gone (`subjectShown` in
+  `placeAt`). Within a chapter the graph never disappears; it slides, shrinks and re-centres.
 
 **Plan before coding.** Write one row per script line: the line id, what changes on screen, and the cue
 (`f`, `fPhrase`, or `fThink`). Every line needs at least one change, which the quality bar requires.

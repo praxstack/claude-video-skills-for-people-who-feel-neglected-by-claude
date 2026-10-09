@@ -4,15 +4,17 @@
     self.play(*row.appear())
     self.play(*row.set(1, 100, AMBER))            # cell flashes, old value rolls out, new rolls in
     nxt = row.clone_below("next")                  # a copy one row down (read old, write new)
+    self.play(*row.pull(nxt, 1, MINT))             # dist = next: the value travels up from nxt into row
 
     tab = DPTable(rows=["round 0", "round 1"], cols=["0", "1", "2", "3"], init=INF)
     self.play(*tab.set(1, 3, 700, AMBER))
 INF (or None) shows as ∞.
 """
-from manim import DOWN, LEFT, RIGHT, UP, FadeIn, LaggedStart, RoundedRectangle, VGroup, rate_functions
+from manim import (DOWN, LEFT, RIGHT, UP, FadeIn, FadeOut, Indicate, LaggedStart, RoundedRectangle, Transform,
+                   VGroup, rate_functions)
 
 from .fx import glow, roll
-from .style import AMBER, DIM, INK, MUTED, PANEL, Z
+from .style import AMBER, DIM, INK, MUTED, PANEL, SIZE, Z
 from .text import Mono, T
 
 INF = 10 ** 9
@@ -35,12 +37,12 @@ class ArrayRow(VGroup):
         self.add(self.cells, self.vals)
         self.label = None
         if label:
-            self.label = T(label, 30, MUTED, "BOLD")
+            self.label = T(label, SIZE["small"], MUTED, "BOLD")
             self.label.next_to(self.cells, LEFT, buff=0.3)
             self.add(self.label)
         self.header = None
         if header:
-            self.header = VGroup(*[T(str(h), 26, MUTED, "BOLD").next_to(c, UP, buff=0.14)
+            self.header = VGroup(*[T(str(h), SIZE["small"], MUTED, "BOLD").next_to(c, UP, buff=0.14)
                                    for h, c in zip(header, self.cells)])
             self.add(self.header)
         self.glows = VGroup()
@@ -77,10 +79,30 @@ class ArrayRow(VGroup):
         anims.append(FadeIn(g))
         return anims
 
+    def pull(self, src, i, color=None):
+        """Copy src's value i into cell i (dist = next): the number travels from src's cell into this one at full
+        opacity while the old value fades, so the copy is seen (and readable) the whole way. Unpack into play()."""
+        color = color or AMBER
+        new = src.vals[i].copy()
+        new.set_z_index(Z["panel_text"] + 1)
+        target = Mono(show(src.values[i]), self.size, color, weight="BOLD").scale(self.k()).move_to(self.cells[i])
+        target.set_z_index(Z["panel_text"] + 1)
+        old = self.vals[i]
+        self.vals.submobjects[i] = new
+        self.values[i] = src.values[i]
+        g = glow(self.cells[i], color, width=2, layers=(6, 14), opacities=(0.3, 0.1))
+        self.glows.add(g)
+        return [Transform(new, target, rate_func=rate_functions.ease_in_out_cubic),
+                FadeOut(old, rate_func=lambda t: min(1.0, 2.5 * t)),
+                self.cells[i].animate.set_stroke(color, width=3.5), FadeIn(g)]
+
     def focus(self, i, color=AMBER):
-        """Briefly point at a cell (reads)."""
-        from .fx import pulse
-        return [pulse(self.cells[i], color, 1.08)]
+        """Briefly point at a cell (reads): the cell and its value swell a little and a ring in `color` leaves it.
+        The value stays readable (a colour Indicate on the filled cell flooded it: 100 on cyan read 1.6:1)."""
+        ring = self.cells[i].copy().set_fill(opacity=0).set_stroke(color, width=5)
+        ring.set_z_index(Z["panel_text"] + 1)
+        return [Indicate(VGroup(self.cells[i], self.vals[i]), color=None, scale_factor=1.08),
+                FadeOut(ring, scale=1.25, rate_func=rate_functions.ease_out_cubic)]
 
     def calm(self):
         """All cells back to resting stroke, glows off."""

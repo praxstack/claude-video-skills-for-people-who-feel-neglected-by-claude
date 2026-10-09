@@ -6,7 +6,7 @@ import {
 } from '@revideo/core';
 import {C, F, H, S, W} from './theme';
 import {at, CARD, CHAPTERS, clock, onFrame, TOTAL, WIPE} from './time';
-import {kinetic, label} from './text';
+import {kinetic, label, measure} from './text';
 import type {Stage} from './stage';
 import {halftoneTex} from './textures';
 
@@ -27,7 +27,8 @@ export class Hud {
     parent.add(this.root);
     const y = -H / 2 + 104;
     this.kicker = label(o.kicker, {x: -W / 2 + 96, y, fill: C.ink, weight: 700, anchor: 'left'});
-    const kw = o.kicker ? o.kicker.length * 17.5 + 28 : 0;
+    // the title starts after the kicker: its measured width plus label()'s 2 px letter spacing per glyph
+    const kw = o.kicker ? measure(o.kicker, S.tiny, F.mono, 700) + o.kicker.length * 2 + 28 : 0;
     this.title = label(o.title.toUpperCase(), {x: -W / 2 + 96 + kw, y, anchor: 'left'});
     this.root.add(this.kicker);
     this.root.add(this.title);
@@ -120,8 +121,9 @@ export function* chapterCards(st: Stage): ThreadGenerator {
 // ---------------------------------------------------------------- lower third
 /**
  * Lower third in the style of the reference film's "7:00 AM  RISE AND SHINE": a coloured block with a short
- * tag and a title, sliding in from the left above the caption band.
- *   const lt = lowerThird('EX 1', 'k = 1  ·  src 0 → dst 3'); st.fg.add(lt.root); yield* lt.in(); ... yield* lt.out();
+ * tag and a title, sliding in from the left above the caption band. Add it to `st.lower` (above the caption
+ * scrim): in st.fg the scrim darkens it, and the orange block measured 3.7:1 instead of 6:1.
+ *   const lt = lowerThird('EX 1', 'k = 1  ·  src 0 → dst 3'); st.lower.add(lt.root); yield* lt.in(); ... yield* lt.out();
  */
 export function lowerThird(tag: string, title: string, o: {x?: number; y?: number; color?: string} = {}) {
   const root = new Rect({layout: true, x: o.x ?? -W / 2 + 96, y: o.y ?? H / 2 - 236, offset: [-1, 0], gap: 0,

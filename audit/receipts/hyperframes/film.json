@@ -1,0 +1,11 @@
+{
+ "tool": "hyperframes",
+ "films": [
+  {
+   "file": "lc787-mini-hyperframes.mp4",
+   "bytes": 95114810,
+   "sha256": "a9554e7fbe9a948e744c94e52918ece679f433450902cbbf0604079807dbfa28"
+  }
+ ],
+ "missing": []
+}

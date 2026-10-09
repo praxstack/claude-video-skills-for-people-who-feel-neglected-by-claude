@@ -33,7 +33,7 @@
     K.el('div', 'lbl', el, null, o.label || '');
     const row = K.el('div', 'pipsrow', el);
     const slots = Array.from({ length: o.max || 1 }, () => { const s = K.el('div', 'sp', row); return K.el('i', '', s); });
-    const cap = o.caption ? K.el('div', 'lbl', el, { marginTop: 6, color: tok.color.dim }, o.caption) : null;
+    const cap = o.caption ? K.el('div', 'lbl', el, { marginTop: 6, color: tok.color.mute }, o.caption) : null;
     K.hidden(el);
     const P = { el, slots, cap };
     P.show = (t) => K.show(el, t, 0.5, { x: 40 }, 'expo.out');
@@ -67,7 +67,7 @@
 
   K.fanTree = function (o) {
     const svg = o.svg || K.layer.hudsvg, g = K.svg('g', {}, svg);
-    const r = o.r || 24, levels = [];
+    const r = o.r || 32, levels = [];
     let count = 1;
     for (let lv = 0; lv <= (o.depth ?? 2); lv++) {
       const y = o.y + (lv * o.h) / Math.max(1, o.depth ?? 2), row = [];
@@ -84,7 +84,7 @@
       }
       n.g = K.svg('g', { transform: `translate(${n.x},${n.y})` }, g);
       n.c = K.svg('circle', { r, fill: tok.color.panel2, stroke: tok.color.line2, 'stroke-width': 3 }, n.g);
-      K.text(n.g, 0, 1, lab(lv, n.i), { 'font-size': Math.round(r * 0.95), 'font-weight': 700, fill: tok.color.ink, class: 'mono' });
+      K.text(n.g, 0, 1, lab(lv, n.i), { 'font-size': Math.max(tok.size.label, Math.round(r * 0.95)), 'font-weight': 700, fill: tok.color.ink, class: 'mono' });
       K.hidden(n.g);
     }));
     const T = { g, levels };

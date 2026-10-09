@@ -6,6 +6,7 @@ import {camera, CAM_HOME, type Cam} from '../kit/Camera';
 import {GraphState, nodeWorld, type Place} from '../kit/Graph';
 import {bump, ease, EASE, pop, span, track} from '../lib/motion';
 import {chapterStart, f, fEnd, fPhrase, fStart, sec} from '../lib/timing';
+import {gapMove, subjectShown} from '../kit/Chapter';
 import {MAP, PLACE, ENTRY_EDGE} from './data';
 
 const NODES = ['0', '1', '2', '3'];
@@ -17,9 +18,16 @@ export const BEAT = {
   // decode: entries start flying when the voice says "Each flight"; one every 0.28 s
   entryFly: (i: number) => fPhrase('p1', 'Each flight', 0.1 + i * 0.28),
   entryDur: sec(0.75),
+  labelLead: -0.25, // seconds: a word's label pops this far ahead of the word, so it has landed when it is heard
   srcAt: () => fPhrase('p2', 'city zero', -0.1),
   dstAt: () => fPhrase('p2', 'city three', -0.1),
-  routeStart: () => f('p4', 0.05),
+  // p4: the plane flies 0 -> 1 -> 3 while the voice lists the cities; it lands on 1 and on 3 at these frames
+  // (routeAt eases in-out over 2.35 legs: 47% and 67% of routeDur), and the fare total lands on "seven hundred"
+  routeStart: () => f('p4', -0.05),
+  routeDur: sec(1.7),
+  leg1: () => BEAT.routeStart() + sec(0.8),
+  leg2: () => BEAT.routeStart() + sec(1.15),
+  totalAt: () => Math.max(BEAT.leg2() + sec(0.15), fPhrase('p4', 'seven hundred', -0.1)),
   answerAt: () => fPhrase('p4', 'The answer'),
   dryR0: () => fPhrase('c1', 'Round zero'),
   dryR1: () => fPhrase('c1', 'Round one'),
@@ -27,18 +35,22 @@ export const BEAT = {
 };
 
 // ---------------------------------------------------------------- where the graph sits
-export const placeAt = (fr: number): Place =>
-  track(fr, [
+// Between chapters the subject fades out at the last word, moves while invisible under the sting (gapMove) and
+// fades back in at its new place after the band has left (subjectShown), so the band never covers it.
+export const placeAt = (fr: number): Place => {
+  const p = track(fr, [
     [0, PLACE.hidden],
     [fStart('p1'), PLACE.decode, sec(0.6)],
     [f('p3', 0.3), PLACE.center, sec(0.9)],
-    [chapterStart(2) - sec(0.6), PLACE.left, sec(1.0)],
-    [chapterStart(3) - sec(0.4), PLACE.question, sec(1.0)],
+    gapMove(2, PLACE.left),
+    gapMove(3, PLACE.question),
     [fStart('q2'), PLACE.question2, sec(0.9)],
-    [chapterStart(4) - sec(0.4), PLACE.ladder, sec(1.0)],
-    [chapterStart(5) - sec(0.4), PLACE.code, sec(1.0)],
+    gapMove(4, PLACE.ladder), // settled before the ladder fades in, so it never crosses a rung
+    gapMove(5, PLACE.code),
     [fStart('o1'), PLACE.outro, sec(1.1)],
   ], sec(0.9), EASE.inOut);
+  return {...p, o: p.o * subjectShown(fr)};
+};
 
 // ---------------------------------------------------------------- the camera
 export const cameraAt = (fr: number): Cam => {
@@ -54,11 +66,11 @@ export const cameraAt = (fr: number): Cam => {
     [fEnd('b1', -0.4), CAM_HOME, sec(0.6)],
     [f('a1'), {x: 960, y: 610, z: 1.1}, sec(0.9)],
     [fEnd('a1', -0.4), CAM_HOME, sec(0.6)],
-    [f('a2'), {x: 1080, y: 580, z: 1.06}, sec(0.9)],
+    [f('a2'), {x: 1040, y: 580, z: 1.05}, sec(0.9)], // keeps node 0 (left) and the 'no chaining' note (right) 96 px in
     [fEnd('a2', -0.4), CAM_HOME, sec(0.6)],
-    [fPhrase('x2', 'order n space', 0.3), {x: 760, y: 420, z: 1.07}, sec(0.9)],
+    [fPhrase('x2', 'order n space', 0.3), {x: 960, y: 430, z: 1.04}, sec(0.9)], // the ladder and the map span the frame: push gently, centred
     [fEnd('x2', -0.4), CAM_HOME, sec(0.6)],
-    [fStart('o1'), {x: 960, y: 540, z: 1.06}, sec(0.8)],
+    [fStart('o1'), {x: 960, y: 540, z: 1.03}, sec(0.8)], // the recap card reaches x 1820: a gentle push keeps its text inside
     [f('o1', 0.8), {x: 960, y: 540, z: 0.98}, sec(4.0)],
   ]);
 };
@@ -79,7 +91,7 @@ export const graphAt = (fr: number): GraphState => {
   g.fire('e01', fr, BEAT.entryFly(0) + BEAT.entryDur, sec(0.5), C.amber);
 
   // p2: start and end
-  const endDecode = chapterStart(2) - sec(0.6);
+  const endDecode = fEnd('p4', -0.45); // the p1-p4 marks are gone when chapter 1 ends (the sting runs in the gap)
   g.ring('0', C.cyan, ease(fr, BEAT.srcAt() + sec(0.5), 8) * (1 - ease(fr, endDecode, 10)));
   g.badge('0', 'START', C.cyan, pop(fr, BEAT.srcAt() + sec(0.5)) * (1 - ease(fr, endDecode, 10)));
   g.ring('3', C.mint, ease(fr, BEAT.dstAt() + sec(0.5), 8) * (1 - ease(fr, endDecode, 10)));
@@ -95,9 +107,9 @@ export const graphAt = (fr: number): GraphState => {
   const r0 = BEAT.routeStart();
   const answer = BEAT.answerAt();
   const keepRoute = 1 - ease(fr, endDecode, 12);
-  g.routeAt(fr, ['e01', 'e13'], r0, sec(2.2), C.accent, {token: 'plane', o: keepRoute});
+  g.routeAt(fr, ['e01', 'e13'], r0, BEAT.routeDur, C.accent, {token: 'plane', o: keepRoute});
   g.routeAt(fr, ['e01', 'e13'], answer - sec(0.1), sec(0.6), C.mint, {o: keepRoute}); // re-drawn in the answer colour
-  g.badge('1', 'STOP', C.amber, pop(fr, r0 + sec(0.95)) * keepRoute);
+  g.badge('1', 'STOP', C.amber, pop(fr, BEAT.leg1() - sec(0.05)) * keepRoute);
   g.value('3', '700', C.mint, pop(fr, answer), ease(fr, answer, 6) * keepRoute);
   g.pulse('3', fr, answer, C.mint);
 
@@ -146,8 +158,8 @@ export const graphAt = (fr: number): GraphState => {
     g.value('0', '0', C.cyan, pop(fr, f('c1', 0.2)), ease(fr, f('c1', 0.2), 6) * dOut);
     g.fire('e01', fr, R0 + sec(0.2), sec(0.5), C.mint);
     g.value('1', '100', C.mint, pop(fr, R0 + sec(0.7)), ease(fr, R0 + sec(0.7), 6) * dOut);
-    g.fire('e12', fr, R1 + sec(0.2), sec(0.45), C.mint);
-    g.value('2', '200', C.mint, pop(fr, R1 + sec(0.65)), ease(fr, R1 + sec(0.65), 6) * dOut);
+    g.fire('e12', fr, R1 - sec(0.2), sec(0.4), C.mint); // lands with the table cell (Code.tsx), well before "seven hundred"
+    g.value('2', '200', C.mint, pop(fr, R1 + sec(0.2)), ease(fr, R1 + sec(0.2), 6) * dOut);
     g.fire('e13', fr, v700 - sec(0.5), sec(0.45), C.mint);
     g.value('3', '700', C.mint, pop(fr, v700), ease(fr, v700, 6) * dOut);
     g.strike('e23', pop(fr, R1 + sec(1.0)) * dOut);

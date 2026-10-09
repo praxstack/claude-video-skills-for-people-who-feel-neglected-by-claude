@@ -26,6 +26,7 @@ import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { resolveUnder } from './servepath.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
@@ -69,9 +70,11 @@ function serve() {
   return new Promise((res) => {
     const srv = http.createServer((req, rsp) => {
       if (req.url.startsWith('/favicon')) { rsp.writeHead(204); rsp.end(); return; }
-      const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-      if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
-      rsp.writeHead(200, { 'Content-Type': TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream', 'Access-Control-Allow-Origin': '*' });
+      // only real files inside ROOT (servepath.mjs resolves symlinks on both sides before comparing)
+      const p = resolveUnder(ROOT, req.url);
+      if (!p) { rsp.writeHead(404); rsp.end(); return; }
+      // same-origin page: no CORS header, so other pages in a browser on this machine cannot read these files
+      rsp.writeHead(200, { 'Content-Type': TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream' });
       fs.createReadStream(p).pipe(rsp);
     });
     srv.listen(0, '127.0.0.1', () => res(srv));

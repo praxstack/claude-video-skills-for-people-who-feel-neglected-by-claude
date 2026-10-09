@@ -3,6 +3,7 @@
 export const W = 1920, H = 1080;
 export const SAFE = 96;          // keep text this far from every edge
 export const CAPTION_H = 180;    // bottom band reserved for captions
+export const TAG_ZONE = [80, 82, 560, 180]; // the chapter tag (top left, cards.js): R.focus keeps content out of it
 export const P = 1200;           // camera focal distance in px (bigger = flatter parallax)
 
 export const C = {
@@ -39,5 +40,17 @@ export const FONT = {
   comic: '"Bangers", "Inter Var", Impact, sans-serif',
 };
 
-// sizes at 1080p (quality-bar.md): nothing under 26 px
-export const SIZE = { headline: 104, title: 72, body: 44, caption: 40, code: 30, label: 30, small: 26 };
+// sizes at 1080p (quality-bar.md): nothing under 26 px on screen. The kit's smallest text is 28 px (panel titles,
+// table headers) so the camera can pull back a little without crossing the floor.
+export const SIZE = { headline: 104, title: 72, body: 44, caption: 40, code: 30, label: 32, small: 28 };
+
+// Graph text lives in graph space, so it shrinks when the graph is scaled down (Graph.s) or the camera pulls back.
+// Each kind keeps at least this many px ON SCREEN (the label grows inside the graph to hold it; when the graph is
+// shown large, labels scale with it as usual). font = the size drawn at graph scale 1.
+export const GRAPH_TEXT = {
+  weight: { font: 32, min: 32 },   // edge weight chips
+  badge: { font: 34, min: 34 },    // value badges above nodes (a dist value)
+  tag: { font: 30, min: 30 },      // START / GOAL chips under nodes
+  node: { font: 40, min: 34 },     // the node's own number
+  sum: { font: 32, min: 32 },      // running total riding on a token
+};

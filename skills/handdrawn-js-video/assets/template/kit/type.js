@@ -93,6 +93,9 @@ function wrapText(text, fk, size, maxW) {
 }
 
 // ------------------------------------------------------------------ drawing
+// Text in one of the theme's meaning colours (S.accent, S.good, ...) is drawn in that colour's deep shade (S.txt),
+// so labels keep their contrast on the open paper; pass o.vivid to keep the bright colour on purpose.
+function textInk(c) { return (S.txtOf && S.txtOf[c]) || c; }
 // o: {font:'hand'|'brush'|'mono', size, color, align:'left'|'center'|'right', base:'alphabetic'|'middle'|'top',
 //     write: 0..1 (stroke-on progress; omit = fully written), alpha, t + boil (px of letter shiver on boil
 //     frames), seed, halo: colour (+ haloW) to lift text off busy backgrounds, maxW (shrink to fit), tip}
@@ -106,7 +109,7 @@ function drawText(ctx, text, x, y, o = {}) {
   if (alpha <= 0.003) return wpx;
   const x0 = o.align === 'center' ? x - wpx / 2 : o.align === 'right' ? x - wpx : x;
   const y0 = o.base === 'middle' ? y + size * 0.3 : o.base === 'top' ? y + size * 0.78 : y;
-  const color = o.color || S.ink, fill = S.stroke.chalk ? chalkStyle(ctx, color) : color;
+  const color = o.vivid ? o.color || S.ink : textInk(o.color || S.ink), fill = S.stroke.chalk ? chalkStyle(ctx, color) : color;
   const write = o.write ?? 1, head = write * sh.ink;
   const boil = o.boil || 0, seed = seedOf(o.seed ?? text), k = o.t != null ? boilKey(o.t) : 0;
   ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x0, y0); ctx.lineJoin = 'round'; ctx.lineCap = 'round';

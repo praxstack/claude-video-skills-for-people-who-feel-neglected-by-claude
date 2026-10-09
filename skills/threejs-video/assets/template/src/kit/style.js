@@ -28,10 +28,13 @@ export const C = {
   gold: '#ffd23f',       // tags, highlights
   dim: '#5d5a86',
   // overlay
+  // text on panels: ink about 15:1; soft (secondary) and faint (punctuation, line numbers, empty cells) stay at
+  // least 6:1 on a panel even over the brightest toy behind it (quality bar: 4.5:1 minimum)
   ink: '#fff7ea',
-  inkSoft: 'rgba(255,247,234,0.68)',
-  inkFaint: 'rgba(255,247,234,0.42)',
-  panel: 'rgba(18,12,40,0.80)',
+  inkSoft: 'rgba(255,247,234,0.80)',
+  inkFaint: 'rgba(255,247,234,0.64)',
+  comment: '#b8aed6',    // code comments: dimmer than code, still about 7:1 on the code panel
+  panel: 'rgba(18,12,40,0.86)',
   panelLine: 'rgba(255,255,255,0.14)',
   outline: '#1a1030',
 };
@@ -45,9 +48,11 @@ export const FONT = {
   comic: '"Bangers", "Inter Film", sans-serif',                  // titles, bursts, chapter tags
 };
 
-// sizes in px on the 1920x1080 stage (the overlay is scaled to the real viewport)
+// sizes in px on the 1920x1080 stage (the overlay is scaled to the real viewport); film.css holds the values
+// each panel uses. Quality bar: body 40-48, captions 38-44, code 30-36, nothing under 26; in this kit the
+// smallest text (weight tags, table headers, file name, tree notes) is 30-32 px.
 export const SIZE = {
   W: 1920, H: 1080, safe: 96,
-  title: 132, chapter: 120, headline: 64, body: 44, caption: 40, code: 30, label: 34, small: 28,
+  title: 132, chapter: 120, headline: 64, body: 44, caption: 40, code: 30, label: 34, small: 30,
   captionBand: 180,
 };

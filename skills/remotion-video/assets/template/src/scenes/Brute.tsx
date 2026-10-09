@@ -10,9 +10,9 @@ import {Tree, treeLayout, type TNode} from '../kit/Tree';
 import {Burst} from '../kit/Burst';
 
 const TX = 1010;
-const TY = 210;
+const TY = 196;
 const TW = 760;
-const LH = 150;
+const LH = 140; // four levels end at y 654; the ghost fan below them ends at y 756, the O(...) chip sits under it
 
 const nodes = (): TNode[] => {
   const b = f('b1');
@@ -51,8 +51,8 @@ const BruteTree: React.FC = () => {
         const k = pop(fr, blow);
         if (k <= 0) return null;
         return (
-          <div style={{position: 'absolute', left: TX + 40, top: 812, opacity: clamp01(k), transform: `scale(${0.7 + 0.3 * k})`, transformOrigin: '0 50%'}}>
-            <Chip color={C.rose} size={36}><BigO s="O(n^(k+1))" /><span style={{color: C.ink}}>time</span></Chip>
+          <div style={{position: 'absolute', left: TX + 40, top: 772, display: 'flex', opacity: clamp01(k), transform: `scale(${0.7 + 0.3 * k})`, transformOrigin: '0 50%'}}>
+            <Chip color={C.rose} size={38}><BigO s="O(n^(k+1))" /><span style={{color: C.ink}}>time</span></Chip>
           </div>
         );
       })()}
@@ -68,7 +68,7 @@ export const BruteWorld: React.FC = () => (
 
 const BruteBurst: React.FC = () => {
   const fr = useF();
-  return <Burst fr={fr} at={fPhrase('b1', 'Exponential', 0.05)} text="BOOM!" x={1700} y={282} size={230} rot={8} seed={5} hold={40} />;
+  return <Burst fr={fr} at={fPhrase('b1', 'Exponential', 0.05)} text="BOOM!" x={1690} y={262} size={200} rot={8} seed={5} hold={40} />;
 };
 
 export const BruteHud: React.FC = () => (

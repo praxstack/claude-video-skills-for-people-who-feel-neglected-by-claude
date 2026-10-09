@@ -1,0 +1,76 @@
+0000.4-i1.jpg: 5 texts, 1 failing, 0 close calls
+    FAIL contrast 4.35:1 < 4.5              "LeetCode87"
+0003.6-p1.jpg: 3 texts, 0 failing, 0 close calls
+0006.8-p2.jpg: 13 texts, 0 failing, 0 close calls
+0009.6-p3.jpg: 17 texts, 0 failing, 0 close calls
+0012.6-p4.jpg: 21 texts, 2 failing, 0 close calls
+    FAIL contrast 4.15:1 < 4.5              "stop1"
+    FAIL contrast 4.09:1 < 4.5              "400.2 stops"
+0018.8-b1.jpg: 16 texts, 5 failing, 0 close calls
+    FAIL contrast 3.48:1 < 4.5              "O(nk+1)"
+    FAIL contrast 3.73:1 < 4.5              "every route, everytime"
+    FAIL contrast 3.47:1 < 4.5              "1 flight"
+    FAIL contrast 3.68:1 < 4.5              "2flights"
+    FAIL contrast 3.94:1 < 4.5              "3 flights"
+0023.2-q1.jpg: 8 texts, 0 failing, 0 close calls
+0028.1-a1.jpg: 12 texts, 2 failing, 1 close calls
+    FAIL contrast 3.54:1 < 4.5              "flight 2"
+    FAIL contrast 3.21:1 < 4.5              "flight 1"
+    near contrast 4.59:1, just over 4.5     "Flights: at most k + 1 of them."
+0030.6-q2.jpg: 12 texts, 0 failing, 0 close calls
+0035.9-a2.jpg: 18 texts, 1 failing, 0 close calls
+    FAIL contrast 4.11:1 < 4.5              "reads theold oo"
+0039.6-x1.jpg: 10 texts, 1 failing, 0 close calls
+    FAIL contrast 4.42:1 < 4.5              "O(k.E) time"
+0043.1-x2.jpg: 14 texts, 3 failing, 1 close calls
+    FAIL contrast 3.7:1 < 4.5               "INTERVIEWPICK"
+    FAIL contrast 4.42:1 < 4.5              "O(k.E) . O(n)"
+    FAIL contrast 4.43:1 < 4.5              "O(k.E) time"
+    near contrast 4.57:1, just over 4.5     "round 2"
+0049.7-c1.jpg: 28 texts, 0 failing, 0 close calls
+0056.7-o1.jpg: 8 texts, 1 failing, 0 close calls
+    FAIL contrast 3.65:1 < 4.5              "copy before you update"
+t0005.00.jpg: 4 texts, 0 failing, 0 close calls
+t0007.60.jpg: 9 texts, 0 failing, 0 close calls
+t0015.50.jpg: 21 texts, 2 failing, 0 close calls
+    FAIL contrast 4.15:1 < 4.5              "stop 1"
+    FAIL contrast 3.99:1 < 4.5              "400.2"
+t0016.80.jpg: 21 texts, 2 failing, 0 close calls
+    FAIL contrast 4.18:1 < 4.5              "stop1"
+    FAIL contrast 3.93:1 < 4.5              "-+00-2 steps"
+t0017.50.jpg: 22 texts, 2 failing, 0 close calls
+    FAIL contrast 4.12:1 < 4.5              "stop 1"
+    FAIL contrast 3.94:1 < 4.5              "400- 2 stops-"
+t0020.60.jpg: 15 texts, 4 failing, 0 close calls
+    FAIL contrast 3.47:1 < 4.5              "O(nk+)"
+    FAIL contrast 3.5:1 < 4.5               "everyroute,eve"
+    FAIL contrast 3.47:1 < 4.5              "1flight"
+    FAIL contrast 3.67:1 < 4.5              "2flights"
+t0022.10.jpg: 17 texts, 5 failing, 0 close calls
+    FAIL contrast 3.48:1 < 4.5              "0(nk1)"
+    FAIL contrast 3.76:1 < 4.5              "everyroute,every time"
+    FAIL contrast 3.48:1 < 4.5              "1flight"
+    FAIL contrast 3.68:1 < 4.5              "2flights"
+    FAIL contrast 3.93:1 < 4.5              "3flights"
+t0026.50.jpg: 9 texts, 1 failing, 0 close calls
+    FAIL contrast 3.15:1 < 4.5              "stop"
+t0033.80.jpg: 13 texts, 0 failing, 0 close calls
+t0038.40.jpg: 15 texts, 1 failing, 0 close calls
+    FAIL contrast 4.15:1 < 4.5              "readstheold o"
+t0044.50.jpg: 13 texts, 2 failing, 0 close calls
+    FAIL contrast 4.33:1 < 4.5              "O(k·E) . 0"
+    FAIL contrast 4.4:1 < 4.5               "O(k·E) time"
+t0046.90.jpg: 16 texts, 3 failing, 1 close calls
+    FAIL contrast 3.71:1 < 4.5              "INTERVIEWPICK"
+    FAIL contrast 4.41:1 < 4.5              "O(k.E) . O(n)"
+    FAIL contrast 4.43:1 < 4.5              "O(k.E) time"
+    near contrast 4.57:1, just over 4.5     "round 2"
+t0051.00.jpg: 20 texts, 0 failing, 0 close calls
+t0052.80.jpg: 27 texts, 0 failing, 0 close calls
+t0055.60.jpg: 28 texts, 0 failing, 0 close calls
+t0056.50.jpg: 29 texts, 0 failing, 0 close calls
+t0061.80.jpg: 9 texts, 1 failing, 0 close calls
+    FAIL contrast 3.63:1 < 4.5              "copy before you update"
+
+473 texts in 31 images; 39 break a rule; smallest 28 px
+marked copies in /home/claude/work/runs/handdrawn/stills/legibility/ (red = breaks a rule, amber = close call); open them

@@ -40,7 +40,7 @@ Node 18+ (tested on 22).
 | `index.html` | loads styles, tokens, vendor scripts, `timing.js`, the kit, `scenes.js`, `main.js` | rarely |
 | `timing.js` | `window.TIMING`, written by `voice.py --emit source/timing.js` (hash on line 1) | never by hand |
 | `tokens.js` | palette, fonts, sizes, safe area, chapter lighting moods | yes: the look |
-| `styles.css` | fonts (@font-face), component styles; every text size is >= 26 px | for new components |
+| `styles.css` | fonts (@font-face), component styles; screen text is >= 28 px, world text 32-36 px (it shrinks with the camera) | for new components |
 | `scenes.js` | `window.Film.build(K)`: this film's data and every tween | yes: the film |
 | `main.js` | page contract: `READY`, `TOTAL`, `renderFrame(t)`; preview player | no |
 | `kit/core.js` | `K`: timeline, line helpers, tween wrappers with the fight detector, DOM/SVG utils | no |
@@ -105,7 +105,7 @@ All return times or handles; positions are pixels (world or screen as noted).
   `K.cam.at(t)`, `toScreen(p, t)`, `toWorld(q, t)` (build-time math). A slow drift is added every frame.
 - `K.mood(t, n | {key, rim, glow})`, `K.autoMoods()` (one per chapter, from `tokens.moods`).
 - `K.captions.hideFor(lineId)`; captions are automatic from `cap` (wrap at 84 chars, two lines).
-- `K.hud.show(n, t, name)` (called by chapter cards).
+- `K.hud.show(n, t, name, hideAt)` (called by chapter cards, which hide the tag and progress bar while the slab is up).
 
 **Graph** (`kit/graph.js`): `const G = K.graph({nodes: [{id, x, y}], edges: [{from, to, w}], r: 56})` in world space.
 - edges are ids `'01'` (from+to); `G.node(id)`, `G.edge(id)`, `G.edgeBetween(a, b)`, `G.pos(id)`, `G.beside(edgeId, d)`
@@ -116,12 +116,17 @@ All return times or handles; positions are pixels (world or screen as noted).
 - `G.reject(t, path)` -> time the cross lands; `G.flag(id, 'SRC', 'accent', t, 'bottom')`
 - `G.badge(id, text, t, {color, dx, dy, until})`, `G.badgeAt(worldPt, text, t, o)`; `G.fade(t, opacity)`
 - `G.bbox(ids?, pad)` -> world rect for camera framing (includes flags when `ids` is null)
+- Weights and flags are 36 px, badges 32 px in world space: frame the graph at camera scale 0.8 or more so they
+  stay above 26 px on screen (the starter's tightest views, code and upperRight, frame it at about 0.81).
 
 **Panels** (`kit/panels.js`)
 - `K.decoder({x, y, w, title, lines, size=30})` (world): `.show(t)`, `.mark(i, t, {color, until})`,
-  `.chip(i, t, worldPt, {text, col})` flies a value into the graph and returns its landing time, `.hide(t)`.
-- `K.codePanel({x, y, w, title, code, size=28, maxLines})` (screen): `.show(t)`, `.reveal(t, a, b)`,
-  `.revealAll(t)`, `.focus(t, a, b)` (active-line bar, dims the rest, scrolls if needed), `.unfocus(t)`, `.hide(t)`.
+  `.chip(i, t, worldPt, {text, col})` flies a value into the graph (it slides out along its own row first, so it never
+  crosses the rows above) and returns its landing time, `.hide(t)`.
+- `K.codePanel({x, y, w, title, code, size=30, maxLines})` (screen; size defaults to `tokens.size.code`, keep it
+  30-36): `.show(t)`, `.reveal(t, a, b)`, `.revealAll(t)`, `.focus(t, a, b)` (active-line bar; the other lines
+  dim to opacity 0.75, still >= 4.5:1; scrolls if needed), `.unfocus(t)`, `.hide(t)`. At 30 px a 1000 px panel
+  fits 50 characters per line and 14 lines (702 px high).
 - `K.table({x, y, title, cols, colHead, rows: [{id, label, values, hidden}], cw, ch})`: `.show(t)`,
   `.showRow(id, t)`, `.set(id, col, value, t, {color, flash})`, `.copyRow(from, to, t)`, `.ring(id, col, t)`,
   `.cell(id, col)` -> screen rect, `.hide(t)`.
@@ -134,13 +139,21 @@ All return times or handles; positions are pixels (world or screen as noted).
 **Cards** (`kit/cards.js`, screen space)
 - `K.titleCard({kicker, title: 'Line\nLine', sub}, tIn, tOut)`; `K.chapterCards({skip, opts})` (a slab per chapter
   in the pause before it, then the lower third); `K.chapterCard(n, t, {name, color})`.
-- `K.question(L.q1, {n, x, cy=498, w=800, size=64, text, banner})`: words light up as spoken, ring counts the
-  think seconds. `banner: true` with `{x: 96, w: 1728, cy: 258, size: 46}` makes a full-width top banner with the
+  The slab covers the left 900 px from `K.cardIn(n)` (chapter start - 0.78 s) to `K.cardClear(n)` (start + 0.56 s).
+  Left-side screen content of the last chapter must be gone by `K.cardIn(n)` (`panel.hide(K.cardIn(n) - 0.4, 0.35)`)
+  and the new chapter's must arrive at `K.cardClear(n)` or later (`ladder.show(K.cardClear(4))`); `K.afterCards(t)`
+  moves a time out of any card window. The chapter's first caption and `K.question` wait for the card by
+  themselves. World content counts too: a graph in the left half fades out before the card and back in after
+  it (`G.fade(K.cardIn(n) - 0.35, 0, 0.3); G.fade(K.cardClear(n), 1, 0.45)`, the starter's chapters 2 and 3) while
+  the camera reframes it. `gsap_check` lists any screen element or world text visible under a slab.
+- `K.question(L.q1, {n, x, cy=498, w=800, size=64, text, banner})`: words light up as spoken (not yet spoken:
+  opacity 0.5, still readable), ring counts the think seconds. `banner: true` with `{x: 96, w: 1728, cy: 258, size: 46}` makes a full-width top banner with the
   ring on the right, so a wide subject (an array row) stays visible under it.
 - `K.callout('700!', t, {x, y | at: worldPt, dx, dy, color, rot, size, hold})`: comic burst (one options
   object); `K.stamp(text, t, {x, y | at, color, rot, size, hold})`.
-  Both add an entry to `K.moments`, so `gsap_check` audits the frame where they are at full size. Digits in a
-  burst are set in Inter Black: Bangers' 7 reads as a 1 ("700!" looked like "100!").
+  Both add an entry to `K.moments`, so `gsap_check` audits the frame where they are at full size. Digits and
+  lowercase letters in a burst are set in Inter Black: Bangers' 7 reads as a 1 ("700!" looked like "100!") and
+  it has capitals only ("k + 1" read "K + 1"), so write comic words in capitals ('+1 FLIGHT').
 - `K.note(text, t, {x, y, w, size, color, until})`; `K.resultCard({x, y, w, kicker, big, color, lines}, t, tOut)`.
 - `K.tree({x, y, w, h, root, r(d), color, heat})`, `K.fanTree({branching, depth, rootLabel, heat: ['amber','accent','rose']})`,
   `K.dfsTree(G, src, depth)`: `.grow(t, per)` -> time each level lands, `.mark(path, t)`, `.hide(t)`.
@@ -271,7 +284,9 @@ node $S/capture.mjs --page source/index.html --out build/silent.mp4 --prime 0.25
 | Wrong widths, text overflowing at frame 0 | measured before fonts loaded | measure inside `Film.build` (READY waits for fonts) |
 | Render at 1-2 fps | SVG filters, many full-screen layers, `backdrop-filter` | gradients and stacked strokes; draw atmosphere in the canvas |
 | `phrase "x" is not in its say text` | `at('...')` after the script changed | re-voice, then update the phrase |
-| World text unreadable | camera scale too small | frame a smaller rect or use a screen-space panel; `gsap_check` warns < 18 px |
+| World text unreadable | camera scale too small | keep the subject's view at scale >= 0.8 (bigger screen box, narrower panel beside it); `gsap_check` warns < 26 px, `legibility.py` fails it |
+| A chapter card sweeps over a panel that is still fading out, or the new chapter's panel or caption shows under the leaving card (LC 739 chapter 4) | content timed at the chapter start, inside the card window | hide left-side panels (and fade a left-side graph) by `K.cardIn(n)`, show new ones from `K.cardClear(n)`; `gsap_check` lists each case |
+| `legibility.py` flags dim code or a faint label | text dimmed by opacity below 4.5:1 (code once dimmed to 0.42, question words to 0.22) | dim no further than the kit does (0.75 code, 0.5 unspoken words, `--dim` labels); mark focus with a bar or colour |
 | Things drift between preview and render | `Date.now()`, rAF, CSS animations | only timeline tweens and `K.everyFrame(t => ...)` |
 | Token stays on screen after a scene | nothing hides it | `G.hideToken(t)` / `K.fadeOut(el, t)` at the scene change |
 | A burst covers a label or leaves the frame edge | placed by eye at one camera view | put bursts in empty screen space; `gsap_check` audits every burst (`K.moments`) |
@@ -283,7 +298,7 @@ node $S/capture.mjs --page source/index.html --out build/silent.mp4 --prime 0.25
 | A dashed stroke will not draw on | DrawSVG sets `stroke-dasharray` itself, replacing the dash pattern | fade dashed strokes in (or draw a solid stroke, then swap) |
 | A full-frame decorative SVG in `#ui` is flagged off the safe area and overlapping everything | `gsap_check` measures each top-level screen element's box | trim the SVG to its content, or mark it `data-qa="skip"` if it is decoration |
 | The question card hides a wide subject | the default card is 800 px wide at mid-height | `K.question(L.q1, {n: 1, banner: true, x: 96, w: 1728, cy: 258, size: 46})` |
-| A burst in Bangers shows `O(n)` as `O(N)` | Bangers has capitals only | keep case-sensitive text (variables, O(n)) out of bursts: put it in a note or the caption |
+| A burst in Bangers shows `O(n)` as `O(N)` | Bangers has capitals only | `K.callout` now sets lowercase letters in Inter Black; still keep longer case-sensitive text (O(n log n)) in a note or the caption |
 
 ## 8. Laptop differences
 

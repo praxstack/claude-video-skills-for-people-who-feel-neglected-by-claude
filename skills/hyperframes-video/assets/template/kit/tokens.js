@@ -11,9 +11,10 @@ KIT.tok = {
     line: '#2E2B36',    // hairlines, idle edges
     line2: '#46424F',
     ink: '#F2EDE4',     // text
-    mute: '#A7A196',
-    dim: '#6E685F',
+    mute: '#B8B2A7',    // secondary text: 8.2:1 on panels, so it stays above 4.5:1 inside a stepped-back (0.8) group
+    dim: '#9C968B',     // the dimmest text colour (never stepped back further): 5.9:1 on panels, 6.7:1 on the background
     accent: '#FF5B2E',  // signal orange: the thing being looked at
+    accentText: '#FF7F55', // the same orange for TEXT on the chapter light (accent is 4.25:1 on the outro green): 5.27:1 measured
     good: '#7BE3B5',    // mint: valid / the answer
     bad: '#FF4F6E',     // rose: illegal / wrong
     cool: '#6FA8FF',    // cool rim light, secondary highlight
@@ -30,8 +31,14 @@ KIT.tok = {
     mono: '"JBM", "DejaVu Sans Mono", monospace',
     comic: '"Bangers", "Inter Display", "InterLocal", sans-serif',
   },
-  // px at 1080p. Nothing under 26 (quality-bar.md).
-  size: { title: 116, headline: 84, body: 44, caption: 40, code: 27, label: 26, chip: 28 },
+  // px at 1080p. Nothing under 26 (quality-bar.md): labels and chips are 30, code 30 to 36.
+  // world: the smallest on-screen size of text that lives in the world layer (weight chips, node tags, values).
+  // Those labels counter-scale when the camera zooms out (camera.js writes --inv = 1/zoom on #world), so a wide
+  // shot shrinks the graph but never its numbers.
+  size: { title: 116, headline: 84, body: 44, caption: 40, code: 30, label: 30, chip: 30, world: 32, node: 30 },
+  // Stepped-back state for context that is not the focus (ladder rungs, code lines): visibly dimmer, still 4.5:1.
+  // Focus is shown with colour, a border or a highlight bar, never by fading text toward invisible.
+  dimOpacity: 0.8,
   safe: 96,          // keep text this far from every edge
   captionBottom: 84, // caption baseline band (bottom 180 px is reserved for captions)
   mono: 0.6,         // JetBrains Mono advance width in em (layout math for code, decoder, chips)
