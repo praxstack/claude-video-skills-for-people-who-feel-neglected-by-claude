@@ -72,6 +72,8 @@ def value(sets, name, col, agg, key, want, where):
             if str(r.get(key.strip())).strip() == want.strip() or (isinstance(r.get(key.strip()), float) and cell(want) == r.get(key.strip())):
                 return r[col]
         sys.exit(f"{where}: no row in '{name}' where {key} = {want}")
+    if agg == "count":  # rows that have a value in the column, numbers or not (as the browser counts)
+        return float(sum(1 for r in rows if r.get(col) not in ("", None)))
     vals = [r[col] for r in rows if isinstance(r.get(col), float)]
     if not vals:
         sys.exit(f"{where}: column '{col}' of '{name}' has no numbers")

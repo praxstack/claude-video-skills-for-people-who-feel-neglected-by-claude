@@ -99,8 +99,8 @@
           if (chips.length) M.init(chips, { autoAlpha: 0 });
         },
         cues: {
-          chips: (cue, t1) => M.fromTo(chips, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, stagger: 0.14, ease: 'back.out(2)' }, Math.max(t1, landed)),
-          mark: (cue, t1) => M.sweep(marks, Math.max(t1, landed)),
+          chips: (cue, t1) => { const t = Math.max(t1, landed); M.fromTo(chips, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, stagger: 0.14, ease: 'back.out(2)' }, t); return t; },
+          mark: (cue, t1) => { const t = Math.max(t1, landed); M.sweep(marks, t); return t; },
         },
       };
     },
@@ -132,9 +132,10 @@
         const st = M.el('div', 'st', colEls[Math.floor(i / perCol)], { height: per + 'px' });
         const d = M.el('div', 'dot', st, { width: dot + 'px', height: dot + 'px', fontSize: Math.max(TY.min * u, dot * 0.42) + 'px' }, String(i + 1));
         const body = M.el('div', 'body', st);
-        const hh = M.el('div', 'h', body, { fontSize: hs + 'px' });
+        // sized from body, so M.fit shrinking body shrinks both; the note keeps the type floor
+        const hh = M.el('div', 'h', body, { fontSize: '1em' });
         M.rich(h, hh);
-        const nn = note ? M.el('div', 'n', body, { fontSize: ns + 'px' }) : null;
+        const nn = note ? M.el('div', 'n', body, { fontSize: `max(${TY.min * u}px, ${(ns / hs).toFixed(4)}em)` }) : null;
         if (nn) M.rich(note, nn);
         M.fit(body, colW - dot - 26 * u, per - 8 * u, hs, TY.min * u, `${c.where} step ${i + 1}`);
         return { st, d, hh, nn, col: Math.floor(i / perCol) };
@@ -221,7 +222,7 @@
           else M.init(sides[1].card, { autoAlpha: 0 });
         },
         cues: {
-          right: (cue, t1) => M.fromTo(sides[1].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, Math.max(t1, landed - 0.3)),
+          right: (cue, t1) => { const t = Math.max(t1, landed - 0.3); M.fromTo(sides[1].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t); return t; },
           winner: (cue, t1) => {
             const k = (cue.side || p.winner || 'right') === 'left' ? 0 : 1;
             const w = sides[k];

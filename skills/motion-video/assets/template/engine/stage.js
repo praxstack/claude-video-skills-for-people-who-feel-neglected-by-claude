@@ -19,6 +19,8 @@
     return film.shots.map((s, i) => {
       const where = `film.json shots[${i}]`;
       if (!s.at) throw new Error(`${where}: "at" names the line the shot starts on`);
+      const prev = i && film.shots[i - 1].at;   // shots run in the order their lines are spoken, one per line at most
+      if (prev && M.line(s.at, where).start <= M.line(prev, where).start + 0.01) throw new Error(`${where}: starts on "${s.at}", which is not after the shot before it ("${prev}"); list shots in spoken order, at most one per line`);
       M.line(s.at, where);
       let blocks = s.blocks;
       if (!blocks) {   // shorthand: a shot that is one block
@@ -187,8 +189,8 @@
           if (!fn) { M.errors.push(`${b.where}: ${b.type} has no cue "${c.do}"`); continue; }
           try {
             const t = M.time(c.at, `${b.where} cue ${c.do}`);
-            fn(c, t);
-            M.event(t, `${c.do} ${inst.el.dataset.k}`);
+            const r = fn(c, t);   // a cue that waits for its block to land returns the time it really starts
+            M.event(typeof r === 'number' && Number.isFinite(r) ? r : t, `${c.do} ${inst.el.dataset.k}`);
           } catch (e) { M.errors.push(`${b.where} cue "${c.do}": ${e.message}`); }
         }
         // leaves at the end of its last shot

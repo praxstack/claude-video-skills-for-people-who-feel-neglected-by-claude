@@ -14,6 +14,10 @@ import os
 import re
 import subprocess
 
+# rich-text marks a caption may carry (motion-video's *mark* and `code`) are styling, not words: subtitles drop
+# the delimiters and keep a lone * (data/*.csv, 3 * 4), as the rendered caption does
+MARK = re.compile(r"\*([^*\s](?:[^*]*[^*\s])?)\*|`([^`]+)`")
+
 
 def split(cap, limit=84):
     if len(cap) <= limit:
@@ -39,7 +43,7 @@ def ts(x, sep=","):
 def cues(tm):
     out = []
     for ln in tm["lines"]:
-        parts = split(ln["cap"])
+        parts = split(MARK.sub(lambda m: m.group(1) or m.group(2), ln["cap"]))
         start, end = ln["voiceAt"], ln["voiceAt"] + ln["voiceDur"]
         tot = sum(len(p) for p in parts)
         t = start

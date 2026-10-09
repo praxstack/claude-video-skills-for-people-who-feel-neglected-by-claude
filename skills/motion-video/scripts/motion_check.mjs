@@ -151,7 +151,8 @@ if (info) {
     const ov = (a, b) => Math.min(a.r, b.r) - Math.max(a.x, b.x) > 4 && Math.min(a.b, b.b) - Math.max(a.y, b.y) > 4;
     for (let i = 0; i < found.length; i++) for (let j = i + 1; j < found.length; j++) {
       const a = found[i], b = found[j];
-      if (a.kind === b.kind && a.block === b.block) continue;   // inside one block, the block owns its layout
+      if (a.block && a.block === b.block) continue;   // inside one block, the block owns its layout
+      if (a.kind === 'caption' && b.kind === 'caption') continue;   // two caption lines cross-fade on purpose
       if (ov(a, b)) warnings.push(`${where}: "${a.text}" (${a.block || a.kind}) overlaps "${b.text}" (${b.block || b.kind})`);
     }
   }

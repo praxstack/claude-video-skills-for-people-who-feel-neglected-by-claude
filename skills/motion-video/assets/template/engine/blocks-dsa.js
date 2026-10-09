@@ -86,7 +86,7 @@
           }
         },
         cues: {
-          think: (cue, t1) => { const l = M.lineAt(t1 + 0.01); think(Math.max(t1, landed), +cue.secs || (l ? l.end - t1 - 0.1 : 2.5)); },
+          think: (cue, t1) => { const l = M.lineAt(t1 + 0.01), t = Math.max(t1, landed); think(t, +cue.secs || (l ? l.end - t1 - 0.1 : 2.5)); return t; },
           pick: (cue, t1) => {
             const k = +cue.n;
             M.to(items[k].it, { borderColor: P.accent, duration: 0.3 }, t1);
@@ -107,6 +107,7 @@
                 M.fromTo(badge(k, '✗ ' + (notes[k] || 'trap'), 'bad', t1 - 0.1), { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', overlapOk: true }, t1 - 0.1);
               }
             });
+            return t1;
           },
         },
       };
@@ -257,7 +258,7 @@
               M.fromTo(ch, { autoAlpha: 0, y: 20 * u, scale: 0.8 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(2)' }, tEnd);
               chipN++;
             }
-            M.event(t1, 'route');
+            return t1;
           },
           clear: (cue, t1) => neutral(t1),
           focus: (cue, t1) => {
@@ -339,6 +340,7 @@
             const top = 18 * u + a * lh, h = (b - a) * lh;
             if (!barOn) { M.set(bar, { top, height: h }, t1); M.fromTo(bar, { autoAlpha: 0, scaleX: 0.3, transformOrigin: '0 50%' }, { autoAlpha: 1, scaleX: 1, duration: 0.35 }, t1); barOn = true; }
             else M.to(bar, { top, height: h, duration: 0.45, ease: 'power3.inOut' }, t1);
+            return t1;
           },
         },
       };
@@ -395,15 +397,18 @@
             if (pt.at === null) { M.set(pt.d, { left: x }, t1); M.fromTo(pt.d, { autoAlpha: 0, y: -20 * u }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'back.out(2)' }, t1); }
             else M.to(pt.d, { left: x, duration: 0.45, ease: 'power3.inOut' }, t1);
             pt.at = +cue.index;
+            return t1;
           },
           range: (cue, t1) => {
-            const tc = toneOf(P, cue.tone);
-            for (let i = +cue.from; i <= +cue.to; i++) M.to(cells[i].ce, { backgroundColor: M.tint(tc.fill, P.panel, P.text, 0.3), borderColor: tc.fill, duration: 0.3 }, Math.max(t1, landed) + (i - cue.from) * 0.05);
+            const tc = toneOf(P, cue.tone), t = Math.max(t1, landed);
+            for (let i = +cue.from; i <= +cue.to; i++) M.to(cells[i].ce, { backgroundColor: M.tint(tc.fill, P.panel, P.text, 0.3), borderColor: tc.fill, duration: 0.3 }, t + (i - cue.from) * 0.05);
+            return t;
           },
           set: (cue, t1) => {
-            const ce = cells[+cue.index];
-            M.set(ce.tv, { textContent: String(cue.value) }, Math.max(t1, landed));
-            M.fromTo(ce.ce, { scale: 1.2 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, Math.max(t1, landed));
+            const ce = cells[+cue.index], t = Math.max(t1, landed);
+            M.set(ce.tv, { textContent: String(cue.value) }, t);
+            M.fromTo(ce.ce, { scale: 1.2 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, t);
+            return t;
           },
           clear: (cue, t1) => cells.forEach((x) => M.to(x.ce, { backgroundColor: P.panel, borderColor: P.line2, duration: 0.3 }, t1)),
         },

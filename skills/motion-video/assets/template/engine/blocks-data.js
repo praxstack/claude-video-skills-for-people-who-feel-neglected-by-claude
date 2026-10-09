@@ -97,7 +97,7 @@
         },
         cues: {
           count: (cue, t1) => { M.count(nEl, t1, from, v, fmt, +cue.d || 1.3); counted = t1 + (+cue.d || 1.3); },
-          delta: (cue, t1) => showDelta(Math.max(t1, counted - 0.2)),
+          delta: (cue, t1) => { const t = Math.max(t1, counted - 0.2); showDelta(t); return t; },
         },
       };
     },
@@ -209,8 +209,8 @@
           if (bars.target && !cueOf('target')) M.fromTo(bars.target, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, landed);
         },
         cues: {
-          highlight: (cue, t1) => highlight(cue.label || p.highlight || 'max', Math.max(t1, landed)),
-          target: (cue, t1) => bars.target && M.fromTo(bars.target, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, Math.max(t1, landed - 0.3)),
+          highlight: (cue, t1) => { const t = Math.max(t1, landed); highlight(cue.label || p.highlight || 'max', t); return t; },
+          target: (cue, t1) => { const t = Math.max(t1, landed - 0.3); if (bars.target) M.fromTo(bars.target, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, t); return t; },
         },
       };
     },
@@ -294,7 +294,9 @@
             const tx = M.svg('text', { class: 'val', x, y: Math.max(8 * u, y - 90 * u) - 12 * u, 'text-anchor': x > W * 0.7 ? 'end' : x < W * 0.3 ? 'start' : 'middle', 'font-size': 32 * u, fill: P[hue + 'Ink'] }, g);
             tx.textContent = cue.text || M.fmtNum(data[i].value, fmt);
             M.init(g, { autoAlpha: 0 });
-            M.fromTo(g, { autoAlpha: 0, y: 14 * u }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'back.out(2)' }, Math.max(t1, landed - 0.4));
+            const t = Math.max(t1, landed - 0.4);
+            M.fromTo(g, { autoAlpha: 0, y: 14 * u }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'back.out(2)' }, t);
+            return t;
           },
         },
       };

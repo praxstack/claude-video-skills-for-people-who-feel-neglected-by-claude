@@ -269,7 +269,7 @@ numbers), a JSON array of rows, or rows written inline. Paths are relative to `s
 
 | Reference | Value |
 |---|---|
-| `"=speeds.fps:max"` | the column's max (also `sum avg min first last count`; default `last`) |
+| `"=speeds.fps:max"` | the column's max (also `sum avg min first last`, over its numbers; `count` counts rows with any value, so `=kits.name:count` works; default `last`) |
 | `"=facts.value[fact=gates]"` | the column in the first row where `fact` is `gates` |
 
 Charts take `rows`: `{"from": "speeds", "x": "kit", "y": "fps", "sort": "desc", "limit": 8}`.
@@ -355,7 +355,7 @@ When the library lacks a shape (a tree, a grid, a timeline), add a block in a ne
       let landed = 0;
       return {
         enter(t0) { /* M.fromTo(...) the entrance at t0; set landed */ },
-        cues: { visit: (cue, t1) => { /* M.to(...) at Math.max(t1, landed) */ } },
+        cues: { visit: (cue, t1) => { const t = Math.max(t1, landed); /* M.to(...) at t */ return t; } },  // return when it really starts
       };
     },
   });

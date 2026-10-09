@@ -3,7 +3,7 @@
 // film.json "data": {"speeds": "data/render-speed.csv", "week": [{"day": "Mon", "solved": 3}, ...]}
 //   a path (CSV with a header row, or JSON rows) relative to source/, or rows written inline.
 // Blocks read it in two ways:
-//   a value:  "=speeds.fps:max"        dataset.column:aggregate (sum avg min max first last count)
+//   a value:  "=speeds.fps:max"        dataset.column:aggregate (sum avg min max first last over numbers; count: rows with a value)
 //             "=speeds.fps[kit=gsap]"  the column in the first row where kit is gsap
 //   rows:     {"from": "speeds", "x": "kit", "y": "fps", "sort": "desc", "limit": 6}
 // motion_fill.py reads the same references in script.json ("{{speeds.fps:max|words}}"), so the narration
@@ -72,6 +72,7 @@
       if (!row) throw new Error(`${where}: no row in "${m[1]}" where ${m[4]} = ${m[5]}`);
       return row[col];
     }
+    if (m[3] === 'count') return rows.filter((r) => r[col] !== '' && r[col] !== null && r[col] !== undefined).length;   // rows with a value, numbers or not
     const vals = rows.map((r) => r[col]).filter((v) => typeof v === 'number');
     return AGG[m[3] || 'last'](vals);
   };
