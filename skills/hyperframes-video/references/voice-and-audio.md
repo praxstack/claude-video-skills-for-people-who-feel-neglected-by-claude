@@ -24,13 +24,16 @@ was possible all along, and read the gap as being treated as someone who did not
 
 ## The engine ladder
 
-`voice.py --engine auto` (the default) tries these in order and records what failed in `timing.json.fallbacks`:
+`voice.py --engine auto` (the default) tries these in order and records what failed in `timing.json.fallbacks`.
+An explicit `--voice` is tried first with the engine it belongs to (`en-IN-NeerjaNeural` is edge-tts, `af_heart`
+Kokoro, `en_US-lessac-medium` Piper). One engine must voice every line: the voice gate reads each clip's own record,
+and a robotic clip left from an `--allow-robotic` run is voiced again, not reused, by a natural run.
 
 | Engine | Where it works | Notes |
 |---|---|---|
 | **kokoro** (Kokoro-82M, `kokoro-onnx`) | Everywhere, offline, CPU | Downloads `kokoro-v1.0.onnx` (325 MB) and `voices-v1.0.bin` from github.com/thewh1teagle/kokoro-onnx releases (model-files-v1.0) to `~/.cache/kokoro` once. About 0.5 s of compute per spoken second on 4 cores. |
 | **edge-tts** (Microsoft neural voices) | Laptops and most networks | Blocked in the cloud sandbox (speech.platform.bing.com). Best voice catalogue, including Indian English. |
-| **piper** (`piper-tts`) | Offline once its model is downloaded | Voice model from huggingface.co/rhasspy/piper-voices (blocked in Claude Code cloud as of 2026-10-07). Slightly flatter than Kokoro. |
+| **piper** (`piper-tts`) | Offline once its model is downloaded | Voice model from huggingface.co/rhasspy/piper-voices at tag v1.0.0, checked against the MD5 rhasspy publishes (blocked in Claude Code cloud as of 2026-10-07). Slightly flatter than Kokoro. |
 | espeak-ng | Last resort only | Robotic. `voice.py` refuses it without `--allow-robotic`, and the voice gate refuses it unless a `vstate.py limit --kind voice` names two things tried and `vstate.py set allow_robotic=yes` is recorded. |
 
 If `pip install` fails, check the proxy/network message, retry, try `--user`, try a different index only if the

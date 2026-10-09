@@ -108,9 +108,14 @@ def need(mod, pip_name=None):
     pkg = pip_name or mod
     log(f"installing {pkg} ...")
     err = _pip(sys.executable, pkg)
+    user = False
     if err is not None and not in_venv() and sys.prefix == sys.base_prefix:
         err = _pip(sys.executable, pkg, user=True)  # a system Python without write access to site-packages
+        user = err is None
     if err is None:
+        if user:  # a user site folder this install created is not on sys.path yet
+            import site
+            site.addsitedir(site.getusersitepackages())
         importlib.invalidate_caches()
         return importlib.import_module(mod)
     # pip refused (externally managed, or no build for this Python): use the environment if it would help

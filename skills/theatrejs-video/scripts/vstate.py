@@ -186,14 +186,36 @@ class Project:
 
 
 # ----------------------------------------------------------------------------- gates
+def md_sections(text):
+    """(heading, body) for each '#', '##' or '###' heading. A heading needs a space after its #s, and lines inside
+    a ``` or ~~~ fence are body text, so `#include <vector>` or a `# comment` in a code block is not a heading."""
+    out, fence, head, body = [], None, None, []
+    for line in text.splitlines():
+        m = re.match(r"\s*(`{3,}|~{3,})", line)
+        if m:
+            mark = m.group(1)[0]
+            fence = mark if fence is None else (None if fence == mark else fence)
+        h = None if (fence or m) else re.match(r"#{1,3}[ \t]+(.+)$", line)
+        if h:
+            if head is not None:
+                out.append((head, "\n".join(body)))
+            head, body = h.group(1), []
+        elif head is not None:
+            body.append(line)
+    if head is not None:
+        out.append((head, "\n".join(body)))
+    return out
+
+
 def gate_brief(pr):
     g = Gate("brief")
     path = pr.p("brief.md")
     if not g.ok(os.path.exists(path), "brief.md exists", "write brief.md in the project folder"):
         return g
     text = open(path, encoding="utf-8").read()
-    heads = {h.strip().lower(): i for i, h in enumerate(re.findall(r"^#{1,3}\s*(.+)$", text, re.M))}
-    sections = re.split(r"^#{1,3}\s*.+$", text, flags=re.M)[1:]
+    secs = md_sections(text)
+    heads = {h.strip().lower(): i for i, (h, _) in enumerate(secs)}
+    sections = [body for _, body in secs]
     need = ["topic", "audience", "format", "persistent subject", "style", "facts", "output"]
     for n in need:
         hit = next((h for h in heads if h.startswith(n)), None)
@@ -243,10 +265,14 @@ def gate_script(pr):
     g.ok(len(lines) >= 3, f"script has lines ({len(lines)})")
     ids, bad_ids, missing, hostile = set(), [], [], []
     for ln in lines:
+        if not isinstance(ln, dict):
+            bad_ids.append(str(ln)[:20])
+            continue
         i = ln.get("id", "")
         # the same rule voice.py applies (ID_RE), so a script that passes here also voices
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", i or "") or i in ids:
-            bad_ids.append(i or "<empty>")
+        if not isinstance(i, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", i) or i in ids:
+            bad_ids.append(str(i) or "<empty>")
+        i = str(i)
         ids.add(i)
         for k in ("chapter", "cap", "say"):
             if k not in ln or ln[k] in ("", None):
@@ -255,7 +281,10 @@ def gate_script(pr):
             chars = sorted({c for c in str(ln.get("say", "")) if c in TTS_HOSTILE})
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
-        if isinstance(ln.get("chapter"), int) and chapters and not (0 <= ln["chapter"] < len(chapters)):
+        ch = ln.get("chapter")
+        if ch not in ("", None) and (not isinstance(ch, int) or isinstance(ch, bool)):
+            missing.append(f"{i}.chapter must be a whole number, not {ch!r}")
+        elif isinstance(ch, int) and chapters and not (0 <= ch < len(chapters)):
             missing.append(f"{i}.chapter out of range")
     g.ok(not bad_ids, "line ids are unique and simple" + (f" (bad: {bad_ids[:5]})" if bad_ids else ""))
     g.ok(not missing, "every line has chapter, cap and say" + (f" (missing: {missing[:6]})" if missing else ""))
@@ -304,8 +333,15 @@ def gate_voice(pr):
     sc_hash = sha(pr.p("script.json")) if os.path.exists(pr.p("script.json")) else None
     g.ok(t.get("script_hash") == sc_hash, "timing.json was built from the current script.json",
          "the script changed after voicing: run voice.py again")
-    engine = str(t.get("engine", "")).lower()
-    robotic = engine in ROBOTIC_ENGINES
+    # every clip's own record of the engine that voiced it, not just timing.json's summary: a robotic clip reused
+    # from an earlier --allow-robotic run must not pass as the natural engine that voiced the rest
+    keys = [pr.p("voice", "lines", f"{ln.get('id')}.wav.key") for ln in t.get("lines", [])]
+    used = sorted({str(json.load(open(k)).get("engine", "")).lower() for k in keys if os.path.exists(k)})
+    used = used or [str(e).lower() for e in (t.get("engines") or [t.get("engine", "")])]
+    g.ok(len(used) == 1, "one engine voiced every line" + (f" (found {', '.join(used)})" if len(used) > 1 else ""),
+         "delete voice/lines and run voice.py again, so one voice reads the whole film")
+    engine = used[0] if len(used) == 1 else ", ".join(used)
+    robotic = any(e in ROBOTIC_ENGINES for e in used)
     limit_ok = any(L.get("kind") == "voice" and len(L.get("tried", [])) >= 2 for L in pr.s.get("limits", []))
     if robotic:
         g.ok(limit_ok and pr.s["config"].get("allow_robotic") == "yes",
@@ -313,7 +349,7 @@ def gate_voice(pr):
              "try kokoro, edge-tts and piper first; only with all three failing record "
              "`vstate.py limit ... --tried ... --tried ...` and `vstate.py set allow_robotic=yes`")
     else:
-        g.ok(engine in NATURAL_ENGINES, f"voice engine is a natural neural voice ({engine or 'unknown'})")
+        g.ok(all(e in NATURAL_ENGINES for e in used), f"voice engine is a natural neural voice ({engine or 'unknown'})")
     lines = t.get("lines", [])
     sc_ids = [ln["id"] for ln in load_script(pr).get("lines", [])] if sc_hash else []
     g.ok([ln["id"] for ln in lines] == sc_ids, f"timing covers every script line in order ({len(lines)})")
@@ -513,6 +549,13 @@ def gate_render(pr):
     g.ok(mtime(path) >= mtime(pr.p("timing.json")), "render is newer than timing.json")
     g.ok(mtime(path) >= source_newest(pr), "render is newer than every scene source file",
          "a scene file changed after this render: render again")
+    # a render's file is pinned the first time this gate sees it, which can be after an edit made while it ran
+    # (renderers load the page once), so the source must also still be the one whose stills were reviewed
+    a = latest_attest(pr, "visuals")
+    reviewed = a.get("source_hash") if a else None
+    g.ok(reviewed in (None, source_hash(pr)), "the scene source is the one whose stills you reviewed",
+         "a scene file changed after attest visuals (perhaps while rendering): vstate.py reopen visuals, re-shoot "
+         "the stills, attest, then render again")
     ok, why = artifact_identity(pr, "silent", path)
     g.ok(ok, f"render is {why}", "the scene source was edited after this render: render again (then mix and QA again)")
     man = pr.p("build", "segments", "manifest.json")
@@ -553,7 +596,12 @@ def gate_qa(pr):
          "run qa.py in full (no --skip-flicker); a report without a check cannot pass the gate")
     for c in r.get("checks", []):
         if c["level"] == "fail":
-            g.ok(c["ok"] or c.get("waived"), f"qa: {c['name']}: {c['detail']}" + (" (waived: " + c["waived"] + ")" if c.get("waived") else ""))
+            # a skipped check cannot be waived, and a waiver needs a reason (older qa.py wrote "waived" without one)
+            skipped = c.get("skipped") or str(c.get("detail", "")).startswith("skipped")
+            waived = None if skipped else str(c.get("waived") or "").strip()
+            waived = waived if waived and waived != "waived" else None
+            g.ok(c["ok"] or waived, f"qa: {c['name']}: {c['detail']}" + (" (waived: " + waived + ")" if waived else ""),
+                 "a skipped check cannot be waived, and a waiver needs its reason" if c.get("waived") and not waived else "")
         elif not c["ok"]:
             g.warn(False, f"qa: {c['name']}: {c['detail']}")
     a = latest_attest(pr, "qa")
