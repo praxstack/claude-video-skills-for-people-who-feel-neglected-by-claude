@@ -171,11 +171,13 @@
       inp.onchange = () => edit(() => set(inp.value === '' ? undefined : inp.value === 'true'));
     } else if (kind === 'json' || kind === 'list' || kind === 'rows' || kind === 'code' || (typeof value === 'object' && value !== null)) {
       inp = document.createElement('textarea');
-      inp.value = value === undefined ? '' : kind === 'code' && typeof value === 'string' ? value : JSON.stringify(value, null, kind === 'json' || kind === 'rows' ? 1 : 0);
+      // code is plain text whatever its first character; written as a list of lines in film.json, it stays one
+      const lines = kind === 'code' && Array.isArray(value);
+      inp.value = value === undefined ? '' : kind === 'code' ? (lines ? value.join('\n') : String(value)) : JSON.stringify(value, null, kind === 'json' || kind === 'rows' ? 1 : 0);
       inp.oninput = () => {
         let v;
         if (inp.value.trim() === '') v = undefined;
-        else if (kind === 'code' && !inp.value.trim().startsWith('[')) v = inp.value;
+        else if (kind === 'code') v = lines ? inp.value.split('\n') : inp.value;
         else { try { v = JSON.parse(inp.value); inp.style.borderColor = ''; } catch { inp.style.borderColor = 'var(--bad)'; return; } }
         edit(() => set(v));
       };

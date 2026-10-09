@@ -37,7 +37,7 @@
       label: { type: 'text', help: 'what the number is' },
       kicker: { type: 'text' },
       delta: { type: 'json', help: '{"text": "+12% vs last week", "tone": "good"}' },
-      spark: { type: 'json', help: 'a small trend line: [3, 5, 4, 8] or {"from": "set", "x": "day", "y": "n"}' },
+      spark: { type: 'json', help: 'a small trend line, 2 or more numbers: [3, 5, 4, 8] or {"from": "set", "x": "day", "y": "n"}' },
       align: { type: 'enum', options: ['left', 'center'] },
     },
     cues: ['count', 'delta'],
@@ -66,7 +66,13 @@
       }
       let spark = null;
       if (p.spark) {
-        const pts = Array.isArray(p.spark) && typeof p.spark[0] === 'number' ? p.spark.map((y, i) => ({ label: String(i), value: y })) : c.rows(p.spark);
+        const inline = Array.isArray(p.spark) && p.spark.every((y) => y === null || typeof y !== 'object');   // [3, 5, 4, 8]
+        const pts = inline ? p.spark.map((y, i) => {
+          const v = M.data.num(y);
+          if (!isFinite(v)) throw new Error(`spark point ${i + 1} (${JSON.stringify(y)}) is not a number`);
+          return { label: String(i), value: v };
+        }) : c.rows(p.spark);
+        if (pts.length < 2) throw new Error(`spark needs at least 2 points (got ${pts.length})`);
         const sw = Math.min(box.w, 520 * u), sh = 96 * u;
         const svg = M.svg('svg', { width: sw, height: sh + 20 * u, viewBox: `0 -${10 * u} ${sw} ${sh + 20 * u}` }, inn);
         const lo = Math.min(...pts.map((d) => d.value)), hi = Math.max(...pts.map((d) => d.value));
@@ -148,14 +154,15 @@
       const bars = [];
       const valFont = (s) => `700 ${s}px Inter`, labFont = (s) => `560 ${s}px Inter`;
       if (orient === 'h') {
-        const rowH = H / n, bh = Math.min(rowH * 0.6, 70 * u);
+        const band = p.target ? 46 * u : 0;   // the target's label sits in a band above the rows, inside the chart
+        const rowH = (H - band) / n, bh = Math.min(rowH * 0.6, 70 * u);
         const fs = M.clamp(rowH * 0.34, TY.min * u, 36 * u);
         const lw = Math.max(...data.map((d) => M.textW(d.label, labFont(fs)))) + 26 * u;
         const vw = Math.max(...data.map((d) => M.textW(M.fmtNum(d.value, fmt), valFont(fs)))) + 22 * u;
         const pw = W - lw - vw;
-        M.svg('line', { class: 'axis', x1: lw, x2: lw, y1: 0, y2: H, 'stroke-width': 3 * u }, svg);
+        M.svg('line', { class: 'axis', x1: lw, x2: lw, y1: band, y2: H, 'stroke-width': 3 * u }, svg);
         data.forEach((d, i) => {
-          const cy = rowH * (i + 0.5);
+          const cy = band + rowH * (i + 0.5);
           const lab = M.svg('text', { x: lw - 20 * u, y: cy, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': fs }, svg);
           lab.textContent = d.label;
           const r = M.svg('rect', { x: lw, y: cy - bh / 2, width: 0, height: bh, rx: Math.min(bh * 0.24, 14 * u), fill: P.accent }, svg);
@@ -166,9 +173,11 @@
         if (p.target) {
           const x = lw + (pw * tv) / maxV;
           const g = M.svg('g', {}, svg);
-          M.svg('line', { x1: x, x2: x, y1: -10 * u, y2: H + 4 * u, stroke: P.text, 'stroke-width': 3 * u, 'stroke-dasharray': `${10 * u} ${8 * u}` }, g);
-          const tl = M.svg('text', { class: 'val', x: x + 10 * u, y: -14 * u, 'font-size': 30 * u }, g);
-          tl.textContent = p.target.label || M.fmtNum(tv, fmt);
+          M.svg('line', { x1: x, x2: x, y1: 4 * u, y2: H, stroke: P.text, 'stroke-width': 3 * u, 'stroke-dasharray': `${10 * u} ${8 * u}` }, g);
+          const txt = p.target.label || M.fmtNum(tv, fmt);
+          const right = x + 10 * u + M.textW(txt, valFont(30 * u)) <= W;
+          const tl = M.svg('text', { class: 'val', x: right ? x + 10 * u : x - 10 * u, y: band - 14 * u, 'text-anchor': right ? 'start' : 'end', 'font-size': 30 * u }, g);
+          tl.textContent = txt;
           bars.target = g;
         }
       } else {

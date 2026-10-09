@@ -173,7 +173,7 @@ No cues. Default weight: row 1, column 1.
 | `label` | text | what the number is |
 | `kicker` | text |  |
 | `delta` | json | {"text": "+12% vs last week", "tone": "good"} |
-| `spark` | json | a small trend line: [3, 5, 4, 8] or {"from": "set", "x": "day", "y": "n"} |
+| `spark` | json | a small trend line, 2 or more numbers: [3, 5, 4, 8] or {"from": "set", "x": "day", "y": "n"} |
 | `align` | enum: left, center |  |
 
 Cues: `count` counts up on that phrase, once the number is in (otherwise at entry; `"d": 1.3` seconds); `delta` shows the delta chip (needs the `delta` field). Default weight: row 1, column 1.
@@ -242,7 +242,7 @@ Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): 
 | `src` | text | node id flagged FROM (one of the nodes) |
 | `dst` | text | node id flagged TO (one of the nodes) |
 
-Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"tone": "good"`, `"hop": 0.5` seconds per edge, `"note": "✓"`, `"chip": false` to skip the "0 → 1 → 3 = 700" chip under the graph); `focus` rings nodes for `"hold"` seconds, once the graph has drawn (`"nodes": [1, 2]`, `"tone": "bad"`); `clear` returns every edge to neutral. Default weight: row 1.3, column 1.5.
+Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"tone": "good"`, `"hop": 0.5` seconds per edge, `"note": "✓"`, `"chip": false` to skip the "0 → 1 → 3 = 700" chip under the graph); `focus` rings nodes for `"hold"` seconds, once the graph has drawn (`"nodes": [1, 2]`, at least one; `"tone": "bad"`); `clear` returns every edge to neutral (after a `route`). Default weight: row 1.3, column 1.5.
 
 ### code
 
@@ -261,7 +261,7 @@ Cues: `focus` moves the highlight bar (`"lines": [5, 7]` for a range, or `"line"
 | `name` | text | shown before the cells, e.g. "nums" |
 | `index` | bool | index numbers under the cells (default true) |
 
-Cues: `point` places or moves a named pointer (`"name": "i"`, `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to` (indexes from 0, `from` not after `to`); `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`); `clear` un-tints every cell. Default weight: row 1, column 0.9.
+Cues: `point` places or moves a named pointer to a new cell (`"name": "i"`, `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to` (indexes from 0, `from` not after `to`); `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`); `clear` un-tints every cell (after a `range`). Default weight: row 1, column 0.9.
 
 
 ## 6. Data

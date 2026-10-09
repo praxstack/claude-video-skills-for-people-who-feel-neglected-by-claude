@@ -290,11 +290,17 @@
             }
             return t1;
           },
-          clear: (cue, t1) => neutral(t1),
+          clear: (cue, t1) => {
+            if (!colored.size && !Object.values(nodes).some((nd) => nd.lit)) throw new Error('nothing is lit to clear; a "clear" follows a "route"');
+            t1 = Math.max(t1, landed);
+            neutral(t1);
+            return t1;
+          },
           focus: (cue, t1) => {
             t1 = Math.max(t1, landed);
             const tc = toneOf(P, cue.tone);
-            (cue.nodes || []).map(String).forEach((id, i) => {
+            if (!Array.isArray(cue.nodes) || !cue.nodes.length) throw new Error('focus needs "nodes": [id, ...], at least one');
+            cue.nodes.map(String).forEach((id, i) => {
               const nd = nodes[id];
               if (!nd) throw new Error(`focus: no node ${id}`);
               M.set(nd.halo, { attr: { stroke: tc.fill } }, t1);
@@ -426,7 +432,7 @@
         return (ptrs[name] = { d, at: null });
       };
       M.init(cells.map((x) => x.ce), { autoAlpha: 0 });
-      let landed = 0;
+      let landed = 0, tinted = false;
       return {
         enter(t0) {
           M.set(el, { autoAlpha: 1 }, t0);
@@ -438,6 +444,7 @@
             t1 = Math.max(t1, landed);
             const ix = cell(cue.index, 'index');
             const pt = ptr(cue.name || 'i', cue.tone);
+            if (pt.at === ix) throw new Error(`pointer "${cue.name || 'i'}" is already at index ${ix}`);
             const x = x0 + ix * cw;
             if (pt.at === null) { M.set(pt.d, { left: x }, t1); M.fromTo(pt.d, { autoAlpha: 0, y: -20 * u }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'back.out(2)' }, t1); }
             else M.to(pt.d, { left: x, duration: 0.45, ease: 'power3.inOut' }, t1);
@@ -449,6 +456,7 @@
             const a = cell(cue.from, 'from'), z = cell(cue.to ?? cue.from, 'to');
             if (z < a) throw new Error(`from ${a} is after to ${z}`);
             for (let i = a; i <= z; i++) M.to(cells[i].ce, { backgroundColor: M.tint(tc.fill, P.panel, P.text, 0.3), borderColor: tc.fill, duration: 0.3 }, t + (i - a) * 0.05);
+            tinted = true;
             return t;
           },
           set: (cue, t1) => {
@@ -457,7 +465,13 @@
             M.fromTo(ce.ce, { scale: 1.2 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, t);
             return t;
           },
-          clear: (cue, t1) => { const t = Math.max(t1, landed); cells.forEach((x) => M.to(x.ce, { backgroundColor: P.panel, borderColor: P.line2, duration: 0.3 }, t)); return t; },
+          clear: (cue, t1) => {
+            if (!tinted) throw new Error('no range is tinted to clear; a "clear" follows a "range"');
+            const t = Math.max(t1, landed);
+            cells.forEach((x) => M.to(x.ce, { backgroundColor: P.panel, borderColor: P.line2, duration: 0.3 }, t));
+            tinted = false;
+            return t;
+          },
         },
       };
     },
