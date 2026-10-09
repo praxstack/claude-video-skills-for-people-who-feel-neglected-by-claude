@@ -184,11 +184,14 @@
           M.event(ctx.tIn, `enter ${el.dataset.k}`);
           if (b.id) live[b.id] = inst;
         }
+        // a cue lands while its block is on screen: in its shots (a carried block's run of shots)
+        const life = b.id ? [shots[span[b.id].first].t0, shots[span[b.id].last].t1] : [s.t0, s.t1];
         for (const c of b.cues || []) {
           const fn = inst.api.cues && inst.api.cues[c.do];
           if (!fn) { M.errors.push(`${b.where}: ${b.type} has no cue "${c.do}"`); continue; }
           try {
             const t = M.time(c.at, `${b.where} cue ${c.do}`);
+            if (t < life[0] - 0.01 || t >= life[1]) throw new Error(`"at": "${c.at}" (${t.toFixed(2)} s) is outside the block's time on screen (${life[0].toFixed(2)}-${life[1].toFixed(2)} s); put it on a line of its shot, or carry the block (same id) into the next shot`);
             const r = fn(c, t);   // a cue that waits for its block to land returns the time it really starts
             M.event(typeof r === 'number' && Number.isFinite(r) ? r : t, `${c.do} ${inst.el.dataset.k}`);
           } catch (e) { M.errors.push(`${b.where} cue "${c.do}": ${e.message}`); }
@@ -259,6 +262,38 @@
   }
 
   // ------------------------------------------------------------------ captions: the line's cap, the spoken word lit
+  /** Where each caption word starts in the narration, 0..1 along its `say` text (the voice has no word timings).
+   *  cap may differ from say ("700" is "seven hundred"): words found in say, in order, take their place there;
+   *  a run of words that are not found takes the say words between its found neighbours. No say: by length. */
+  function wordAt(capWords, say) {
+    const norm = (x) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const text = String(say || ''), sw = [...text.matchAll(/\S+/g)].map((m) => ({ k: norm(m[0]), x: m.index / text.length }));
+    if (!sw.length) {
+      const total = capWords.reduce((s, w) => s + w.length + 1, 0);
+      let acc = 0;
+      return capWords.map((w) => { const x = acc / total; acc += w.length + 1; return x; });
+    }
+    const q = capWords.map(() => -1), x = capWords.map(() => 0);
+    let j = 0;
+    capWords.forEach((w, n) => {
+      const k = norm(w);
+      for (let s = j; k && s < Math.min(sw.length, j + 6); s++) if (sw[s].k === k) { q[n] = s; x[n] = sw[s].x; j = s + 1; return; }
+    });
+    const at = (s) => (s < sw.length ? sw[s].x : 1);
+    for (let n = 0; n < q.length;) {
+      if (q[n] >= 0) { n++; continue; }
+      let e = n;
+      while (e < q.length && q[e] < 0) e++;
+      const lo = n ? q[n - 1] + 1 : 0, hi = e < q.length ? q[e] : sw.length;   // say words [lo, hi) are not taken
+      for (let r = n; r < e; r++) {
+        if (hi > lo) x[r] = at(lo + Math.floor(((r - n) * (hi - lo)) / (e - n)));
+        else { const a = n ? x[n - 1] : 0, b = at(hi); x[r] = a + ((b - a) * (r - n + 1)) / (e - n + 1); }
+      }
+      n = e;
+    }
+    return x;
+  }
+
   function buildCaptions(style) {
     const G = M.G, u = M.u, P = M.P;
     const band = M.el('div', 'caps', stage, { left: G.cap.x + 'px', top: G.cap.y + 'px', width: G.cap.w + 'px', height: G.cap.h + 'px' });
@@ -277,9 +312,7 @@
       M.to(cap, { autoAlpha: 0, duration: 0.14, ease: 'power1.in' }, tOut);
       if (!karaoke || !words.length) return;
       // each word lights (accent ink) when the voice reaches it, then settles to the body colour
-      const total = words.reduce((s, w) => s + w.textContent.length + 1, 0);
-      let acc = 0;
-      const times = words.map((w) => { const t = l.voiceAt + (l.voiceDur * acc) / total; acc += w.textContent.length + 1; return t; });
+      const times = wordAt(words.map((w) => w.textContent), l.say).map((x) => l.voiceAt + l.voiceDur * x);
       words.forEach((w, k) => {
         M.init(w, { color: P.dim });
         M.set(w, { color: P.accentInk }, Math.max(tIn + 0.01, times[k]));

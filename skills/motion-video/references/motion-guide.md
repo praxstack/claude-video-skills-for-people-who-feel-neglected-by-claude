@@ -176,7 +176,7 @@ Cues: `count` counts up on that phrase (otherwise at entry; `"d": 1.3` seconds);
 
 | Field | Type | |
 |---|---|---|
-| `rows` (required) | rows | [{"label": "GSAP", "value": 7}] or {"from": "set", "x": "kit", "y": "fps", "sort": "desc"} |
+| `rows` (required) | rows | [{"label": "GSAP", "value": 7}] or {"from": "set", "x": "kit", "y": "fps", "sort": "desc"}; values 0 or more (a `line` takes negatives) |
 | `title` | text |  |
 | `unit` | text | shown after the title, e.g. "frames/s" |
 | `format` | text |  |

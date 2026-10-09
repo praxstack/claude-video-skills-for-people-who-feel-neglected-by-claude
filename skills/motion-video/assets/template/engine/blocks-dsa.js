@@ -88,9 +88,11 @@
         cues: {
           think: (cue, t1) => { const l = M.lineAt(t1 + 0.01), t = Math.max(t1, landed); think(t, +cue.secs || (l ? l.end - t1 - 0.1 : 2.5)); return t; },
           pick: (cue, t1) => {
+            t1 = Math.max(t1, landed);
             const k = +cue.n;
             M.to(items[k].it, { borderColor: P.accent, duration: 0.3 }, t1);
             if (cue.note) M.fromTo(badge(k, cue.note, 'accent', t1 + 0.1), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(2.4)' }, t1 + 0.1);
+            return t1;
           },
           reveal: (cue, t1) => {
             t1 = Math.max(t1, landed);

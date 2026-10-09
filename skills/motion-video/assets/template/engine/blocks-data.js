@@ -121,6 +121,8 @@
       el.classList.add('chart');
       const data = c.rows(p.rows);
       if (!data.length) throw new Error('rows is empty');
+      const neg = data.filter((d) => d.value < 0);
+      if (neg.length) throw new Error(`bars are sizes from zero, so values must be 0 or more (below 0: ${neg.map((d) => d.label).join(', ')}); show a change that can go negative with a line chart`);
       const ttl = title(c, el);
       const top = ttl ? ttl.h : 0;
       const W = box.w, H = box.h - top;

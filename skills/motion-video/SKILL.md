@@ -148,10 +148,12 @@ python3 $S/vstate.py advance
 
 ## Phase 5: render
 
+W, H and FPS are the frame `vstate.py status` shows (the script's meta).
+
 ```bash
-node $S/capture.mjs --page source/index.html --width W --height H --prime 0.25 --bench 3       # fps and ETA
+node $S/capture.mjs --page source/index.html --width W --height H --fps FPS --prime 0.25 --bench 3   # fps and ETA
 mkdir -p build
-node $S/capture.mjs --page source/index.html --width W --height H --out build/silent.mp4 --prime 0.25 --workers 4 --max-minutes 100 > build/render.log 2>&1
+node $S/capture.mjs --page source/index.html --width W --height H --fps FPS --out build/silent.mp4 --prime 0.25 --workers 4 --max-minutes 100 > build/render.log 2>&1
 python3 $S/vstate.py advance      # checks codec, size, fps, duration against the voice timing, segments
 ```
 

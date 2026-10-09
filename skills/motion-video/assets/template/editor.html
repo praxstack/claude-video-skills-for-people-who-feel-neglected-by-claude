@@ -117,7 +117,7 @@
     if (a === aspect) b.classList.add('on');
     $('#aspects').appendChild(b);
   });
-  $('#look').onchange = (e) => { film.style = { ...(film.style || {}), look: e.target.value }; rebuild(); };
+  $('#look').onchange = (e) => edit(() => { film.style = { ...(film.style || {}), look: e.target.value }; });
 
   // ------------------------------------------------------------------ edits
   let timer = null;
@@ -144,7 +144,7 @@
     if (warnings.length > 12) line('w', `… ${warnings.length - 12} more warnings`);
     if (!errors.length && !warnings.length) line('ok', '✓ builds clean');
   }
-  $('#undo').onclick = () => { if (!history.length) return; film = JSON.parse(history.pop()); rebuild(true); };
+  $('#undo').onclick = () => { if (!history.length) return; film = JSON.parse(history.pop()); $('#look').value = (film.style && film.style.look) || 'paper'; rebuild(true); };
   $('#copy').onclick = () => navigator.clipboard.writeText(JSON.stringify(film, null, 2) + '\n').then(() => showMsgs([], ['film.json copied']));
   $('#save').onclick = () => {
     const a = document.createElement('a');

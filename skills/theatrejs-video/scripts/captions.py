@@ -14,9 +14,18 @@ import os
 import re
 import subprocess
 
-# rich-text marks a caption may carry (motion-video's *mark* and `code`) are styling, not words: subtitles drop
-# the delimiters and keep a lone * (data/*.csv, 3 * 4), as the rendered caption does
+# a kit whose captions take rich text (*mark*, `code`) says "rich_captions": true in its tool.json; its subtitles
+# drop those delimiters and keep a lone * (data/*.csv, 3 * 4), as its rendered caption does. Other kits draw a
+# caption's characters as written, so their subtitles keep them too.
 MARK = re.compile(r"\*([^*\s](?:[^*]*[^*\s])?)\*|`([^`]+)`")
+
+
+def rich_captions():
+    try:
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tool.json"), encoding="utf-8") as f:
+            return bool(json.load(f).get("rich_captions"))
+    except (OSError, ValueError):
+        return False
 
 
 def split(cap, limit=84):
@@ -41,9 +50,9 @@ def ts(x, sep=","):
 
 
 def cues(tm):
-    out = []
+    out, rich = [], rich_captions()
     for ln in tm["lines"]:
-        parts = split(MARK.sub(lambda m: m.group(1) or m.group(2), ln["cap"]))
+        parts = split(MARK.sub(lambda m: m.group(1) or m.group(2), ln["cap"]) if rich else ln["cap"])
         start, end = ln["voiceAt"], ln["voiceAt"] + ln["voiceDur"]
         tot = sum(len(p) for p in parts)
         t = start
