@@ -105,7 +105,7 @@
   M.build = (film) => {
     M.reset();
     M.film = film;
-    const style = film.style === undefined || film.style === null ? {} : film.style;
+    let style = film.style === undefined || film.style === null ? {} : film.style;
     // "style": "ink" would read every setting as missing and quietly build the default look
     if (typeof style !== 'object' || Array.isArray(style)) throw new Error(`film.json style is ${JSON.stringify(film.style)}; it is an object of settings, e.g. "style": { "look": "ink", "brand": "Kai Mori" }`);
     for (const k of ['captions', 'karaoke']) {
@@ -119,6 +119,9 @@
         throw new Error(`film.json style.${k} is ${JSON.stringify(v)}; it takes text, e.g. "${k}": "${said[k]}"${k === 'brand' ? ' (or false: no brand row)' : ''}`);
       }
     }
+    // a number is shown as written, 0 included (the frame tests these labels for presence by truthiness)
+    const num = Object.keys(said).filter((k) => typeof style[k] === 'number');
+    if (num.length) style = Object.assign({}, style, Object.fromEntries(num.map((k) => [k, String(style[k])])));
     M.style = style;
     M.P = LOOK.palette(style);
     M.dark = M.P.tone === 'dark';

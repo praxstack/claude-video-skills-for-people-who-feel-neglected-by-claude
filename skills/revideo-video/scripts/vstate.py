@@ -315,10 +315,10 @@ def gate_script(pr):
             continue
         i = ln.get("id", "")
         # the same rule voice.py applies (ID_RE), so a script that passes here also voices
-        if not isinstance(i, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", i) or i in ids:
+        if not isinstance(i, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", i) or i.lower() in ids:
             bad_ids.append(str(i) or "<empty>")
         i = str(i)
-        ids.add(i)
+        ids.add(i.lower())  # it names a clip file, and macOS and Windows disks ignore case
         for k in ("chapter", "cap", "say"):
             if k not in ln or ln[k] in ("", None):
                 missing.append(f"{i}.{k}")
@@ -557,6 +557,20 @@ def is_sheet(path):
     return SHEET_NAMES.fullmatch(os.path.basename(path)) is not None
 
 
+def still_images(stills):
+    """The review stills in a stills folder: its images, contact sheets left out (gate_visuals and legibility.py)."""
+    names = sorted(os.listdir(stills)) if os.path.isdir(stills) else []
+    return [os.path.join(stills, n) for n in names if n.lower().endswith((".png", ".jpg", ".jpeg")) and not is_sheet(n)]
+
+
+def files_hash(paths):
+    """Content hash of a set of files by name and bytes (a still set: legibility.py records it, gate_visuals checks it)."""
+    h = hashlib.sha256()
+    for p in sorted(paths, key=os.path.basename):
+        h.update(os.path.basename(p).encode() + b"\0" + sha(p).encode() + b"\0")
+    return h.hexdigest()[:16]
+
+
 def scene_videos(src, skip=SOURCE_SKIP_DIRS):
     """The videos under the scene source that its own code or markup names (a clip it plays). They are part of the
     scene: they count in its identity and ship with the package. Any other video there is a render or a preview."""
@@ -670,7 +684,7 @@ def gate_visuals(pr):
     imgs = [os.path.join(stills, f) for f in os.listdir(stills)] if os.path.isdir(stills) else []
     imgs = [f for f in imgs if f.lower().endswith((".png", ".jpg", ".jpeg"))]
     nch = len(load_script(pr).get("meta", {}).get("chapters", [])) if os.path.exists(pr.p("script.json")) else 1
-    shots = [f for f in imgs if not is_sheet(f)]  # a contact sheet is not a still of its own
+    shots = still_images(stills)  # a contact sheet is not a still of its own
     g.ok(len(shots) >= max(3, nch), f"review stills rendered ({len(shots)} in {pr.cfg('stills')}/, need >= {max(3, nch)})",
          "render at least one still per chapter (plus the busiest moments) into the stills folder")
     newest = max([mtime(f) for f in imgs], default=0)
@@ -687,9 +701,14 @@ def gate_visuals(pr):
             leg = json.load(f)
     except (OSError, ValueError):
         pass
-    fresh = leg is not None and leg.get("newest_still", 0) + 1 >= max([mtime(f) for f in shots], default=0) \
-        and leg.get("images", 0) >= len(shots)
-    state = "not run" if leg is None else "older than the stills" if not fresh else f"{leg.get('fails')} texts failing"
+    if leg is not None and "source_hash" in leg:
+        # by content: a scene edit or a re-shot still after the check counts whatever its mtime (cp -p keeps the old one)
+        fresh = leg.get("source_hash") == source_hash(pr) and leg.get("stills_hash") == files_hash(shots)
+    else:  # a report from before legibility.py recorded what it checked
+        fresh = leg is not None and leg.get("newest_still", 0) + 1 >= max([mtime(f) for f in shots], default=0) \
+            and leg.get("images", 0) >= len(shots)
+    state = ("not run" if leg is None else "made for other stills or an earlier scene source" if not fresh
+             else f"{leg.get('fails')} texts failing")
     g.ok(fresh and leg.get("fails", 1) == 0, f"every text in the stills is at least 26 px with 4.5:1 contrast (legibility: {state})",
          f"python3 {SCRIPTS}/legibility.py --project .  then open {pr.cfg('stills')}/legibility/ and enlarge or brighten "
          "every red box (dimmed context must stay readable), re-shoot the stills and run it again")

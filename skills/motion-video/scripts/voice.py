@@ -504,6 +504,16 @@ def main():
     bad = [ln.get("id") for ln in script["lines"] if not valid_id(ln.get("id"))]
     if bad:
         sys.exit(f"script.json: line ids must match {ID_RE.pattern} (they name files under voice/lines/): {bad!r}")
+    # two lines with one id would share a clip, so one would speak the other's words; ids differing only in case
+    # share it too where the disk ignores case (macOS, Windows)
+    seen, twice = set(), []
+    for ln in script["lines"]:
+        k = ln["id"].lower()
+        if k in seen:
+            twice.append(ln["id"])
+        seen.add(k)
+    if twice:
+        sys.exit(f"script.json: line ids must be unique (ignoring case, as they name files under voice/lines/): {twice!r}")
     pause = a.sentence_pause if a.sentence_pause is not None else float(meta.get("sentence_pause", 0.3))
     request = {"engine": engine_name, "voice": voice, "speed": speed, "lang": lang, "sentence_pause": pause}
 

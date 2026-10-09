@@ -45,7 +45,8 @@ def split(cap, limit=84):
         spaces = [i for i, c in enumerate(cap) if c == " "]
         # a caption with no space at all (a long identifier, a URL) is cut in the middle rather than crashing
         best = min(spaces, key=lambda i: abs(i - mid)) if spaces else int(mid)
-    return [cap[:best].strip(), cap[best:].strip()]
+    # each half is split again until every cue fits (a very long caption, or a break far from the middle)
+    return [x for half in (cap[:best].strip(), cap[best:].strip()) if half for x in split(half, limit)]
 
 
 def ts(x, sep=","):

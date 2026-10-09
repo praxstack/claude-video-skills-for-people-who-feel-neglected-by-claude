@@ -16,3 +16,13 @@ export function resolveUnder(root, urlPath) {
   try { if (fs.statSync(real).isDirectory()) return null; } catch { return null; }
   return real;
 }
+
+// The type each file is served with, by its extension in any case: a module script (.js, .mjs, main.JS) that came back
+// as octet-stream would be refused by the browser. The renderer and the kits' checkers serve with this one table.
+const TYPES = { '.html': 'text/html', '.htm': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.cjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.csv': 'text/csv', '.txt': 'text/plain',
+  '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime',
+  '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.hdr': 'application/octet-stream', '.wasm': 'application/wasm' };
+export const contentType = (p) => TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream';

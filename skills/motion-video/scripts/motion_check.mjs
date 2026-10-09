@@ -19,7 +19,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { resolveUnder } from './servepath.mjs';
+import { resolveUnder, contentType } from './servepath.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length ? argv[i + 1] : d; };
@@ -65,14 +65,12 @@ function chromiumPath(chromium) {
   return ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
     .find((p) => fs.existsSync(p) && !snapShim(p)); // undefined -> Playwright's default (npx playwright install chromium)
 }
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.csv': 'text/csv',
-  '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav' };
 const srv = await new Promise((res) => {
   const s = http.createServer((req, rsp) => {
     if (req.url.startsWith('/favicon')) { rsp.writeHead(204); rsp.end(); return; }
     const p = resolveUnder(ROOT, req.url);  // only real files inside ROOT (symlinks resolved on both sides)
     if (!p) { rsp.writeHead(404); rsp.end(); return; }
-    rsp.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' });
+    rsp.writeHead(200, { 'Content-Type': contentType(p) });  // servepath.mjs: the renderer's table
     fs.createReadStream(p).pipe(rsp);
   });
   s.listen(0, '127.0.0.1', () => res(s));

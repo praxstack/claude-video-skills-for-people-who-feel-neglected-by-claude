@@ -9,6 +9,7 @@
 //
 // Rendering is split into segments (default 20 s) recorded in <out dir>/segments/manifest.json. A finished
 // segment is never rendered again, so if the job is killed (crash, 2-hour cap) just run the same command again.
+// A page file edited while it renders stops it before the join (exit 4): run it again to render the current version.
 //
 // Usage:
 //   node capture.mjs --page source/index.html --out build/silent.mp4 [--fps 30] [--width 1920 --height 1080]
@@ -26,7 +27,7 @@ import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { resolveUnder } from './servepath.mjs';
+import { resolveUnder, contentType } from './servepath.mjs';
 import { manifestOk, concatLine, sourceStamp } from './segmanifest.mjs';
 
 const argv = process.argv.slice(2);
@@ -84,10 +85,6 @@ function chromiumPath(chromium) {
 }
 
 // ------------------------------------------------------------------ tiny static server (no file:// font/CORS surprises)
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.png': 'image/png', '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.mp4': 'video/mp4',
-  '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.hdr': 'application/octet-stream', '.wasm': 'application/wasm' };
 function serve() {
   return new Promise((res) => {
     const srv = http.createServer((req, rsp) => {
@@ -96,7 +93,7 @@ function serve() {
       const p = resolveUnder(ROOT, req.url);
       if (!p) { rsp.writeHead(404); rsp.end(); return; }
       // same-origin page: no CORS header, so other pages in a browser on this machine cannot read these files
-      rsp.writeHead(200, { 'Content-Type': TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream' });
+      rsp.writeHead(200, { 'Content-Type': contentType(p) });
       fs.createReadStream(p).pipe(rsp);
     });
     srv.listen(0, '127.0.0.1', () => res(srv));
@@ -249,6 +246,12 @@ await Promise.all(Array.from({ length: WORKERS }, (_, w) => worker(w)));
 srv.close();
 const left = man.segments.filter((s) => !s.done).length;
 if (left) { console.log(`stopped at the ${MAXMIN}-minute budget: ${left} segments left. Run the same command again to resume.`); process.exit(3); }
+// a page file edited while the segments rendered: workers that opened the page before and after the edit made two
+// versions of the film, so nothing is joined (the stamp in the manifest no longer matches: the next run starts over)
+if (sourceStamp(ROOT) !== stamp) {
+  console.error(`the page's files changed while it rendered, so the segments would join two versions of the film; ${OUT} was not written. Run the same command again to render the current version.`);
+  process.exit(4);
+}
 const list = path.join(segDir, 'list.txt');
 fs.writeFileSync(list, man.segments.map((s) => concatLine(path.join(segDir, s.file))).join('\n') + '\n');
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', OUT]);

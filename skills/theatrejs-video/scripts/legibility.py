@@ -37,7 +37,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402  (pydeps.py ships next to this file)
-from vstate import is_sheet  # noqa: E402
+import vstate  # noqa: E402
 
 CAP_EM = 0.727
 # A text made only of short letters ("src =", "a, c") has no glyph as tall as a capital, so its tallest glyph is
@@ -296,8 +296,11 @@ def main():
         root = os.path.abspath(a.project)
         cfg = json.load(open(os.path.join(root, ".video-state.json"))).get("config", {})
         stills = os.path.join(root, cfg.get("stills", "stills"))
-        paths = sorted(p for p in glob.glob(os.path.join(stills, "*")) if p.lower().endswith((".png", ".jpg", ".jpeg"))
-                       and not is_sheet(p))
+        paths = vstate.still_images(stills)  # the same set the visuals gate counts
+        pr = vstate.Project(root)
+        pr.load()
+        # what this check covers, by content: the gate holds it against the stills and the scene source it sees
+        covers = {"source_hash": vstate.source_hash(pr), "stills_hash": vstate.files_hash(paths)}
     elif a.video and a.fps:
         tmp = tempfile.mkdtemp(prefix="legib-")
         paths, times = sample(a.video, a.fps, tmp)
@@ -344,7 +347,7 @@ def main():
         import cv2
         mark(cv2, rep, os.path.join(stills, "legibility"))
         newest = max(os.path.getmtime(p) for p in paths)
-        json.dump({"checked_at": time.time(), "newest_still": newest, "images": len(paths), "fails": nfail,
+        json.dump({"checked_at": time.time(), "newest_still": newest, "images": len(paths), "fails": nfail, **covers,
                    "rules": {"min_px": a.min_px, "min_contrast": a.min_contrast, "large_px": a.large_px,
                              "min_contrast_large": a.min_contrast_large if a.min_contrast_large is not None else a.min_contrast,
                              "tolerance": 0},

@@ -347,7 +347,7 @@ def test_source_identity(tmp):
           "a chapter still whose name has sheet in it (Balance sheet) counts as a still")
     check([v.is_sheet(n) for n in ("sheet.png", "contact-sheet.png", "stills-sheet.jpg", "ch1-spreadsheet-basics.jpg")]
           == [True, True, True, False], "only the contact sheets' own names are left out")
-    check("not is_sheet(p)" in open(os.path.join(S, "legibility.py")).read(), "legibility.py leaves out the same files")
+    check("vstate.still_images(stills)" in open(os.path.join(S, "legibility.py")).read(), "legibility.py checks the same files")
     if not have(exe="ffmpeg"):
         return skip("the render gate needs ffmpeg for a real render file")
     fresh = pr.p("build", "fresh.mp4")  # a real file the gate has never seen: it pins to the source as it is now
@@ -405,6 +405,22 @@ def test_legibility(tmp):
                "tolerance": 0.04}}, open(pr.p("stills", "legibility.json"), "w"))
     g = v.gate_visuals(pr)
     check(failed(g, "written rules"), "a legibility report made with 3:1 for large text or a tolerance fails the visuals gate")
+    shots = v.still_images(pr.p("stills"))
+    rules = {"min_px": 26, "min_contrast": 4.5, "min_contrast_large": 4.5, "tolerance": 0}
+    json.dump({"checked_at": 9e12, "newest_still": 9e12, "images": 3, "fails": 0, "rules": rules,
+               "source_hash": v.source_hash(pr), "stills_hash": v.files_hash(shots)}, open(pr.p("stills", "legibility.json"), "w"))
+    clean = not failed(v.gate_visuals(pr), "every text in the stills")
+    scene, st = pr.p("source", "scene.js"), os.stat(pr.p("source", "scene.js"))
+    pathlib.Path(scene).write_text("export const a = 2;\n")  # copied in with cp -p: the old mtime comes along
+    os.utime(scene, ns=(st.st_atime_ns, st.st_mtime_ns))
+    check(clean and failed(v.gate_visuals(pr), "every text in the stills"),
+          "a scene edit after the legibility check fails it, even with the file's old mtime")
+    pathlib.Path(scene).write_text("export const a = 1;\n")
+    still, st = shots[1], os.stat(shots[1])
+    pathlib.Path(still).write_bytes(b"y")  # a still re-shot with its old mtime
+    os.utime(still, ns=(st.st_atime_ns, st.st_mtime_ns))
+    check(failed(v.gate_visuals(pr), "every text in the stills"),
+          "a still replaced after the legibility check fails it, even with its old mtime")
     if not (have("numpy") and have("cv2")):
         return skip("legibility glyph sizing and chip measurement need numpy and opencv")
     import numpy as np
@@ -438,6 +454,12 @@ def test_captions(tmp):
         check(len(parts) == 2 and "".join(parts) == cap and all(len(p) <= 84 for p in parts), "a 120-character caption with no space splits in two")
     except ValueError:
         check(False, "a 120-character caption with no space splits in two")
+    words = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
+    for cap, what in ((words * 10, "a 1,500-character caption"), ("x" * 300, "a 300-character caption with no space"),
+                      ("A short opening, " + words * 5, "a caption whose only comma is near its start")):
+        parts = c.split(cap.strip())
+        check(all(0 < len(p) <= 84 for p in parts) and " ".join(parts).replace(" ", "") == cap.replace(" ", ""),
+              f"{what} is split until every cue fits 84 characters", str([len(p) for p in parts]))
     check(c.ts(1.9996) == "00:00:02,000" and c.ts(3661.5) == "01:01:01,500" and c.ts(2.05, ".") == "00:00:02.050",
           "a timestamp that rounds up to the next second carries into it")
     proj, away = os.path.join(tmp, "cap-proj"), os.path.join(tmp, "elsewhere")
@@ -486,6 +508,15 @@ def test_voice_cache(tmp):
     r = subprocess.run([sys.executable, os.path.join(S, "voice.py"), "--project", proj, "--only-timing"], capture_output=True, text=True)
     check(r.returncode != 0 and "line ids" in (r.stderr + r.stdout) and not os.path.exists(os.path.join(tmp, "evil.wav")),
           "voice.py refuses a script whose line id would leave voice/lines/")
+    for ids in (["p1", "p2", "p1"], ["p1", "P1", "p2"]):  # a delivered package re-voices with no script gate before it
+        json.dump({"meta": {"title": "t"}, "lines": [{"id": i, "say": f"line {i}", "cap": "hi", "chapter": 0} for i in ids]},
+                  open(os.path.join(proj, "script.json"), "w"))
+        r = subprocess.run([sys.executable, os.path.join(S, "voice.py"), "--project", proj, "--only-timing"], capture_output=True, text=True)
+        check(r.returncode != 0 and "unique" in r.stderr and "Traceback" not in r.stderr,
+              f"voice.py refuses line ids {ids} (two lines would share one clip)", r.stderr[-300:])
+        lines = [{"id": i, "chapter": 0, "cap": "hi", "say": "hi"} for i in ids]
+        json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+        check(failed(vs.gate_script(pr), "line ids"), f"the script gate refuses line ids {ids} too")
 
 
 def test_packaging(tmp):
@@ -940,6 +971,15 @@ def test_file_server(tmp):
     except ValueError:
         res = None
     check(res == [True, None, None, None, None], "the server serves files in its folder and nothing through a symlink, ../ or a directory")
+    code = (f"import {{ contentType }} from {pathlib.Path(S, 'servepath.mjs').as_uri()!r};\n"
+            "console.log(JSON.stringify(['a.mjs', 'main.JS', 'Scene.HTML', 'd.csv', 'x.bin'].map(contentType)));\n")
+    out = node(code, tmp)
+    check(out.stdout.strip() == json.dumps(["text/javascript", "text/javascript", "text/html", "text/csv",
+                                             "application/octet-stream"], separators=(",", ":")),
+          "a module (.mjs, main.JS) is served as JavaScript whatever the case of its extension", out.stdout + out.stderr)
+    own = [k for k in ("shared/scripts/capture.mjs", "skills/motion-video/scripts/motion_check.mjs",
+                       "skills/gsap-video/scripts/gsap_check.mjs") if "const TYPES" in open(os.path.join(ROOT, k)).read()]
+    check(not own, "the renderer and the kits' checkers serve with servepath.mjs's one table" + (f" (own table: {own})" if own else ""))
 
 
 def test_segment_manifest(tmp):
@@ -977,7 +1017,10 @@ def test_segment_manifest(tmp):
     s2 = node(stamp, tmp).stdout.strip()
     check(len(s0) == 16 and s1 != s0 and s2 == s1,
           "the resume stamp changes with a file's bytes (same size and time), not with node_modules, and survives a link loop")
-    check("sourceStamp(ROOT)" in open(os.path.join(S, "capture.mjs")).read(), "capture.mjs resumes on the source stamp")
+    cap = open(os.path.join(S, "capture.mjs")).read()
+    check("sourceStamp(ROOT)" in cap, "capture.mjs resumes on the source stamp")
+    check("if (sourceStamp(ROOT) !== stamp)" in cap[cap.index("const left = "):cap.index("const list = path.join(segDir")],
+          "capture.mjs takes the stamp again before joining, so an edit made while it rendered is not joined into one film")
     for w in ("0", "-1", "two"):
         r = subprocess.run(["node", os.path.join(S, "capture.mjs"), "--page", os.path.join(page, "index.html"), "--workers", w,
                             "--out", os.path.join(tmp, "w", "silent.mp4")], capture_output=True, text=True, timeout=60)
