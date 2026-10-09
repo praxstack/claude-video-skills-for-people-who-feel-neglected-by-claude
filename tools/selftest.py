@@ -63,10 +63,12 @@ def skip(what):
         print(f"  skip {what} (dependency missing)")
 
 
-def check(cond, what):
+def check(cond, what, why=""):
     print(("  ok   " if cond else "  FAIL ") + what)
     if not cond:
         FAILS.append(what)
+        for line in why.strip().splitlines()[-8:]:  # CI logs show only this output
+            print("         " + line)
 
 
 def load(name, base=None):
@@ -188,17 +190,31 @@ def test_managed_python(tmp):
     with open(os.path.join(sd, "later.py"), "w") as f:
         f.write(head + "pydeps.ensure('vskprobe')\nimport vskprobe\nprint('prefix', sys.prefix, 'X', vskprobe.X)\n")
     venv = os.path.join(tmp, "venv")
-    env = dict(os.environ, VIDEO_SKILLS_VENV=venv, PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1")
-    env.pop("VIDEO_SKILLS_PYDEPS_SWITCHED", None)
+    # pip as the distribution ships it: no pip.conf (GitHub's Ubuntu runners set break-system-packages in
+    # /etc/pip.conf, so pip there does not refuse) and a user site folder of the test's own
+    env = dict(os.environ, VIDEO_SKILLS_VENV=venv, PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1",
+               PIP_CONFIG_FILE=os.devnull, PYTHONUSERBASE=os.path.join(tmp, "userbase"))
+    for k in ("VIDEO_SKILLS_PYDEPS_SWITCHED", "PIP_BREAK_SYSTEM_PACKAGES", "PIP_USER", "PIP_TARGET", "PIP_PREFIX",
+              "PIP_REQUIRE_VIRTUALENV", "PYTHONNOUSERSITE"):
+        env.pop(k, None)
     r = subprocess.run([py, os.path.join(sd, "need.py"), whl], capture_output=True, text=True, env=env, timeout=300)
     check(r.returncode == 0 and f"prefix {venv} X 1" in r.stdout and "externally" not in r.stdout,
-          f"pip refuses {py}: the package lands in the pipeline's environment and the script finishes there")
+          f"pip refuses {py}: the package lands in the pipeline's environment and the script finishes there", r.stderr)
     r = subprocess.run([py, os.path.join(sd, "later.py")], capture_output=True, text=True, env=env, timeout=120)
-    check(r.returncode == 0 and f"prefix {venv} X 1" in r.stdout, "a later script started with that Python switches to the environment")
+    check(r.returncode == 0 and f"prefix {venv} X 1" in r.stdout, "a later script started with that Python switches to the environment",
+          r.stderr)
     r = subprocess.run([py, os.path.join(sd, "nowhere.py"), os.path.join(tmp, "vskmissing-1.0-py3-none-any.whl")],
                        capture_output=True, text=True, env=env, timeout=120)
     check(r.returncode != 0 and "pip install" in r.stderr and r.stderr.count("running nowhere.py again") == 1,
-          "a package that cannot be installed anywhere fails with pip's reason instead of looping")
+          "a package that cannot be installed anywhere fails with pip's reason instead of looping", r.stderr)
+    # where the system allows it, pip installs into a user site folder on its own; made during the run, it is not
+    # on sys.path until pydeps adds it
+    venv2 = os.path.join(tmp, "venv-unused")
+    env2 = dict(env, VIDEO_SKILLS_VENV=venv2, PIP_BREAK_SYSTEM_PACKAGES="1", PIP_USER="1",
+                PYTHONUSERBASE=os.path.join(tmp, "userbase-new"))
+    r = subprocess.run([py, os.path.join(sd, "need.py"), whl], capture_output=True, text=True, env=env2, timeout=300)
+    check(r.returncode == 0 and " X 1" in r.stdout and venv2 not in r.stdout and not os.path.exists(venv2),
+          "a package pip puts in a user site folder made during the run is imported there", r.stderr)
 
 
 def test_whoosh(tmp):

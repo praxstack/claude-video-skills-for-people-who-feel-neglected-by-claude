@@ -99,6 +99,18 @@ def _switch(why):
     os.execve(vpy, [vpy, os.path.abspath(sys.argv[0])] + sys.argv[1:], env)
 
 
+def _add_user_site():
+    """pip installs into the user site folder with --user, and also on its own when site-packages is read-only and
+    the system allows it (break-system-packages, as on GitHub's Ubuntu runners). A folder made during this run is
+    not on sys.path yet."""
+    import site
+    if in_venv() or sys.prefix != sys.base_prefix or not site.ENABLE_USER_SITE:
+        return
+    us = site.getusersitepackages()
+    if os.path.isdir(us) and us not in sys.path:
+        site.addsitedir(us)
+
+
 def need(mod, pip_name=None):
     """Import a module, installing it with pip once if it is missing (in the environment if pip refuses here)."""
     try:
@@ -108,14 +120,10 @@ def need(mod, pip_name=None):
     pkg = pip_name or mod
     log(f"installing {pkg} ...")
     err = _pip(sys.executable, pkg)
-    user = False
     if err is not None and not in_venv() and sys.prefix == sys.base_prefix:
         err = _pip(sys.executable, pkg, user=True)  # a system Python without write access to site-packages
-        user = err is None
     if err is None:
-        if user:  # a user site folder this install created is not on sys.path yet
-            import site
-            site.addsitedir(site.getusersitepackages())
+        _add_user_site()
         importlib.invalidate_caches()
         return importlib.import_module(mod)
     # pip refused (externally managed, or no build for this Python): use the environment if it would help
