@@ -9,7 +9,12 @@ Hard checks (fail the qa gate):
               so a missing, silent or drifting voice is caught)
   black       no stretch of pure black longer than 1 s inside the film
   flicker     no single-frame flashes (a frame that differs from both neighbours while they match each other)
+  moving-text every text in the moving film (sampled 4 times a second, twice for films over 2 min) meets the
+              text rule unless it is moving: a text under 26 px or 4.5:1 for 0.5 s or more fails. Chapter cards, panels
+              and anything between the review stills are covered; a pop, fade or fly-through shorter than that is motion
 Soft checks (warnings in the report):
+  chapter-entry  when each chapter's first line starts, its subject is already on screen (the picture holds at
+              least 60% of the detail it has a second later); otherwise the voice talks over an empty or arriving frame
   static      no shot frozen for more than 8 s (the quality bar: something should always be moving)
   length      inside the format's target length
 
@@ -123,12 +128,58 @@ def flicker(path, fps, thr=6.0):
     return hits
 
 
+def edge_density(path, t, w=480):
+    """Share of edge pixels in the content area (caption band and header excluded) of the frame at t."""
+    import cv2
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1", "-vf",
+                          f"scale={w}:-2,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+    h = len(raw) // w
+    if not h:
+        return None
+    g = np.frombuffer(raw[: w * h], dtype=np.uint8).reshape(h, w)[int(0.12 * h): int(0.82 * h)]
+    return float((cv2.Canny(g, 60, 140) > 0).mean())
+
+
+def chapter_entry(video, tm):
+    """(chapter, voiceAt, detail at voiceAt / detail 1 s later) for the first line of every chapter after the first."""
+    out, seen = [], set()
+    for ln in tm["lines"]:
+        if ln["chapter"] in seen:
+            continue
+        seen.add(ln["chapter"])
+        if len(seen) == 1:
+            continue
+        a, b = edge_density(video, ln["voiceAt"] + 0.05), edge_density(video, ln["voiceAt"] + 1.0)
+        if a is not None and b:
+            out.append((ln["chapter"], ln["voiceAt"], round(a / b, 2)))
+    return out
+
+
+def moving_text(video, duration):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("legibility", os.path.join(os.path.dirname(os.path.abspath(__file__)), "legibility.py"))
+    L = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L)
+    import shutil
+    import tempfile
+    fps = 4.0 if duration <= 120 else 2.0
+    dwell = max(0.5, 2.0 / fps)
+    tmp = tempfile.mkdtemp(prefix="qa-moving-")
+    try:
+        paths, times = L.sample(video, fps, tmp)
+        rep = L.check(paths, 26, 4.5)
+        return fps, dwell, L.dwell(rep, times, 1.0 / fps, dwell)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
     ap.add_argument("--video", default=None)
     ap.add_argument("--waive", action="append", default=[], help='name="reason" (recorded in the report)')
     ap.add_argument("--skip-flicker", action="store_true", help="only for quick re-checks; the gate still wants a full run")
+    ap.add_argument("--skip-moving-text", action="store_true", help="only for quick re-checks; the gate still wants a full run")
     a = ap.parse_args()
     root = os.path.abspath(a.project)
     st = json.load(open(os.path.join(root, ".video-state.json")))
@@ -169,6 +220,21 @@ def main():
         check("flicker", not fl, f"{len(fl)} single-frame flashes" + (f" at {fl[:10]} s" if fl else ""))
     else:
         check("flicker", False, "skipped (--skip-flicker): run the full check before the qa gate")
+    if not a.skip_moving_text:
+        print("  .. moving-text: reading the film's text a few times a second (a few minutes)", flush=True)
+        fps, dw, runs = moving_text(video, p["duration"])
+        long_ = [r for r in runs if r["long"]]
+        json.dump(runs, open(os.path.join(qa, "moving-text.json"), "w"), indent=1)
+        check("moving-text", not long_, f"{len(long_)} texts under 26 px / 4.5:1 for {dw:g} s or longer (sampled at {fps:g} fps; "
+              f"{len(runs) - len(long_)} shorter dips are motion)"
+              + ("; " + "; ".join(f"\"{r['text'][:30]}\" {r['start']:.1f}-{r['end']:.1f}s {r['worst_px']:.0f}px {r['worst_contrast']}:1"
+                                  for r in long_[:5]) if long_ else ""))
+    else:
+        check("moving-text", False, "skipped (--skip-moving-text): run the full check before the qa gate")
+    ce = chapter_entry(video, tm)
+    late = [c for c in ce if c[2] < 0.6]
+    check("chapter-entry", not late, f"{len(ce) - len(late)}/{len(ce)} chapters have their subject on screen as the voice starts"
+          + (f"; arriving late (chapter, voice at, detail ratio): {late}" if late else ""), level="warn")
     lo, hi = float(cfg.get("min_minutes", 0)), float(cfg.get("max_minutes", 99))
     check("length", lo * 60 <= p["duration"] <= hi * 60, f"{p['duration'] / 60:.2f} min (target {lo}-{hi})", level="warn")
 

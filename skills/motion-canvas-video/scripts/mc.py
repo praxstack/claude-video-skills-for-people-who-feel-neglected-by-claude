@@ -110,7 +110,8 @@ def cmd_setup(pr, a):
         print("node_modules is up to date with package-lock.json")
         return
     t0 = time.time()
-    run(["npm", "ci", "--no-audit", "--no-fund", "--loglevel=error"], cwd=pr.src)
+    # --legacy-peer-deps: the template pins Vite 6.4.4 (security fix) while the plugin still declares "4.x || 5.x"
+    run(["npm", "ci", "--legacy-peer-deps", "--no-audit", "--no-fund", "--loglevel=error"], cwd=pr.src)
     with open(stamp, "w") as f:
         f.write(lock)
     print(f"npm ci took {time.time() - t0:.0f} s")

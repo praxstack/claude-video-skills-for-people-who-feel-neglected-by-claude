@@ -122,7 +122,7 @@ def video_facts(path):
     }
 
 
-QA_HARD_CHECKS = ("format", "duration", "loudness", "voice-sync", "black", "flicker")
+QA_HARD_CHECKS = ("format", "duration", "loudness", "voice-sync", "black", "flicker", "moving-text")
 
 
 class Gate:

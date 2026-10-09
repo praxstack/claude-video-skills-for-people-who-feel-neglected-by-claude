@@ -413,12 +413,114 @@ def test_themes(tmp):
     check(failed(v.gate_visuals(pr), "registry"), "an unknown theme id fails instead of silently using the kit palette")
 
 
+def test_timing_pace(tmp):
+    print("timing and pace")
+    v = load("voice")
+    import argparse
+    a = argparse.Namespace(intro_lead=0.4, chapter_gap=0.8, lead=0.25, pad=0.35, outro_tail=1.0, chapter_lead=1.0)
+    script = {"meta": {"chapters": ["Intro", "One", "Two"]}, "lines": [
+        {"id": "a", "chapter": 0, "cap": "a", "say": "a"}, {"id": "b", "chapter": 1, "cap": "b", "say": "b"},
+        {"id": "c", "chapter": 1, "cap": "c", "say": "c"}, {"id": "d", "chapter": 2, "cap": "d", "say": "d", "lead": 0.5}]}
+    T = v.build_timing(script, {"a": 1.0, "b": 1.0, "c": 1.0, "d": 1.0}, a)
+    L = {ln["id"]: ln for ln in T["lines"]}
+    gap = lambda i: round(L[i]["voiceAt"] - L[i]["start"], 3)
+    check(gap("a") == 0.25 and gap("b") == 1.0 and gap("c") == 0.25,
+          "a chapter's first line waits chapter_lead (1 s) for the card; the film's first line and later lines keep lead")
+    check(gap("d") == 0.5, "a line's own lead wins over chapter_lead")
+    check(T["chapters"][1]["start"] == L["b"]["start"], "a chapter starts where its first line's slot starts (the card's time)")
+    if not have("numpy"):
+        return skip("say_line needs numpy")
+    import numpy as np
+    calls = []
+
+    class Eng:
+        def say(self, text):
+            calls.append(text)
+            return np.full(int(0.5 * v.SR), 0.3, dtype=np.float32)
+    x = v.say_line(Eng(), "From zero to one. Is that a stop? Yes", 0.3)
+    check(calls == ["From zero to one.", "Is that a stop?", "Yes"], "a line is voiced one sentence at a time")
+    check(abs(len(x) / v.SR - (1.5 + 2 * 0.3)) < 0.01, "sentences are joined by sentence_pause seconds of silence")
+    calls.clear()
+    v.say_line(Eng(), "Use 3.5 or k = 2. Done", 0.3)
+    check(calls == ["Use 3.5 or k = 2.", "Done"], "a decimal point does not split a sentence")
+    calls.clear()
+    v.say_line(Eng(), "One. Two", 0)
+    check(calls == ["One. Two"], "sentence_pause 0 voices the line in one call, as before")
+
+
+def test_moving_text(tmp):
+    print("moving text")
+    L = load("legibility")
+    f = lambda text, box, px=20.0, c=3.0: {"text": text, "box": box, "px": px, "contrast": c, "fail": ["small"]}
+    report = []
+    for k in range(12):
+        fails = [f("INTUITION", [100, 500 + k, 600, 600 + k], 40, 4.2)] if k >= 2 else []   # at rest from frame 2 on
+        if k == 5:
+            fails.append(f("fading", [1200, 200, 1500, 250]))                                 # one frame: motion
+        if k in (8, 9):
+            fails.append(f("flying", [200 + 400 * k, 800, 500 + 400 * k, 850]))               # moves 400 px a frame
+        report.append({"fails": fails})
+    times = [(k + 0.5) / 4 for k in range(12)]
+    runs = L.dwell(report, times, 0.25, 0.5)
+    by = {}
+    for r in runs:
+        by.setdefault(r["text"], []).append(r)
+    check(len(by["INTUITION"]) == 1 and by["INTUITION"][0]["long"] and by["INTUITION"][0]["seconds"] == 2.5,
+          "a failing text that stays put is followed across frames into one long run")
+    check(not by["fading"][0]["long"], "a text failing for one frame (a fade) is motion, not a failure")
+    check(all(not r["long"] for r in by["flying"]) and len(by["flying"]) == 2,
+          "a text flying across the frame is not joined into a run")
+    q = load("qa")
+    check(hasattr(q, "moving_text") and hasattr(q, "chapter_entry"), "qa.py has the moving-text and chapter-entry checks")
+    vs = load("vstate")
+    check("moving-text" in vs.QA_HARD_CHECKS, "the qa gate requires the moving-text check")
+
+
+def test_edge_swap(tmp):
+    print("edge voice swap")
+    if not (have(exe="ffmpeg") and have(exe="ffprobe") and have("numpy") and have("soundfile")):
+        return skip("the swap test needs ffmpeg, numpy and soundfile")
+    # edge-tts needs speech.platform.bing.com (blocked in the cloud sandbox), so a stand-in module speaks a 300 Hz
+    # tone; everything else (reading timeline.json, placing each line, mixing over bed.m4a, muxing) is the real script
+    fake = os.path.join(tmp, "fake")
+    os.makedirs(fake)
+    open(os.path.join(fake, "edge_tts.py"), "w").write(
+        "import subprocess\n"
+        "class Communicate:\n"
+        "    def __init__(self, text, voice):\n        self.text = text\n"
+        "    async def save(self, path):\n"
+        "        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=0.4', path], check=True)\n")
+    run = os.path.join(tmp, "run")
+    os.makedirs(run)
+    ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True, cwd=run)
+    ff("-f", "lavfi", "-i", "color=c=black:s=320x180:d=4", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+       "-t", "4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "film.mp4")
+    ff("-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "4", "-c:a", "aac", "bed.m4a")
+    json.dump([{"id": "a", "start": 0.5, "dur": 1.0, "say": "one"}, {"id": "b", "start": 2.5, "dur": 1.0, "say": "two"}],
+              open(os.path.join(run, "timeline.json"), "w"))
+    shutil.copy(os.path.join(S, "edge_voice_swap.py"), run)
+    r = subprocess.run([sys.executable, "edge_voice_swap.py", "en-IN-NeerjaNeural"], cwd=run, capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=fake))
+    out = os.path.join(run, "film-en-IN-NeerjaNeural.mp4")
+    ok = r.returncode == 0 and os.path.exists(out)
+    check(ok, "the swap writes <film>-<voice>.mp4" + ("" if ok else ": " + r.stderr[-400:]))
+    if not ok:
+        return
+    ff("-i", out, "-ac", "1", "-ar", "16000", "a.wav")
+    import numpy as np, soundfile as sf
+    x, sr = sf.read(os.path.join(run, "a.wav"))
+    loud = np.where(np.abs(x) > 0.05)[0] / sr
+    starts = [loud[0]] + [t for p, t in zip(loud, loud[1:]) if t - p > 0.3]
+    check(len(starts) == 2 and abs(starts[0] - 0.5) < 0.05 and abs(starts[1] - 2.5) < 0.05,
+          "each swapped line starts at its timeline time")
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
         for t in (test_stale_phase, test_download_hash, test_emit, test_fresh_machine, test_whoosh, test_source_identity,
                   test_qa_coverage, test_legibility, test_captions, test_voice_cache, test_packaging, test_file_server,
-                  test_segment_manifest, test_shared_sync, test_frontmatter, test_themes):
+                  test_segment_manifest, test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_edge_swap):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)

@@ -81,9 +81,10 @@ int findCheapestPrice(
     }
 
     // ------------------------------------------------------------------ 1 · the problem
-    // p1: four cities pop in; each [from, to, price] entry flies from the input into its edge
-    G.showNodes(['0', '1', '2', '3'], Math.max(L.p1.at('four'), K.cardClear(1) - 0.1), 0.14);   // node 0 is on the card's side
-    dec.show(L.p1.voiceAt + 0.35);
+    // p1: four cities pop in as the card leaves (so the subject is on screen when the voice starts, a second into
+    // the chapter); "n = 4" lights on the word, then each [from, to, price] entry flies from the input into its edge
+    G.showNodes(['0', '1', '2', '3'], K.cardClear(1) - 0.1, 0.14);   // node 0 is on the card's side
+    dec.show(Math.min(L.p1.voiceAt, K.cardClear(1) + 0.2));
     dec.mark(0, L.p1.at('four') + 0.3, { until: L.p1.at('each flight') - 0.2 });
     FLIGHTS.forEach((id, i) => {
       const t = L.p1.at('each flight') + i * 0.32;

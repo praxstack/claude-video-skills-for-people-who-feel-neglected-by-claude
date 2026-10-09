@@ -41,12 +41,17 @@ and say so in NOTES.md. Each attempt goes into `--tried`.
 
 ## Kokoro voices
 
-Set in `script.json` `meta.voice` / `meta.speed` (or `--voice/--speed`). Speeds 1.0 to 1.1 read naturally.
+Set in `script.json` `meta.voice` / `meta.speed` (or `--voice/--speed`). The examples use 0.95: at 1.0 to 1.05
+with sentences run together, the LC 787 narration measured 4.2 syllables a second (about 189 words a minute on
+its short numeric words), faster than a teacher talks. `voice.py` now voices each sentence separately and
+joins them with `meta.sentence_pause` (default 0.3 s, `--sentence-pause`); with speed 0.95 that measured 3.9
+syllables a second. Judge pace in syllables a second (3.5 to 4.0 for teaching), not words a minute: digits and
+one-syllable words inflate wpm.
 
 | Voice | Character | Proven on |
 |---|---|---|
 | `af_heart` | Warm American female, the best all-rounder | LC 787 in Revideo, HyperFrames, hand-drawn, Three.js |
-| `am_michael` | Calm American male | LC 787 in Manim (speed 1.05) |
+| `am_michael` | Calm American male | LC 787 in Manim |
 | `af_bella`, `af_nicole`, `af_sarah` | Other American female | |
 | `am_adam`, `am_eric`, `am_liam` | Other American male | |
 | `bf_emma`, `bf_isabella`, `bm_george`, `bm_lewis` | British (lang en-gb chosen automatically) | |

@@ -233,7 +233,11 @@ if (opt('stills')) {
   await pool(shots, WORKERS, async ([name, t]) => {
     const f = Math.min(FRAMES - 1, Math.max(0, Math.round(t * FPS)));
     const mp4 = path.join(tmp, `still_${f}.mp4`);
-    const r = await renderRange(f, f, mp4);
+    let r = await renderRange(f, f, mp4);
+    // Revideo 0.11 sometimes loses a single-frame render's temp folder ("The thread is not available in the
+    // current context", then ffmpeg cannot open .../visuals.mp4); seen on unchanged projects too, and the same
+    // still renders on its own. One retry, said out loud; a second failure is real.
+    if (!r.ok) { console.error(`  still ${name} failed (${r.why}); retrying once`); r = await renderRange(f, f, mp4); }
     if (!r.ok) { failures++; console.error(`  still ${name} failed: ${r.why}`); return; }
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mp4, '-frames:v', '1', path.join(dir, `${name}.png`)]);
     fs.rmSync(mp4, {force: true});
