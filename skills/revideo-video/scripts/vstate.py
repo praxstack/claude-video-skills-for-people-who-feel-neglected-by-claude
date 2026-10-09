@@ -421,12 +421,13 @@ def gate_script(pr):
     off = []
     for k, d in (("width", 1920), ("height", 1080), ("fps", 30)):
         v = meta.get(k, d)  # as voice.py reads it: a key that is present is used as written, even 0 or false
-        try:
-            x = None if isinstance(v, bool) else float(v)
-        except (TypeError, ValueError):
-            x = None
-        if x is None or not x > 0 or x != x:
-            off.append(f"{k} {v!r} is not a number above 0")
+        # a JSON number, as written: voice.py copies it into the scene's timing, and "1920" in quotes reaches the
+        # page (and the browser's viewport) as text; a frame side is a whole, even number (H.264 4:2:0 needs it)
+        x = float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+        if x is None or not 0 < x < float("inf"):
+            off.append(f"{k} {v!r} is not a number above 0 (no quotes)")
+        elif k != "fps" and (not x.is_integer() or x % 2):
+            off.append(f"{k} {v!r} is not a whole, even number of pixels")
         elif c.get(k) is not None and x != float(c[k]):
             off.append(f"{k} {v} vs {c[k]}")
     g.ok(not off, "meta width, height and fps match the project's frame" + (f" ({', '.join(off)})" if off else ""),
@@ -571,6 +572,18 @@ def files_hash(paths):
     return h.hexdigest()[:16]
 
 
+# a JavaScript string's escapes: \x20, \u0020, \u{20}, and \<char> for the character itself (\' \" \\ \/)
+JS_ESCAPE = re.compile(r"\\(?:x([0-9A-Fa-f]{2})|u\{([0-9A-Fa-f]{1,6})\}|u([0-9A-Fa-f]{4})|([^xu0-9bfnrtv\r\n]))")
+
+
+def js_char(m):
+    h = m.group(1) or m.group(2) or m.group(3)
+    try:
+        return chr(int(h, 16)) if h else m.group(4)
+    except (ValueError, OverflowError):  # a code point past U+10FFFF
+        return m.group(0)
+
+
 def scene_videos(src, skip=SOURCE_SKIP_DIRS):
     """The videos under the scene source that its own code or markup names (a clip it plays). They are part of the
     scene: they count in its identity and ship with the package. Any other video there is a render or a preview."""
@@ -584,17 +597,20 @@ def scene_videos(src, skip=SOURCE_SKIP_DIRS):
                 code.append(os.path.join(dp, n))
     named = set()
     want = {os.path.basename(v).encode() for v in vids}
-    keep = 8 * max(map(len, want), default=0)  # a name written as %20 or &#x20; escapes is up to 8 times as long
+    keep = 10 * max(map(len, want), default=0)  # a name written in %20, &#x20; or \u{20} escapes is up to 10x as long
     for f in code if vids else []:  # read in pieces, so a big generated bundle is searched too without loading it whole
         tail = b""
         with open(f, "rb") as fh:
             for chunk in iter(lambda: fh.read(1 << 20), b""):
                 buf = tail + chunk
                 forms = [buf]
-                # the browser reads "my&#32;clip.mp4" in markup as "my clip.mp4", and the file server decodes a request
-                # for "my%20clip.mp4" to the same: match the name in each form the page can write it
+                # the browser reads "my&#32;clip.mp4" in markup and "my\x20clip.mp4" in a script as "my clip.mp4", and
+                # the file server decodes a request for "my%20clip.mp4" to the same: match the name in each form a page
+                # can write it (a name put together at run time, "my" + " clip.mp4", is out of reach of a text search)
                 if b"&" in buf:
                     forms.append(html.unescape(buf.decode("utf-8", "replace")).encode("utf-8", "replace"))
+                if b"\\" in buf:
+                    forms.append(JS_ESCAPE.sub(js_char, buf.decode("utf-8", "replace")).encode("utf-8", "replace"))
                 forms += [urllib.parse.unquote_to_bytes(x) for x in forms if b"%" in x]
                 named |= {v for v in vids if any(os.path.basename(v).encode() in x for x in forms)}
                 tail = buf[-keep:]

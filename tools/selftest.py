@@ -335,6 +335,9 @@ def test_source_identity(tmp):
     for ref in ("my&#32;clip.mp4", "my&#x20;clip.mp4", "my&#x25;20clip.mp4"):  # in markup, as the browser reads it
         pathlib.Path(pr.p("source", "scene.js")).write_text(f'stage.innerHTML = `<video src="{ref}"></video>`;\n')
         check(any(p.endswith("my clip.mp4") for p in v.scene_videos(pr.p("source"))), f"a clip named {ref} in markup is found")
+    for ref in ("my\\x20clip.mp4", "my\\u0020clip.mp4", "my\\u{20}clip.mp4", "my\\x2520clip.mp4"):  # in a script's string
+        pathlib.Path(pr.p("source", "scene.js")).write_text(f'video.src = "{ref}";\n')
+        check(any(p.endswith("my clip.mp4") for p in v.scene_videos(pr.p("source"))), f"a clip named {ref} in a script is found")
     os.remove(pr.p("source", "my clip.mp4"))
     pathlib.Path(pr.p("source", "scene.js")).write_text('clip.src = "clip.mp4";\n')  # the scene the checks below edit from
     os.makedirs(pr.p("stills"), exist_ok=True)
@@ -927,6 +930,15 @@ def test_text_gates(tmp):
         except AttributeError:
             check(False, f"a script.json of {json.dumps(doc)} fails the script gate instead of crashing it")
     lines = [{"id": f"p{i}", "chapter": 0, "cap": "hi", "say": "hi"} for i in range(3)]
+    pr.s["config"] = {"width": 1920, "height": 1080, "fps": 30}
+    pr.save()
+    for frame, bad in (({"width": 1920, "height": 1080, "fps": 30}, False), ({"width": "1920"}, True), ({"fps": "30"}, True),
+                       ({"width": 1921}, True), ({"height": 1080.5}, True), ({"width": 1920.0}, False)):
+        json.dump({"meta": {"title": "t", "chapters": ["Intro"], **frame}, "lines": lines}, open(pr.p("script.json"), "w"))
+        check(failed(v.gate_script(pr), "meta width, height and fps") == bad,
+              f"meta {json.dumps(frame)} {'fails' if bad else 'passes'} the script gate")
+    pr.s["config"] = {}
+    pr.save()
     for cue, bad in (({"kind": "pop", "at": 0.5}, False), ({"kind": "whoos"}, True), ({"kind": "pop", "at": "soon"}, True)):
         lines[1]["sfx"] = [cue]
         json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(pr.p("script.json"), "w"))
