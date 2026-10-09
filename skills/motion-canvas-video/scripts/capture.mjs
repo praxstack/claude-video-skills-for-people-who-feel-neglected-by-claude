@@ -27,6 +27,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolveUnder } from './servepath.mjs';
+import { manifestOk, concatLine } from './segmanifest.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
@@ -48,17 +49,34 @@ async function loadChromium() {
   for (const b of bases) for (const name of ['playwright-core', 'playwright']) {
     try { const req = createRequire(path.join(b, 'x.js')); const m = await import(pathToFileURL(req.resolve(name)).href); const c = m.chromium || m.default?.chromium; if (c) return c; } catch { /* next */ }
   }
-  for (const p of ['/opt/node22/lib/node_modules/playwright/index.mjs', '/usr/local/lib/node_modules/playwright/index.mjs', '/usr/lib/node_modules/playwright/index.mjs']) {
-    if (fs.existsSync(p)) { const m = await import(pathToFileURL(p).href); return m.chromium || m.default.chromium; }
+  // a global install: npm's own global folder (nvm, Homebrew, system), then the usual fixed places
+  const roots = [];
+  try { roots.push(execFileSync('npm', ['root', '-g'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()); } catch { /* no npm */ }
+  roots.push('/opt/node22/lib/node_modules', '/opt/homebrew/lib/node_modules', '/usr/local/lib/node_modules', '/usr/lib/node_modules');
+  for (const r of roots) for (const name of ['playwright-core', 'playwright']) {
+    const p = path.join(r, name, 'index.mjs');
+    if (r && fs.existsSync(p)) { const m = await import(pathToFileURL(p).href); const c = m.chromium || m.default?.chromium; if (c) return c; }
   }
-  throw new Error('Playwright not found. Run: npm i -D playwright-core   (then, on a laptop without Chrome: npx playwright install chromium)');
+  throw new Error('Playwright not found. In the project\'s source/ folder run: npm i -D playwright-core@1.56.1   (then, on a laptop without Chrome: npx playwright install chromium)');
 }
-function chromiumPath() {
+// Ubuntu's /usr/bin/chromium-browser is often a script that hands over to the snap, which Playwright cannot drive
+function snapShim(p) {
+  try {
+    if (fs.realpathSync(p).startsWith('/snap/')) return true;
+    const fd = fs.openSync(p, 'r'), b = Buffer.alloc(4096), n = fs.readSync(fd, b, 0, 4096, 0); fs.closeSync(fd);
+    const head = b.subarray(0, n).toString('latin1');
+    return head.startsWith('#!') && head.includes('snap');
+  } catch { return false; }
+}
+function chromiumPath(chromium) {
   if (process.env.CHROMIUM || process.env.CHROME) return process.env.CHROMIUM || process.env.CHROME;
   const c = ['/opt/pw-browsers/chromium'];
   try { for (const d of fs.readdirSync('/opt/pw-browsers')) if (/^chromium-\d+$/.test(d)) c.push(`/opt/pw-browsers/${d}/chrome-linux/chrome`); } catch { /* none */ }
-  c.push('/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
-  return c.find((p) => fs.existsSync(p)); // undefined -> Playwright's own download
+  const pinned = c.find((p) => fs.existsSync(p));
+  if (pinned) return pinned;
+  try { if (fs.existsSync(chromium.executablePath())) return undefined; } catch { /* not downloaded */ } // Playwright's own
+  return ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+    .find((p) => fs.existsSync(p) && !snapShim(p)); // undefined -> Playwright's default (npx playwright install chromium)
 }
 
 // ------------------------------------------------------------------ tiny static server (no file:// font/CORS surprises)
@@ -82,7 +100,7 @@ function serve() {
 }
 
 const chromium = await loadChromium();
-const exe = chromiumPath();
+const exe = chromiumPath(chromium);
 const srv = await serve();
 const URL_ = `http://127.0.0.1:${srv.address().port}/${path.relative(ROOT, path.resolve(PAGE)).split(path.sep).join('/')}?${QUERY ? QUERY + '&' : ''}render=1`;
 const gl = WEBGL && !process.env.GPU ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--ignore-gpu-blocklist'];
@@ -165,7 +183,10 @@ function stamp(dir) {
   return Math.round(m);
 }
 const key = { fps: FPS, width: W, height: H, from: FROM, to: +TOTAL.toFixed(3), segment: SEG, page: path.resolve(PAGE) + (QUERY ? '?' + QUERY : ''), stamp: stamp(ROOT) };
-let man = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : null;
+let man = null;
+try { man = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : null; } catch { man = null; }
+// a resumed manifest is accepted only if this script could have written it (see segmanifest.mjs)
+if (man && !manifestOk(man, Math.round(TOTAL * FPS), Math.round(FROM * FPS))) { console.log('segments/manifest.json is not one this script wrote: starting the segments over'); man = null; }
 if (man && JSON.stringify(man.key) !== JSON.stringify(key) && man.segments.some((x) => x.done)) console.log('page, timing or settings changed since the last run: starting the segments over');
 if (!man || JSON.stringify(man.key) !== JSON.stringify(key)) {
   const N0 = Math.round(FROM * FPS), N1 = Math.round(TOTAL * FPS), per = Math.round(SEG * FPS), segs = [];
@@ -209,6 +230,6 @@ srv.close();
 const left = man.segments.filter((s) => !s.done).length;
 if (left) { console.log(`stopped at the ${MAXMIN}-minute budget: ${left} segments left. Run the same command again to resume.`); process.exit(3); }
 const list = path.join(segDir, 'list.txt');
-fs.writeFileSync(list, man.segments.map((s) => `file '${path.join(segDir, s.file)}'`).join('\n'));
+fs.writeFileSync(list, man.segments.map((s) => concatLine(path.join(segDir, s.file))).join('\n') + '\n');
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', OUT]);
 console.log(`wrote ${OUT}: ${(TOTAL - FROM).toFixed(2)} s in ${((Date.now() - started) / 60000).toFixed(1)} min`);

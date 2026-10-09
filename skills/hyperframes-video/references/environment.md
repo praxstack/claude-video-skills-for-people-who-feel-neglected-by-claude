@@ -29,7 +29,7 @@ available, the session's disk allowance is spent: delete `node_modules`, `media/
 | Need | What worked |
 |---|---|
 | Browser for page/WebGL tools | `/opt/pw-browsers/chromium` (full Chromium); headless shell `/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell` (Remotion, HyperFrames want this one) |
-| Playwright | global install at `/opt/node22/lib/node_modules/playwright` (`capture.mjs` finds it); never run `playwright install` |
+| Playwright | each template that renders with `capture.mjs` pins `playwright-core` 1.56.1 (installed by its `npm ci`); `capture.mjs` also finds a global install (`npm root -g`, here `/opt/node22/lib/node_modules/playwright`); never run `playwright install` here |
 | Puppeteer-based tools (Revideo) | `PUPPETEER_SKIP_DOWNLOAD=1` at install, `executablePath: '/opt/pw-browsers/chromium'`, `args: ['--no-sandbox']` |
 | Node | v22 (`/opt/node22`); Node 22 strips TypeScript types, so plain-data `.ts` files can be imported by node scripts |
 | Python | 3.13; `python3 -m pip install` works through the proxy. Kokoro (`kokoro-onnx` 0.6.1) needs Python 3.10 to 3.13: on 3.14 or 3.9, make a venv with 3.12 or 3.13 first |

@@ -4,7 +4,7 @@
 LeetCode 787, Cheapest Flights Within K Stops (medium, graphs / shortest path with a hop limit).
 
 ## Audience
-An experienced engineer rebuilding interview recall (SDE II loop next week). Knows Dijkstra and BFS by name,
+An experienced engineer refreshing DSA recall before interviews. Knows Dijkstra and BFS by name,
 is rusty on details, and often needs the problem statement itself decoded before any approach.
 
 ## Format
@@ -54,4 +54,4 @@ int findCheapestPrice(int n, vector<vector<int>>& flights, int src, int dst, int
 
 ## Output
 1920x1080, 30 fps, H.264 + AAC, natural voice baked in (Kokoro af_heart), soft synthesized music ducked under
-the voice, captions burned in plus captions.srt. Deliver to /mnt/project-files/explainers/<tool>/.
+the voice, captions burned in plus captions.srt. Deliver to deliver/ in the project (or the folder the person names).
