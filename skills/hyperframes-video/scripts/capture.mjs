@@ -27,6 +27,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolveUnder } from './servepath.mjs';
+import { manifestOk, concatLine } from './segmanifest.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
@@ -165,7 +166,10 @@ function stamp(dir) {
   return Math.round(m);
 }
 const key = { fps: FPS, width: W, height: H, from: FROM, to: +TOTAL.toFixed(3), segment: SEG, page: path.resolve(PAGE) + (QUERY ? '?' + QUERY : ''), stamp: stamp(ROOT) };
-let man = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : null;
+let man = null;
+try { man = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : null; } catch { man = null; }
+// a resumed manifest is accepted only if this script could have written it (see segmanifest.mjs)
+if (man && !manifestOk(man, Math.round(TOTAL * FPS), Math.round(FROM * FPS))) { console.log('segments/manifest.json is not one this script wrote: starting the segments over'); man = null; }
 if (man && JSON.stringify(man.key) !== JSON.stringify(key) && man.segments.some((x) => x.done)) console.log('page, timing or settings changed since the last run: starting the segments over');
 if (!man || JSON.stringify(man.key) !== JSON.stringify(key)) {
   const N0 = Math.round(FROM * FPS), N1 = Math.round(TOTAL * FPS), per = Math.round(SEG * FPS), segs = [];
@@ -209,6 +213,6 @@ srv.close();
 const left = man.segments.filter((s) => !s.done).length;
 if (left) { console.log(`stopped at the ${MAXMIN}-minute budget: ${left} segments left. Run the same command again to resume.`); process.exit(3); }
 const list = path.join(segDir, 'list.txt');
-fs.writeFileSync(list, man.segments.map((s) => `file '${path.join(segDir, s.file)}'`).join('\n'));
+fs.writeFileSync(list, man.segments.map((s) => concatLine(path.join(segDir, s.file))).join('\n') + '\n');
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', OUT]);
 console.log(`wrote ${OUT}: ${(TOTAL - FROM).toFixed(2)} s in ${((Date.now() - started) / 60000).toFixed(1)} min`);

@@ -13,7 +13,8 @@
   voice cache      unsafe line ids are refused; a fallback engine's clips are reused for the same request (voice.py)
   packaging        symlinked sources and deliver folders are refused before anything is written (package.py)
   file server      a symlink or ../ cannot leave the served folder (servepath.mjs, node)
-  segment manifest a tampered resume manifest is refused (segmanifest.mjs, node)
+  segment manifest a tampered or gapped resume manifest is refused, by capture.mjs too; ' in a path survives the
+                   concat list (segmanifest.mjs, node)
   shared sync      removing a shared file leaves no orphan copy that --check accepts (sync_shared.py)
   frontmatter      the no-PyYAML fallback rejects an unterminated quoted value (build_dist.py)
 
@@ -345,12 +346,31 @@ def test_segment_manifest(tmp):
     good = {"segments": [{"i": 0, "file": "seg_0000.mp4", "a": 0, "b": 30, "done": True}, {"i": 1, "file": "seg_0001.mp4", "a": 30, "b": 60, "done": False}]}
     bad1 = json.loads(json.dumps(good)); bad1["segments"][1]["file"] = "../../etc/x.mp4"
     bad2 = json.loads(json.dumps(good)); bad2["segments"][0]["b"] = 999
-    code = (f"import {{ manifestOk }} from {pathlib.Path(S, 'segmanifest.mjs').as_uri()!r};\n"
-            f"console.log(JSON.stringify([manifestOk({json.dumps(good)}, 60), manifestOk({json.dumps(bad1)}, 60), manifestOk({json.dumps(bad2)}, 60), manifestOk(null, 60)]));\n")
-    out = node(code, tmp)
-    check(out.stdout.strip() == "[true,false,false,false]", "a manifest naming another file or a frame range past the film is refused")
-    for f in ("skills/hyperframes-video/scripts/render_hyperframes.mjs", "skills/revideo-video/scripts/render_revideo.mjs"):
-        check("manifestOk(man" in open(os.path.join(ROOT, f)).read(), f"{f.split('/')[1]} checks the manifest before resuming")
+    gap = json.loads(json.dumps(good)); gap["segments"][1]["a"] = 40
+    late = {"segments": [{"i": 0, "file": "seg_0000.mp4", "a": 30, "b": 60, "done": False}]}
+    code = (f"import {{ manifestOk, concatLine }} from {pathlib.Path(S, 'segmanifest.mjs').as_uri()!r};\n"
+            f"console.log(JSON.stringify([manifestOk({json.dumps(good)}, 60), manifestOk({json.dumps(bad1)}, 60), manifestOk({json.dumps(bad2)}, 60), manifestOk(null, 60)]));\n"
+            f"console.log(JSON.stringify([manifestOk({json.dumps(gap)}, 60), manifestOk({json.dumps(good)}, 90), manifestOk({json.dumps(late)}, 60), manifestOk({json.dumps(late)}, 60, 30)]));\n"
+            "console.log(concatLine(\"/tmp/o'brien/seg_0000.mp4\"));\n")
+    out = node(code, tmp).stdout.strip().splitlines() + ["", "", ""]
+    check(out[0] == "[true,false,false,false]", "a manifest naming another file or a frame range past the film is refused")
+    check(out[1] == "[false,false,false,true]", "a manifest with a gap, or one that stops short of the film, is refused")
+    check(out[2] == "file '/tmp/o'\\''brien/seg_0000.mp4'", "a ' in a segment path is escaped in the concat list")
+    for f in ("skills/hyperframes-video/scripts/render_hyperframes.mjs", "skills/revideo-video/scripts/render_revideo.mjs",
+              "shared/scripts/capture.mjs"):
+        check("manifestOk(man" in open(os.path.join(ROOT, f)).read(), f"{f.split('/')[-1]} checks the manifest before resuming")
+    if have(exe="ffmpeg"):
+        d = os.path.join(tmp, "o'brien")
+        os.makedirs(d)
+        for i in range(2):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=32x32:d=0.5:r=10",
+                            "-pix_fmt", "yuv420p", os.path.join(d, f"seg_{i:04d}.mp4")], check=True)
+        lines = node(f"import {{ concatLine }} from {pathlib.Path(S, 'segmanifest.mjs').as_uri()!r};\n"
+                     f"console.log([0, 1].map((i) => concatLine({json.dumps(d)} + `/seg_000${{i}}.mp4`)).join('\\n'));\n", tmp).stdout
+        pathlib.Path(d, "list.txt").write_text(lines)
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(d, "list.txt"),
+                            "-c", "copy", os.path.join(d, "all.mp4")], capture_output=True, text=True)
+        check(r.returncode == 0 and os.path.getsize(os.path.join(d, "all.mp4")) > 0, "ffmpeg joins segments in a folder named o'brien")
 
 
 def test_shared_sync(tmp):

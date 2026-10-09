@@ -11,8 +11,8 @@
     fields: {
       prompt: { type: 'text', required: true, help: 'the question; *word* marks a highlight' },
       options: { type: 'list', required: true, help: '2 to 4 answers' },
-      answer: { type: 'number', required: true, help: 'index of the right option (0 = first)' },
-      trap: { type: 'number', help: 'index of the tempting wrong option (marked ✗ on reveal)' },
+      answer: { type: 'number', required: true, help: 'index of the right option, a whole number (0 = first)' },
+      trap: { type: 'number', help: 'index of the tempting wrong option (marked ✗ on reveal); not the answer' },
       notes: { type: 'list', help: 'one short note per option, shown on reveal (e.g. "2 stops")' },
       letters: { type: 'bool', help: 'A B C D badges (default true)' },
     },
@@ -22,7 +22,15 @@
       const { el, box, props: p, u, P, shot } = c;
       const n = p.options.length;
       if (n < 2 || n > 4) throw new Error('options: give 2 to 4');
-      if (!(p.answer >= 0 && p.answer < n)) throw new Error(`answer ${p.answer} is not an option index (0 to ${n - 1})`);
+      // an option index: a whole number from 0 to n-1 (a "1" from a form is read as 1; 1.5, "" or true are refused)
+      const idx = (v, what) => {
+        const k = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+        if (!Number.isInteger(k) || k < 0 || k >= n) throw new Error(`${what} ${JSON.stringify(v)} is not an option index (0 to ${n - 1})`);
+        return k;
+      };
+      const answer = idx(p.answer, 'answer');
+      const trap = p.trap === undefined || p.trap === null || p.trap === '' ? null : idx(p.trap, 'trap');
+      if (trap === answer) throw new Error(`trap ${trap} is the answer`);
       const inn = M.el('div', 'in', el);
       const timerR = 50 * u;
       const prompt = M.el('div', 'prompt', inn, { paddingRight: timerR * 2 + 20 * u + 'px' });
@@ -86,10 +94,11 @@
           }
         },
         cues: {
-          think: (cue, t1) => { const l = M.lineAt(t1 + 0.01), t = Math.max(t1, landed); think(t, +cue.secs || (l ? l.end - t1 - 0.1 : 2.5)); return t; },
+          // the countdown starts once the options are in, and by default runs to the end of the cue's line
+          think: (cue, t1) => { const l = M.lineAt(t1 + 0.01), t = Math.max(t1, landed); think(t, +cue.secs || (l ? l.end - t - 0.1 : 2.5)); return t; },
           pick: (cue, t1) => {
             t1 = Math.max(t1, landed);
-            const k = +cue.n;
+            const k = idx(cue.n, 'n');
             M.to(items[k].it, { borderColor: P.accent, duration: 0.3 }, t1);
             if (cue.note) M.fromTo(badge(k, cue.note, 'accent', t1 + 0.1), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(2.4)' }, t1 + 0.1);
             return t1;
@@ -98,12 +107,12 @@
             t1 = Math.max(t1, landed);
             const notes = p.notes || [];
             items.forEach((x, k) => {
-              if (k === p.answer) {
+              if (k === answer) {
                 M.to(x.it, { borderColor: P.good, backgroundColor: M.tint(P.good, P.panel, P.text, 0.16), duration: 0.4, overlapOk: true }, t1);
                 if (x.lt) M.to(x.lt, { backgroundColor: P.good, borderColor: P.good, color: P.onGood, duration: 0.3 }, t1);
                 M.fromTo(x.it, { scale: 1 }, { scale: 1.035, duration: 0.22, yoyo: true, repeat: 1, ease: 'power2.out' }, t1 + 0.05);
                 M.fromTo(badge(k, '✓ ' + (notes[k] || 'right'), 'good', t1 + 0.15), { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', overlapOk: true }, t1 + 0.15);
-              } else if (k === p.trap) {
+              } else if (k === trap) {
                 M.to(x.it, { borderColor: P.bad, duration: 0.4, overlapOk: true }, t1 - 0.2);
                 if (x.lt) M.to(x.lt, { backgroundColor: P.bad, borderColor: P.bad, color: P.onBad, duration: 0.3 }, t1 - 0.2);
                 M.fromTo(badge(k, '✗ ' + (notes[k] || 'trap'), 'bad', t1 - 0.1), { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', overlapOk: true }, t1 - 0.1);
@@ -266,6 +275,7 @@
           },
           clear: (cue, t1) => neutral(t1),
           focus: (cue, t1) => {
+            t1 = Math.max(t1, landed);
             const tc = toneOf(P, cue.tone);
             (cue.nodes || []).map(String).forEach((id, i) => {
               const nd = nodes[id];
@@ -274,6 +284,7 @@
               M.fromTo(nd.halo, { opacity: 0, scale: 0.7, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(2)' }, t1 + i * 0.1);
               M.to(nd.halo, { opacity: 0, duration: 0.4 }, t1 + (+cue.hold || 2) + i * 0.1);
             });
+            return t1;
           },
         },
       };

@@ -206,7 +206,7 @@ Cues: `annotate` puts a dot, a stem and a note on one point (`"x": "Fri"`, `"tex
 | Field | Type | |
 |---|---|---|
 | `value` (required) | value | a number or "=set.col:agg" |
-| `total` | value | the whole (default 100) |
+| `total` | value | the whole, above 0 (default 100) |
 | `label` | text |  |
 | `format` | text | default pct of total |
 | `tone` | enum: accent, warm, good, bad, cool, gold, violet |  |
@@ -219,12 +219,12 @@ No cues. Default weight: row 1, column 1.
 |---|---|---|
 | `prompt` (required) | text | the question; *word* marks a highlight |
 | `options` (required) | list | 2 to 4 answers |
-| `answer` (required) | number | index of the right option (0 = first) |
-| `trap` | number | index of the tempting wrong option (marked ✗ on reveal) |
+| `answer` (required) | number | index of the right option, a whole number (0 = first) |
+| `trap` | number | index of the tempting wrong option (marked ✗ on reveal); not the answer |
 | `notes` | list | one short note per option, shown on reveal (e.g. "2 stops") |
 | `letters` | bool | A B C D badges (default true) |
 
-Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): the tempting answer; `think` places the countdown (`"secs": 3`; otherwise it runs in the first `think` pause of its shot); `reveal` marks the answer green and the trap red with their notes. Default weight: row 1.2, column 1.25.
+Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): the tempting answer; `think` places the countdown (`"secs": 3`; without `secs` it runs from when the options are in to the end of the cue's line; with no `think` cue it runs in the first `think` pause of its shot); `reveal` marks the answer green and the trap red with their notes. Default weight: row 1.2, column 1.25.
 
 ### graph
 
@@ -236,7 +236,7 @@ Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): 
 | `src` | text | node id flagged FROM |
 | `dst` | text | node id flagged TO |
 
-Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"tone": "good"`, `"hop": 0.5` seconds per edge, `"note": "✓"`, `"chip": false` to skip the "0 → 1 → 3 = 700" chip under the graph); `focus` rings nodes for `"hold"` seconds (`"nodes": [1, 2]`, `"tone": "bad"`); `clear` returns every edge to neutral. Default weight: row 1.3, column 1.5.
+Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"tone": "good"`, `"hop": 0.5` seconds per edge, `"note": "✓"`, `"chip": false` to skip the "0 → 1 → 3 = 700" chip under the graph); `focus` rings nodes for `"hold"` seconds, once the graph has drawn (`"nodes": [1, 2]`, `"tone": "bad"`); `clear` returns every edge to neutral. Default weight: row 1.3, column 1.5.
 
 ### code
 
