@@ -28,11 +28,18 @@
         blocks = [b];
       }
       if (!Array.isArray(blocks) || !blocks.length) throw new Error(`${where}: "blocks" must list at least one block`);
+      if (s.split !== undefined && !(Array.isArray(s.split) && s.split.length === blocks.length && s.split.every((x) => typeof x === 'number' && isFinite(x) && x > 0)))
+        throw new Error(`${where}: "split" needs one share above 0 per block (${blocks.length} here), e.g. [1.2, 1]`);
       return {
         ...s, i, where,
         blocks: blocks.map((b, j) => {
           // a block carried on from an earlier shot needs only its id (and any new cues); the rest is inherited
           const first = b.id && seen[b.id];
+          if (first && b.type && b.type !== first.type) throw new Error(`${where}.blocks[${j}]: "${b.id}" is a ${first.type} where it first appears; a carried block keeps its type (give the ${b.type} an id of its own)`);
+          if (first) {
+            const set = Object.keys(b).filter((k) => !['id', 'type', 'cues', 'weight'].includes(k) && JSON.stringify(b[k]) !== JSON.stringify(first[k]));
+            if (set.length) M.warnings.push(`${where}.blocks[${j}] (${b.id}): ${set.join(', ')} ${set.length > 1 ? 'are' : 'is'} set where the block first appears; a carried block only takes new cues here`);
+          }
           const full = first ? { ...first, ...b, type: b.type || first.type, cues: b.cues || [] } : b;
           if (b.id && !first) { const { cues, ...rest } = b; seen[b.id] = rest; }
           return { ...full, where: `${where}.blocks[${j}] (${full.type || '?'}${b.id ? ' ' + b.id : ''})` };
@@ -51,6 +58,7 @@
     for (const k of Object.keys(b)) {
       if (k !== 'where' && !COMMON.has(k) && !(k in fields)) M.warnings.push(`${b.where}: "${k}" is not a field of ${b.type} (fields: ${Object.keys(fields).join(', ')})`);
     }
+    if (b.weight !== undefined && !(typeof b.weight === 'number' && isFinite(b.weight) && b.weight > 0)) M.errors.push(`${b.where}: "weight" must be a number above 0`);
     for (const c of b.cues || []) {
       if (!c.do || !(def.cues || []).includes(c.do)) M.errors.push(`${b.where}: cue "${c.do}" is not one ${b.type} knows (${(def.cues || []).join(', ') || 'none'})`);
       if (!c.at) M.errors.push(`${b.where}: cue "${c.do}" needs "at" (a line, like "q3" or "q3:phrase")`);
@@ -184,14 +192,17 @@
           M.event(ctx.tIn, `enter ${el.dataset.k}`);
           if (b.id) live[b.id] = inst;
         }
-        // a cue lands while its block is on screen: in its shots (a carried block's run of shots)
-        const life = b.id ? [shots[span[b.id].first].t0, shots[span[b.id].last].t1] : [s.t0, s.t1];
-        for (const c of b.cues || []) {
+        // a cue lands in the shot that lists it (a carried block takes the cues of each of its shots), and cues run
+        // in spoken order whatever their order in film.json: handlers keep state (a route clears the one before)
+        const timed = (b.cues || []).map((c, k) => {
+          try { return { c, k, t: M.time(c.at, `${b.where} cue ${c.do}`) }; } catch (e) { return { c, k, t: -1, err: e }; }
+        }).sort((x, y) => x.t - y.t || x.k - y.k);
+        for (const { c, t, err } of timed) {
           const fn = inst.api.cues && inst.api.cues[c.do];
           if (!fn) { M.errors.push(`${b.where}: ${b.type} has no cue "${c.do}"`); continue; }
           try {
-            const t = M.time(c.at, `${b.where} cue ${c.do}`);
-            if (t < life[0] - 0.01 || t >= life[1]) throw new Error(`"at": "${c.at}" (${t.toFixed(2)} s) is outside the block's time on screen (${life[0].toFixed(2)}-${life[1].toFixed(2)} s); put it on a line of its shot, or carry the block (same id) into the next shot`);
+            if (err) throw err;
+            if (t < s.t0 - 0.01 || t >= s.t1) throw new Error(`"at": "${c.at}" (${t.toFixed(2)} s) is outside its shot (${s.t0.toFixed(2)}-${s.t1.toFixed(2)} s); put it on a line of this shot, or carry the block (same id) into the next shot and list the cue there`);
             const r = fn(c, t);   // a cue that waits for its block to land returns the time it really starts
             M.event(typeof r === 'number' && Number.isFinite(r) ? r : t, `${c.do} ${inst.el.dataset.k}`);
           } catch (e) { M.errors.push(`${b.where} cue "${c.do}": ${e.message}`); }

@@ -21,11 +21,15 @@ MARK = re.compile(r"\*([^*\s](?:[^*]*[^*\s])?)\*|`([^`]+)`")
 
 
 def rich_captions():
-    try:
-        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tool.json"), encoding="utf-8") as f:
-            return bool(json.load(f).get("rich_captions"))
-    except (OSError, ValueError):
-        return False
+    here = os.path.dirname(os.path.abspath(__file__))
+    # the kit's tool.json: next to scripts/ in the skill, or in pipeline/ itself in a delivered package (package.py)
+    for p in (os.path.join(os.path.dirname(here), "tool.json"), os.path.join(here, "tool.json")):
+        try:
+            with open(p, encoding="utf-8") as f:
+                return bool(json.load(f).get("rich_captions"))
+        except (OSError, ValueError):
+            continue
+    return False
 
 
 def split(cap, limit=84):

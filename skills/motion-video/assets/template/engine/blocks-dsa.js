@@ -104,7 +104,8 @@
             return t1;
           },
           reveal: (cue, t1) => {
-            t1 = Math.max(t1, landed);
+            const lead = trap !== null ? 0.2 : 0;   // the trap turns red just before the answer turns green
+            t1 = Math.max(t1, landed + lead);
             const notes = p.notes || [];
             items.forEach((x, k) => {
               if (k === answer) {
@@ -118,7 +119,7 @@
                 M.fromTo(badge(k, '✗ ' + (notes[k] || 'trap'), 'bad', t1 - 0.1), { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', overlapOk: true }, t1 - 0.1);
               }
             });
-            return t1;
+            return t1 - lead;
           },
         },
       };
@@ -128,7 +129,7 @@
   // ------------------------------------------------------------------ graph
   M.block('graph', {
     fields: {
-      nodes: { type: 'json', required: true, help: '[{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional' },
+      nodes: { type: 'json', required: true, help: '[{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional; ids unique, no two at one point' },
       edges: { type: 'json', required: true, help: '[[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"})' },
       directed: { type: 'bool', help: 'arrowheads (default true)' },
       src: { type: 'text', help: 'node id flagged FROM' }, dst: { type: 'text', help: 'node id flagged TO' },
@@ -143,8 +144,18 @@
       const pad = R + 40 * u;
       const gw = box.w - pad * 2, gh = box.h - strip - pad * 2;
       const svg = M.svg('svg', { width: box.w, height: box.h, viewBox: `0 0 ${box.w} ${box.h}` }, el);
-      const nodes = {};
-      p.nodes.forEach((nd) => { nodes[String(nd.id)] = { ...nd, cx: pad + nd.x * gw, cy: pad + nd.y * gh }; });
+      if (!Array.isArray(p.nodes) || !p.nodes.length) throw new Error('nodes: give [{"id": 0, "x": 0.1, "y": 0.5}, ...]');
+      if (!Array.isArray(p.edges)) throw new Error('edges: give [[0, 1, 100], ...]');
+      const nodes = Object.create(null);   // ids from film.json: "constructor" is a valid one
+      p.nodes.forEach((nd, k) => {
+        const id = nd && nd.id !== undefined && nd.id !== null && nd.id !== '' ? String(nd.id) : null;
+        if (id === null) throw new Error(`nodes[${k}] needs an "id"`);
+        if (id in nodes) throw new Error(`node ${id} is listed twice`);
+        for (const a of ['x', 'y']) if (!(typeof nd[a] === 'number' && nd[a] >= 0 && nd[a] <= 1)) throw new Error(`node ${id}: "${a}" must be a number from 0 to 1 (got ${JSON.stringify(nd[a])})`);
+        const same = Object.values(nodes).find((o) => o.x === nd.x && o.y === nd.y);
+        if (same) throw new Error(`nodes ${same.id} and ${id} are both at x ${nd.x}, y ${nd.y}; move one`);
+        nodes[id] = { ...nd, cx: pad + nd.x * gw, cy: pad + nd.y * gh };
+      });
       const edges = p.edges.map((e) => (Array.isArray(e) ? { from: String(e[0]), to: String(e[1]), w: e[2] } : { from: String(e.from), to: String(e.to), w: e.w }));
       const directed = p.directed !== false;
       const gE = M.svg('g', {}, svg), gN = M.svg('g', {}, svg), gP = M.svg('g', {}, svg);
@@ -392,7 +403,13 @@
         return { ce, tv };
       });
       const x0 = nameW + (box.w - nameW - cw * n) / 2;
-      const ptrs = {};
+      // a cell index: a whole number from 0 to n-1 ("2" reads as 2)
+      const cell = (v, what) => {
+        const k = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+        if (!Number.isInteger(k) || k < 0 || k >= n) throw new Error(`${what} ${JSON.stringify(v)} is not a cell index (0 to ${n - 1})`);
+        return k;
+      };
+      const ptrs = Object.create(null);   // pointer names come from film.json
       const ptr = (name, tone) => {
         if (ptrs[name]) return ptrs[name];
         const tc = toneOf(P, tone);
@@ -412,25 +429,28 @@
         cues: {
           point: (cue, t1) => {
             t1 = Math.max(t1, landed);
+            const ix = cell(cue.index, 'index');
             const pt = ptr(cue.name || 'i', cue.tone);
-            const x = x0 + (+cue.index) * cw;
+            const x = x0 + ix * cw;
             if (pt.at === null) { M.set(pt.d, { left: x }, t1); M.fromTo(pt.d, { autoAlpha: 0, y: -20 * u }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'back.out(2)' }, t1); }
             else M.to(pt.d, { left: x, duration: 0.45, ease: 'power3.inOut' }, t1);
-            pt.at = +cue.index;
+            pt.at = ix;
             return t1;
           },
           range: (cue, t1) => {
             const tc = toneOf(P, cue.tone), t = Math.max(t1, landed);
-            for (let i = +cue.from; i <= +cue.to; i++) M.to(cells[i].ce, { backgroundColor: M.tint(tc.fill, P.panel, P.text, 0.3), borderColor: tc.fill, duration: 0.3 }, t + (i - cue.from) * 0.05);
+            const a = cell(cue.from, 'from'), z = cell(cue.to ?? cue.from, 'to');
+            if (z < a) throw new Error(`from ${a} is after to ${z}`);
+            for (let i = a; i <= z; i++) M.to(cells[i].ce, { backgroundColor: M.tint(tc.fill, P.panel, P.text, 0.3), borderColor: tc.fill, duration: 0.3 }, t + (i - a) * 0.05);
             return t;
           },
           set: (cue, t1) => {
-            const ce = cells[+cue.index], t = Math.max(t1, landed);
+            const ce = cells[cell(cue.index, 'index')], t = Math.max(t1, landed);
             M.set(ce.tv, { textContent: String(cue.value) }, t);
             M.fromTo(ce.ce, { scale: 1.2 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, t);
             return t;
           },
-          clear: (cue, t1) => cells.forEach((x) => M.to(x.ce, { backgroundColor: P.panel, borderColor: P.line2, duration: 0.3 }, t1)),
+          clear: (cue, t1) => { const t = Math.max(t1, landed); cells.forEach((x) => M.to(x.ce, { backgroundColor: P.panel, borderColor: P.line2, duration: 0.3 }, t)); return t; },
         },
       };
     },

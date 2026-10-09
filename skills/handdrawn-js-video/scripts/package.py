@@ -118,6 +118,9 @@ def main():
     for f in sorted(os.listdir(HERE)):  # the whole pipeline, including the skill's own render scripts
         if f.endswith((".py", ".mjs", ".js", ".sh")):
             shutil.copy2(os.path.join(HERE, f), os.path.join(vs, f))
+    kit = os.path.join(os.path.dirname(HERE), "tool.json")  # the kit's settings, which captions.py reads (rich_captions)
+    if os.path.isfile(kit):
+        shutil.copy2(kit, os.path.join(vs, "tool.json"))
     size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(sd) for f in fs)
     print(f"delivered to {dest}  (source {size / 1e6:.1f} MB)")
     for f in sorted(os.listdir(dest)):

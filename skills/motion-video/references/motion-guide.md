@@ -58,10 +58,13 @@ of one block can be written flat: `{ "at": "e1", "type": "end", "title": "..." }
 **blocks**: `type`, the block's fields (section 5), optional `id`, `cues` and `weight`. A block whose `id`
 appears in the next shot is **carried**: it glides to its new box and keeps everything already on it (routes
 flown, badges, values). In the later shot write only `{ "type": "graph", "id": "map" }` plus any new `cues`; the
-fields come from its first shot. A carried block must be in consecutive shots, and its box should keep the
-same share (`split`) in each, or it is scaled down with all its text (the engine warns below 85%).
+fields come from its first shot (it keeps its `type`; other fields set again there are ignored, with a warning).
+A carried block must be in consecutive shots, and its box should keep the same share (`split`) in each, or it is
+scaled down with all its text (the engine warns below 85%). `split` has one share above 0 per block.
 
-**cues**: `{ "do": "<cue>", "at": "<time reference>", ...params }`. Each block's cues are in section 5.
+**cues**: `{ "do": "<cue>", "at": "<time reference>", ...params }`. Each block's cues are in section 5. A cue
+lands on a line of the shot that lists it (list a carried block's later cues in its later shot), and a block's
+cues run in spoken order whatever their order in the list.
 
 ## 3. Time references
 
@@ -182,10 +185,10 @@ Cues: `count` counts up on that phrase, once the number is in (otherwise at entr
 | `format` | text |  |
 | `highlight` | text | a label (or "max"/"min") drawn in the accent; the rest go neutral |
 | `orient` | enum: auto, h, v |  |
-| `max` | number | the scale end (default: the largest value) |
+| `max` | number | the scale end, at least the largest value and target (default: the largest value) |
 | `target` | json | {"value": 30, "label": "real time"}: a dashed line |
 
-Cues: `highlight` lights one bar and greys the rest (`"label": "max"`, `"min"` or a row label); `target` draws the target line. Default weight: row 1.3, column 1.4.
+Cues: `highlight` lights one bar and greys the rest (`"label": "max"`, `"min"` or a row label); `target` draws the target line (needs the `target` field). Default weight: row 1.3, column 1.4.
 
 ### line
 
@@ -230,7 +233,7 @@ Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): 
 
 | Field | Type | |
 |---|---|---|
-| `nodes` (required) | json | [{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional |
+| `nodes` (required) | json | [{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional; ids unique, no two at one point |
 | `edges` (required) | json | [[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}) |
 | `directed` | bool | arrowheads (default true) |
 | `src` | text | node id flagged FROM |
@@ -255,7 +258,7 @@ Cues: `focus` moves the highlight bar (`"lines": [5, 7]` for a range, or `"line"
 | `name` | text | shown before the cells, e.g. "nums" |
 | `index` | bool | index numbers under the cells (default true) |
 
-Cues: `point` places or moves a named pointer (`"name": "i"`, `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to`; `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`); `clear` un-tints every cell. Default weight: row 1, column 0.9.
+Cues: `point` places or moves a named pointer (`"name": "i"`, `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to` (indexes from 0, `from` not after `to`); `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`); `clear` un-tints every cell. Default weight: row 1, column 0.9.
 
 
 ## 6. Data
@@ -376,6 +379,7 @@ keeping it in one film.
 |---|---|
 | `the phrase "..." is not in its say text` | the phrase must be in `say` as spoken; re-voice after editing `say` |
 | `block id "x" reappears after a gap` | a carried block must be in consecutive shots; give the later one a new id |
+| `"at": "..." is outside its shot` | move the cue to the shot whose lines it falls on (carry the block there) |
 | `"x" is carried into a box 56% of its first one` | same `split` share in every shot it is in |
 | `does not fit its box even at 28 px` | shorten the text, or give the block more of the shot (`split`) |
 | `outside the safe area` on 9:16 | content stays out of the bottom 430 px and right 120 px; shorten lines |

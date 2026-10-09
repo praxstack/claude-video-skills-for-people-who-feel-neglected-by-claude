@@ -112,7 +112,7 @@
       format: { type: 'text' },
       highlight: { type: 'text', help: 'a label (or "max"/"min") drawn in the accent; the rest go neutral' },
       orient: { type: 'enum', options: ['auto', 'h', 'v'] },
-      max: { type: 'number', help: 'the scale end (default: the largest value)' },
+      max: { type: 'number', help: 'the scale end, at least the largest value and target (default: the largest value)' },
       target: { type: 'json', help: '{"value": 30, "label": "real time"}: a dashed line' },
     },
     cues: ['highlight', 'target'],
@@ -127,7 +127,13 @@
       const ttl = title(c, el);
       const top = ttl ? ttl.h : 0;
       const W = box.w, H = box.h - top;
-      const maxV = +p.max || Math.max(...data.map((d) => d.value), +(p.target && p.target.value) || 0) || 1;  // all zeros: empty bars, not NaN
+      const tv = p.target ? M.data.num(c.value(p.target.value)) : null;
+      if (p.target && !(isFinite(tv) && tv >= 0)) throw new Error(`target needs {"value": a number of 0 or more} (got ${JSON.stringify(p.target.value)})`);
+      if (!p.target && c.cues.some((x) => x.do === 'target')) throw new Error('a "target" cue needs the block\'s target ({"value": 30, "label": "real time"})');
+      const big = Math.max(...data.map((d) => d.value), tv || 0);
+      const maxV = p.max === undefined || p.max === null || p.max === '' ? big || 1 : M.data.num(p.max);  // all zeros: empty bars, not NaN
+      if (!(isFinite(maxV) && maxV > 0)) throw new Error(`max ${JSON.stringify(p.max)} must be a number above 0`);
+      if (maxV < big) throw new Error(`max ${maxV} is below the largest value or target (${big}); raise it or leave it out`);
       const fmt = p.format || (data.every((d) => Number.isInteger(d.value)) ? 'int' : '0.0');
       const longest = Math.max(...data.map((d) => d.label.length));
       const orient = p.orient && p.orient !== 'auto' ? p.orient : (M.shape === 'wide' && data.length <= 8 && longest <= 9 ? 'v' : 'h');
@@ -153,11 +159,11 @@
           bars.push({ d, r, val, lab, set: (f) => { r.setAttribute('width', Math.max(0, len * f)); val.setAttribute('x', lw + len * f + 14 * u); val.textContent = M.fmtNum(d.value * f, fmt); } });
         });
         if (p.target) {
-          const x = lw + (pw * p.target.value) / maxV;
+          const x = lw + (pw * tv) / maxV;
           const g = M.svg('g', {}, svg);
           M.svg('line', { x1: x, x2: x, y1: -10 * u, y2: H + 4 * u, stroke: P.text, 'stroke-width': 3 * u, 'stroke-dasharray': `${10 * u} ${8 * u}` }, g);
           const tl = M.svg('text', { class: 'val', x: x + 10 * u, y: -14 * u, 'font-size': 30 * u }, g);
-          tl.textContent = p.target.label || M.fmtNum(p.target.value, fmt);
+          tl.textContent = p.target.label || M.fmtNum(tv, fmt);
           bars.target = g;
         }
       } else {
@@ -176,11 +182,11 @@
           bars.push({ d, r, val, lab, set: (f) => { r.setAttribute('y', base - len * f); r.setAttribute('height', Math.max(0, len * f)); val.setAttribute('y', base - len * f - 14 * u); val.textContent = M.fmtNum(d.value * f, fmt); } });
         });
         if (p.target) {
-          const y = base - (ph * p.target.value) / maxV;
+          const y = base - (ph * tv) / maxV;
           const g = M.svg('g', {}, svg);
           M.svg('line', { x1: -6 * u, x2: W + 6 * u, y1: y, y2: y, stroke: P.text, 'stroke-width': 3 * u, 'stroke-dasharray': `${10 * u} ${8 * u}` }, g);
           const tl = M.svg('text', { class: 'val', x: W, y: y - 12 * u, 'text-anchor': 'end', 'font-size': 30 * u }, g);
-          tl.textContent = p.target.label || M.fmtNum(p.target.value, fmt);
+          tl.textContent = p.target.label || M.fmtNum(tv, fmt);
           bars.target = g;
         }
       }
