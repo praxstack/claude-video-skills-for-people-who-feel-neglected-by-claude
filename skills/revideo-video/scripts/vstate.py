@@ -624,6 +624,8 @@ GATES = dict(brief=gate_brief, script=gate_script, voice=gate_voice, visuals=gat
 
 # ----------------------------------------------------------------------------- commands
 def cmd_init(pr, a):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", a.slug):  # it names files: out/<slug>.mp4, deliver/<slug>.mp4
+        sys.exit(f"--slug {a.slug!r}: use letters, digits, '.', '_' and '-' (no '/' or spaces), e.g. cheapest-flights")
     if os.path.exists(pr.path) and not a.force:
         sys.exit(f"{STATE} already exists; use `status` to resume (or --force to start over)")
     os.makedirs(pr.root, exist_ok=True)

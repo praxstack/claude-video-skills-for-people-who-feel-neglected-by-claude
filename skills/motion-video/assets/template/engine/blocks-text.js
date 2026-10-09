@@ -103,7 +103,8 @@
         cues: {
           chips: (cue, t1) => {
             if (!chips.length) throw new Error('there are no chips to show; add "chips": ["..."] or drop the cue');
-            const t = Math.max(t1, landed); M.fromTo(chips, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, stagger: 0.14, ease: 'back.out(2)' }, t); return t;
+            const t = Math.max(t1, landed); M.fromTo(chips, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, stagger: 0.14, ease: 'back.out(2)' }, t);
+            return { at: t, end: t + 0.5 + 0.14 * (chips.length - 1) };
           },
           mark: (cue, t1) => {
             if (!marks.length) throw new Error('the text has no *marked* words to sweep; mark some (e.g. "the *cheapest* route") or drop the cue');
@@ -184,6 +185,7 @@
         cur = k;
       };
       const cued = c.cues.some((x) => x.do === 'show');
+      let entered = 0;   // when the heading and rail are in: a "show" cue waits for it
       rows.forEach((r) => M.init(r.st, { autoAlpha: 0 }));
       return {
         enter(t0) {
@@ -191,7 +193,8 @@
           if (head) M.fromTo(head, { autoAlpha: 0, x: -24 * u }, { autoAlpha: 1, x: 0, duration: 0.5 }, t0);
           M.fromTo(rail, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, t0);
           if (!cued) rows.forEach((r, k) => show(k, t0 + 0.15 + k * Math.min(0.18, 0.8 / n), false));   // all in within ~1.5 s
-          return cued ? t0 + 0.5 : t0 + 0.7 + (n - 1) * Math.min(0.18, 0.8 / n);
+          entered = t0 + 0.5;
+          return cued ? entered : t0 + 0.7 + (n - 1) * Math.min(0.18, 0.8 / n);
         },
         cues: {
           // the next step, or "n" (from 1); a step that does not exist or is already in is an error, not a quiet no-op
@@ -200,7 +203,9 @@
             const k = given ? (typeof cue.n === 'number' ? cue.n : typeof cue.n === 'string' && cue.n.trim() !== '' ? Number(cue.n) : NaN) - 1 : cur + 1;
             if (!Number.isInteger(k) || k < 0 || k >= n) throw new Error(given ? `n ${JSON.stringify(cue.n)} is not a step (1 to ${n})` : `every step is already shown (${n})`);
             if (shown.has(k)) throw new Error(`step ${k + 1} is already shown`);
-            show(k, t1);
+            const t = Math.max(t1, entered);
+            show(k, t);
+            return { at: t, end: t + 0.6 };   // the row in, its dot lit and the rail filled to it
           },
         },
       };

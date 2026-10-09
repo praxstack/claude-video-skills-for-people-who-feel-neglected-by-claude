@@ -128,6 +128,23 @@ def main():
     nar = os.path.join(root, "voice", "narration.wav")  # source/ pages play ../voice/narration.wav (preview, editor)
     if not os.path.isfile(nar):
         sys.exit("voice/narration.wav is missing; the packaged preview and editor play it (run voice.py again)")
+    # the final was mixed from these; one changed since means the package would ship sound that no longer matches it
+    newer = [f for f in ("voice/narration.wav", "audio/music.wav", "audio/sfx.wav", "audio/bed.m4a")
+             if os.path.exists(os.path.join(root, f)) and os.path.getmtime(os.path.join(root, f)) > os.path.getmtime(final)]
+    if newer:
+        sys.exit(f"{', '.join(newer)} changed after the final was mixed; run mix.py and qa.py again, then package")
+    # the slug names <slug>.mp4 in the deliver folder: a "/" or ".." in it would write somewhere else
+    if not isinstance(slug, str) or not slug or not set(slug) <= set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-") or slug in (".", ".."):
+        sys.exit(f"the slug {slug!r} must be a plain file name (letters, digits, '.', '_', '-'); fix it in .video-state.json")
+    # where a file goes there must be no folder, and where the voice/ folder goes no file, or a write fails halfway
+    vd = os.path.join(dest, "voice")
+    outs = [MARKER, f"{slug}.mp4", "captions.srt", "timeline.json", "NOTES.md", "contact-sheet.png", "bed.m4a",
+            "edge_voice_swap.py"] + ([] if os.path.islink(vd) else [os.path.join("voice", "narration.wav")])  # a linked voice/ is replaced
+    blocked = [f for f in outs if os.path.isdir(os.path.join(dest, f)) and not os.path.islink(os.path.join(dest, f))]
+    if os.path.lexists(vd) and not os.path.islink(vd) and not os.path.isdir(vd):
+        blocked.append("voice (a file where the voice/ folder goes)")
+    if blocked:
+        sys.exit(f"{dest} has folders or files in the way of the delivery: {', '.join(blocked)}; move them out first")
     notes = os.path.join(root, "NOTES.md")
     if not os.path.exists(notes):
         sys.exit("write NOTES.md first (start from: python3 vstate.py notes-md > NOTES.md, then fill it in)")
@@ -170,7 +187,6 @@ def main():
     kit = os.path.join(os.path.dirname(HERE), "tool.json")  # the kit's settings, which captions.py reads (rich_captions)
     if os.path.isfile(kit):
         shutil.copy2(kit, os.path.join(vs, "tool.json"))
-    vd = os.path.join(dest, "voice")
     if os.path.islink(vd):  # a link here would send the copy outside the deliver folder: remove the link itself
         os.unlink(vd)
     os.makedirs(vd, exist_ok=True)

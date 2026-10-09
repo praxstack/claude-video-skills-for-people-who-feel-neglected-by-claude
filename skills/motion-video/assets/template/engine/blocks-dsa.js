@@ -336,7 +336,8 @@
               M.fromTo(nd.halo, { opacity: 0, scale: 0.7, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(2)' }, t1 + i * 0.1);
               M.to(nd.halo, { opacity: 0, duration: 0.4 }, t1 + hold + i * 0.1);
             });
-            return t1;
+            const last = (cue.nodes.length - 1) * 0.1;
+            return { at: t1, end: t1 + 0.4 + last, off: t1 + hold + 0.4 + last };   // every halo in; every halo held and faded
           },
         },
       };
@@ -425,7 +426,7 @@
   // ------------------------------------------------------------------ array
   M.block('array', {
     fields: {
-      values: { type: 'list', required: true, help: 'the cells, at least one, e.g. [2, 7, 11, 15]' },
+      values: { type: 'list', required: true, help: 'the cells, at least one, each a number or a short text ("" for an empty cell), e.g. [2, 7, 11, 15]' },
       name: { type: 'text', help: 'shown before the cells, e.g. "nums"' },
       index: { type: 'bool', help: 'index numbers under the cells (default true)' },
     },
@@ -434,6 +435,10 @@
     build(c) {
       const { el, box, props: p, u, P } = c;
       if (!Array.isArray(p.values) || !p.values.length) throw new Error('values: give at least one cell, e.g. [2, 7, 11, 15]');
+      // what a cell shows: a number or a text ("" leaves it empty); an object, a list, null or true would show as
+      // "[object Object]", "null" or "true"
+      const shows = (v) => typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
+      p.values.forEach((v, i) => { if (!shows(v)) throw new Error(`values[${i}] is ${JSON.stringify(v)}; a cell holds a number or a text ("" for an empty cell)`); });
       const n = p.values.length;
       const nameW = p.name ? M.textW(p.name + ' =', `700 ${40 * u}px Inter`) + 24 * u : 0;
       const cw = Math.min(150 * u, (box.w - nameW) / n);
@@ -495,6 +500,7 @@
           },
           set: (cue, t1) => {
             if (cue.value === undefined || cue.value === null) throw new Error('set needs "value" (what the cell now holds)');
+            if (!shows(cue.value)) throw new Error(`"value" ${JSON.stringify(cue.value)} is not something a cell can show; give a number or a text`);
             const ce = cells[cell(cue.index, 'index')], t = Math.max(t1, landed);
             M.set(ce.tv, { textContent: String(cue.value) }, t);
             M.fromTo(ce.ce, { scale: 1.2 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, t);

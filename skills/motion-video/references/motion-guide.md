@@ -141,7 +141,7 @@ Cues: `chips` shows the chips (instead of right after the words); `mark` sweeps 
 | `items` (required) | list | at least one step, each "Title", "Title \| a short note" (split at the first bar) or `{"title", "note"}` |
 | `title` | text | a small heading above the steps |
 
-Cues: `show` reveals the next step and makes it current (`"n": 3` picks one, counting from 1; a step that does not exist or is already shown is an error). Without `show` cues every step enters at the start, staggered. More than five steps in a wide box flow into two columns. Default weight: row 1.1, column 1.3.
+Cues: `show` reveals the next step and makes it current, once the heading and rail are in (`"n": 3` picks one, counting from 1; a step that does not exist or is already shown is an error). Without `show` cues every step enters at the start, staggered. More than five steps in a wide box flow into two columns. Default weight: row 1.1, column 1.3.
 
 ### compare
 
@@ -246,7 +246,7 @@ Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): 
 | `src` | text | node id flagged FROM (one of the nodes) |
 | `dst` | text | node id flagged TO (one of the nodes) |
 
-Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"tone": "good"`, `"hop": 0.5` seconds per edge, 0.25 to 1.2; the whole route and its chip must land before the block leaves, `"note": "✓"`, `"chip": false` to skip the "0 → 1 → 3 = 700" chip under the graph); `focus` rings nodes for `"hold"` seconds (default 2, at least 0.4), once the graph has drawn (`"nodes": [1, 2]`, at least one; `"tone": "bad"`); `clear` returns every edge to neutral (after a `route`). Default weight: row 1.3, column 1.5.
+Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"tone": "good"`, `"hop": 0.5` seconds per edge, 0.25 to 1.2; the whole route and its chip must land before the block leaves, `"note": "✓"`, `"chip": false` to skip the "0 → 1 → 3 = 700" chip under the graph); `focus` rings nodes for `"hold"` seconds (default 2, at least 0.4; the hold and its fade must end before the block leaves), once the graph has drawn (`"nodes": [1, 2]`, at least one; `"tone": "bad"`); `clear` returns every edge to neutral (after a `route`). Default weight: row 1.3, column 1.5.
 
 ### code
 
@@ -261,7 +261,7 @@ Cues: `focus` moves the highlight bar to new lines (`"lines": [5, 7]` for a rang
 
 | Field | Type | |
 |---|---|---|
-| `values` (required) | list | the cells, at least one, e.g. [2, 7, 11, 15] |
+| `values` (required) | list | the cells, at least one, each a number or a short text (`""` for an empty cell), e.g. [2, 7, 11, 15] |
 | `name` | text | shown before the cells, e.g. "nums" |
 | `index` | bool | index numbers under the cells (default true) |
 
@@ -391,7 +391,7 @@ keeping it in one film.
 | `"at": "..." is outside its shot` | move the cue to the shot whose lines it falls on (carry the block there) |
 | `waits for the block to finish entering ... but the block leaves` | the block is still entering when its shot ends; give the shot more time or carry the block into the next shot |
 | `takes until ... to enter, but it leaves` | the block's entrance (a line chart takes about 2.3 s) outlasts its shot; give the shot more time or carry the block into the next shot |
-| `plays until ... but the block leaves` | a route, count or countdown runs past the block's exit; cue it on an earlier line, make it shorter (`hop`, `d`, `secs`), or carry the block into the next shot |
+| `plays until ... but the block leaves` | a route, count, countdown, focus or chip row runs past the block's exit; cue it on an earlier line, make it shorter (`hop`, `d`, `secs`, `hold`), or carry the block into the next shot |
 | `"x" is carried into a box 56% of its first one` | same `split` share in every shot it is in |
 | `does not fit its box even at 28 px` | shorten the text, or give the block more of the shot (`split`) |
 | `outside the safe area` on 9:16 | content stays out of the bottom 430 px and right 120 px (at 1080 wide); shorten lines |
