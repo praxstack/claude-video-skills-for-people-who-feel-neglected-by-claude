@@ -36,6 +36,8 @@
   review round 31  package.py refuses a final mixed from another video than the render; --only-timing refuses clips
                    voiced differently; a "Step 1"/"Step 2" swap is two texts; a swap slot is never enlarged; paths on
                    two Windows drives are not a crash
+  review round 32  a mix record that does not name its picture is refused; a clip named with a surrogate pair, or in
+                   other case where the disk ignores case, is found
 
 numpy, ffmpeg and node are needed for some tests; outside CI a missing one skips them with a notice, in CI
 (CI=true) it fails.
@@ -342,6 +344,22 @@ def test_source_identity(tmp):
         pathlib.Path(pr.p("source", "scene.js")).write_text(f'video.src = "{ref}";\n')
         check(any(p.endswith("my clip.mp4") for p in v.scene_videos(pr.p("source"))), f"a clip named {ref} in a script is found")
     os.remove(pr.p("source", "my clip.mp4"))
+    pathlib.Path(pr.p("source", "smile\U0001F600.mp4")).write_bytes(b"take four")
+    pathlib.Path(pr.p("source", "scene.js")).write_text('video.src = "smile\\uD83D\\uDE00.mp4";\n')  # a surrogate pair
+    check(any(p.endswith("smile\U0001F600.mp4") for p in v.scene_videos(pr.p("source"))),
+          "a clip named with a JavaScript surrogate pair (\\uD83D\\uDE00 for an emoji) is found")
+    os.remove(pr.p("source", "smile\U0001F600.mp4"))
+    pathlib.Path(pr.p("source", "Take.MP4")).write_bytes(b"take five")
+    pathlib.Path(pr.p("source", "scene.js")).write_text('video.src = "take.mp4";\n')
+    on_linux = any(p.endswith("Take.MP4") for p in v.scene_videos(pr.p("source")))
+    real = os.path.samefile
+    os.path.samefile = lambda a, b: real(a, os.path.join(os.path.dirname(b), os.path.basename(a))) if os.path.basename(a).lower() == os.path.basename(b).lower() else real(a, b)  # noqa: E731
+    try:  # as Windows and macOS find Take.MP4 when asked for take.mp4
+        folded = any(p.endswith("Take.MP4") for p in v.scene_videos(pr.p("source")))
+    finally:
+        os.path.samefile = real
+    check(folded and not on_linux, "a clip named in other case is found where the disk ignores case, and only there")
+    os.remove(pr.p("source", "Take.MP4"))
     pathlib.Path(pr.p("source", "scene.js")).write_text('clip.src = "clip.mp4";\n')  # the scene the checks below edit from
     os.makedirs(pr.p("stills"), exist_ok=True)
     json.dump({"meta": {"title": "t", "chapters": ["a", "b", "c", "d"]}, "lines": []}, open(pr.p("script.json"), "w"))
@@ -658,10 +676,19 @@ def test_deliver_folder(tmp):
           "a clip the scene plays ships with source/; any other video there is left out", r.stderr)
     pk = load("package")
     pr8 = package_project(tmp, "dlv-mix")
+    os.makedirs(pr8.p("build"))
+    pathlib.Path(pr8.p("build", "silent.mp4")).write_bytes(b"render one")
+    os.utime(pr8.p("build", "silent.mp4"), (1, 1))  # rendered before the final was mixed
     json.dump({"final_sha": pk.sha(pr8.p("out", "t.mp4")),
                "inputs": {f: pk.sha(pr8.p(f)) for f in ("voice/narration.wav", "audio/bed.m4a")}},
               open(pr8.p("audio", "mix.json"), "w"))
-    check(package(pr8).returncode == 0, "a package whose audio matches the recorded mix is delivered")
+    r = package(pr8)
+    check(r.returncode != 0 and "older mix.py" in r.stderr and not os.path.exists(pr8.p("deliver")),
+          "a mix record from an older mix.py (audio only, no picture input) is refused: mix again", r.stderr)
+    json.dump({"final_sha": pk.sha(pr8.p("out", "t.mp4")),
+               "inputs": {f: pk.sha(pr8.p(f)) for f in ("voice/narration.wav", "audio/bed.m4a", "build/silent.mp4")}},
+              open(pr8.p("audio", "mix.json"), "w"))
+    check(package(pr8).returncode == 0, "a package whose audio and picture match the recorded mix is delivered")
     old = os.stat(pr8.p("voice", "narration.wav"))
     pathlib.Path(pr8.p("voice", "narration.wav")).write_bytes(b"RIFF another take")
     os.utime(pr8.p("voice", "narration.wav"), ns=(old.st_atime_ns, old.st_mtime_ns))  # as cp -p leaves it
@@ -669,10 +696,7 @@ def test_deliver_folder(tmp):
     check(r.returncode != 0 and "voice/narration.wav changed after the final was mixed" in r.stderr,
           "a narration swapped in after the mix with an old time is refused (the mix recorded its content)", r.stderr)
     vst = load("vstate")
-    os.makedirs(pr8.p("build"), exist_ok=True)
-    pathlib.Path(pr8.p("build", "silent.mp4")).write_bytes(b"render one")
     rec = json.load(open(pr8.p("audio", "mix.json")))
-    rec["inputs"]["build/silent.mp4"] = pk.sha(pr8.p("build", "silent.mp4"))
     pathlib.Path(pr8.p("voice", "narration.wav")).write_bytes(b"RIFF")  # back to what was mixed
     rec["inputs"]["voice/narration.wav"] = pk.sha(pr8.p("voice", "narration.wav"))
     json.dump(rec, open(pr8.p("audio", "mix.json"), "w"))

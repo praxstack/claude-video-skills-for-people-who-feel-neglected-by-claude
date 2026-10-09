@@ -39,6 +39,11 @@
       return {
         ...s, i, where,
         blocks: blocks.map((b, j) => {
+          // an id is a name, and a number is one too: "id": 0 is the block "0", not a block with no id (the checks
+          // below read a missing id as falsy). Anything else would carry or match the wrong block
+          if (typeof b.id === 'number' && isFinite(b.id)) b = { ...b, id: String(b.id) };
+          else if (b.id === '' || b.id === null) { const { id, ...rest } = b; b = rest; }
+          else if (b.id !== undefined && (typeof b.id !== 'string' || !b.id.trim())) throw new Error(`${where}.blocks[${j}]: "id" is ${JSON.stringify(b.id)}; it takes a name, e.g. "graph"`);
           // a block carried on from an earlier shot needs only its id (and any new cues); the rest is inherited
           const first = b.id && seen[b.id];
           if (first && b.type && b.type !== first.type) throw new Error(`${where}.blocks[${j}]: "${b.id}" is a ${first.type} where it first appears; a carried block keeps its type (give the ${b.type} an id of its own)`);

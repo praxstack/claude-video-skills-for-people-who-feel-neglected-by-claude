@@ -224,10 +224,12 @@
       const rt = cw.M.shots[i];
       d.open = rt && t >= rt.t0 && t < rt.t1;
       const l = lines.find((x) => x.id === shot.at);
-      const typeOf = (b) => b.type || ((film.shots.slice(0, i).flatMap((s) => s.blocks || []).find((x) => x.id === b.id && x.type) || {}).type || '');
+      // a block's id as stage.js reads it: "id": 0 names the block "0", so a number is an id like any other
+      const idOf = (b) => (b.id === undefined || b.id === null || b.id === '' ? '' : String(b.id));
+      const typeOf = (b) => b.type || ((film.shots.slice(0, i).flatMap((s) => s.blocks || []).find((x) => idOf(x) && idOf(x) === idOf(b) && x.type) || {}).type || '');
       // ids and types come from film.json, so they go in as text, never as markup
       d.innerHTML = `<summary>Shot ${i + 1} <span class="at"></span></summary>`;
-      d.querySelector('.at').textContent = `${(shot.blocks || []).map((b) => typeOf(b) + (b.id ? ' ' + b.id : '')).join(' + ')} · ${rt ? rt.t0.toFixed(1) + ' s' : ''}`;
+      d.querySelector('.at').textContent = `${(shot.blocks || []).map((b) => typeOf(b) + (idOf(b) ? ' ' + idOf(b) : '')).join(' + ')} · ${rt ? rt.t0.toFixed(1) + ' s' : ''}`;
       d.querySelector('summary').onclick = () => { if (rt) seek(rt.t0 + 0.6); };
       const sh = document.createElement('div'); sh.className = 'blk'; d.appendChild(sh);
       field(sh, 'at', `starts on this line${l ? ': “' + l.cap + '”' : ''}`, shot.at, 'enum', (v) => { shot.at = v; }, lines.map((x) => x.id));
@@ -235,13 +237,13 @@
       field(sh, 'layout', 'row or column (default: by frame shape)', shot.layout, 'enum', (v) => { if (v === undefined) delete shot.layout; else shot.layout = v; }, ['row', 'column']);
       field(sh, 'light', 'the backdrop light’s hue (default: the palette’s lights in turn)', shot.light, 'enum', (v) => { if (v === undefined) delete shot.light; else shot.light = v; }, cw.LOOK.HUES);
       (shot.blocks || []).forEach((b) => {
-        const first = b.id && film.shots.slice(0, i).findIndex((s) => (s.blocks || []).some((x) => x.id === b.id));
-        const carried = b.id && first >= 0;
+        const first = idOf(b) && film.shots.slice(0, i).findIndex((s) => (s.blocks || []).some((x) => idOf(x) === idOf(b)));
+        const carried = Boolean(idOf(b)) && first >= 0;
         const type = typeOf(b);
         const def = cw.M.blocks[type] || { fields: {} };
         const bd = document.createElement('div'); bd.className = 'blk';
         bd.innerHTML = '<h4><span></span></h4>';
-        bd.querySelector('span').textContent = `${type}${b.id ? ' · ' + b.id : ''}`;
+        bd.querySelector('span').textContent = `${type}${idOf(b) ? ' · ' + idOf(b) : ''}`;
         if (carried) {
           const n = document.createElement('div'); n.className = 'hint';
           n.textContent = `Carried on from shot ${first + 1} (same id): its fields are edited there; here it can take new cues.`;

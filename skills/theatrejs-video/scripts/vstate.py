@@ -584,6 +584,24 @@ def js_char(m):
         return m.group(0)
 
 
+def js_unescape(text):
+    """A JavaScript string's text with its escapes decoded as the browser reads them: a surrogate pair written as two
+    escapes (\\uD83D\\uDE00) is one character, as in JavaScript."""
+    t = JS_ESCAPE.sub(js_char, text)
+    return t.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "surrogatepass")
+
+
+def name_folds(path):
+    """Whether the folder holding path finds the file by its name in other case too (Windows, and macOS by default),
+    so a page that asks for clip.mp4 is served Clip.MP4."""
+    d, n = os.path.split(path)
+    other = n.swapcase()
+    try:
+        return other != n and os.path.samefile(path, os.path.join(d, other))
+    except OSError:
+        return False
+
+
 def scene_videos(src, skip=SOURCE_SKIP_DIRS):
     """The videos under the scene source that its own code or markup names (a clip it plays). They are part of the
     scene: they count in its identity and ship with the package. Any other video there is a render or a preview."""
@@ -597,6 +615,7 @@ def scene_videos(src, skip=SOURCE_SKIP_DIRS):
                 code.append(os.path.join(dp, n))
     named = set()
     want = {os.path.basename(v).encode() for v in vids}
+    folds = {v for v in vids if name_folds(v)}   # matched whatever the case the page writes the name in
     keep = 10 * max(map(len, want), default=0)  # a name written in %20, &#x20; or \u{20} escapes is up to 10x as long
     for f in code if vids else []:  # read in pieces, so a big generated bundle is searched too without loading it whole
         tail = b""
@@ -610,9 +629,12 @@ def scene_videos(src, skip=SOURCE_SKIP_DIRS):
                 if b"&" in buf:
                     forms.append(html.unescape(buf.decode("utf-8", "replace")).encode("utf-8", "replace"))
                 if b"\\" in buf:
-                    forms.append(JS_ESCAPE.sub(js_char, buf.decode("utf-8", "replace")).encode("utf-8", "replace"))
+                    forms.append(js_unescape(buf.decode("utf-8", "replace")).encode("utf-8", "replace"))
                 forms += [urllib.parse.unquote_to_bytes(x) for x in forms if b"%" in x]
                 named |= {v for v in vids if any(os.path.basename(v).encode() in x for x in forms)}
+                if folds - named:
+                    low = [x.decode("utf-8", "replace").casefold() for x in forms]
+                    named |= {v for v in folds if any(os.path.basename(v).casefold() in x for x in low)}
                 tail = buf[-keep:]
         if len(named) == len(vids):
             break
@@ -788,27 +810,9 @@ MUSIC_MOODS = ("calm", "piano", "pulse", "none")  # music.py's beds (script-form
 SFX_KINDS = ("whoosh", "pop", "chime", "tick", "click", "thud", "rise")  # music.py's effects (script-format.md: sfx)
 
 
-def mix_changed(root, final):
-    """The files that changed since `final` was mixed from them. mix.py records the content hash of each (the audio
-    and the silent render) next to the final's (audio/mix.json); with that record for this final, a file counts as
-    changed when its bytes differ, whatever its time. A final mixed before the record existed (or by hand) falls back
-    to: an audio file newer than the final."""
-    rec = {}
-    try:
-        rec = json.load(open(os.path.join(root, "audio", "mix.json")))
-    except (OSError, ValueError):
-        pass
-    used = rec.get("inputs") if isinstance(rec, dict) else None
-    if isinstance(used, dict) and os.path.isfile(final) and rec.get("final_sha") == sha(final):
-        now = lambda f: sha(os.path.join(root, f)) if os.path.isfile(os.path.join(root, f)) else None  # noqa: E731
-        return [f for f in used if used[f] != now(f)]   # the audio, and the silent render the picture came from
-    return [f for f in MIX_INPUTS if os.path.exists(os.path.join(root, f))
-            and os.path.getmtime(os.path.join(root, f)) > os.path.getmtime(final)]
-
-
-def mix_video(root, final):
-    """The video the recorded mix took its picture from (as mix.py named it, relative to the project), or None
-    when there is no record for this final. Every input that is not one of the audio files is the picture."""
+def mix_inputs(root, final):
+    """What mix.py recorded the final was mixed from ({file: content hash}, audio/mix.json), or None when there is
+    no record for this final (mixed before the record existed, or by hand)."""
     try:
         rec = json.load(open(os.path.join(root, "audio", "mix.json")))
     except (OSError, ValueError):
@@ -816,8 +820,26 @@ def mix_video(root, final):
     used = rec.get("inputs") if isinstance(rec, dict) else None
     if not isinstance(used, dict) or not os.path.isfile(final) or rec.get("final_sha") != sha(final):
         return None
-    vids = [f for f in used if f not in MIX_INPUTS]
-    return vids[0] if len(vids) == 1 else None
+    return used
+
+
+def mix_changed(root, final):
+    """The files that changed since `final` was mixed from them. mix.py records the content hash of each (the audio
+    and the silent render) next to the final's (audio/mix.json); with that record for this final, a file counts as
+    changed when its bytes differ, whatever its time. A final mixed before the record existed (or by hand) falls back
+    to: an audio file newer than the final."""
+    used = mix_inputs(root, final)
+    if used is not None:
+        now = lambda f: sha(os.path.join(root, f)) if os.path.isfile(os.path.join(root, f)) else None  # noqa: E731
+        return [f for f in used if used[f] != now(f)]   # the audio, and the silent render the picture came from
+    return [f for f in MIX_INPUTS if os.path.exists(os.path.join(root, f))
+            and os.path.getmtime(os.path.join(root, f)) > os.path.getmtime(final)]
+
+
+def mix_videos(used):
+    """The videos a mix record names as the final's picture (every input but the audio files): one from mix.py
+    today, none from a mix.py that recorded only the audio."""
+    return [f for f in used if f not in MIX_INPUTS]
 
 
 def gate_mix(pr):

@@ -175,12 +175,18 @@ def main():
     pr.load()
     silent, rec = pr.p(pr.cfg("silent")), pr.s.get("artifacts", {}).get("silent") or {}
     # the final's picture must be that render: mix.py --video can mix another file, which the source check below
-    # would never see, so a package of it could not be re-made from source/
-    vid = vstate.mix_video(root, final)
-    if vid is not None and os.path.realpath(os.path.join(root, vid)) != os.path.realpath(silent):
-        sys.exit(f"the final was mixed from {vid}, not the render {pr.cfg('silent')} that source/ makes; mix from that "
-                 "render (mix.py without --video) and run qa.py again, or set silent=<that file> if it is a render of "
-                 "this source, then package")
+    # would never see, so a package of it could not be re-made from source/. A record from a mix.py that noted only
+    # the audio cannot say which video it was, so that final is mixed again
+    used = vstate.mix_inputs(root, final)
+    vids = vstate.mix_videos(used) if used is not None else []
+    if used is not None and not vids:
+        sys.exit("audio/mix.json is from an older mix.py that did not record which video the final's picture came "
+                 "from; run mix.py and qa.py again, then package")
+    off = [v for v in vids if os.path.realpath(os.path.join(root, v)) != os.path.realpath(silent)]
+    if off:
+        sys.exit(f"the final was mixed from {off[0]}, not the render {pr.cfg('silent')} that source/ makes; mix from "
+                 "that render (mix.py without --video) and run qa.py again, or set silent=<that file> if it is a "
+                 "render of this source, then package")
     if os.path.isfile(silent) and os.path.getmtime(silent) > os.path.getmtime(final):
         sys.exit(f"the render {pr.cfg('silent')} is newer than the final; run mix.py and qa.py again, then package")
     if os.path.isfile(silent) and rec.get("sha") == vstate.sha(silent):
