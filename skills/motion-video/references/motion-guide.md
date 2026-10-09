@@ -50,7 +50,7 @@ parallel. Nothing reads the clock.
 `karaoke: false` (captions without the spoken word lit).
 
 **shots**: each starts when the voice reaches its line `at` (the first shot starts at 0) and lasts until the
-next shot. A shot holds one to three `blocks`; `split` sets their shares (`[1.2, 1]`), `layout` forces `"row"`
+next shot. A shot holds one to three `blocks` (more is an error); `split` sets their shares (`[1.2, 1]`), `layout` forces `"row"`
 or `"column"` (default: side by side on 16:9, stacked on 9:16, 1:1 and 4:5), `light` picks the backdrop light's
 hue (`accent`, `warm`, `good`, `bad`, `cool`, `gold`, `violet`; default: the palette's lights in turn); any
 other `layout` or `light` is an error. A shot
@@ -151,7 +151,7 @@ Cues: `show` reveals the next step and makes it current (`"n": 3` picks one, cou
 | `winner` | enum: left, right | gets a stamp on the "winner" cue |
 | `stamp` | text | the winner stamp text, default "✓ BETTER" |
 
-Cues: `right` brings in the right card (otherwise both enter together); `winner` stamps the winner (`"side": "left"` or `"right"`, else the block's `winner`). Default weight: row 1.2, column 1.2.
+Cues: `right` brings in the right card (otherwise both enter together); `winner` stamps the winner (`"side": "left"` or `"right"`, else the block's `winner`) once its card is in, so after `right` when it stamps the right card. Default weight: row 1.2, column 1.2.
 
 ### end
 
@@ -214,7 +214,7 @@ Cues: `annotate` puts a dot, a stem and a note on one point (`"x": "Fri"`, `"tex
 
 | Field | Type | |
 |---|---|---|
-| `value` (required) | value | a number or "=set.col:agg" |
+| `value` (required) | value | a number or "=set.col:agg", from 0 to the total |
 | `total` | value | the whole, above 0 (default 100) |
 | `label` | text |  |
 | `format` | text | default pct of total |
@@ -240,7 +240,7 @@ Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): 
 | Field | Type | |
 |---|---|---|
 | `nodes` (required) | json | [{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional; ids unique, no two at one point |
-| `edges` (required) | json | [[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}); a weight is optional, a number when given |
+| `edges` (required) | json | [[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}); a weight is optional, a number when given; one edge per pair (per direction when directed) |
 | `directed` | bool | arrowheads (default true) |
 | `src` | text | node id flagged FROM (one of the nodes) |
 | `dst` | text | node id flagged TO (one of the nodes) |
@@ -254,7 +254,7 @@ Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"
 | `code` (required) | code | the code, as one string with \n or a list of lines |
 | `title` | text | the file name in the header, e.g. "solution.cpp" |
 
-Cues: `focus` moves the highlight bar (`"lines": [5, 7]` for a range, or `"line": 4`; whole line numbers of the code, from 1). Default weight: row 1.4, column 1.5.
+Cues: `focus` moves the highlight bar to new lines (`"lines": [5, 7]` for a range, or `"line": 4`; whole line numbers of the code, from 1). Default weight: row 1.4, column 1.5.
 
 ### array
 
@@ -264,7 +264,7 @@ Cues: `focus` moves the highlight bar (`"lines": [5, 7]` for a range, or `"line"
 | `name` | text | shown before the cells, e.g. "nums" |
 | `index` | bool | index numbers under the cells (default true) |
 
-Cues: `point` places or moves a named pointer to a new cell (`"name": "i"`, `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to` (indexes from 0, `from` not after `to`); `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`); `clear` un-tints every cell (after a `range`). Default weight: row 1, column 0.9.
+Cues: `point` places or moves a named pointer to a new cell (`"name": "i"`, `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to` (indexes from 0, `from` not after `to`); `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`, both required); `clear` un-tints every cell (after a `range`). Default weight: row 1, column 0.9.
 
 
 ## 6. Data
@@ -283,7 +283,8 @@ is an error, not a zero; `motion_fill.py` leaves those out of sums too.
 | `"=speeds.fps:max"` | the column's max (also `sum avg min first last`, over its numbers; `count` counts rows with any value, so `=kits.name:count` works; default `last`) |
 | `"=facts.value[fact=gates]"` | the column in the first row where `fact` is `gates` |
 
-Charts take `rows`: `{"from": "speeds", "x": "kit", "y": "fps", "sort": "desc", "limit": 8}`.
+Charts take `rows`: `{"from": "speeds", "x": "kit", "y": "fps", "sort": "desc", "limit": 8}` (`sort` is `asc` or `desc`,
+`limit` a whole number above 0).
 
 **The narration follows the data.** Write `script.template.json` with the same references in double braces
 and generate `script.json` from it:

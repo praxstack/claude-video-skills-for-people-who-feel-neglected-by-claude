@@ -227,27 +227,37 @@
       });
       const cueOf = (n) => c.cues.find((x) => x.do === n);
       const stamp = M.el('div', 'stamp', null, null, p.stamp || '✓ BETTER');
-      let landed = 0;
+      let landed = 0, rightIn = null;   // when each card has entered (the right one may wait for its cue)
       return {
         enter(t0) {
           M.set(el, { autoAlpha: 1 }, t0);
           M.fromTo(sides[0].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t0);
           landed = t0 + 0.6;
-          if (!cueOf('right')) M.fromTo(sides[1].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t0 + 0.25);
+          if (!cueOf('right')) { M.fromTo(sides[1].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t0 + 0.25); rightIn = t0 + 0.85; }
           else M.init(sides[1].card, { autoAlpha: 0 });
         },
         cues: {
-          right: (cue, t1) => { const t = Math.max(t1, landed - 0.3); M.fromTo(sides[1].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t); return t; },
+          right: (cue, t1) => {
+            if (rightIn !== null) throw new Error('the right card is already in');
+            const t = Math.max(t1, landed - 0.3);
+            M.fromTo(sides[1].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t);
+            rightIn = t + 0.6;
+            return t;
+          },
           winner: (cue, t1) => {
             const side = cue.side || p.winner || 'right';
             if (side !== 'left' && side !== 'right') throw new Error(`"side" is ${JSON.stringify(side)}; it takes left or right`);
             const k = side === 'left' ? 0 : 1;
+            const shown = k === 0 ? landed : rightIn;
+            if (shown === null) throw new Error('the right card is not in yet; put the winner cue after the "right" cue');
+            const t = Math.max(t1, shown);
             const w = sides[k];
             w.card.appendChild(stamp);
             Object.assign(stamp.style, { background: P.good, color: P.onGood });
             M.init(stamp, { autoAlpha: 0 });
-            M.to(w.card, { borderColor: P.good, backgroundColor: M.tint(P.good, P.panel, P.text, 0.12), duration: 0.4 }, t1);
-            M.fromTo(stamp, { autoAlpha: 0, scale: 1.8, rotation: -8 }, { autoAlpha: 1, scale: 1, rotation: -3, duration: 0.45, ease: 'back.out(2.2)' }, t1 + 0.05);
+            M.to(w.card, { borderColor: P.good, backgroundColor: M.tint(P.good, P.panel, P.text, 0.12), duration: 0.4 }, t);
+            M.fromTo(stamp, { autoAlpha: 0, scale: 1.8, rotation: -8 }, { autoAlpha: 1, scale: 1, rotation: -3, duration: 0.45, ease: 'back.out(2.2)' }, t + 0.05);
+            return t;
           },
         },
       };

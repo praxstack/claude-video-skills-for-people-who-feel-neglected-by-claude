@@ -280,6 +280,20 @@ def build_timing(script, durs, a):
     chapters = meta.get("chapters", [])
     t = float(meta.get("intro_lead", a.intro_lead))
     out, prev_ch = [], None
+    # the seconds that place each line: a negative one would start a line while the one before is still speaking
+    opts = ("intro_lead", "chapter_gap", "lead", "pad", "outro_tail")
+    for where, src, keys in [("script meta", meta, opts), ("voice.py option", vars(a), opts)] + \
+            [(f"line {ln.get('id')}", ln, ("lead", "pad", "think", "min")) for ln in lines]:
+        for k in keys:
+            v = src.get(k)
+            if v is None or (v == "" and k in ("think", "min")):
+                continue
+            try:
+                x = None if isinstance(v, bool) else float(v)
+            except (TypeError, ValueError):
+                x = None
+            if x is None or not 0 <= x < float("inf"):
+                sys.exit(f"{where}: {k} is {v!r}; it is seconds, a number of 0 or more")
     for ln in lines:
         ch = ln.get("chapter", 0)
         if prev_ch is not None and ch != prev_ch:

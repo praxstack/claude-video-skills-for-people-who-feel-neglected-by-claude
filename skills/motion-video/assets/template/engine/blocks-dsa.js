@@ -138,7 +138,7 @@
   M.block('graph', {
     fields: {
       nodes: { type: 'json', required: true, help: '[{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional; ids unique, no two at one point' },
-      edges: { type: 'json', required: true, help: '[[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}); a weight is optional, a number when given' },
+      edges: { type: 'json', required: true, help: '[[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}); a weight is optional, a number when given; one edge per pair (per direction when directed)' },
       directed: { type: 'bool', help: 'arrowheads (default true)' },
       src: { type: 'text', help: 'node id flagged FROM (one of the nodes)' }, dst: { type: 'text', help: 'node id flagged TO (one of the nodes)' },
     },
@@ -171,6 +171,12 @@
         return { ...r, w };
       });
       const directed = p.directed !== false;
+      const pairs = new Set();
+      edges.forEach((e) => {
+        const key = JSON.stringify(directed ? [e.from, e.to] : [e.from, e.to].sort());
+        if (pairs.has(key)) throw new Error(`edge ${e.from} -> ${e.to} is listed twice${directed ? '' : ' (undirected: b -> a is the same edge)'}; a route could only ever take the first`);
+        pairs.add(key);
+      });
       const gE = M.svg('g', {}, svg), gN = M.svg('g', {}, svg), gP = M.svg('g', {}, svg);
       const ew = 6 * u, ahL = 22 * u;
       edges.forEach((e) => {
@@ -370,7 +376,7 @@
       Object.assign(bar.style, { top: 18 * u + 'px', height: lh + 'px' });
       M.init(bar, { autoAlpha: 0 });
       M.init(lns, { autoAlpha: 0 });
-      let landed = 0, barOn = false;
+      let landed = 0, barOn = false, focused = null;
       return {
         enter(t0) {
           M.fromTo(el, { autoAlpha: 0, y: 30 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t0);
@@ -388,6 +394,8 @@
             const k = ls.findIndex((x) => !Number.isInteger(x) || x < 1 || x > src.length);
             if (k >= 0) throw new Error(`line ${JSON.stringify(raw[k])} is not a line of the code (1 to ${src.length})`);
             const a = Math.min(...ls) - 1, b = Math.max(...ls);
+            if (focused === `${a}-${b}`) throw new Error(`line${b - a > 1 ? 's ' + (a + 1) + ' to ' + b + ' are' : ' ' + b + ' is'} already in focus`);
+            focused = `${a}-${b}`;
             const top = 18 * u + a * lh, h = (b - a) * lh;
             if (!barOn) { M.set(bar, { top, height: h }, t1); M.fromTo(bar, { autoAlpha: 0, scaleX: 0.3, transformOrigin: '0 50%' }, { autoAlpha: 1, scaleX: 1, duration: 0.35 }, t1); barOn = true; }
             else M.to(bar, { top, height: h, duration: 0.45, ease: 'power3.inOut' }, t1);
@@ -468,6 +476,7 @@
             return t;
           },
           set: (cue, t1) => {
+            if (cue.value === undefined || cue.value === null) throw new Error('set needs "value" (what the cell now holds)');
             const ce = cells[cell(cue.index, 'index')], t = Math.max(t1, landed);
             M.set(ce.tv, { textContent: String(cue.value) }, t);
             M.fromTo(ce.ce, { scale: 1.2 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, t);

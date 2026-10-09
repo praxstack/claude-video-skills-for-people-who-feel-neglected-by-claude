@@ -334,7 +334,7 @@
   // ------------------------------------------------------------------ ring: a share of a whole
   M.block('ring', {
     fields: {
-      value: { type: 'value', required: true, help: 'a number or "=set.col:agg"' },
+      value: { type: 'value', required: true, help: 'a number or "=set.col:agg", from 0 to the total' },
       total: { type: 'value', help: 'the whole, above 0 (default 100)' },
       label: { type: 'text' }, format: { type: 'text', help: 'default pct of total' },
       tone: { type: 'enum', options: LOOK.HUES },
@@ -345,7 +345,8 @@
       const v = M.data.num(c.value(p.value)), tot = p.total !== undefined ? M.data.num(c.value(p.total)) : 100;
       if (!isFinite(v)) throw new Error(`value ${JSON.stringify(p.value)} is not a number`);
       if (!(isFinite(tot) && tot > 0)) throw new Error(`total ${JSON.stringify(p.total)} is not a number above 0`);
-      const share = M.clamp(v / tot);
+      if (v < 0 || v > tot) throw new Error(`value ${v} is outside 0 to ${tot} (the total); a ring shows a share of its total`);
+      const share = v / tot;
       const labH = p.label ? 120 * u : 0;
       const R = Math.max(80 * u, Math.min(box.w, box.h - labH) / 2 - 24 * u), sw = Math.max(26 * u, R * 0.16);
       const svg = M.svg('svg', { width: box.w, height: R * 2 + 20 * u, viewBox: `${-box.w / 2} ${-R - 10 * u} ${box.w} ${R * 2 + 20 * u}` }, el);

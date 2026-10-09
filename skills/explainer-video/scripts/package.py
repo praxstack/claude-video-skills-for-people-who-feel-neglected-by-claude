@@ -13,6 +13,10 @@ Copies into the deliver folder (default <project>/deliver, or --to <dir>):
   source/              the re-renderable project (brief, script, timing, scene code; no node_modules or caches)
 
 Usage: python3 package.py --project . [--to /path/to/share/folder]
+
+The deliver folder is emptied of the files above and refilled, so package.py only writes to a folder that is new,
+empty, the project's own deliver/, or one it delivered to before (it leaves a .video-deliver marker there). Every
+check runs before the first write. A symlink or hard link left where a file goes is replaced, never written through.
 """
 import argparse
 import hashlib
@@ -24,6 +28,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP = {"node_modules", "media", "build", "dist", "out", ".cache", "__pycache__", ".venv", "venv", "stills",
         "segments", ".parcel-cache", ".vite", "output", "renders", ".git"}
+MARKER = ".video-deliver"  # written into every folder package.py delivers to
 
 
 def sha(path, n=16):
@@ -32,6 +37,14 @@ def sha(path, n=16):
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()[:n]
+
+
+def clear(path):
+    """Make way for a new file at path. A symlink or hard link left there would send the write to a file outside
+    the deliver folder, so the old entry itself is removed (never what it points to)."""
+    if os.path.islink(path) or os.path.isfile(path):
+        os.unlink(path)
+    return path
 
 
 def symlinks_under(src):
@@ -46,19 +59,31 @@ def symlinks_under(src):
     return out
 
 
-def unsafe_dest(root, dest, inside):
-    """Why the deliver folder must not be written to, or None. Checked before anything is copied: the folder is
-    emptied and refilled, so a symlink in its path would redirect deletes and writes outside the project.
-    A relative deliver path (the default) must resolve inside the project; an absolute one the user chose with --to
-    may live anywhere, but neither the folder nor its source/ may be a symlink."""
+def unsafe_dest(root, dest, inside, src=None):
+    """Why the deliver folder must not be written to, or None. Checked before anything is copied: the folder's
+    source/ is deleted and refilled and the other deliverables are overwritten, so this refuses
+      - a symlink as the folder or its source/ (deletes and writes would land outside it),
+      - a relative deliver path (the default) that resolves outside the project,
+      - the project itself, any folder that holds it, or a folder inside the scene source,
+      - any folder but the project's own deliver/ that already holds files and was not made by package.py (no
+        marker), including a custom relative deliver path such as `vstate.py set deliver=archive`."""
     sd = os.path.join(dest, "source")
     for p in (dest, sd):
         if os.path.islink(p):
             return f"{p} is a symlink; refusing to delete or write through it"
-    if inside:
-        real_root, real_dest = os.path.realpath(root), os.path.realpath(dest)
-        if os.path.commonpath([real_root, real_dest]) != real_root:
-            return f"the deliver folder resolves outside the project ({real_dest}); refusing to write there"
+    real_root, real_dest = os.path.realpath(root), os.path.realpath(dest)
+    if inside and os.path.commonpath([real_root, real_dest]) != real_root:
+        return f"the deliver folder resolves outside the project ({real_dest}); refusing to write there"
+    for p in (root, src):
+        if p and os.path.commonpath([os.path.realpath(p), real_dest]) == real_dest:
+            return f"the deliver folder {real_dest} is or holds {os.path.realpath(p)}; deliver to a folder of its own"
+    if src and os.path.commonpath([os.path.realpath(src), real_dest]) == os.path.realpath(src):
+        return f"the deliver folder {real_dest} is inside the scene source; deliver to a folder of its own"
+    own = real_dest == os.path.join(real_root, "deliver")
+    if (not own and os.path.isdir(dest) and os.listdir(dest)
+            and not os.path.isfile(os.path.join(dest, MARKER))):
+        return (f"{dest} already holds files that package.py did not deliver (its source/ would be replaced); "
+                f"pass a new or empty folder, e.g. --to {os.path.join(dest, os.path.basename(root))}")
     return None
 
 
@@ -71,15 +96,21 @@ def main():
     sp = os.path.join(root, ".video-state.json")
     st = json.load(open(sp))
     slug, cfg = st["slug"], st["config"]
-    if a.to:
-        cfg["deliver"] = os.path.abspath(a.to)
-        json.dump(st, open(sp, "w"), indent=1, ensure_ascii=False)
-    dest = cfg.get("deliver", "deliver")
+    dest = os.path.abspath(a.to) if a.to else cfg.get("deliver", "deliver")
     inside = not os.path.isabs(dest)
     dest = dest if os.path.isabs(dest) else os.path.join(root, dest)
-    why = unsafe_dest(root, dest, inside)
+    src = os.path.join(root, cfg.get("source", "source"))
+    # every check before the first write
+    why = unsafe_dest(root, dest, inside, src)
     if why:
         sys.exit(why)
+    if os.path.islink(src):
+        sys.exit(f"the scene source {src} is a symlink, which would copy files from outside the project into the "
+                 "deliverable; use a real folder")
+    links = symlinks_under(src)
+    if links:
+        sys.exit("the scene source holds symlinks, which would copy files from outside the project into the deliverable; "
+                 "replace them with real files: " + ", ".join(links[:5]))
     final = os.path.join(root, cfg.get("final", f"out/{slug}.mp4"))
     rep = json.load(open(os.path.join(root, "qa", "report.json")))
     if rep.get("video_sha") != sha(final) or not rep.get("pass"):
@@ -89,26 +120,30 @@ def main():
         sys.exit("write NOTES.md first (start from: python3 vstate.py notes-md > NOTES.md, then fill it in)")
     if "fill in" in open(notes, encoding="utf-8").read():
         sys.exit("NOTES.md still has '(fill in)' placeholders")
+    missing = [f for f in ("timing.json", "timeline.json", "qa/contact-sheet.png", "audio/bed.m4a", "brief.md",
+                           "script.json") if not os.path.exists(os.path.join(root, f))]
+    if missing:
+        sys.exit("missing before packaging: " + ", ".join(missing))
+    if a.to:
+        cfg["deliver"] = dest
+        json.dump(st, open(sp, "w"), indent=1, ensure_ascii=False)
     os.makedirs(dest, exist_ok=True)
+    with open(clear(os.path.join(dest, MARKER)), "w", encoding="utf-8") as f:
+        f.write(f"delivered by package.py for {slug}; package.py may replace the files it wrote here\n")
 
-    shutil.copy2(final, os.path.join(dest, f"{slug}.mp4"))
+    shutil.copy2(final, clear(os.path.join(dest, f"{slug}.mp4")))
     sys.path.insert(0, HERE)
     import captions
     tm = json.load(open(os.path.join(root, "timing.json"), encoding="utf-8"))
-    captions.write_srt(tm, os.path.join(dest, "captions.srt"))
-    for src, name in [("timeline.json", "timeline.json"), ("NOTES.md", "NOTES.md"), ("qa/contact-sheet.png", "contact-sheet.png"),
+    captions.write_srt(tm, clear(os.path.join(dest, "captions.srt")))
+    for rel, name in [("timeline.json", "timeline.json"), ("NOTES.md", "NOTES.md"), ("qa/contact-sheet.png", "contact-sheet.png"),
                       ("audio/bed.m4a", "bed.m4a")]:
-        shutil.copy2(os.path.join(root, src), os.path.join(dest, name))
-    shutil.copy2(os.path.join(HERE, "edge_voice_swap.py"), os.path.join(dest, "edge_voice_swap.py"))
+        shutil.copy2(os.path.join(root, rel), clear(os.path.join(dest, name)))
+    shutil.copy2(os.path.join(HERE, "edge_voice_swap.py"), clear(os.path.join(dest, "edge_voice_swap.py")))
 
-    src = os.path.join(root, cfg.get("source", "source"))
-    links = symlinks_under(src)
-    if links:
-        sys.exit("the scene source holds symlinks, which would copy files from outside the project into the deliverable; "
-                 "replace them with real files: " + ", ".join(links[:5]))
     sd = os.path.join(dest, "source")
     if os.path.isdir(sd):
-        shutil.rmtree(sd)  # unsafe_dest() already refused a symlinked deliver/ or deliver/source
+        shutil.rmtree(sd)  # unsafe_dest() refused a symlink here and any folder package.py did not make
     shutil.copytree(src, sd, symlinks=True, ignore=lambda d, names: [n for n in names if n in SKIP or n.endswith((".mp4", ".mov"))])
     for f in ("brief.md", "script.json", "timing.json"):
         shutil.copy2(os.path.join(root, f), os.path.join(sd, f))
@@ -125,15 +160,10 @@ def main():
     nar = os.path.join(root, "voice", "narration.wav")  # source/ pages play ../voice/narration.wav (preview, editor)
     if os.path.isfile(nar):
         vd = os.path.join(dest, "voice")
-        out = os.path.join(vd, "narration.wav")
-        # a symlink at voice/ or voice/narration.wav would send the copy outside the deliver folder: remove the
-        # link itself (never what it points to) and write a real folder and file in its place
-        if os.path.islink(vd):
+        if os.path.islink(vd):  # a link here would send the copy outside the deliver folder: remove the link itself
             os.unlink(vd)
         os.makedirs(vd, exist_ok=True)
-        if os.path.islink(out):
-            os.unlink(out)
-        shutil.copy2(nar, out)
+        shutil.copy2(nar, clear(os.path.join(vd, "narration.wav")))
     size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(sd) for f in fs)
     print(f"delivered to {dest}  (source {size / 1e6:.1f} MB)")
     for f in sorted(os.listdir(dest)):

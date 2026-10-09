@@ -254,7 +254,10 @@ def gate_script(pr):
             chars = sorted({c for c in str(ln.get("say", "")) if c in TTS_HOSTILE})
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
-        if isinstance(ln.get("chapter"), int) and chapters and not (0 <= ln["chapter"] < len(chapters)):
+        ch = ln.get("chapter")
+        if ch not in ("", None) and (not isinstance(ch, int) or isinstance(ch, bool)):
+            missing.append(f"{i}.chapter must be a whole number, not {ch!r}")
+        elif isinstance(ch, int) and chapters and not (0 <= ch < len(chapters)):
             missing.append(f"{i}.chapter out of range")
     g.ok(not bad_ids, "line ids are unique and simple" + (f" (bad: {bad_ids[:5]})" if bad_ids else ""))
     g.ok(not missing, "every line has chapter, cap and say" + (f" (missing: {missing[:6]})" if missing else ""))

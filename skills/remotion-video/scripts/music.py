@@ -255,6 +255,9 @@ def main():
     def place(kind, at):
         s = sfx_kind(kind, rng)
         i = int(max(0, at) * SR)
+        if i >= n:  # it would start after the film ends, so none of it could be heard
+            print(f"skipped the {kind} at {at:.2f} s: the film ends at {T:.2f} s")
+            return
         fx[i:i + len(s)] += s[: len(fx) - i]
     first_voice = {}
     for ln in tm["lines"]:

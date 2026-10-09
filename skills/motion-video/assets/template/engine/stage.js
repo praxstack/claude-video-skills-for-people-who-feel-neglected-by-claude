@@ -28,6 +28,7 @@
         blocks = [b];
       }
       if (!Array.isArray(blocks) || !blocks.length) throw new Error(`${where}: "blocks" must list at least one block`);
+      if (blocks.length > 3) throw new Error(`${where}: ${blocks.length} blocks; a shot holds one to three (move the rest into a shot of their own)`);
       if (s.split !== undefined && !(Array.isArray(s.split) && s.split.length === blocks.length && s.split.every((x) => typeof x === 'number' && isFinite(x) && x > 0)))
         throw new Error(`${where}: "split" needs one share above 0 per block (${blocks.length} here), e.g. [1.2, 1]`);
       const unset = (v) => v === undefined || v === null || v === '';

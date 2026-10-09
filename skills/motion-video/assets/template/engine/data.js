@@ -95,6 +95,11 @@
     } else throw new Error(`${where}: give rows as [{"label": "...", "value": 3}] or {"from": "set", "x": "col", "y": "col"}`);
     const bad = out.filter((r) => !isFinite(r.value));
     if (bad.length) throw new Error(`${where}: blank or non-numeric values for ${bad.map((r) => r.label).join(', ')}`);
+    if (spec && !Array.isArray(spec)) {   // (an array's .sort is its method, not a setting)
+      const set_ = (v) => v !== undefined && v !== null && v !== '';
+      if (set_(spec.sort) && spec.sort !== 'asc' && spec.sort !== 'desc') throw new Error(`${where}: "sort" is ${JSON.stringify(spec.sort)}; it takes asc or desc`);
+      if (set_(spec.limit) && !(Number.isInteger(spec.limit) && spec.limit > 0)) throw new Error(`${where}: "limit" is ${JSON.stringify(spec.limit)}; it takes a whole number above 0`);
+    }
     if (spec && spec.sort === 'desc') out.sort((a, b) => b.value - a.value);
     if (spec && spec.sort === 'asc') out.sort((a, b) => a.value - b.value);
     if (spec && spec.limit) out = out.slice(0, spec.limit);
