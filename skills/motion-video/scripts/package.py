@@ -125,6 +125,9 @@ def main():
     if away:
         sys.exit("these project files lead outside the project (symlinks), so packaging would copy outside files into "
                  "the deliverable; replace them with real files: " + ", ".join(away))
+    nar = os.path.join(root, "voice", "narration.wav")  # source/ pages play ../voice/narration.wav (preview, editor)
+    if not os.path.isfile(nar):
+        sys.exit("voice/narration.wav is missing; the packaged preview and editor play it (run voice.py again)")
     notes = os.path.join(root, "NOTES.md")
     if not os.path.exists(notes):
         sys.exit("write NOTES.md first (start from: python3 vstate.py notes-md > NOTES.md, then fill it in)")
@@ -167,13 +170,11 @@ def main():
     kit = os.path.join(os.path.dirname(HERE), "tool.json")  # the kit's settings, which captions.py reads (rich_captions)
     if os.path.isfile(kit):
         shutil.copy2(kit, os.path.join(vs, "tool.json"))
-    nar = os.path.join(root, "voice", "narration.wav")  # source/ pages play ../voice/narration.wav (preview, editor)
-    if os.path.isfile(nar):
-        vd = os.path.join(dest, "voice")
-        if os.path.islink(vd):  # a link here would send the copy outside the deliver folder: remove the link itself
-            os.unlink(vd)
-        os.makedirs(vd, exist_ok=True)
-        shutil.copy2(nar, clear(os.path.join(vd, "narration.wav")))
+    vd = os.path.join(dest, "voice")
+    if os.path.islink(vd):  # a link here would send the copy outside the deliver folder: remove the link itself
+        os.unlink(vd)
+    os.makedirs(vd, exist_ok=True)
+    shutil.copy2(nar, clear(os.path.join(vd, "narration.wav")))
     size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(sd) for f in fs)
     print(f"delivered to {dest}  (source {size / 1e6:.1f} MB)")
     for f in sorted(os.listdir(dest)):

@@ -145,7 +145,7 @@
     seen = new WeakMap();
     M.warnings = [];
     M.errors = [];
-    M.events = [];      // {t, what}: visible changes, so motion_check can find lines where nothing happens
+    M.events = [];      // {t, what, end}: visible changes, so motion_check can find lines where nothing happens
     M.notes = [];       // what the engine adjusted on its own (inks darkened for the lit backdrop)
     M.shots = [];       // filled when a build succeeds; empty after one that failed (the editor still lists the shots)
   };
@@ -158,7 +158,7 @@
   };
   M.set = (el, vars, t) => { t = num(t, 'M.set'); track(el, vars, t, 0); return M.tl.set(el, clean(vars), t); };
   M.init = (el, vars) => gsap.set(el, vars);
-  M.event = (t, what) => M.events.push({ t, what });
+  M.event = (t, what, end = t) => M.events.push({ t, what, end });   // end: when what it shows has landed
   /** Count a number in el's text from `from` to `to`, formatted (M.fmtNum) on every frame. */
   M.count = (el, t, from, to, fmt, d = 1.1, ease = 'settle') => {
     const o = { v: from };
@@ -273,8 +273,9 @@
       const a = Math.abs(v);
       return a >= 1e9 ? grp(v / 1e9, 1) + 'B' : a >= 1e6 ? grp(v / 1e6, 1) + 'M' : a >= 1e4 ? grp(v / 1e3, 1) + 'k' : grp(Math.round(v), 0);
     }
-    if (fmt && fmt.startsWith('money')) return (fmt.split(':')[1] || '$') + grp(Math.round(v), 0);
-    if (fmt === 'time') { const s = Math.round(v); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+    // a negative amount or duration takes one sign in front: -$1,200 and -0:30 (not $-1,200 or -1:-30)
+    if (fmt && fmt.startsWith('money')) { const r = Math.round(v); return (r < 0 ? '-' : '') + (fmt.split(':')[1] || '$') + grp(Math.abs(r), 0); }
+    if (fmt === 'time') { const r = Math.round(v), s = Math.abs(r); return `${r < 0 ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
     return Number.isInteger(v) ? grp(v, 0) : grp(v, Math.abs(v) < 10 ? 1 : 0);
   };
 })();

@@ -103,6 +103,7 @@
             M.fromTo(spark.dot, { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.4, ease: 'back.out(3)' }, t0 + 1.55);
           }
           if (delta && !cueOf('delta')) showDelta(Math.max(t0 + 1.2, counted));
+          return Math.max(landed, counted, lab ? t0 + 0.85 : 0, spark ? t0 + 1.95 : 0);   // value, count, label and sparkline in
         },
         cues: {
           count: (cue, t1) => {
@@ -214,9 +215,10 @@
       const pick = (lbl) => {
         if (lbl === 'max') return bars.reduce((a, b) => (b.d.value > a.d.value ? b : a));
         if (lbl === 'min') return bars.reduce((a, b) => (b.d.value < a.d.value ? b : a));
-        const b = bars.find((x) => x.d.label.toLowerCase() === String(lbl).toLowerCase());
-        if (!b) throw new Error(`highlight "${lbl}" is not one of the labels (${bars.map((x) => x.d.label).join(', ')})`);
-        return b;
+        const hits = bars.filter((x) => x.d.label.toLowerCase() === String(lbl).toLowerCase());
+        if (!hits.length) throw new Error(`highlight "${lbl}" is not one of the labels (${bars.map((x) => x.d.label).join(', ')})`);
+        if (hits.length > 1) throw new Error(`highlight "${lbl}" names ${hits.length} bars (the label repeats in rows); give each row its own label`);
+        return hits[0];
       };
       const highlight = (lbl, t1) => {
         const hb = pick(lbl);
@@ -236,6 +238,7 @@
           landed = t0 + 0.2 + (n - 1) * st + 1.1;
           if (p.highlight && !cueOf('highlight')) highlight(p.highlight, landed + 0.2);
           if (bars.target && !cueOf('target')) M.fromTo(bars.target, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, landed);
+          return landed;   // every bar grown
         },
         cues: {
           highlight: (cue, t1) => { const t = Math.max(t1, landed); highlight(cue.label || p.highlight || 'max', t); return t; },
@@ -315,11 +318,13 @@
           M.fromTo(dot, { autoAlpha: 0, scale: 0, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(3)' }, t0 + 1.8);
           M.fromTo(endLab, { autoAlpha: 0, x: -10 * u }, { autoAlpha: 1, x: 0, duration: 0.4 }, t0 + 1.9);
           landed = t0 + 2.1;
+          return t0 + 2.3;   // the line drawn and its end value in
         },
         cues: {
           annotate: (cue, t1) => {
             const i = data.findIndex((d) => d.label === String(cue.x));
             if (i < 0) throw new Error(`annotate x "${cue.x}" is not a label (${data.map((d) => d.label).join(', ')})`);
+            if (data.findIndex((d, k) => k > i && d.label === String(cue.x)) >= 0) throw new Error(`annotate x "${cue.x}" names more than one point (the label repeats in rows); give each row its own label`);
             const [x, y] = pts[i];
             const hue = M.hue(cue.tone || 'accent');
             const g = M.svg('g', {}, svg);
@@ -373,6 +378,7 @@
           M.fromTo(arc, { drawSVG: '0% 0%' }, { drawSVG: `0% ${(share * 100).toFixed(2)}%`, duration: 1.4, ease: 'settle' }, t0 + 0.2);
           M.count(num, t0 + 0.2, 0, pct ?? v, fmt, 1.4);
           if (lab) M.fromTo(lab, { autoAlpha: 0, y: 14 * u }, { autoAlpha: 1, y: 0, duration: 0.5 }, t0 + 0.5);
+          return t0 + 1.6;   // the arc and its count done
         },
       };
     },

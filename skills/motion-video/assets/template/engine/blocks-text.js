@@ -56,8 +56,9 @@
           if (kick) M.fromTo(kick, { autoAlpha: 0, x: -24 * u }, { autoAlpha: 1, x: 0, duration: 0.5 }, t0);
           const landed = M.rise(words, t0 + 0.12, size, 0.7);
           M.fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power3.inOut' }, landed - 0.3);
-          if (subW.length) M.rise(subW, landed - 0.15, TY.sub * u, 0.5);
+          const subIn = subW.length ? M.rise(subW, landed - 0.15, TY.sub * u, 0.5) : 0;
           M.sweep(marks, markTime(c, marks, landed));
+          return Math.max(landed + 0.3, subIn);   // when the title, rule and subtitle are in
         },
       };
     },
@@ -97,6 +98,7 @@
           if (!cueOf('mark')) M.sweep(marks, markTime(c, marks, landed));
           if (chips.length && !cueOf('chips')) M.fromTo(chips, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, stagger: 0.12, ease: 'back.out(2)' }, landed + 0.1);
           if (chips.length) M.init(chips, { autoAlpha: 0 });
+          return chips.length && !cueOf('chips') ? landed + 0.6 + 0.12 * (chips.length - 1) : landed;
         },
         cues: {
           chips: (cue, t1) => {
@@ -126,7 +128,10 @@
       const head = p.title ? M.el('div', 'kicker', inn, { marginBottom: 30 * u + 'px' }, p.title) : null;
       if (!Array.isArray(p.items) || !p.items.length) throw new Error('items: give at least one step, e.g. ["Read the input", "Relax every edge | k + 1 rounds"]');
       const items = p.items.map((x, i) => {
-        const r = typeof x === 'string' ? x.split('|').map((s) => s.trim()) : x && typeof x === 'object' ? [x.title, x.note] : [];
+        // "Title | note" splits at the first bar only, so a note may hold one ("use a | b")
+        const bar = typeof x === 'string' ? x.indexOf('|') : -1;
+        const r = typeof x === 'string' ? (bar < 0 ? [x.trim()] : [x.slice(0, bar).trim(), x.slice(bar + 1).trim()])
+          : x && typeof x === 'object' && !Array.isArray(x) ? [x.title, x.note] : [];
         if (typeof r[0] !== 'string' || !r[0].trim() || (r[1] != null && typeof r[1] !== 'string')) throw new Error(`items[${i}] is ${JSON.stringify(x)}; a step is "Title", "Title | a short note" or {"title": "...", "note": "..."}`);
         return r;
       });
@@ -186,6 +191,7 @@
           if (head) M.fromTo(head, { autoAlpha: 0, x: -24 * u }, { autoAlpha: 1, x: 0, duration: 0.5 }, t0);
           M.fromTo(rail, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, t0);
           if (!cued) rows.forEach((r, k) => show(k, t0 + 0.15 + k * Math.min(0.18, 0.8 / n), false));   // all in within ~1.5 s
+          return cued ? t0 + 0.5 : t0 + 0.7 + (n - 1) * Math.min(0.18, 0.8 / n);
         },
         cues: {
           // the next step, or "n" (from 1); a step that does not exist or is already in is an error, not a quiet no-op
@@ -218,14 +224,19 @@
       inn.style.gridTemplateColumns = row ? '1fr 1fr' : '1fr';
       inn.style.gridTemplateRows = row ? '1fr' : '1fr 1fr';
       const sides = ['left', 'right'].map((k) => {
-        const s = p[k] || {};
+        // a card is an object with something to read: a title, a body or a chip (text or a number)
+        const s = p[k], txt = (v) => (typeof v === 'string' && v.trim() !== '') || (typeof v === 'number' && Number.isFinite(v));
+        if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error(`${k} is ${JSON.stringify(s)}; give {"title": "...", "body": "...", "chip": "..."}`);
+        const bad = ['title', 'body', 'chip'].find((f) => s[f] !== undefined && s[f] !== null && s[f] !== '' && !txt(s[f]));
+        if (bad) throw new Error(`${k}.${bad} is ${JSON.stringify(s[bad])}; it takes text`);
+        if (!['title', 'body', 'chip'].some((f) => txt(s[f]))) throw new Error(`${k} has nothing to show; give it a "title", a "body" or a "chip"`);
         const card = M.el('div', 'side card', inn);
         const hue = M.hue(s.tone || (k === 'left' ? 'warm' : 'cool'));
-        const h = M.el('div', 'h', card, { color: P[hue + 'Ink'] }, s.title || '');
+        const h = M.el('div', 'h', card, { color: P[hue + 'Ink'] }, txt(s.title) ? String(s.title) : '');
         const b = M.el('div', 'b', card);
-        M.rich(s.body || '', b);
-        const chip = s.chip ? M.el('span', 'chip num', card) : null;
-        if (chip) M.rich(s.chip, chip);
+        M.rich(txt(s.body) ? String(s.body) : '', b);
+        const chip = txt(s.chip) ? M.el('span', 'chip num', card) : null;
+        if (chip) M.rich(String(s.chip), chip);
         const cw = row ? (box.w - 28 * u) / 2 : box.w, ch = row ? box.h : (box.h - 28 * u) / 2;
         M.fit(b, cw - 68 * u, ch - 68 * u - 50 * u - (chip ? 70 * u : 0), 72 * u, 34 * u, `${c.where} ${k}`);
         return { card, h, b, chip, hue };
@@ -240,6 +251,7 @@
           landed = t0 + 0.6;
           if (!cueOf('right')) { M.fromTo(sides[1].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t0 + 0.25); rightIn = t0 + 0.85; }
           else M.init(sides[1].card, { autoAlpha: 0 });
+          return rightIn ?? landed;
         },
         cues: {
           right: (cue, t1) => {
@@ -297,6 +309,7 @@
           M.sweep(marks, markTime(c, marks, landed));
           if (h) M.fromTo(h, { autoAlpha: 0, y: 16 * u }, { autoAlpha: 1, y: 0, duration: 0.5 }, landed - 0.1);
           if (cta) M.fromTo(cta, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.55, ease: 'back.out(2)' }, landed + 0.15);
+          return cta ? landed + 0.7 : h ? landed + 0.4 : Math.max(landed, t0 + 0.7);
         },
       };
     },

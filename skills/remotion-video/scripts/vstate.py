@@ -598,7 +598,8 @@ def gate_deliver(pr):
     if not g.ok(os.path.isdir(d), f"deliver folder exists ({pr.cfg('deliver')})", HINTS["deliver"]):
         return g
     slug = pr.s["slug"]
-    need = [f"{slug}.mp4", "captions.srt", "timeline.json", "NOTES.md", "contact-sheet.png", "edge_voice_swap.py", "bed.m4a"]
+    need = [f"{slug}.mp4", "captions.srt", "timeline.json", "NOTES.md", "contact-sheet.png", "edge_voice_swap.py", "bed.m4a",
+            "voice/narration.wav"]   # the narration source/'s preview and editor play
     for f in need:
         g.ok(os.path.exists(os.path.join(d, f)), f"deliver/{f}")
     g.ok(os.path.isdir(os.path.join(d, "source")), "deliver/source/ (re-renderable project)")

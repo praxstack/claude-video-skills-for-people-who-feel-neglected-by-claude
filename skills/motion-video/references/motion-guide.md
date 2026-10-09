@@ -138,7 +138,7 @@ Cues: `chips` shows the chips (instead of right after the words); `mark` sweeps 
 
 | Field | Type | |
 |---|---|---|
-| `items` (required) | list | at least one step, each "Title", "Title \| a short note" or `{"title", "note"}` |
+| `items` (required) | list | at least one step, each "Title", "Title \| a short note" (split at the first bar) or `{"title", "note"}` |
 | `title` | text | a small heading above the steps |
 
 Cues: `show` reveals the next step and makes it current (`"n": 3` picks one, counting from 1; a step that does not exist or is already shown is an error). Without `show` cues every step enters at the start, staggered. More than five steps in a wide box flow into two columns. Default weight: row 1.1, column 1.3.
@@ -147,7 +147,7 @@ Cues: `show` reveals the next step and makes it current (`"n": 3` picks one, cou
 
 | Field | Type | |
 |---|---|---|
-| `left` (required) | json | {"title": "Brute force", "body": "Try every route", "chip": "O(n^(k+1))", "tone": "bad"} |
+| `left` (required) | json | {"title": "Brute force", "body": "Try every route", "chip": "O(n^(k+1))", "tone": "bad"}; at least one of title, body or chip |
 | `right` (required) | json | the same shape |
 | `winner` | enum: left, right | gets a stamp on the "winner" cue |
 | `stamp` | text | the winner stamp text, default "✓ BETTER" |
@@ -171,7 +171,7 @@ No cues. Default weight: row 1, column 1.
 |---|---|---|
 | `value` (required) | value | a number, or "=set.column:max" from a dataset |
 | `from` | number | count up from this, a number (default 0) |
-| `format` | text | int, 0.0, pct, compact, x, money, money:₹, time |
+| `format` | text | int, 0.0, pct, compact, x, money, money:₹, time (a negative value reads -$1,200 or -0:30) |
 | `prefix` | text |  |
 | `suffix` | text | e.g. " fps" |
 | `label` | text | what the number is |
@@ -195,7 +195,7 @@ Cues: `count` counts up on that phrase, once the number is in (otherwise at entr
 | `max` | number | the scale end, at least the largest value and target (default: the largest value) |
 | `target` | json | {"value": 30, "label": "real time"}: a dashed line |
 
-Cues: `highlight` lights one bar and greys the rest (`"label": "max"`, `"min"` or a row label); `target` draws the target line (needs the `target` field). Default weight: row 1.3, column 1.4.
+Cues: `highlight` lights one bar and greys the rest (`"label": "max"`, `"min"` or a row label, which must appear once in the rows); `target` draws the target line (needs the `target` field). Default weight: row 1.3, column 1.4.
 
 ### line
 
@@ -209,7 +209,7 @@ Cues: `highlight` lights one bar and greys the rest (`"label": "max"`, `"min"` o
 | `min` | number | the scale's bottom, at or below every value (default: 0, or the lowest value if below 0) |
 | `max` | number | the scale's top, above `min` and at or above every value (default: a round number over the highest value) |
 
-Cues: `annotate` puts a dot, a stem and a note on one point (`"x": "Fri"`, `"text": "peak: 6"`, `"tone": "good"`). Default weight: row 1.4, column 1.3.
+Cues: `annotate` puts a dot, a stem and a note on one point (`"x": "Fri"`, a label that appears once, `"text": "peak: 6"`, `"tone": "good"`). Default weight: row 1.4, column 1.3.
 
 ### ring
 
@@ -228,13 +228,13 @@ No cues. Default weight: row 1, column 1.
 | Field | Type | |
 |---|---|---|
 | `prompt` (required) | text | the question; *word* marks a highlight |
-| `options` (required) | list | 2 to 4 answers |
+| `options` (required) | list | 2 to 4 answers, each a text or a number |
 | `answer` (required) | number | index of the right option, a whole number (0 = first) |
 | `trap` | number | index of the tempting wrong option (marked ✗ on reveal); not the answer |
 | `notes` | list | one short note per option, shown on reveal (e.g. "2 stops") |
 | `letters` | bool | A B C D badges (default true) |
 
-Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): the tempting answer; `think` places the countdown, once per question (`"secs": 3`, above 0.4; without `secs` it runs from when the options are in to the end of the cue's line; with no `think` cue it runs in the first `think` pause of its shot); `reveal` marks the answer green and the trap red with their notes. Default weight: row 1.2, column 1.25.
+Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): the tempting answer; `think` places the countdown, once per question (`"secs": 3`, above 0.4; without `secs` it runs from when the options are in to the end of the cue's line; with no `think` cue it runs in the first `think` pause of its shot that still has time once the options are in, and a shot whose pauses are all too short is an error); `reveal` marks the answer green and the trap red with their notes. Default weight: row 1.2, column 1.25.
 
 ### graph
 
@@ -265,7 +265,7 @@ Cues: `focus` moves the highlight bar to new lines (`"lines": [5, 7]` for a rang
 | `name` | text | shown before the cells, e.g. "nums" |
 | `index` | bool | index numbers under the cells (default true) |
 
-Cues: `point` places or moves a named pointer to a new cell (`"name": "i"`, `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to` (indexes from 0, `from` not after `to`); `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`, both required); `clear` un-tints every cell (after a `range`). Default weight: row 1, column 0.9.
+Cues: `point` places or moves a named pointer to a new cell (`"name": "i"`, `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to` (indexes from 0, `from` not after `to`; it must change some cell's colour); `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`, both required); `clear` un-tints every cell (after a `range`). Default weight: row 1, column 0.9.
 
 
 ## 6. Data
@@ -390,6 +390,7 @@ keeping it in one film.
 | `block id "x" reappears after a gap` | a carried block must be in consecutive shots; give the later one a new id |
 | `"at": "..." is outside its shot` | move the cue to the shot whose lines it falls on (carry the block there) |
 | `waits for the block to finish entering ... but the block leaves` | the block is still entering when its shot ends; give the shot more time or carry the block into the next shot |
+| `takes until ... to enter, but it leaves` | the block's entrance (a line chart takes about 2.3 s) outlasts its shot; give the shot more time or carry the block into the next shot |
 | `plays until ... but the block leaves` | a route, count or countdown runs past the block's exit; cue it on an earlier line, make it shorter (`hop`, `d`, `secs`), or carry the block into the next shot |
 | `"x" is carried into a box 56% of its first one` | same `split` share in every shot it is in |
 | `does not fit its box even at 28 px` | shorten the text, or give the block more of the shot (`split`) |

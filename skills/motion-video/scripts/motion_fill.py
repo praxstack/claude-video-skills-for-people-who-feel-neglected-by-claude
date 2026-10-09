@@ -119,11 +119,13 @@ def fmt_num(v, fmt):
         a = abs(v)
         return (fixed(v / 1e9, 1) + "B" if a >= 1e9 else fixed(v / 1e6, 1) + "M" if a >= 1e6
                 else fixed(v / 1e3, 1) + "k" if a >= 1e4 else f"{js_round(v):,}")
+    # a negative amount or duration takes one sign in front: -$1,200 and -0:30 (not $-1,200 or -1:30)
     if fmt and fmt.startswith("money"):
-        return (fmt.split(":", 1)[1] if ":" in fmt else "$") + f"{js_round(v):,}"
+        r = js_round(v)
+        return ("-" if r < 0 else "") + (fmt.split(":", 1)[1] if ":" in fmt else "$") + f"{abs(r):,}"
     if fmt == "time":
-        s = js_round(v)
-        return f"{s // 60}:{s % 60:02d}"
+        r = js_round(v)
+        return ("-" if r < 0 else "") + f"{abs(r) // 60}:{abs(r) % 60:02d}"
     if v == int(v):
         return f"{int(v):,}"
     return fixed(v, 1 if abs(v) < 10 else 0)
@@ -158,7 +160,7 @@ def words(v, fmt):
         parts = [f"{int_words(m)} minute{'s' if m != 1 else ''}"] if m else []
         if s or not m:
             parts.append(f"{int_words(s)} second{'s' if s != 1 else ''}")
-        return ("minus " if v < 0 else "") + " ".join(parts)
+        return ("minus " if js_round(v) < 0 else "") + " ".join(parts)
     shown = fmt_num(v, fmt or "auto")
     suffix = ""
     if shown.endswith("%"):
@@ -166,7 +168,8 @@ def words(v, fmt):
     elif shown.endswith("x") and fmt == "x":
         suffix, shown = " times", shown[:-1]
     elif fmt and fmt.startswith("money"):
-        shown = shown[len(fmt.split(":", 1)[1] if ":" in fmt else "$"):]  # the whole prefix ($, ₹, USD)
+        sign, shown = ("-", shown[1:]) if shown.startswith("-") else ("", shown)
+        shown = sign + shown[len(fmt.split(":", 1)[1] if ":" in fmt else "$"):]  # the whole prefix ($, ₹, USD)
         suffix = " dollars" if fmt == "money" else ""
     scale = ""
     if fmt == "compact" and shown[-1] in "kMB":

@@ -91,17 +91,19 @@ if (info) {
     const n = info.events.filter((e) => e.t >= l.start - 0.3 && e.t < l.end).length;
     if (!n) warnings.push(`line ${l.id} (${(l.end - l.start).toFixed(1)} s): nothing on screen changes; add a cue on it or start a shot there`);
   }
-  // a cue still is taken 1.5 s after the cue, when its motion (a count, a route, a staggered entrance) has settled,
-  // but before its line's caption fades and before its shot hands over (a fade is not a frame to judge)
-  const settle = (t) => {
+  // a cue still is taken 1.5 s after the cue, when its motion has settled, but before its line's caption fades and
+  // before its shot hands over (a fade is not a frame to judge); a cue that plays on (a long count, a route's hops
+  // and chip) is taken once it has landed, at its end, which the stage keeps before its block leaves
+  const settle = (t, end = t) => {
     const l = info.lines.find((x) => t >= x.start && t < x.end), s = info.shots.find((x) => t >= x.t0 && t < x.t1);
     let at = t + 1.5;
     if (l) at = Math.min(at, l.end - 0.3);
     if (s) at = Math.min(at, s.t1 - 0.4);
+    at = Math.max(at, end);
     return Math.min(info.total - 0.05, Math.max(t + 0.3, at));
   };
   cueTimes = info.events.filter((e) => !/^enter |^move /.test(e.what) && e.t < info.total)
-    .map((e) => ({ id: e.what.replace(/\s+/g, '-'), t: settle(e.t) }));
+    .map((e) => ({ id: e.what.replace(/\s+/g, '-'), t: settle(e.t, Number.isFinite(e.end) ? e.end : e.t) }));
   const times = AT === 'lines' ? [...info.lines, ...cueTimes].sort((a, b) => a.t - b.t)
     : AT === 'cues' ? cueTimes : AT.split(',').map((x) => ({ id: `t${x}`, t: +x }));
   const G = info.G;

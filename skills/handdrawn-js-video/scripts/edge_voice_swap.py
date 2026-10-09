@@ -59,8 +59,12 @@ def room(i):
 # spoken again, faster, by the voice itself; one that still cannot fit stops the swap, since it would overlap the next
 need = [length(os.path.join(tmp, f"v{i:03d}.mp3")) / room(i) for i in range(len(lines))]
 for i in [i for i, x in enumerate(need) if x > TEMPO]:
-    asyncio.run(say(i, min(RATE, math.ceil((need[i] / TEMPO - 1) * 100) + 3)))
+    rate = min(RATE, math.ceil((need[i] / TEMPO - 1) * 100) + 3)
+    asyncio.run(say(i, rate))
     need[i] = length(os.path.join(tmp, f"v{i:03d}.mp3")) / room(i)
+    if need[i] > TEMPO and rate < RATE:  # pauses and padding do not shrink with the rate: try the most allowed
+        asyncio.run(say(i, RATE))
+        need[i] = length(os.path.join(tmp, f"v{i:03d}.mp3")) / room(i)
 tight = [i for i, x in enumerate(need) if x > TEMPO]
 if tight:
     sys.exit(f"{VOICE} speaks too slowly for {len(tight)} line(s): even {RATE}% faster and sped up {TEMPO}x they would run "

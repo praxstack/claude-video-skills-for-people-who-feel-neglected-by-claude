@@ -21,8 +21,13 @@
     weight: { row: 1.2, column: 1.25 },
     build(c) {
       const { el, box, props: p, u, P, shot } = c;
-      const n = p.options.length;
-      if (n < 2 || n > 4) throw new Error('options: give 2 to 4');
+      const n = Array.isArray(p.options) ? p.options.length : 0;
+      if (n < 2 || n > 4) throw new Error('options: give a list of 2 to 4');
+      // an option is text or a number the viewer reads; an object, null or blank would show as "[object Object]" or nothing
+      const shown = (v) => (typeof v === 'string' && v.trim() !== '') || (typeof v === 'number' && Number.isFinite(v));
+      p.options.forEach((o, i) => { if (!shown(o)) throw new Error(`options[${i}] is ${JSON.stringify(o)}; an option is a text or a number, e.g. "700"`); });
+      if (p.notes !== undefined && p.notes !== null && !Array.isArray(p.notes)) throw new Error('notes: give a list, one short note per option');
+      (p.notes || []).forEach((o, i) => { if (o !== null && o !== '' && !shown(o)) throw new Error(`notes[${i}] is ${JSON.stringify(o)}; a note is a short text, or "" for none`); });
       // an option index: a whole number from 0 to n-1 (a "1" from a form is read as 1; 1.5, "" or true are refused)
       const idx = (v, what) => {
         const k = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
@@ -88,11 +93,16 @@
           const tOpts = Math.max(landed - 0.2, t0 + 0.4);
           M.fromTo(items.map((x) => x.it), { autoAlpha: 0, y: 26 * u }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.12, ease: 'lift' }, tOpts);
           landed = tOpts + 0.12 * (n - 1) + 0.5;
-          // the countdown runs in the first think pause of this shot, unless a "think" cue places it
+          // the countdown runs in the first think pause of this shot that still has room once the options are in,
+          // unless a "think" cue places it; a shot whose pauses are all too short for it is an error, not a quiet skip
           if (!c.cues.some((x) => x.do === 'think')) {
-            const l = M.lines.find((x) => x.start >= shot.t0 - 0.01 && x.start < shot.t1 - 0.01 && x.think > 0.4);
-            if (l) think(Math.max(l.vEnd, landed), l.end - Math.max(l.vEnd, landed) - 0.1);
+            const pauses = M.lines.filter((x) => x.start >= shot.t0 - 0.01 && x.start < shot.t1 - 0.01 && x.think > 0.4);
+            const room = (l) => l.end - Math.max(l.vEnd, landed) - 0.1;
+            const l = pauses.find((x) => room(x) > 0.4);
+            if (l) think(Math.max(l.vEnd, landed), room(l));
+            else if (pauses.length) { const q = pauses[0]; throw new Error(`the countdown would run in line ${q.id}'s pause, ${q.vEnd.toFixed(2)} to ${q.end.toFixed(2)} s, but with the options in at ${landed.toFixed(2)} s only ${Math.max(0, room(q)).toFixed(2)} s are left (it needs more than 0.4); lengthen that pause ("think"), or place the countdown with a "think" cue and "secs"`); }
           }
+          return landed;   // the prompt and every option in
         },
         cues: {
           // the countdown starts once the options are in, and by default runs to the end of the cue's line
@@ -263,6 +273,7 @@
           });
           landed = te + (edges.length - 1) * st + 0.8;
           if (flags.length) M.fromTo(flags, { autoAlpha: 0, y: 10 * u }, { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.12 }, landed - 0.3);
+          return Math.max(landed, flags.length ? landed + 0.1 + 0.12 * (flags.length - 1) : 0);   // nodes, edges and flags in
         },
         cues: {
           route: (cue, t1) => {
@@ -387,6 +398,7 @@
           const st = Math.min(0.07, 1.0 / lns.length);
           M.fromTo(lns, { autoAlpha: 0, x: -14 * u }, { autoAlpha: 1, x: 0, duration: 0.35, stagger: st, ease: 'power2.out' }, t0 + 0.25);
           landed = t0 + 0.25 + st * lns.length + 0.3;
+          return landed;   // every line in
         },
         cues: {
           focus: (cue, t1) => {
@@ -452,12 +464,14 @@
         return (ptrs[name] = { d, at: null });
       };
       M.init(cells.map((x) => x.ce), { autoAlpha: 0 });
-      let landed = 0, tinted = false;
+      let landed = 0;
+      const tint = p.values.map(() => null);   // each cell's range colour, so a range that changes nothing is caught
       return {
         enter(t0) {
           M.set(el, { autoAlpha: 1 }, t0);
           M.fromTo(cells.map((x) => x.ce), { autoAlpha: 0, y: 30 * u }, { autoAlpha: 1, y: 0, duration: 0.45, stagger: Math.min(0.08, 0.8 / n), ease: 'back.out(1.8)' }, t0 + 0.1);
           landed = t0 + 0.6 + Math.min(0.08, 0.8 / n) * n;
+          return landed;   // every cell in
         },
         cues: {
           point: (cue, t1) => {
@@ -475,9 +489,9 @@
             const tc = toneOf(P, cue.tone), t = Math.max(t1, landed);
             const a = cell(cue.from, 'from'), z = cell(cue.to ?? cue.from, 'to');
             if (z < a) throw new Error(`from ${a} is after to ${z}`);
-            for (let i = a; i <= z; i++) M.to(cells[i].ce, { backgroundColor: M.tint(tc.fill, P.panel, P.text, 0.3), borderColor: tc.fill, duration: 0.3 }, t + (i - a) * 0.05);
-            tinted = true;
-            return t;
+            if (tint.slice(a, z + 1).every((x) => x === tc.fill)) throw new Error(`cells ${a} to ${z} are already tinted ${cue.tone || 'accent'}; a range must change some cell (another range or tone, or a "clear" first)`);
+            for (let i = a; i <= z; i++) { M.to(cells[i].ce, { backgroundColor: M.tint(tc.fill, P.panel, P.text, 0.3), borderColor: tc.fill, duration: 0.3 }, t + (i - a) * 0.05); tint[i] = tc.fill; }
+            return { at: t, end: t + 0.3 + (z - a) * 0.05 };
           },
           set: (cue, t1) => {
             if (cue.value === undefined || cue.value === null) throw new Error('set needs "value" (what the cell now holds)');
@@ -487,10 +501,10 @@
             return t;
           },
           clear: (cue, t1) => {
-            if (!tinted) throw new Error('no range is tinted to clear; a "clear" follows a "range"');
+            if (!tint.some((x) => x !== null)) throw new Error('no range is tinted to clear; a "clear" follows a "range"');
             const t = Math.max(t1, landed);
             cells.forEach((x) => M.to(x.ce, { backgroundColor: P.panel, borderColor: P.line2, duration: 0.3 }, t));
-            tinted = false;
+            tint.fill(null);
             return t;
           },
         },

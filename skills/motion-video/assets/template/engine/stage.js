@@ -162,6 +162,10 @@
       s.blocks.forEach((b, j) => {
         const box = boxes[j];
         let inst = b.id && live[b.id];
+        // the block leaves at the end of its last shot (a carried block, the last shot it is in)
+        const lastShot = b.id ? shots[span[b.id].last] : s;
+        const leaves = lastShot.t1 < M.TOTAL - 0.01 ? lastShot.t1 - 0.3 : M.TOTAL;
+        const fin = (x) => typeof x === 'number' && Number.isFinite(x);
         if (inst) {
           // carried over: glide to the new box, keep everything already on it
           const sc = Math.min(box.w / inst.box.w, box.h / inst.box.h);
@@ -196,16 +200,20 @@
           let api;
           try { api = def.build(ctx) || {}; } catch (e) { M.errors.push(e.message.startsWith(b.where) ? e.message : `${b.where}: ${e.message}`); return; }   // data errors already name the block
           inst = { el, box, pos: { x: 0, y: 0, s: 1 }, api, def, ctx };
-          if (api.enter) api.enter(ctx.tIn);
-          else M.fromTo(el, { autoAlpha: 0, y: 30 * u }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'lift' }, ctx.tIn);
-          M.event(ctx.tIn, `enter ${el.dataset.k}`);
+          // enter() returns when its entrance has landed (the last label, value or row in): it must land before
+          // the block leaves, or the shot hands over while the block is still arriving
+          let ready = ctx.tIn + 0.7;
+          try {
+            if (api.enter) { const r = api.enter(ctx.tIn); if (fin(r)) ready = r; }
+            else M.fromTo(el, { autoAlpha: 0, y: 30 * u }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'lift' }, ctx.tIn);
+            if (ready > leaves + 0.01) throw new Error(`it takes until ${ready.toFixed(2)} s to enter (from ${ctx.tIn.toFixed(2)} s), but it leaves at ${leaves.toFixed(2)} s; give the shot more time (a longer line, or more lines), carry the block (same id) into the next shot, or use a lighter block`);
+          } catch (e) { M.errors.push(e.message.startsWith(b.where) ? e.message : `${b.where}: ${e.message}`); return; }
+          M.event(ctx.tIn, `enter ${el.dataset.k}`, ready);
           if (b.id) live[b.id] = inst;
         }
         // a cue lands in the shot that lists it (a carried block takes the cues of each of its shots), and cues run
         // in spoken order whatever their order in film.json: handlers keep state (a route clears the one before).
         // One that waits for its block to land must still start before the block leaves.
-        const lastShot = b.id ? shots[span[b.id].last] : s;
-        const leaves = lastShot.t1 < M.TOTAL - 0.01 ? lastShot.t1 - 0.3 : M.TOTAL;
         const timed = (b.cues || []).map((c, k) => {
           try { return { c, k, t: M.time(c.at, `${b.where} cue ${c.do}`) }; } catch (e) { return { c, k, t: -1, err: e }; }
         }).sort((x, y) => x.t - y.t || x.k - y.k);
@@ -217,11 +225,11 @@
             if (t < s.t0 - 0.01 || t >= s.t1) throw new Error(`"at": "${c.at}" (${t.toFixed(2)} s) is outside its shot (${s.t0.toFixed(2)}-${s.t1.toFixed(2)} s); put it on a line of this shot, or carry the block (same id) into the next shot and list the cue there`);
             // a cue that waits for its block to land returns the time it really starts, and one that plays on
             // (a route's hops, a count) returns { at, end }: its last part must land before the block leaves
-            const r = fn(c, t), fin = (x) => typeof x === 'number' && Number.isFinite(x);
+            const r = fn(c, t);
             const at = fin(r) ? r : r && fin(r.at) ? r.at : t, end = r && fin(r.end) ? r.end : at;
             if (at >= leaves - 0.01) throw new Error(`"at": "${c.at}" waits for the block to finish entering, so it starts at ${at.toFixed(2)} s, but the block leaves at ${leaves.toFixed(2)} s; give the shot more time (a longer line, or more lines) or carry the block (same id) into the next shot`);
             if (end > leaves + 0.01) throw new Error(`"at": "${c.at}" starts at ${at.toFixed(2)} s and plays until ${end.toFixed(2)} s, but the block leaves at ${leaves.toFixed(2)} s; start it on an earlier line, make it shorter, give the shot more time or carry the block (same id) into the next shot`);
-            M.event(at, `${c.do} ${inst.el.dataset.k}`);
+            M.event(at, `${c.do} ${inst.el.dataset.k}`, end);
           } catch (e) { M.errors.push(e.message.startsWith(b.where) ? e.message : `${b.where} cue "${c.do}": ${e.message}`); }
         }
         // leaves at the end of its last shot
