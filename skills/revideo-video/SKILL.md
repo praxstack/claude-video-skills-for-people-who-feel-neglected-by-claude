@@ -5,7 +5,7 @@ description: Make a finished, narrated explainer MP4 (natural Kokoro voice, musi
 
 # Revideo explainer video
 
-Revideo (version 0.11.0, a Motion Canvas fork) draws the film as one continuous TypeScript scene: generator functions animate signals, and `renderVideo` renders it in headless Chromium and encodes it with FFmpeg. The starter project (`assets/template/`) is a complete 62-second demo film with a kit of reusable pieces: a persistent weighted graph under a camera, an input decoder, question cards with a countdown, a code panel, dry-run tables, a complexity ladder, chapter wipes, captions and comic bursts. A new film replaces two files, `src/data.ts` and the chapter functions in `src/film.tsx`; every beat in them waits for its narration line.
+Revideo (version 0.11.0, a Motion Canvas fork) draws the film as one continuous TypeScript scene: generator functions animate signals, and `renderVideo` renders it in headless Chromium and encodes it with FFmpeg. The starter project (`assets/template/`) is a complete 71-second demo film with a kit of reusable pieces: a persistent weighted graph under a camera, an input decoder, question cards with a countdown, a code panel, dry-run tables, a complexity ladder, chapter wipes, captions and comic bursts. A new film replaces two files, `src/data.ts` and the chapter functions in `src/film.tsx`; every beat in them waits for its narration line.
 
 Every skill in this family makes the same thing: a finished, narrated MP4 with a natural voice, music and
 effects baked in, built through a state machine that survives interruptions and refuses to deliver anything

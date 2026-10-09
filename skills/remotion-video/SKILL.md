@@ -14,7 +14,7 @@ resumable segments. The starter project in `assets/template/` already contains:
 - a full kit: graph subject, input decoder, question card with countdown, code panel, DP table, complexity
   ladder, recursion tree, comic bursts, chapter stings, captions and camera
 - a director pattern: one file that cues the persistent subject and the camera by line id
-- the 62-second mini film, as working demo scenes
+- the 71-second mini film, as working demo scenes
 
 Every skill in this family makes the same thing: a finished, narrated MP4 with a natural voice, music and
 effects baked in, built through a state machine that survives interruptions and refuses to deliver anything

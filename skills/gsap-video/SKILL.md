@@ -9,7 +9,7 @@ One HTML page (DOM + SVG, plus one small background canvas) is animated by a sin
 Every tween sits at a line's time from the voice (`L.p3.voiceAt`, `L.p3.at('each flight')`), never at a
 hard-coded second, and the timeline is padded to exactly `TIMING.total`. `window.renderFrame(t)` seeks the
 timeline, so `capture.mjs` can draw any frame on any worker and screenshot it into an MP4. The starter film
-(`assets/template/`) is a complete 62 s explainer built from a reusable kit: a persistent graph in a world that
+(`assets/template/`) is a complete 71 s explainer built from a reusable kit: a persistent graph in a world that
 the camera frames, an input decoder whose values fly into the graph, chapter slabs and a lower third, question
 cards, comic bursts and stamps, a code panel, a dry-run table, a complexity ladder and a result card. GSAP, its
 plugins and the fonts are vendored from npm into `source/vendor/`, so nothing loads from a CDN at render time.
