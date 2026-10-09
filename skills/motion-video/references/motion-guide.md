@@ -1,0 +1,382 @@
+# motion-video guide
+
+How a clip is put together, the film.json format, every block, the data path, the editor, and how to add a block.
+The three starters in `assets/examples/` are complete, rendered films: copy the closest one and change it.
+
+## 1. The project
+
+```
+script.json            the lines: id, chapter, cap (shown), say (spoken), think   (or script.template.json + motion_fill.py)
+timing.json            written by voice.py: when every line starts, speaks and ends
+voice/narration.wav    the voice
+source/
+  film.json            THE CLIP: style, data, shots of blocks, cues on spoken phrases     <- you write this
+  data/*.csv|json      datasets for charts and counters (data clips)
+  timing.js            voice.py --emit source/timing.js (window.TIMING, stamped with its hash)
+  theme.js             window.THEME = null (the look in film.json) or a registry theme from theme.py
+  index.html main.js   the page: loads fonts, film.json and data; window.READY / TOTAL / renderFrame(t)
+  editor.html          every field editable, frame-size preview, Save film.json
+  engine/              look.js (palettes, type scale) core.js (geometry, time refs, tweens, rich text)
+                       data.js (datasets) stage.js (shots, layout, backdrop, captions, ink guard)
+                       blocks-text.js blocks-data.js blocks-dsa.js (the 13 blocks)
+  styles.css           every block's look, in CSS variables set from the palette
+  vendor/              GSAP 3.15 + plugins and the woff2 fonts, copied from npm by `npm run vendor`
+```
+
+The engine puts everything on one paused GSAP timeline, `M.tl`. `renderFrame(t)` seeks it and redraws the
+backdrop, so any frame can be drawn on any worker in any order: that is what makes the render resumable and
+parallel. Nothing reads the clock.
+
+## 2. film.json
+
+```json
+{
+  "style": { "look": "ink", "brand": "Kai Mori", "mark": "KM", "tag": "LC 787 · daily" },
+  "data": { "speeds": "data/render-speed.csv" },
+  "shots": [
+    { "at": "h1", "blocks": [ { "type": "title", "title": "Cheapest flight, at most *one stop*" } ] },
+    { "at": "g1", "split": [1.15, 1], "blocks": [
+        { "type": "graph", "id": "map", "nodes": [...], "edges": [...] },
+        { "type": "text", "text": "Fly from *0* to *3*" } ] },
+    { "at": "q1", "split": [1.15, 1], "blocks": [
+        { "type": "graph", "id": "map", "cues": [ { "do": "route", "at": "r1", "path": [0, 1, 2, 3], "tone": "bad" } ] },
+        { "type": "question", "prompt": "...", "options": ["400", "700", "600", "No route"], "answer": 1, "trap": 0 } ] }
+  ]
+}
+```
+
+**style**: `look` `paper` (light, warm, the default) or `ink` (dark); `brand` (top left; `false` hides it),
+`mark` (two letters in the badge), `tag` (top right), `captions: false` (no burned-in captions),
+`karaoke: false` (captions without the spoken word lit).
+
+**shots**: each starts when the voice reaches its line `at` (the first shot starts at 0) and lasts until the
+next shot. A shot holds one to three `blocks`; `split` sets their shares (`[1.2, 1]`), `layout` forces `"row"`
+or `"column"` (default: side by side on 16:9, stacked on 9:16, 1:1 and 4:5), `light` picks the backdrop light's
+hue (`accent`, `warm`, `good`, `bad`, `cool`, `gold`, `violet`; default: the palette's lights in turn). A shot
+of one block can be written flat: `{ "at": "e1", "type": "end", "title": "..." }`.
+
+**blocks**: `type`, the block's fields (section 5), optional `id`, `cues` and `weight`. A block whose `id`
+appears in the next shot is **carried**: it glides to its new box and keeps everything already on it (routes
+flown, badges, values). In the later shot write only `{ "type": "graph", "id": "map" }` plus any new `cues`; the
+fields come from its first shot. A carried block must be in consecutive shots, and its box should keep the
+same share (`split`) in each, or it is scaled down with all its text (the engine warns below 85%).
+
+**cues**: `{ "do": "<cue>", "at": "<time reference>", ...params }`. Each block's cues are in section 5.
+
+## 3. Time references
+
+| Reference | Means |
+|---|---|
+| `"q2"` | the moment the voice starts line q2 |
+| `"q2:seven hundred"` | when the voice says that phrase in q2 (from its position in the `say` text) |
+| `"q2@0.6"` | 60% of the way through q2's voice |
+| `"q2.start"` `"q2.vEnd"` `"q2.end"` | the line's slot start, the end of its voice (`.think` too), the slot end |
+| `"q2:phrase +0.3"` | any of them with an offset in seconds (a space before the sign) |
+
+The phrase is matched in `say`, lower-cased: write the phrase as spoken ("seven hundred", not "700"). A cue
+never fires before its block has landed, so a cue at the line start of the block's own shot waits for the
+entrance. Errors name the line, list the line ids, and quote the `say` text.
+
+## 4. Frames, layout and safe areas
+
+| Frame | Size | Content area (safe area minus brand row and captions) |
+|---|---|---|
+| 16:9 | 1920x1080 | 96 px from the sides, 80 top, 72 bottom; captions in a 150 px band |
+| 9:16 | 1080x1920 | 72 left, **120 right, 150 top, 430 bottom** (the platform draws its buttons and title there); captions 190 px band |
+| 1:1, 4:5 | 1080x1080, 1080x1350 | 72 px sides, 64 top, 60 bottom |
+
+Sizes scale with `--u` (1 at 1080 on the frame's short side), so a block looks the same on every frame;
+`legibility.py` measures text on the short side too. Every text is at least 28 px; a block that must shrink
+its text to fit stops at its floor and warns. The editor and `motion_check --aspect 9:16` preview a film at
+another frame; the render size always comes from the script (re-voice after changing `meta.width/height`).
+
+Block weights (how much of a shot a block takes when no `split` is given) are listed with each block: a graph
+takes 1.5 to a text's 1 in a column, for example.
+
+## 5. Blocks
+
+Text fields take rich text: `*marked words*` (a highlighter stroke when the voice says them), `` `code` ``,
+`x^2` and `n^(k+1)` (superscripts). A `value` field takes a number or a dataset reference (section 6). `rows`
+takes inline rows or `{"from": "set", "x": "col", "y": "col", "sort": "desc", "limit": 6}`.
+
+### title
+
+| Field | Type | |
+|---|---|---|
+| `kicker` | text | small capitals above, e.g. "DAILY QUESTION · LC 787" |
+| `title` (required) | text | the headline; *word* marks a highlight |
+| `sub` | text | one line under it |
+| `align` | enum: left, center | default left |
+
+No cues. Default weight: row 1, column 0.9.
+
+### text
+
+| Field | Type | |
+|---|---|---|
+| `text` (required) | text | the statement; *word* marks a highlight |
+| `kicker` | text |  |
+| `chips` | list | small pills under it, e.g. ["O(k·E) time", "O(n) space"] |
+| `font` | enum: serif, sans | default serif |
+| `size` | enum: xl, l, m | default l |
+| `align` | enum: left, center |  |
+
+Cues: `chips` shows the chips (instead of right after the words); `mark` sweeps the highlighter over the *marked* words (instead of when the voice says the first one). Default weight: row 1, column 1.
+
+### steps
+
+| Field | Type | |
+|---|---|---|
+| `items` (required) | list | one step each: "Title" or "Title \| a short note" |
+| `title` | text | a small heading above the steps |
+
+Cues: `show` reveals the next step and makes it current (`"n": 3` picks one, counting from 1). Without `show` cues every step enters at the start, staggered. More than five steps in a wide box flow into two columns. Default weight: row 1.1, column 1.3.
+
+### compare
+
+| Field | Type | |
+|---|---|---|
+| `left` (required) | json | {"title": "Brute force", "body": "Try every route", "chip": "O(n^(k+1))", "tone": "bad"} |
+| `right` (required) | json | the same shape |
+| `winner` | enum: left, right | gets a stamp on the "winner" cue |
+| `stamp` | text | the winner stamp text, default "✓ BETTER" |
+
+Cues: `right` brings in the right card (otherwise both enter together); `winner` stamps the winner (`"side": "left"` or the block's `winner`). Default weight: row 1.2, column 1.2.
+
+### end
+
+| Field | Type | |
+|---|---|---|
+| `title` (required) | text | the last line, e.g. "Try it before tomorrow's answer" |
+| `mark` | text | two letters in the badge (default: style.mark) |
+| `handle` | text | e.g. "@kaimorihq" |
+| `cta` | text | a pill, e.g. "Follow for a question a day" |
+
+No cues. Default weight: row 1, column 1.
+
+### stat
+
+| Field | Type | |
+|---|---|---|
+| `value` (required) | value | a number, or "=set.column:max" from a dataset |
+| `from` | number | count up from this (default 0) |
+| `format` | text | int, 0.0, pct, compact, x, money, money:₹, time |
+| `prefix` | text |  |
+| `suffix` | text | e.g. " fps" |
+| `label` | text | what the number is |
+| `kicker` | text |  |
+| `delta` | json | {"text": "+12% vs last week", "tone": "good"} |
+| `spark` | json | a small trend line: [3, 5, 4, 8] or {"from": "set", "x": "day", "y": "n"} |
+| `align` | enum: left, center |  |
+
+Cues: `count` counts up on that phrase (otherwise at entry; `"d": 1.3` seconds); `delta` shows the delta chip. Default weight: row 1, column 1.
+
+### bars
+
+| Field | Type | |
+|---|---|---|
+| `rows` (required) | rows | [{"label": "GSAP", "value": 7}] or {"from": "set", "x": "kit", "y": "fps", "sort": "desc"} |
+| `title` | text |  |
+| `unit` | text | shown after the title, e.g. "frames/s" |
+| `format` | text |  |
+| `highlight` | text | a label (or "max"/"min") drawn in the accent; the rest go neutral |
+| `orient` | enum: auto, h, v |  |
+| `max` | number | the scale end (default: the largest value) |
+| `target` | json | {"value": 30, "label": "real time"}: a dashed line |
+
+Cues: `highlight` lights one bar and greys the rest (`"label": "max"`, `"min"` or a row label); `target` draws the target line. Default weight: row 1.3, column 1.4.
+
+### line
+
+| Field | Type | |
+|---|---|---|
+| `rows` (required) | rows | [{"label": "Mon", "value": 3}] or {"from": "set", "x": "day", "y": "n"} |
+| `title` | text |  |
+| `unit` | text |  |
+| `format` | text |  |
+| `area` | bool | shade under the line (default true) |
+| `min` | number |  |
+| `max` | number |  |
+
+Cues: `annotate` puts a dot, a stem and a note on one point (`"x": "Fri"`, `"text": "peak: 6"`, `"tone": "good"`). Default weight: row 1.4, column 1.3.
+
+### ring
+
+| Field | Type | |
+|---|---|---|
+| `value` (required) | value | a number or "=set.col:agg" |
+| `total` | value | the whole (default 100) |
+| `label` | text |  |
+| `format` | text | default pct of total |
+| `tone` | enum: accent, warm, good, bad, cool, gold, violet |  |
+
+No cues. Default weight: row 1, column 1.
+
+### question
+
+| Field | Type | |
+|---|---|---|
+| `prompt` (required) | text | the question; *word* marks a highlight |
+| `options` (required) | list | 2 to 4 answers |
+| `answer` (required) | number | index of the right option (0 = first) |
+| `trap` | number | index of the tempting wrong option (marked ✗ on reveal) |
+| `notes` | list | one short note per option, shown on reveal (e.g. "2 stops") |
+| `letters` | bool | A B C D badges (default true) |
+
+Cues: `pick` borders an option and badges it (`"n": 0`, `"note": "cheapest?"`): the tempting answer; `think` places the countdown (`"secs": 3`; otherwise it runs in the first `think` pause of its shot); `reveal` marks the answer green and the trap red with their notes. Default weight: row 1.2, column 1.25.
+
+### graph
+
+| Field | Type | |
+|---|---|---|
+| `nodes` (required) | json | [{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional |
+| `edges` (required) | json | [[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"}) |
+| `directed` | bool | arrowheads (default true) |
+| `src` | text | node id flagged FROM |
+| `dst` | text | node id flagged TO |
+
+Cues: `route` flies a token along a path and colours it (`"path": [0, 1, 3]`, `"tone": "good"`, `"hop": 0.5` seconds per edge, `"note": "✓"`, `"chip": false` to skip the "0 → 1 → 3 = 700" chip under the graph); `focus` rings nodes for `"hold"` seconds (`"nodes": [1, 2]`, `"tone": "bad"`); `clear` returns every edge to neutral. Default weight: row 1.3, column 1.5.
+
+### code
+
+| Field | Type | |
+|---|---|---|
+| `code` (required) | code | the code, as one string with \n or a list of lines |
+| `title` | text | the file name in the header, e.g. "solution.cpp" |
+
+Cues: `focus` moves the highlight bar (`"lines": [5, 7]` for a range, or `"line": 4`). Default weight: row 1.4, column 1.5.
+
+### array
+
+| Field | Type | |
+|---|---|---|
+| `values` (required) | list | the cells, e.g. [2, 7, 11, 15] |
+| `name` | text | shown before the cells, e.g. "nums" |
+| `index` | bool | index numbers under the cells (default true) |
+
+Cues: `point` places or moves a named pointer (`"name": "i"`, `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to`; `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`); `clear` un-tints every cell. Default weight: row 1, column 0.9.
+
+
+## 6. Data
+
+```json
+"data": { "speeds": "data/render-speed.csv", "facts": "data/facts.csv", "week": [ {"day": "Mon", "solved": 2} ] }
+```
+
+A dataset is a CSV with a header row (quoted fields and commas inside quotes are fine; numbers become
+numbers), a JSON array of rows, or rows written inline. Paths are relative to `source/` (no URLs, no `..`).
+
+| Reference | Value |
+|---|---|
+| `"=speeds.fps:max"` | the column's max (also `sum avg min first last count`; default `last`) |
+| `"=facts.value[fact=gates]"` | the column in the first row where `fact` is `gates` |
+
+Charts take `rows`: `{"from": "speeds", "x": "kit", "y": "fps", "sort": "desc", "limit": 8}`.
+
+**The narration follows the data.** Write `script.template.json` with the same references in double braces
+and generate `script.json` from it:
+
+```json
+{"id": "d4", "cap": "Fastest: Motion Canvas, about {{speeds.fps:max}} frames a second.",
+             "say": "The fastest is Motion Canvas, at about {{speeds.fps:max}} frames a second."}
+```
+
+```bash
+python3 $S/motion_fill.py --project .          # cap gets "10", say gets "ten"; "|0.0", "|int", "|pct" format it
+python3 $S/motion_fill.py --project . --check  # exit 1 when script.json is stale against the template or the data
+python3 $S/voice.py --project . --emit source/timing.js   # re-speaks only the changed lines
+```
+
+In `say` a number is spelled out ("ten thousand eight hundred", "zero point six", "seventy two percent");
+`|digits` keeps digits. A sentence that now starts with a number gets its capital back.
+
+## 7. Look, themes and contrast
+
+`engine/look.js` is the one place colours and sizes are decided. `paper` and `ink` carry the same keys as a
+registry theme (surfaces `bg bg2 deep panel panel2 line line2`, text `text muted dim`, fills `accent warm good
+bad cool gold violet`, inks `accentInk ...`, on-fills `onAccent ...`, `lights`, `shadow`), so
+`theme.py emit <id> --format global --out source/theme.js` swaps in any of the 30 themes unchanged.
+
+The backdrop is one half-resolution canvas: a gradient, a soft light per shot (cross-faded over a second at
+each shot change), a vignette toward `deep`, and still grain; the content area breathes very slowly. Light
+darkens a light ground and brightens a dark one, so at build the engine draws the backdrop for every shot,
+finds the worst ground under the content, and pushes any ink under 4.6:1 there toward black or white until it
+holds. `motion_check` lists each change (`note accentInk #AA4629 -> #923c24`). Text on cards keeps the
+palette's own colours.
+
+## 8. The editor
+
+`source/editor.html` (served from the project folder, so the narration plays) shows the clip with a scrubber
+and a panel of every shot and block: each field is an input typed from the block's definition (text, number,
+yes/no, a list, JSON for nodes and rows), plus the shot's line, split and layout, and the style. Edits rebuild
+the clip within a quarter second; build errors and warnings show at the top of the panel; Undo steps back.
+The frame buttons preview 16:9, 9:16, 1:1 and 4:5. "Save film.json" downloads the edited file and "Copy JSON"
+copies it: put it in `source/film.json`, then lint, re-shoot the stills and re-render. A carried block shows
+only its cues (its fields are edited in the shot where it first appears).
+
+## 9. Recipes
+
+**A question Short (9:16, ~50 s)**: hook title (1 line) → the subject carried for two lines while a text block
+beside it changes (what the input means, the rule) → the subject + a `question` with `think: 3` on the asking
+line → `pick` the tempting option and fly its route in `bad` on the next line, `focus` what makes it wrong, fly
+the right route in `good`, `reveal` on "the answer is" → a `text` + `array` (or `code`) shot for why → `end`.
+`assets/examples/question-short/`.
+
+**A data clip (16:9, ~50 s)**: `title` + `stat` (count of the dataset) → `text` with chips → `bars` carried
+for three lines with `highlight` on the spoken names → a big `stat` → `stat` + `steps` (two columns) → two
+`stat`s → `text` → `end`. Every number from `data/`, the narration from `script.template.json`.
+`assets/examples/data-clip/`.
+
+**Before and after**: `compare` with `right` on the second option's name and `winner` on the verdict.
+
+**A code walkthrough**: one `code` block, `focus` cues on the phrases that name each line ("copy the row",
+"relax every flight"); keep lines under about 60 characters on 16:9 and 40 on 9:16.
+
+**A weekly metric**: `line` carried from a full-width shot into a `line` + `ring` shot only with the same
+`split` in both (`assets/examples/gallery/`).
+
+## 10. Adding a block
+
+When the library lacks a shape (a tree, a grid, a timeline), add a block in a new file, e.g.
+`source/engine/blocks-tree.js`, loaded with a `<script>` tag after `engine/blocks-dsa.js`:
+
+```js
+(function () {
+  const M = window.M;
+  if (!M || !M.tl) return;
+  M.block('tree', {
+    fields: { nodes: { type: 'json', required: true, help: '[{"id": 1, "parent": null}, ...]' } },
+    cues: ['visit'],
+    weight: { row: 1.3, column: 1.4 },
+    build(c) {                          // c: {el, box: {w, h}, props, u, P, shot, cues, time(), value(), rows(), spoken()}
+      const { el, box, props: p, u, P } = c;
+      // build DOM/SVG inside el, sized from box; every text >= LOOK.TYPE.min * u
+      let landed = 0;
+      return {
+        enter(t0) { /* M.fromTo(...) the entrance at t0; set landed */ },
+        cues: { visit: (cue, t1) => { /* M.to(...) at Math.max(t1, landed) */ } },
+      };
+    },
+  });
+})();
+```
+
+Use `M.to`, `M.fromTo`, `M.set` and `M.init` (never raw `gsap.to`): they record each element and property, so
+`motion_check` finds overlapping tweens. Give hidden things `display: none` until they show if they would
+otherwise take layout room. Put the styles in `styles.css` under `.blk-tree`. Add it to the editor for free:
+the panel is generated from `fields`. If it is good, add it to this skill (and to the gallery) rather than
+keeping it in one film.
+
+## 11. When something is wrong
+
+| Symptom | Cause and fix |
+|---|---|
+| `the phrase "..." is not in its say text` | the phrase must be in `say` as spoken; re-voice after editing `say` |
+| `block id "x" reappears after a gap` | a carried block must be in consecutive shots; give the later one a new id |
+| `"x" is carried into a box 56% of its first one` | same `split` share in every shot it is in |
+| `does not fit its box even at 28 px` | shorten the text, or give the block more of the shot (`split`) |
+| `outside the safe area` on 9:16 | content stays out of the bottom 430 px and right 120 px; shorten lines |
+| `overlapping tweens on ...` | two cues change the same thing at once; move one later |
+| `nothing on screen changes` on a long line | add a cue on that line, or start a shot there |
+| text fails contrast only in a cue still | the still caught a fade; motion_check's cue times wait for motion to settle |
+| page shows "film.json could not be read" | open it through `python3 -m http.server`, not `file://` |

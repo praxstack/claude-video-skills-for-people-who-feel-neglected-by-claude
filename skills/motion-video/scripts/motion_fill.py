@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""motion_fill.py: put the numbers from the clip's datasets into the narration, so a revised CSV changes what is
+said as well as what is drawn.
+
+script.template.json is script.json with references where numbers go, the same references film.json uses:
+    {{speeds.fps:max}}           dataset.column:aggregate (sum avg min max first last count)
+    {{speeds.fps[kit=gsap]}}     the column in the first row where kit is gsap
+    {{speeds.fps:max|0.0}}       with a format (int, 0.0, pct, pct0.0, compact, x, money, money:X, time)
+In `cap` a number is written with its format (default: whole numbers as is, else one decimal under 10 and
+none above, like the blocks draw it). In `say` it is spelled out
+in words for the voice ("ten thousand eight hundred", "zero point six"); `|digits` keeps digits there.
+The datasets are the ones source/film.json lists under "data" (paths relative to source/).
+
+Usage:
+  python3 motion_fill.py --project .            write script.json from script.template.json
+  python3 motion_fill.py --project . --check    exit 1 if script.json is not what the template and data give
+  then re-voice: python3 voice.py --project . --emit source/timing.js   (only changed lines are re-spoken)
+"""
+import argparse
+import csv
+import json
+import os
+import re
+import sys
+
+REF = re.compile(r"\{\{\s*([A-Za-z0-9_-]+)\.([^:\[\]|}]+?)(?::(sum|avg|min|max|first|last|count)|\[([^=\]]+)=([^\]]+)\])?"
+                 r"\s*(?:\|\s*([^}]+?))?\s*\}\}")
+NUM = re.compile(r"^-?\d+(\.\d+)?([eE][+-]?\d+)?$")
+
+
+def cell(x):
+    v = str(x if x is not None else "").strip()
+    if v and NUM.match(v.replace(",", "")):
+        return float(v.replace(",", ""))
+    return v
+
+
+def load_sets(source):
+    film_path = os.path.join(source, "film.json")
+    with open(film_path, encoding="utf-8") as f:
+        film = json.load(f)
+    sets = {}
+    for name, src in (film.get("data") or {}).items():
+        if isinstance(src, list):
+            sets[name] = [{k: cell(v) if isinstance(v, str) else v for k, v in r.items()} for r in src]
+            continue
+        if not isinstance(src, str) or re.match(r"^[a-z]+:|^/", src, re.I) or "../" in src:
+            sys.exit(f"film.json data.{name}: give a relative path inside source/ or inline rows")
+        p = os.path.join(source, src)
+        with open(p, encoding="utf-8", newline="") as f:
+            if p.lower().endswith(".json"):
+                sets[name] = json.load(f)
+            else:
+                sets[name] = [{k.strip(): cell(v) for k, v in row.items()} for row in csv.DictReader(f)]
+    return sets
+
+
+def value(sets, name, col, agg, key, want, where):
+    if name not in sets:
+        sys.exit(f"{where}: no dataset '{name}' (film.json data has: {', '.join(sets) or 'none'})")
+    rows = sets[name]
+    if rows and col not in rows[0]:
+        sys.exit(f"{where}: dataset '{name}' has no column '{col}' (columns: {', '.join(rows[0])})")
+    if key:
+        for r in rows:
+            if str(r.get(key.strip())).strip() == want.strip() or (isinstance(r.get(key.strip()), float) and cell(want) == r.get(key.strip())):
+                return r[col]
+        sys.exit(f"{where}: no row in '{name}' where {key} = {want}")
+    vals = [r[col] for r in rows if isinstance(r.get(col), float)]
+    if not vals:
+        sys.exit(f"{where}: column '{col}' of '{name}' has no numbers")
+    agg = agg or "last"
+    return {"sum": sum(vals), "avg": sum(vals) / len(vals), "min": min(vals), "max": max(vals),
+            "first": vals[0], "last": vals[-1], "count": float(len(vals))}[agg]
+
+
+def fmt_num(v, fmt):
+    """The same formats as M.fmtNum in engine/core.js."""
+    if not isinstance(v, float):
+        return str(v)
+    dec = re.match(r"^(?:pct)?0\.(0+)$", fmt or "")
+    if fmt == "int":
+        return f"{round(v):,}"
+    if dec and not fmt.startswith("pct"):
+        return f"{v:,.{len(dec.group(1))}f}"
+    if fmt == "pct":
+        return f"{round(v):,}%"
+    if dec:
+        return f"{v:,.{len(dec.group(1))}f}%"
+    if fmt == "x":
+        return f"{v:,.{1 if v < 10 else 0}f}x"
+    if fmt == "compact":
+        a = abs(v)
+        return f"{v / 1e9:,.1f}B" if a >= 1e9 else f"{v / 1e6:,.1f}M" if a >= 1e6 else f"{v / 1e3:,.1f}k" if a >= 1e4 else f"{round(v):,}"
+    if fmt and fmt.startswith("money"):
+        return (fmt.split(":", 1)[1] if ":" in fmt else "$") + f"{round(v):,}"
+    if fmt == "time":
+        s = round(v)
+        return f"{s // 60}:{s % 60:02d}"
+    if v == int(v):
+        return f"{int(v):,}"
+    return f"{v:,.{1 if abs(v) < 10 else 0}f}"
+
+
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen " \
+       "seventeen eighteen nineteen".split()
+TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def int_words(n):
+    if n < 0:
+        return "minus " + int_words(-n)
+    if n < 20:
+        return ONES[n]
+    if n < 100:
+        return TENS[n // 10] + ("" if n % 10 == 0 else " " + ONES[n % 10])
+    if n < 1000:
+        return ONES[n // 100] + " hundred" + ("" if n % 100 == 0 else " " + int_words(n % 100))
+    for size, word in ((10 ** 9, "billion"), (10 ** 6, "million"), (1000, "thousand")):
+        if n >= size:
+            return int_words(n // size) + " " + word + ("" if n % size == 0 else " " + int_words(n % size))
+    return str(n)
+
+
+def words(v, fmt):
+    """A number as the voice should say it, after the same rounding the format applies."""
+    if not isinstance(v, float):
+        return str(v)
+    shown = fmt_num(v, fmt or "auto")
+    suffix = ""
+    if shown.endswith("%"):
+        suffix, shown = " percent", shown[:-1]
+    elif shown.endswith("x") and fmt == "x":
+        suffix, shown = " times", shown[:-1]
+    elif fmt and fmt.startswith("money") and not shown[0].isdigit() and shown[0] != "-":
+        shown = shown[1:]
+        suffix = " dollars" if fmt == "money" else ""
+    scale = ""
+    if fmt == "compact" and shown[-1] in "kMB":
+        scale = {"k": " thousand", "M": " million", "B": " billion"}[shown[-1]]
+        shown = shown[:-1]
+    s = shown.replace(",", "")
+    neg = s.startswith("-")
+    s = s.lstrip("-")
+    whole, _, frac = s.partition(".")
+    out = int_words(int(whole or 0))
+    if frac:
+        out += " point " + " ".join(ONES[int(d)] for d in frac)
+    return ("minus " if neg else "") + out + scale + suffix
+
+
+def fill(text, sets, where, spoken):
+    def sub(m):
+        name, col, agg, key, want, fmt = m.groups()
+        v = value(sets, name, col.strip(), agg, key, want, where)
+        if spoken and fmt != "digits":
+            return words(v, fmt)
+        return fmt_num(v, "auto" if fmt in (None, "digits") else fmt)
+    return REF.sub(sub, text)
+
+
+def build(project, template):
+    with open(template, encoding="utf-8") as f:
+        sc = json.load(f)
+    sets = load_sets(os.path.join(project, "source"))
+    for ln in sc.get("lines", []):
+        for k in ("cap", "say"):
+            if isinstance(ln.get(k), str):
+                ln[k] = fill(ln[k], sets, f"script line {ln.get('id')} {k}", spoken=(k == "say"))
+                if k == "say":  # a sentence that now starts with a spelled-out number starts with a capital
+                    ln[k] = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), ln[k])
+                if "{{" in ln[k]:
+                    sys.exit(f"script line {ln.get('id')} {k}: a reference was not understood: {ln[k]}")
+    return sc
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--project", default=".")
+    ap.add_argument("--template", default="script.template.json")
+    ap.add_argument("--out", default="script.json")
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    root = os.path.abspath(a.project)
+    tpl = os.path.join(root, a.template)
+    if not os.path.exists(tpl):
+        sys.exit(f"{a.template} not found: copy script.json to it and put {{{{set.col:agg}}}} where numbers go")
+    sc = build(root, tpl)
+    text = json.dumps(sc, ensure_ascii=False, indent=1) + "\n"
+    out = os.path.join(root, a.out)
+    if a.check:
+        try:
+            cur = json.load(open(out, encoding="utf-8"))
+        except (OSError, ValueError):
+            cur = None
+        if cur != sc:
+            print(f"{a.out} is stale: the template or the data changed. Run motion_fill.py, then voice.py.")
+            sys.exit(1)
+        print(f"{a.out} matches the template and the data")
+        return
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
+    n = sum(len(REF.findall(json.dumps(ln))) for ln in json.load(open(tpl, encoding="utf-8")).get("lines", []))
+    print(f"wrote {a.out}: {n} references filled from {', '.join(load_sets(os.path.join(root, 'source')))}")
+
+
+if __name__ == "__main__":
+    main()

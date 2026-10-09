@@ -4,6 +4,7 @@
 It reads the text with an offline OCR model (RapidOCR, whose models ship inside the pip wheel), then measures
 each text box itself, so the numbers do not depend on what the OCR thinks the words are:
   size      the cap height of the glyphs (the tallest glyph standing on the baseline), converted to a font size at 1080p
+            (on the frame's short side, so a 1080x1920 Short is measured like a 1920x1080 film)
             (Inter and JetBrains Mono caps are 0.727 em; measured to within 1 px from 12 to 36 px on 1080p
             frames; a 480p draft still is about 2.3x coarser, so check close calls on a full-size still). A text with
             no tall glyph at all ("src =") is measured by its x-height instead (0.56 em)
@@ -180,7 +181,7 @@ def check(paths, min_px, min_cr, min_cr_large=None, large_px=32, conf_min=0.7, c
     for p in paths:
         img = cv2.imread(p)[:, :, ::-1].astype(np.float64)
         L = lum(np, img)
-        scale = 1080.0 / img.shape[0]
+        scale = 1080.0 / min(img.shape[0], img.shape[1])  # the short side: a 9:16 Short is 1080 wide
         res, _ = eng(p)
         items = []
         for box, txt, conf in res or []:
