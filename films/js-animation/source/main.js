@@ -10,7 +10,10 @@ window.renderFrame = (t) => { drawFrame(CTX, t); };
 if (!/render/.test(location.search)) {
   window.READY.then(() => {
     const q = new URLSearchParams(location.search), t0 = performance.now() / 1000 - (+q.get('t') || 0);
-    const audio = new Audio('../pip-cheapest-flights.mp4'); let started = false;
+    // the rebuilt soundtrack when there is one (audio.py, then voice.py), else the delivered film's
+    const sources = ['build/mix.wav', 'build/voice.wav', '../pip-cheapest-flights.mp4'];
+    const audio = new Audio(sources.shift()); let started = false;
+    audio.onerror = () => { if (sources.length) { audio.src = sources.shift(); if (started) audio.play(); } };
     CANVAS.onclick = () => { if (!started) { started = true; audio.currentTime = performance.now() / 1000 - t0; audio.play(); } };
     const loop = () => { drawFrame(CTX, performance.now() / 1000 - t0); requestAnimationFrame(loop); };
     loop();

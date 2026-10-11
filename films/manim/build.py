@@ -27,6 +27,26 @@ def need_voice():
                  "run: python make_voice.py <kokoro-v1.0.onnx> <voices-v1.0.bin>")
 
 
+FONTS = ["Inter", "Inter Display", "DejaVu Sans Mono"]  # FONT, DISPLAY and MONO in lc787.py
+
+
+def need_fonts():
+    # Pango quietly swaps in another face when a family is missing, which shifts every tightly placed label
+    try:
+        import manimpango
+        have = set(manimpango.list_fonts())
+    except ImportError:
+        try:
+            out = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True).stdout
+        except FileNotFoundError:
+            return
+        have = {f.strip() for line in out.splitlines() for f in line.split(",")}
+    missing = [f for f in FONTS if f not in have]
+    if missing:
+        sys.exit(f"fonts missing: {', '.join(missing)}. Install Inter, which includes Inter Display "
+                 "(https://rsms.me/inter/), and DejaVu Sans Mono (https://dejavu-fonts.github.io/)")
+
+
 def render(sc):
     # a separate media dir per scene avoids races on Manim's shared text cache
     cmd = ["manim", *qual, "--media_dir", os.path.join(MEDIA, f"m_{sc}"), "lc787.py", sc]
@@ -58,6 +78,7 @@ if __name__ == "__main__":
     os.makedirs(os.path.join(HERE, "build"), exist_ok=True)
     if "--join-only" not in sys.argv:
         need_voice()
+        need_fonts()
         with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
             for sc, code, err in ex.map(render, SCENES):
                 print(sc, "ok" if code == 0 else "FAILED")
