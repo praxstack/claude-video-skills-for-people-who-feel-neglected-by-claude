@@ -38,3 +38,12 @@ films/revideo/source/captions.srt
 films/motion-canvas/source/src/timeline.json
 films/motion-canvas/source/src/captions.srt
 films/motion/*/source/timeline.json
+# render caches tools write inside a project (the folders the skills' vstate.py treats as caches), e.g. Manim's media/
+films/**/media/
+films/**/renders/
+films/**/segments/
+films/**/snapshots/
+films/**/.vite/
+films/**/.parcel-cache/
+films/**/.hyperframes/
+films/**/.cache/
