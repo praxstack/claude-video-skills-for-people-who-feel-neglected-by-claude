@@ -12,6 +12,8 @@ Hard checks (fail the qa gate):
   moving-text every text in the moving film (on a 4 fps grid, any length of film) meets the
               text rule unless it is moving: a text under 26 px or 4.5:1 for 0.5 s or more fails. Chapter cards, panels
               and anything between the review stills are covered; a pop, fade or fly-through shorter than that is motion
+  inputs-unchanged  the final, timing.json and timeline.json end the run as they started it (a mix or re-voice
+              finishing meanwhile would leave the report vouching for a file the checks never saw)
 Soft checks (warnings in the report):
   chapter-entry  when each chapter's first line starts, its subject is already on screen (the picture holds at
               least 60% of the detail it has a second later); otherwise the voice talks over an empty or arriving frame
@@ -19,7 +21,7 @@ Soft checks (warnings in the report):
   length      inside the format's target length
 
 Also writes qa/contact-sheet.png (the whole film at a glance) and qa/stills/*.jpg (one frame per chapter
-plus the longest beats). Look at them: the qa gate needs `vstate.py attest qa "<what you saw>"`.
+plus the longest beats; QA fails if ffmpeg cannot write one). Look at them: the qa gate needs `vstate.py attest qa "<what you saw>"`.
 
 Usage:
   python3 qa.py --project . [--video out/<slug>.mp4] [--waive flicker="frames 1203-1205 are an intended flash cut"]
@@ -55,8 +57,20 @@ def sha(path, n=16):
     return h.hexdigest()[:n]
 
 
+UNWRITTEN = {}   # file name -> why ffmpeg could not write it (the contact sheet, a still); main() fails QA on any
+
+
 def run(cmd):
-    return subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    # a pass over the picture (blackdetect, freezedetect) reports only what it found: one that could not read the
+    # film would find nothing and read as a pass, so it stops QA instead
+    if r.returncode and "-an" in cmd and cmd[-3:] == ["-f", "null", "-"]:
+        raise SystemExit(f"qa.py: ffmpeg could not run {cmd[cmd.index('-vf') + 1]} over the film (exit {r.returncode}): "
+                         f"{r.stderr.strip()[-400:]}")
+    if r.returncode and cmd[0] == "ffmpeg" and cmd[-1] != "-":
+        err = " / ".join(x for x in r.stderr.replace(cmd[-1], os.path.basename(cmd[-1])).splitlines() if x.strip())
+        UNWRITTEN[os.path.basename(cmd[-1])] = f"exit {r.returncode}: {err[-200:]}"
+    return r
 
 
 def probe(path):
@@ -117,21 +131,30 @@ def intervals(err, key):
     return list(zip(starts, ends + [None] * (len(starts) - len(ends))))
 
 
-def frames_gray(path, w=160, h=90):
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={w}:{h},format=gray", "-f", "rawvideo", "-"],
-                         stdout=subprocess.PIPE)
-    size = w * h
+def frames_rgb(path, w=160, h=90):
+    """Every frame, small, in colour: a one-frame flash of another hue at the same brightness is a flash too."""
+    import tempfile
+    log = tempfile.TemporaryFile()  # a file, not a pipe: a long error log must not stall ffmpeg while frames are read
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={w}:{h},format=rgb24", "-f", "rawvideo", "-"],
+                         stdout=subprocess.PIPE, stderr=log)
+    size, n = w * h * 3, 0
     while True:
         b = p.stdout.read(size)
         if len(b) < size:
             break
+        n += 1
         yield np.frombuffer(b, dtype=np.uint8).astype(np.int16)
-    p.wait()
+    if p.wait() or not n:  # a film ffmpeg could not read has no flashes to find; that is not a pass
+        log.seek(0)
+        err = log.read().decode(errors="replace")
+        raise SystemExit(f"qa.py: ffmpeg could not read the film's frames for the flicker check (exit {p.returncode}, "
+                         f"{n} frames): {err.strip()[-400:]}")
+    log.close()
 
 
 def flicker(path, fps, thr=6.0):
     hits, f0, f1, i = [], None, None, 0
-    for f2 in frames_gray(path):
+    for f2 in frames_rgb(path):
         if f0 is not None:
             d01, d12, d02 = (np.abs(f1 - f0).mean(), np.abs(f2 - f1).mean(), np.abs(f2 - f0).mean())
             if d01 > thr and d12 > thr and d02 < 0.35 * min(d01, d12):
@@ -214,7 +237,15 @@ def main():
     st = json.load(open(os.path.join(root, ".video-state.json")))
     cfg, slug = st["config"], st["slug"]
     video = a.video or os.path.join(root, cfg.get("final", f"out/{slug}.mp4"))
-    tm = json.load(open(os.path.join(root, "timing.json")))
+    # what this run checks, hashed before it starts: the report is tied to these, so a final or a timing replaced
+    # while QA runs (a mix finishing, a re-voice) fails the run instead of being recorded as the one that was checked
+    with open(os.path.join(root, "timing.json"), "rb") as f:
+        raw = f.read()
+    tm = json.loads(raw)
+    inputs = {"video": video, "timing": os.path.join(root, "timing.json"), "timeline": os.path.join(root, "timeline.json")}
+    checked = {"video": sha(video), "timing": hashlib.sha256(raw).hexdigest()[:16]}
+    if os.path.isfile(inputs["timeline"]):
+        checked["timeline"] = sha(inputs["timeline"])
     qa = os.path.join(root, "qa")
     os.makedirs(os.path.join(qa, "stills"), exist_ok=True)
     checks = []
@@ -291,15 +322,43 @@ def main():
                                 else ln["voiceAt"] - 0.35) for ln in tm["lines"] if abs(t - ln["voiceAt"]) < 0.3), t)  # noqa: E731
     shots = [(f"ch{c['n']}-{re.sub(r'[^a-z0-9]+', '-', c['name'].lower()).strip('-')}", off_swap(c["start"] + 0.45 * (c["end"] - c["start"])))
              for c in tm["chapters"]]
+    seen = {}  # a chapter that came back (0, 1, 0 in an older timing.json) gets its own still, not the earlier one's
+    for k, (name, t) in enumerate(shots):
+        seen[name] = seen.get(name, 0) + 1
+        if seen[name] > 1:
+            shots[k] = (f"{name}-{seen[name]}", t)
     longest = sorted(tm["lines"], key=lambda ln: -ln["dur"])[:4]
     shots += [(f"line-{ln['id']}", ln["voiceAt"] + 0.7 * ln["voiceDur"]) for ln in longest]
     for name, t in shots:
         run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", video, "-frames:v", "1", "-q:v", "3",
              os.path.join(qa, "stills", f"{name}.jpg")])
+    # these are the pictures the qa gate has you look at: one ffmpeg could not write (no tile filter, a frame it could
+    # not decode, a full disk) fails QA instead of passing with nothing, or an older picture, to look at
+    made = [os.path.join(qa, "contact-sheet.png")] + [os.path.join(qa, "stills", f"{name}.jpg") for name, _ in shots]
+    absent = [os.path.relpath(f, qa) for f in made if not os.path.isfile(f) or not os.path.getsize(f)]
+    trouble = ([f"ffmpeg could not write {n} ({why})" for n, why in UNWRITTEN.items()]
+               + [f"{f} is missing or empty" for f in absent if os.path.basename(f) not in UNWRITTEN])
+    check("review-images", not trouble, "; ".join(trouble) if trouble else "the contact sheet and every still were written")
 
+    def now(k):
+        try:
+            return sha(inputs[k]) if os.path.isfile(inputs[k]) else None
+        except OSError:
+            return None
+    moved = [os.path.basename(inputs[k]) for k in checked if now(k) != checked[k]]
+    check("inputs-unchanged", not moved, (f"{', '.join(moved)} changed while QA ran; run qa.py again" if moved
+                                         else "the final, timing.json and timeline.json are the ones checked"))
     hard_ok = all(c["ok"] or c.get("waived") for c in checks if c["level"] == "fail")
-    report = {"video": os.path.relpath(video, root), "video_sha": sha(video), "at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
+    try:
+        vname = os.path.relpath(video, root)
+    except ValueError:  # on Windows, a --video on another drive than the project has no relative path
+        vname = os.path.abspath(video)
+    report = {"video": vname, "video_sha": checked["video"], "at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
               "probe": p, "checks": checks, "pass": hard_ok, "voice_sync": sync}
+    # the timing this film was checked against: package.py makes the captions from it and ships the timeline
+    for k in ("timing", "timeline"):
+        if k in checked:
+            report[k + "_sha"] = checked[k]
     json.dump(report, open(os.path.join(qa, "report.json"), "w"), indent=1)
     with open(os.path.join(qa, "report.md"), "w") as f:
         f.write(f"# QA: {slug}\n\n")

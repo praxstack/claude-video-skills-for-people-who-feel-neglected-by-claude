@@ -2,7 +2,7 @@
 
 > **Claude video generation skills for people who feel neglected by Claude because of being from poor countries like India.**
 
-Ten Claude skills (a router plus one per animation tool) that turn "make me a video explaining this" into a finished, narrated MP4: a natural voice,
+Eleven Claude skills (a router plus one per animation tool) that turn "make me a video explaining this" into a finished, narrated MP4: a natural voice,
 music and sound design baked in, animation timed to the voice, checked frame by frame before it is delivered.
 All of them run the same state machine.
 
@@ -47,7 +47,7 @@ intuition through timed questions, every approach with time and space, final C++
 ## Pick a tool
 
 Start with [`explainer-video`](skills/explainer-video): it holds the shared rules, picks a tool when you do not name
-one, and hands over to the tool skill. The nine tool skills:
+one, and hands over to the tool skill. The ten tool skills:
 
 | Skill | Tool | Look the starter project ships with | Frames/s per render worker, measured here (1080p, CPU only, mostly with other renders running; a quiet machine is faster) |
 |---|---|---|---|
@@ -57,6 +57,7 @@ one, and hands over to the tool skill. The nine tool skills:
 | [`revideo-video`](skills/revideo-video) | Revideo 0.11 (TS) | Signal-orange editorial, headless render API | ~3 |
 | [`hyperframes-video`](skills/hyperframes-video) | HyperFrames 0.8 (HTML + GSAP) | Coloured chapter lighting, tilted tabletop, block mascot | ~4 |
 | [`gsap-video`](skills/gsap-video) | GSAP 3.15, one HTML page | DOM/SVG motion design, paper-plane token | ~7 |
+| [`motion-video`](skills/motion-video) | GSAP 3.15 + a block library driven by `film.json` | Claude Motion-style clips: Shorts (9:16), data clips from a CSV, 16:9/1:1/4:5, with a visual editor | ~5.5 under load, 11.7 quiet |
 | [`threejs-video`](skills/threejs-video) | Three.js r186 | 3D toy diorama on a desk at night | 0.6 (1.3 at 720p); 20 to 50x faster on a GPU |
 | [`theatrejs-video`](skills/theatrejs-video) | Theatre.js 0.7 | 2.5D neon city diorama, keyframes you can tweak in Studio | 2 to 4 |
 | [`handdrawn-js-video`](skills/handdrawn-js-video) | Canvas 2D, every frame drawn | Hand-drawn short in six styles (see Looks) | 5 to 8 |
@@ -91,7 +92,7 @@ Or from a clone:
 ```bash
 git clone https://github.com/praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude
 cd claude-video-skills-for-people-who-feel-neglected-by-claude
-./install.sh                    # all ten into ~/.claude/skills
+./install.sh                    # all eleven into ~/.claude/skills
 ./install.sh explainer-video gsap-video   # or just the ones you want
 ```
 

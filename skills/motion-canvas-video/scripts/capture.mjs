@@ -9,6 +9,7 @@
 //
 // Rendering is split into segments (default 20 s) recorded in <out dir>/segments/manifest.json. A finished
 // segment is never rendered again, so if the job is killed (crash, 2-hour cap) just run the same command again.
+// A page file edited while it renders stops it before the join (exit 4): run it again to render the current version.
 //
 // Usage:
 //   node capture.mjs --page source/index.html --out build/silent.mp4 [--fps 30] [--width 1920 --height 1080]
@@ -26,8 +27,8 @@ import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { resolveUnder } from './servepath.mjs';
-import { manifestOk, concatLine } from './segmanifest.mjs';
+import { resolveUnder, contentType } from './servepath.mjs';
+import { manifestOk, concatLine, sourceStamp } from './segmanifest.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i + 1 < argv.length && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
@@ -42,6 +43,10 @@ const WORKERS = +opt('workers', Math.max(1, Math.min(4, os.cpus().length)));
 const SEG = +opt('segment', 20), QUALITY = +opt('quality', 92), CRF = opt('crf', '20');
 const PRIME = +opt('prime', 0), MAXMIN = +opt('max-minutes', 100), WEBGL = flag('webgl');
 const MODE = opt('mode', 'auto');
+// with no worker no segment is ever rendered, and a re-run would report the same unfinished film forever
+if (!(Number.isInteger(WORKERS) && WORKERS >= 1)) { console.error(`--workers ${opt('workers')} must be a whole number of 1 or more, e.g. --workers 2`); process.exit(2); }
+// priming walks the page from the start in --prime second steps: a negative, tiny or non-number step never arrives
+if (PRIME !== 0 && !(Number.isFinite(PRIME) && PRIME >= 0.01)) { console.error(`--prime ${PRIME} must be 0 (off) or a step of at least 0.01 s, e.g. --prime 0.25`); process.exit(2); }
 
 // ------------------------------------------------------------------ playwright + chromium discovery
 async function loadChromium() {
@@ -80,10 +85,6 @@ function chromiumPath(chromium) {
 }
 
 // ------------------------------------------------------------------ tiny static server (no file:// font/CORS surprises)
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.png': 'image/png', '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.mp4': 'video/mp4',
-  '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.hdr': 'application/octet-stream', '.wasm': 'application/wasm' };
 function serve() {
   return new Promise((res) => {
     const srv = http.createServer((req, rsp) => {
@@ -92,7 +93,7 @@ function serve() {
       const p = resolveUnder(ROOT, req.url);
       if (!p) { rsp.writeHead(404); rsp.end(); return; }
       // same-origin page: no CORS header, so other pages in a browser on this machine cannot read these files
-      rsp.writeHead(200, { 'Content-Type': TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream' });
+      rsp.writeHead(200, { 'Content-Type': contentType(p) });
       fs.createReadStream(p).pipe(rsp);
     });
     srv.listen(0, '127.0.0.1', () => res(srv));
@@ -173,19 +174,13 @@ const probe = await openPage();
 const TOTAL = +opt('to', probe.info.total), FROM = +opt('from', 0);
 await probe.browser.close();
 if (!(TOTAL > FROM)) { console.error('window.TOTAL is missing or zero'); process.exit(2); }
+// a segment shorter than one frame would never move the render forward
+if (!(Math.round(SEG * FPS) >= 1)) { console.error(`--segment ${SEG} at --fps ${FPS} is shorter than one frame; give seconds, e.g. --segment 20`); process.exit(2); }
 const segDir = path.join(path.dirname(OUT), 'segments'); fs.mkdirSync(segDir, { recursive: true });
 const manPath = path.join(segDir, 'manifest.json');
 // any change to the page's files invalidates finished segments (a half-old film is worse than a slow one)
-function stamp(dir) {
-  let m = 0;
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (['node_modules', '.git', 'build', 'segments', 'stills', 'out', 'media', 'qa'].includes(e.name)) continue;
-    const p = path.join(dir, e.name);
-    m = Math.max(m, e.isDirectory() ? stamp(p) : fs.statSync(p).mtimeMs);
-  }
-  return Math.round(m);
-}
-const key = { fps: FPS, width: W, height: H, from: FROM, to: +TOTAL.toFixed(3), segment: SEG, page: path.resolve(PAGE) + (QUERY ? '?' + QUERY : ''), stamp: stamp(ROOT) };
+const stamp = sourceStamp(ROOT);
+const key = { fps: FPS, width: W, height: H, from: FROM, to: +TOTAL.toFixed(3), segment: SEG, page: path.resolve(PAGE) + (QUERY ? '?' + QUERY : ''), stamp };
 let man = null;
 try { man = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : null; } catch { man = null; }
 // a resumed manifest is accepted only if this script could have written it (see segmanifest.mjs)
@@ -196,6 +191,25 @@ if (!man || JSON.stringify(man.key) !== JSON.stringify(key)) {
   for (let a = N0, i = 0; a < N1; a += per, i++) segs.push({ i, a, b: Math.min(N1, a + per), file: `seg_${String(i).padStart(4, '0')}.mp4`, done: false });
   man = { key, segments: segs };
   for (const f of fs.readdirSync(segDir)) if (f.startsWith('seg_')) fs.unlinkSync(path.join(segDir, f));
+}
+// a setting that changes the pictures (JPEG quality, encoder CRF, grab mode, priming, WebGL, the GPU) starts the
+// segments over too: a resumed film would otherwise join segments made one way to segments made another
+const look = { quality: QUALITY, crf: String(CRF), mode: MODE, prime: PRIME, webgl: WEBGL, gpu: WEBGL && !!process.env.GPU };
+if (JSON.stringify(man.look) !== JSON.stringify(look)) {
+  if (man.segments.some((x) => x.done)) console.log('render settings changed since the last run: starting the segments over');
+  man.segments.forEach((x) => { x.done = false; });
+  for (const f of fs.readdirSync(segDir)) if (f.startsWith('seg_')) fs.unlinkSync(path.join(segDir, f));
+  man.look = look;
+}
+// a finished segment counts only while its file is there with all its frames: one deleted or cut short since the
+// last run (a cleanup, a full disk) is rendered again, instead of breaking the join or joining a damaged file
+for (const s of man.segments.filter((x) => x.done)) {
+  let n = -1;
+  try {
+    n = +execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets',
+      '-of', 'csv=p=0', path.join(segDir, s.file)], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch { n = -1; }
+  if (n !== s.b - s.a) { console.log(`${s.file} is ${!(n >= 0) ? 'missing or unreadable' : `${n} of ${s.b - s.a} frames`}: rendering it again`); s.done = false; }
 }
 const saveMan = () => { fs.writeFileSync(manPath + '.tmp', JSON.stringify(man, null, 1)); fs.renameSync(manPath + '.tmp', manPath); };
 saveMan();
@@ -232,6 +246,12 @@ await Promise.all(Array.from({ length: WORKERS }, (_, w) => worker(w)));
 srv.close();
 const left = man.segments.filter((s) => !s.done).length;
 if (left) { console.log(`stopped at the ${MAXMIN}-minute budget: ${left} segments left. Run the same command again to resume.`); process.exit(3); }
+// a page file edited while the segments rendered: workers that opened the page before and after the edit made two
+// versions of the film, so nothing is joined (the stamp in the manifest no longer matches: the next run starts over)
+if (sourceStamp(ROOT) !== stamp) {
+  console.error(`the page's files changed while it rendered, so the segments would join two versions of the film; ${OUT} was not written. Run the same command again to render the current version.`);
+  process.exit(4);
+}
 const list = path.join(segDir, 'list.txt');
 fs.writeFileSync(list, man.segments.map((s) => concatLine(path.join(segDir, s.file))).join('\n') + '\n');
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', OUT]);

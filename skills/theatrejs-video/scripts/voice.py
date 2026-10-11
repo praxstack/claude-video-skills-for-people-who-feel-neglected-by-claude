@@ -83,11 +83,14 @@ def sha256_of(path, algo="sha256"):
 
 
 def verified(path, sha256, algo="sha256"):
-    """True when the file exists and matches the digest (remembered in <file>.sha256 so it is hashed once)."""
+    """True when the file exists and matches the digest (remembered in <file>.sha256 so it is hashed once). The memory
+    is keyed on the file's inode and change time (ctime), which every write sets and neither utime nor cp -p can put
+    back, so a same-size rewrite with its old mtime is hashed again."""
     if not os.path.exists(path):
         return False
     mark = path + ".sha256"
-    stamp = f"{algo}:{sha256} {os.path.getsize(path)} {int(os.path.getmtime(path))}"
+    st = os.stat(path)
+    stamp = f"{algo}:{sha256} {st.st_size} {st.st_ino} {st.st_ctime_ns}"
     try:
         with open(mark, encoding="utf-8") as f:
             if f.read().strip() == stamp:
@@ -342,6 +345,20 @@ def build_timing(script, durs, a):
     chapters = meta.get("chapters", [])
     t = float(meta.get("intro_lead", a.intro_lead))
     out, prev_ch = [], None
+    # the seconds that place each line: a negative one would start a line while the one before is still speaking
+    opts = ("intro_lead", "chapter_gap", "lead", "pad", "outro_tail")
+    for where, src, keys in [("script meta", meta, opts), ("voice.py option", vars(a), opts)] + \
+            [(f"line {ln.get('id')}", ln, ("lead", "pad", "think", "min")) for ln in lines]:
+        for k in keys:
+            v = src.get(k)
+            if v is None or (v == "" and k in ("think", "min")):
+                continue
+            try:
+                x = None if isinstance(v, bool) else float(v)
+            except (TypeError, ValueError):
+                x = None
+            if x is None or not 0 <= x < float("inf"):
+                sys.exit(f"{where}: {k} is {v!r}; it is seconds, a number of 0 or more")
     for ln in lines:
         ch = ln.get("chapter", 0)
         if prev_ch is not None and ch != prev_ch:
@@ -428,6 +445,33 @@ def same_request(key, request):
             and key.get("lang") == request["lang"])
 
 
+def made_with(k):
+    """How a cached clip sounds: its engine and voice, speed, language, and the pause between its sentences (0 for a
+    clip from before sentence pauses, voiced as one call)."""
+    req = k.get("request") if isinstance(k.get("request"), dict) else {}
+    got = (k.get("engine"), k.get("voice"), k.get("speed"), k.get("lang"), req.get("sentence_pause") or 0)
+    return tuple(json.dumps(x) if isinstance(x, (list, dict)) else x for x in got)  # a hand-edited record still compares
+
+
+def read_key(path):
+    """A clip's cache record, or None when it is missing or unreadable (a run cut off while writing it): the line is
+    then voiced again instead of the run stopping."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            k = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return k if isinstance(k, dict) and isinstance(k.get("engine"), str) and "voice" in k else None
+
+
+def write_key(path, k):
+    """Written whole or not at all: a temporary file renamed over the record."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(k, f)
+    os.replace(tmp, path)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
@@ -468,22 +512,33 @@ def main():
     bad = [ln.get("id") for ln in script["lines"] if not valid_id(ln.get("id"))]
     if bad:
         sys.exit(f"script.json: line ids must match {ID_RE.pattern} (they name files under voice/lines/): {bad!r}")
+    # two lines with one id would share a clip, so one would speak the other's words; ids differing only in case
+    # share it too where the disk ignores case (macOS, Windows)
+    seen, twice = set(), []
+    for ln in script["lines"]:
+        k = ln["id"].lower()
+        if k in seen:
+            twice.append(ln["id"])
+        seen.add(k)
+    if twice:
+        sys.exit(f"script.json: line ids must be unique (ignoring case, as they name files under voice/lines/): {twice!r}")
     pause = a.sentence_pause if a.sentence_pause is not None else float(meta.get("sentence_pause", 0.3))
     request = {"engine": engine_name, "voice": voice, "speed": speed, "lang": lang, "sentence_pause": pause}
 
     eng, tried = (None, [])
-    durs, clips = {}, {}
+    durs, clips, made = {}, {}, {}
     for ln in script["lines"]:
         p = os.path.join(cache, f"{ln['id']}.wav")
         keyf = p + ".key"
         robotic_ok = True
-        if os.path.exists(p) and os.path.exists(keyf):
-            k = json.load(open(keyf))
+        k = read_key(keyf) if os.path.exists(p) else None
+        if k is not None:
             robotic_ok = a.allow_robotic or k.get("engine") not in ROBOTIC  # a natural run re-voices robotic clips
             if k.get("say") == ln["say"] and robotic_ok and (a.only_timing or same_request(k, request)):
                 x, _ = sf.read(p, dtype="float32")
                 clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
-                engine_used, voice_used = k["engine"], k["voice"]
+                engine_used, voice_used, speed_used = k["engine"], k["voice"], k.get("speed", speed)
+                made.setdefault(made_with(k), []).append(ln["id"])
                 continue
         if a.only_timing:
             sys.exit(f"--only-timing: no usable cached clip for {ln['id']}"
@@ -492,21 +547,30 @@ def main():
             eng, tried = pick_engine(engine_name, voice, speed, a.kokoro_dir, a.allow_robotic, lang)
             log(f"voice: {eng.name} {eng.voice_name} speed {speed}")
         x = say_line(eng, ln["say"], pause)
+        if os.path.lexists(keyf):  # the old record goes first, so a clip cut off mid-write is never paired with it
+            os.remove(keyf)
         sf.write(p, x, SR)
-        json.dump({"engine": eng.name, "voice": eng.voice_name, "speed": speed, "lang": lang, "say": ln["say"],
-                   "request": request}, open(keyf, "w"))
+        write_key(keyf, {"engine": eng.name, "voice": eng.voice_name, "speed": speed, "lang": lang, "say": ln["say"],
+                         "request": request})
         clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
-        engine_used, voice_used = eng.name, eng.voice_name
+        engine_used, voice_used, speed_used = eng.name, eng.voice_name, speed
         log(f"  {ln['id']:<14} {durs[ln['id']]:6.2f}s  {ln['say'][:60]}")
 
-    engines = sorted({json.load(open(os.path.join(cache, f"{ln['id']}.wav.key")))["engine"] for ln in script["lines"]})
+    # --only-timing takes whatever is cached, so clips left by an interrupted change of voice, speed or pause would
+    # make a narration that changes voice or pace between lines (the voice gate compares only engines)
+    if a.only_timing and len(made) > 1:
+        sys.exit("--only-timing: the cached clips were not all voiced alike, so the narration would change voice or pace "
+                 "between lines; run voice.py without --only-timing to voice them again as one. "
+                 + "; ".join(f"{', '.join(ids[:3])}{' ...' if len(ids) > 3 else ''}: {e} {v}, speed {sp}, lang {lg}, "
+                             f"sentence pause {pa}" for (e, v, sp, lg, pa), ids in made.items()))
+    engines = sorted({read_key(os.path.join(cache, f"{ln['id']}.wav.key"))["engine"] for ln in script["lines"]})
     if len(engines) > 1:
         log(f"warning: clips come from more than one engine {engines}; the voice gate fails until one engine voices "
             "every line (delete voice/lines and run again)")
 
     timing = build_timing(script, durs, a)
     timing["engine"] = engine_used if len(engines) == 1 else "mixed: " + ", ".join(engines)
-    timing["voice"], timing["speed"] = voice_used, speed
+    timing["voice"], timing["speed"] = voice_used, speed_used   # the clips' own speed (--only-timing keeps theirs)
     timing["script_hash"] = hashlib.sha256(open(spath, "rb").read()).hexdigest()[:16]
     # the hash covers what the film is made of. Fallbacks only say how a run reached its engine (a run served from
     # the cache has none), so the hash always counts them as empty: a no-op re-run keeps the hash and the render,
@@ -526,9 +590,15 @@ def main():
         track[i:i + len(x)] += x[: len(track) - i]
     peak = float(np.abs(track).max() or 1)
     track *= min(1.0, 0.89 / peak)
+    # written when its samples differ, not only when the timing does: clips re-made with the same lengths (a cleared
+    # cache, a re-recorded line) change the voice without the hash; an identical track keeps the file and its time
     nar = os.path.join(root, "voice", "narration.wav")
-    if old.get("hash") != h or not os.path.exists(nar):
-        sf.write(nar, track[: int(timing["total"] * SR)], SR)
+    new = nar + ".new.wav"
+    sf.write(new, track[: int(timing["total"] * SR)], SR)
+    if os.path.exists(nar) and sha256_of(new) == sha256_of(nar):
+        os.remove(new)
+    else:
+        os.replace(new, nar)
 
     write_if_changed(os.path.join(root, "timing.json"), json.dumps(timing, ensure_ascii=False, indent=1))
     chapters = meta.get("chapters", [])

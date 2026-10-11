@@ -16,6 +16,7 @@ kinds: whoosh, pop, chime, tick, click, thud, rise).
 """
 import argparse
 import json
+import math
 import os
 import sys
 
@@ -78,6 +79,10 @@ def piano_note(f, dur, vel, rng):
     k = min(n, int(0.05 * SR))
     y[-k:] *= np.linspace(1, 0, k)
     return vel * y
+
+
+MOODS = ("calm", "piano", "pulse", "none")
+SFX_KINDS = ("whoosh", "pop", "chime", "tick", "click", "thud", "rise")  # what sfx_kind() makes
 
 
 def mood_calm(T, rng):
@@ -219,7 +224,7 @@ def sfx_kind(kind, rng):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
-    ap.add_argument("--mood", default=None, help="calm | piano | pulse | none (default: script meta.music or calm)")
+    ap.add_argument("--mood", default=None, choices=MOODS, help="calm | piano | pulse | none (default: script meta.music or calm)")
     ap.add_argument("--seed", type=int, default=787)
     ap.add_argument("--no-whoosh", action="store_true")
     ap.add_argument("--chime", action="store_true", help="two-tone chime on every chapter change")
@@ -229,7 +234,19 @@ def main():
     root = os.path.abspath(a.project)
     tm = json.load(open(os.path.join(root, "timing.json")))
     sc = json.load(open(os.path.join(root, "script.json"), encoding="utf-8"))
-    mood = a.mood or sc["meta"].get("music", "calm")
+    mood = a.mood or sc["meta"].get("music") or "calm"
+    if mood not in MOODS:  # before any work: a typo here would otherwise stop the music step with a KeyError
+        sys.exit(f"script.json meta.music is {mood!r}; it takes one of {', '.join(MOODS)} (or pass --mood)")
+    for ln in sc["lines"]:  # the effect cues too: a misspelt kind would otherwise stop this step after the music
+        sfx = ln.get("sfx")
+        for cue in [] if sfx is None else sfx if isinstance(sfx, list) else [sfx]:
+            try:
+                ok = isinstance(sfx, list) and cue["kind"] in SFX_KINDS and math.isfinite(float(cue.get("at", 0)))
+            except (TypeError, ValueError, KeyError, AttributeError):
+                ok = False
+            if not ok:
+                sys.exit(f"script.json line {ln.get('id')}: the sfx cue {cue!r} is not one music.py makes; write "
+                         f'{{"kind": "pop", "at": 0.5}} with kind one of {", ".join(SFX_KINDS)} and at in seconds')
     T = float(tm["total"])
     n = int(T * SR)
     rng = np.random.default_rng(a.seed)
@@ -261,6 +278,9 @@ def main():
     def place(kind, at):
         s = sfx_kind(kind, rng)
         i = int(max(0, at) * SR)
+        if i >= n:  # it would start after the film ends, so none of it could be heard
+            print(f"skipped the {kind} at {at:.2f} s: the film ends at {T:.2f} s")
+            return
         fx[i:i + len(s)] += s[: len(fx) - i]
     first_voice = {}
     for ln in tm["lines"]:
@@ -272,7 +292,7 @@ def main():
             place("chime", c["start"] + 0.1)
     by_id = {ln["id"]: ln for ln in tm["lines"]}
     for ln in sc["lines"]:
-        for cue in ln.get("sfx", []):
+        for cue in ln.get("sfx") or []:
             place(cue["kind"], by_id[ln["id"]]["voiceAt"] + float(cue.get("at", 0)))
     sf.write(os.path.join(root, "audio", "sfx.wav"), fx[:n].astype(np.float32), SR)
     print(f"music ({mood}) and sfx written: {T:.1f}s")

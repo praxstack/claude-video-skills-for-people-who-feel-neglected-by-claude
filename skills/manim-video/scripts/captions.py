@@ -13,6 +13,24 @@ import json
 import os
 import re
 import subprocess
+import sys
+
+# a kit whose captions take rich text (*mark*, `code`) says "rich_captions": true in its tool.json; its subtitles
+# drop those delimiters and keep a lone * (data/*.csv, 3 * 4), as its rendered caption does. Other kits draw a
+# caption's characters as written, so their subtitles keep them too.
+MARK = re.compile(r"\*([^*\s](?:[^*]*[^*\s])?)\*|`([^`]+)`")
+
+
+def rich_captions():
+    here = os.path.dirname(os.path.abspath(__file__))
+    # the kit's tool.json: next to scripts/ in the skill, or in pipeline/ itself in a delivered package (package.py)
+    for p in (os.path.join(os.path.dirname(here), "tool.json"), os.path.join(here, "tool.json")):
+        try:
+            with open(p, encoding="utf-8") as f:
+                return bool(json.load(f).get("rich_captions"))
+        except (OSError, ValueError):
+            continue
+    return False
 
 
 def split(cap, limit=84):
@@ -27,7 +45,8 @@ def split(cap, limit=84):
         spaces = [i for i, c in enumerate(cap) if c == " "]
         # a caption with no space at all (a long identifier, a URL) is cut in the middle rather than crashing
         best = min(spaces, key=lambda i: abs(i - mid)) if spaces else int(mid)
-    return [cap[:best].strip(), cap[best:].strip()]
+    # each half is split again until every cue fits (a very long caption, or a break far from the middle)
+    return [x for half in (cap[:best].strip(), cap[best:].strip()) if half for x in split(half, limit)]
 
 
 def ts(x, sep=","):
@@ -38,9 +57,9 @@ def ts(x, sep=","):
 
 
 def cues(tm):
-    out = []
+    out, rich = [], rich_captions()
     for ln in tm["lines"]:
-        parts = split(ln["cap"])
+        parts = split(MARK.sub(lambda m: m.group(1) or m.group(2), ln["cap"]) if rich else ln["cap"])
         start, end = ln["voiceAt"], ln["voiceAt"] + ln["voiceDur"]
         tot = sum(len(p) for p in parts)
         t = start
@@ -56,6 +75,14 @@ def write_srt(tm, path):
     with open(path, "w", encoding="utf-8") as f:
         for i, (a, b, text) in enumerate(cues(tm), 1):
             f.write(f"{i}\n{ts(a)} --> {ts(b)}\n{text}\n\n")
+
+
+def ass_text(text):
+    """A caption as literal ASS text. libass reads {...} as an override block and \\N, \\h, \\n as controls, so each
+    backslash is kept apart from what follows by an invisible word joiner (U+2060) and each brace is escaped; a line
+    break in the caption stays a line break."""
+    text = re.sub(r"[{}]", lambda m: "\\" + m.group(0), text.replace("\\", "\\\u2060"))
+    return re.sub(r"\r?\n", r"\\N", text)
 
 
 def write_ass(tm, path, font, w, h):
@@ -74,7 +101,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     with open(path, "w", encoding="utf-8") as f:
         f.write(head)
         for a, b, text in cues(tm):
-            f.write(f"Dialogue: 0,{ts(a, '.')[:-1]},{ts(b, '.')[:-1]},Cap,,0,0,0,,{{\\fad(120,120)}}{text}\n")
+            f.write(f"Dialogue: 0,{ts(a, '.')[:-1]},{ts(b, '.')[:-1]},Cap,,0,0,0,,{{\\fad(120,120)}}{ass_text(text)}\n")
 
 
 def main():
@@ -88,15 +115,26 @@ def main():
     root = os.path.abspath(a.project)
     tm = json.load(open(os.path.join(root, "timing.json"), encoding="utf-8"))
     out = a.out if os.path.isabs(a.out) else os.path.join(root, a.out)
+    # relative paths are the project's, like --out, wherever this runs from
+    inp = a.burn and (a.burn if os.path.isabs(a.burn) else os.path.join(root, a.burn))
+    if inp and not os.path.isfile(inp):
+        sys.exit(f"--burn {a.burn}: no such video ({inp})")
+    if inp:
+        base, ext = os.path.splitext(inp)
+        if a.burn_out:
+            dst = a.burn_out if os.path.isabs(a.burn_out) else os.path.join(root, a.burn_out)
+        else:
+            dst = f"{base}-captioned{ext or '.mp4'}"   # beside the input, whatever its extension
+        if os.path.abspath(dst) == os.path.abspath(inp):
+            sys.exit(f"--burn-out {dst} is the input video itself; name another file")
     write_srt(tm, out)
     print("wrote", out)
-    if a.burn:
+    if inp:
         ass = os.path.join(root, "build", "captions.ass")
         os.makedirs(os.path.dirname(ass), exist_ok=True)
         write_ass(tm, ass, a.font, tm.get("width", 1920), tm.get("height", 1080))
-        dst = a.burn_out or a.burn.replace(".mp4", "-captioned.mp4")
         # ffmpeg's filter syntax reads ' and : inside the path, so name the file relative to the folder it runs in
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.abspath(a.burn), "-vf", "ass=captions.ass",
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.abspath(inp), "-vf", "ass=captions.ass",
                         "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-an", os.path.abspath(dst)],
                        check=True, cwd=os.path.dirname(ass))
         print("burned captions into", dst)

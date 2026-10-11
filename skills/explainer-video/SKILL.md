@@ -1,11 +1,11 @@
 ---
 name: explainer-video
-description: Make a finished, narrated explainer video (an MP4 with a natural voice, music and animation timed to the voice), for example a LeetCode or DSA problem walkthrough, a concept explainer or an anim video. Use this whenever someone asks for a video, an animated explainer, a 3Blue1Brown-style animation, or a film made with Manim, Motion Canvas, Remotion, Revideo, HyperFrames, GSAP, Three.js, Theatre.js or hand-drawn canvas, even if they only say "make a video of this problem". It picks the right tool skill, enforces the rules that stop the usual failures (an interactive page instead of a video, a robotic or missing voice, slide-like visuals), and runs the resumable eight-phase pipeline.
+description: Make a finished, narrated explainer video (an MP4 with a natural voice, music and animation timed to the voice), for example a LeetCode or DSA problem walkthrough, a concept explainer or an anim video. Use this whenever someone asks for a video, an animated explainer, a 3Blue1Brown-style animation, or a film made with Manim, Motion Canvas, Remotion, Revideo, HyperFrames, GSAP, Three.js, Theatre.js or hand-drawn canvas, or a short Claude Motion-style clip (a Short, Reel or data clip), even if they only say "make a video of this problem". It picks the right tool skill, enforces the rules that stop the usual failures (an interactive page instead of a video, a robotic or missing voice, slide-like visuals), and runs the resumable eight-phase pipeline.
 ---
 
 # Explainer video (start here)
 
-This skill routes a video request to one of nine tool skills and holds the rules they all share. Each tool skill
+This skill routes a video request to one of ten tool skills and holds the rules they all share. Each tool skill
 runs the same eight-phase state machine (brief, script, voice, visuals, render, mix, QA, deliver) with gates that
 refuse to deliver anything unchecked. `$SKILL` is this skill's folder.
 
@@ -40,6 +40,7 @@ If the person named a tool, use it. Otherwise pick by the look they want and say
 | Vector motion and code animation in TypeScript generators | `motion-canvas-video` or `revideo-video` (headless render API, faster here) |
 | HTML compositions with a CLI renderer | `hyperframes-video` |
 | One HTML page of DOM/SVG motion design | `gsap-video` |
+| Short clip like Claude Motion: a Short or Reel (9:16), a data clip from a CSV, block-built shots you can edit | `motion-video` |
 | 3D diorama film | `threejs-video` (slow on CPU; fine on a GPU laptop) |
 | Keyframed 2.5D motion design you can tweak in a studio | `theatrejs-video` |
 

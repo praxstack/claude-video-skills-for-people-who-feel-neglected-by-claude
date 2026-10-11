@@ -20,6 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+import vstate  # noqa: E402
 
 if __name__ == "__main__":
     pydeps.ensure("numpy", "soundfile")  # where pip refuses (Homebrew, Debian/Ubuntu): switch to the pipeline's environment
@@ -89,6 +90,10 @@ def main():
     T = max(vdur, float(tm["total"]))
     n = int(T * SR)
 
+    # what this mix is made from, by content (a file swapped in with an old time, as cp -p leaves it, still counts)
+    used = {f: (vstate.sha(os.path.join(root, f)) if os.path.isfile(os.path.join(root, f)) else None)
+            for f in ("voice/narration.wav", "audio/music.wav", "audio/sfx.wav")}
+    video_sha = vstate.sha(video)
     voice = load(os.path.join(root, "voice", "narration.wav"), n, stereo=False)
     music = load(os.path.join(root, "audio", "music.wav"), n)
     fx = load(os.path.join(root, "audio", "sfx.wav"), n)
@@ -112,7 +117,7 @@ def main():
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(root, "audio", "bed.wav"), "-c:a", "aac", "-b:a", "160k",
                     os.path.join(root, "audio", "bed.m4a")], check=True)
 
-    os.makedirs(os.path.dirname(out), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)  # --out final.mp4 has no folder part
     reencode = not (vcodec == "h264" and pix == "yuv420p")
     vargs = (["-c:v", "libx264", "-preset", "medium", "-crf", str(a.crf), "-pix_fmt", "yuv420p"] if reencode
              else ["-c:v", "copy"])
@@ -121,6 +126,15 @@ def main():
            "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000", "-c:a", "aac", "-b:a", "192k",
            "-t", f"{vdur:.3f}", "-movflags", "+faststart", out]
     subprocess.run(cmd, check=True)
+    # package.py and the mix gate compare these with the files as they are now, so a narration or bed replaced after
+    # the mix is caught whatever its modification time
+    used["audio/bed.m4a"] = vstate.sha(os.path.join(root, "audio", "bed.m4a"))
+    try:
+        vkey = os.path.relpath(video, root)
+    except ValueError:  # on Windows, a video on another drive than the project has no relative path
+        vkey = os.path.abspath(video)
+    used[vkey] = video_sha   # the picture: a render swapped in after the mix counts too
+    json.dump({"final_sha": vstate.sha(out), "inputs": used}, open(os.path.join(root, "audio", "mix.json"), "w"), indent=1)
     print(f"wrote {out}  ({vdur:.1f}s, video {'re-encoded' if reencode else 'copied'} from {vcodec}/{pix})")
 
 
