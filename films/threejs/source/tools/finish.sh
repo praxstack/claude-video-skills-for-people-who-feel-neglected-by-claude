@@ -1,7 +1,9 @@
 #!/bin/sh
 # Mux the rendered video with the soundtrack and export the deliverables.
-cd "$(dirname "$0")/.."; O=${1:-/mnt/project-files/explainers/threejs}
-mkdir -p "$O"
+# Usage: sh tools/finish.sh [outdir]   (default: out/). Stops at the first failing step.
+set -e
+O=$(mkdir -p "${1:-out}" && cd "${1:-out}" && pwd)   # absolute, so it still points there after the cd
+cd "$(dirname "$0")/.."
 ffmpeg -loglevel error -y -i build/video.mp4 -i build/mix.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-16:TP=-1.5 -ar 48000 -c:a aac -b:a 192k -shortest -movflags +faststart "$O/cheapest-flights-threejs.mp4"
 ffmpeg -loglevel error -y -i build/music.wav -c:a aac -b:a 128k "$O/music.m4a"
 node -e "

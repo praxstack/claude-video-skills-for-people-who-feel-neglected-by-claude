@@ -3,11 +3,13 @@
 # Run next to the MP4, timeline.json and audio/bed.m4a:
 #   python add_voice_edge.py                     -> en-US-AriaNeural
 #   python add_voice_edge.py en-IN-NeerjaNeural
+#   python add_voice_edge.py en-US-AriaNeural source/silent.mp4 source/audio/bed.m4a   (after a rebuild)
 # Each scripted line starts exactly where the animation expects it (timeline.json "lines").
 import asyncio, json, subprocess, sys, edge_tts
 
 VOICE = sys.argv[1] if len(sys.argv) > 1 else "en-US-AriaNeural"
 VIDEO = sys.argv[2] if len(sys.argv) > 2 else "lc787-hyperframes.mp4"
+BED = sys.argv[3] if len(sys.argv) > 3 else "audio/bed.m4a"
 lines = [l for s in json.load(open("timeline.json")) for l in s["lines"]]
 
 async def tts():
@@ -18,7 +20,7 @@ asyncio.run(tts())
 def length(f):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).decode())
 
-inputs, filt = ["-i", VIDEO, "-i", "audio/bed.m4a"], []
+inputs, filt = ["-i", VIDEO, "-i", BED], []
 for i, l in enumerate(lines):
     inputs += ["-i", f"v{i:03d}.mp3"]
     room = (lines[i + 1]["start"] if i + 1 < len(lines) else l["start"] + 8) - l["start"] - 0.15

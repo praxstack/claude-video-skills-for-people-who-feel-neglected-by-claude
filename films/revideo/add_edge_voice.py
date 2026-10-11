@@ -3,10 +3,13 @@
 # Run in this folder:
 #   python add_edge_voice.py                      -> en-US-AndrewNeural
 #   python add_edge_voice.py en-IN-PrabhatNeural
+#   python add_edge_voice.py en-US-AndrewNeural source/out/draft.mp4 source/audio/music.wav   (after a rebuild)
 # Writes lc787-revideo-edge.mp4 (same video + music, new narration).
 import asyncio, json, os, subprocess, sys, edge_tts
 
 VOICE = sys.argv[1] if len(sys.argv) > 1 else "en-US-AndrewNeural"
+VIDEO = sys.argv[2] if len(sys.argv) > 2 else "lc787-revideo.mp4"   # the delivered film by default
+MUSIC = sys.argv[3] if len(sys.argv) > 3 else "music.m4a"
 lines = json.load(open("timeline.json"))
 os.makedirs("edge", exist_ok=True)
 
@@ -19,7 +22,7 @@ def length(f):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                           "-of", "csv=p=0", f]).decode())
 
-inputs, filters = ["-i", "lc787-revideo.mp4", "-i", "music.m4a"], []
+inputs, filters = ["-i", VIDEO, "-i", MUSIC], []
 for i, s in enumerate(lines):
     f = f"edge/{s['id']}.mp3"
     inputs += ["-i", f]

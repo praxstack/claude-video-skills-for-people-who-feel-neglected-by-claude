@@ -11,4 +11,15 @@ build/
 
 # films/ is committed on purpose: its media goes through Git LFS (.gitattributes)
 !films/**/*.mp4
-!films/**/build/
+# Manim's per-scene timelines are kept; everything else a rebuild writes stays out of git
+!films/manim/build/
+films/manim/build/*
+!films/manim/build/timeline_*.json
+films/**/out/
+films/**/stills/
+films/**/.segments/
+films/**/edge/
+films/**/edge_vo/
+films/**/*.mp3
+films/gsap/video-silent.mp4
+films/hyperframes/source/silent.mp4

@@ -1,0 +1,26 @@
+/* Inter's arrows, math symbols, check marks and star (Inter 4.0, SIL OFL 1.1, see OFL.txt). Fontsource's Inter
+   files leave these out, so without them a machine with no Inter installed draws them in a fallback font. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url('./inter-symbols-500.woff2') format('woff2');
+  unicode-range: U+2190-21FF, U+2200-22FF, U+2605, U+2713, U+2717;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url('./inter-symbols-600.woff2') format('woff2');
+  unicode-range: U+2190-21FF, U+2200-22FF, U+2605, U+2713, U+2717;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url('./inter-symbols-700.woff2') format('woff2');
+  unicode-range: U+2190-21FF, U+2200-22FF, U+2605, U+2713, U+2717;
+}

@@ -16,13 +16,26 @@ import sg700 from '@fontsource/space-grotesk/files/space-grotesk-latin-700-norma
 import jb500 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2';
 import jb600 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2';
 import jb700 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2';
+import in500 from '@fontsource/inter/files/inter-latin-500-normal.woff2';
+import in600 from '@fontsource/inter/files/inter-latin-600-normal.woff2';
+import in700 from '@fontsource/inter/files/inter-latin-700-normal.woff2';
+import in800 from '@fontsource/inter/files/inter-latin-800-normal.woff2';
+// Inter's arrows, math symbols, checks and star, which Fontsource leaves out (Inter 4.0, SIL OFL, see fonts/OFL.txt)
+import is500 from './fonts/inter-symbols-500.woff2';
+import is600 from './fonts/inter-symbols-600.woff2';
+import is700 from './fonts/inter-symbols-700.woff2';
+import is800 from './fonts/inter-symbols-800.woff2';
 
 const W = 1920, H = 1080;
 
 async function loadFonts() {
   const faces = [['Space Grotesk', sg500, '500'], ['Space Grotesk', sg600, '600'], ['Space Grotesk', sg700, '700'], ['JetBrains Mono', jb500, '500'], ['JetBrains Mono', jb600, '600'], ['JetBrains Mono', jb700, '700']];
   for (const [fam, url, weight] of faces) { const f = new FontFace(fam, `url(${url})`, { weight, featureSettings: '"calt" 0, "liga" 0' }); await f.load(); document.fonts.add(f); }
-  for (const w of [500, 600, 700, 800]) await document.fonts.load(`${w} 20px Inter`);
+  const SYM = 'U+2190-21FF, U+2200-22FF, U+2605, U+2713, U+2717';
+  const inter = [[in500, is500, '500'], [in600, is600, '600'], [in700, is700, '700'], [in800, is800, '800']];
+  for (const [text, sym, weight] of inter) for (const [url, unicodeRange] of [[text, undefined], [sym, SYM]]) {
+    const f = new FontFace('Inter', `url(${url})`, unicodeRange ? { weight, unicodeRange } : { weight }); await f.load(); document.fonts.add(f);
+  }
 }
 
 const Q = new URLSearchParams(location.search);

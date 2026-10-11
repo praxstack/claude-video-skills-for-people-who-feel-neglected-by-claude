@@ -5,6 +5,7 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/700.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
+import './fonts/inter-symbols.css';
 
 import main from './scenes/main?scene';
 import audio from './narration.wav';
