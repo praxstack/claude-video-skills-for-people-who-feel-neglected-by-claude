@@ -23,3 +23,18 @@ films/**/edge_vo/
 films/**/*.mp3
 films/gsap/video-silent.mp4
 films/hyperframes/source/silent.mp4
+# narration, music and mixes a rebuild regenerates: the films carry the voice and each NOTES.md says how to remake them
+films/**/*.wav
+films/**/audio/lines/
+films/**/voice/lines/
+films/**/output/
+films/revideo/source/draft.mp4
+films/revideo/source/render.log
+films/motion/*/source/.video-state.json
+# sidecars a rebuild writes in source/ before they are copied next to the film
+films/hyperframes/source/captions.srt
+films/revideo/source/timeline.json
+films/revideo/source/captions.srt
+films/motion-canvas/source/src/timeline.json
+films/motion-canvas/source/src/captions.srt
+films/motion/*/source/timeline.json

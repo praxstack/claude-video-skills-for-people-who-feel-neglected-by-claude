@@ -69,9 +69,9 @@ def dur(path):
 
 
 def ts(t):
-    h, rem = divmod(t, 3600)
-    m, s = divmod(rem, 60)
-    return f"{int(h):02d}:{int(m):02d}:{int(s):02d},{int(round((s % 1) * 1000)):03d}"
+    ms = round(t * 1000)   # whole milliseconds first, so a ,1000 carries into the seconds
+    h, ms = divmod(ms, 3600000); m, ms = divmod(ms, 60000); s, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
 
 if __name__ == "__main__":

@@ -13,7 +13,10 @@ def split(cap):
     return [cap[:best].strip(), cap[best:].strip()]
 def ts(x):
     h, r = divmod(x, 3600); m, s = divmod(r, 60)
-    return f"{int(h):02d}:{int(m):02d}:{int(s):02d},{int(round((s - int(s)) * 1000)):03d}"
+    # the delivered rounding of the fraction, summed to whole ms before splitting, so a ,1000 carries into the seconds
+    ms = ((int(h) * 60 + int(m)) * 60 + int(s)) * 1000 + int(round((s - int(s)) * 1000))
+    h, ms = divmod(ms, 3600000); m, ms = divmod(ms, 60000); s, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 out, k = [], 1
 for ln in TM["lines"].values():
     parts = split(ln["cap"]); tot = sum(len(p) for p in parts); t = ln["start"]

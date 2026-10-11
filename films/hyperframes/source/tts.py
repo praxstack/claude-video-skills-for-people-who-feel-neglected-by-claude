@@ -13,6 +13,8 @@ SR = 24000
 here = os.path.dirname(os.path.abspath(__file__))
 script = json.load(open(os.path.join(here, "script.json")))
 k = Kokoro(os.path.join(KDIR, "kokoro-v1.0.onnx"), os.path.join(KDIR, "voices-v1.0.bin"))
+# a cached line is reused only for the same model files (size and modification time), voice, speed and text
+MODEL = "|".join(f"{os.path.getsize(f)}:{int(os.path.getmtime(f))}" for f in (os.path.join(KDIR, "kokoro-v1.0.onnx"), os.path.join(KDIR, "voices-v1.0.bin")))
 
 def trim(x, thr=0.004):
     idx = np.where(np.abs(x) > thr)[0]
@@ -29,7 +31,7 @@ for sc in script:
     t += sc.get("lead", 0.2)
     for i, ln in enumerate(sc["lines"]):
         path = os.path.join(cache, f"{ln['id']}.wav")
-        key = f"{VOICE}|{SPEED}|{ln['say']}"
+        key = f"{MODEL}|{VOICE}|{SPEED}|{ln['say']}"
         if os.path.exists(path) and os.path.exists(path + ".key") and open(path + ".key").read() == key:
             x, _ = sf.read(path)
         else:

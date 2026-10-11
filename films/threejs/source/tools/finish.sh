@@ -12,7 +12,7 @@ node -e "
 const T=require('./src/timeline.json'), S=require('./src/script.json'), fs=require('fs');
 const names=['Intro','Problem','Brute force','Intuition','Approaches','C++ and dry run'];
 fs.writeFileSync('$O/timeline.json', JSON.stringify(T.map((s,i)=>({start:s.start,dur:s.dur,chapter:names[s.ch],text:s.text,voiceAt:s.voiceAt,say:S[i].say||S[i].text})),null,1));
-const ts=x=>{const h=Math.floor(x/3600),m=Math.floor(x%3600/60),s=(x%60).toFixed(3).padStart(6,'0').replace('.',',');return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+s;};
+const ts=x=>{const ms=Math.round(x*1000),p=(n,w=2)=>String(n).padStart(w,'0');return p(Math.floor(ms/3600000))+':'+p(Math.floor(ms/60000)%60)+':'+p(Math.floor(ms/1000)%60)+','+p(ms%1000,3);};
 fs.writeFileSync('$O/captions.srt', T.map((s,i)=>(i+1)+'\n'+ts(s.voiceAt)+' --> '+ts(s.start+s.dur-0.1)+'\n'+s.text+'\n').join('\n'));
 "
 # the voice-swap helper sits beside source/ in the delivered folder
