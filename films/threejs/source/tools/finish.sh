@@ -18,5 +18,8 @@ fs.writeFileSync('$O/captions.srt', T.map((s,i)=>(i+1)+'\n'+ts(s.voiceAt)+' --> 
 # the voice-swap helper sits beside source/ in the delivered folder
 if [ -f ../add_voice_edge.py ]; then cp ../add_voice_edge.py "$O/add_voice_edge.py"; else echo "note: ../add_voice_edge.py not found, so it was not copied" >&2; fi
 rm -rf "$O/source" && mkdir -p "$O/source" && cp -r src tools package.json "$O/source/" && rm -f "$O/source/tools/bench.mjs" "$O/source/tools/bench2.mjs"
-ffmpeg -loglevel error -y -i "$O/cheapest-flights-threejs.mp4" -vf "fps=1/8,scale=480:-1,tile=4x11" -frames:v 1 "$O/contact-sheet.png"
+# one frame every 8 s, four across, with as many rows as the (possibly rebuilt) film needs
+D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$O/cheapest-flights-threejs.mp4")
+ROWS=$(awk -v d="$D" 'BEGIN { n = int(d / 8) + 1; print int((n + 3) / 4) }')
+ffmpeg -loglevel error -y -i "$O/cheapest-flights-threejs.mp4" -vf "fps=1/8,scale=480:-1,tile=4x$ROWS" -frames:v 1 "$O/contact-sheet.png"
 ls -la "$O"

@@ -53,7 +53,8 @@ for sc in script:
     scenes[sc["id"]] = {"start": round(s0, 3), "end": round(t, 3), "chapter": sc["chapter"]}
     timeline.append({"start": round(s0, 3), "dur": round(t - s0, 3), "chapter": sc["chapter"],
                      "text": " ".join(l["say"] for l in sc["lines"]),
-                     "lines": [{"start": lines[l["id"]]["start"], "text": l["say"]} for l in sc["lines"]]})
+                     "lines": [{"start": lines[l["id"]]["start"], "text": l["say"], **({"pause": l["pause"]} if l.get("pause") else {})}
+                               for l in sc["lines"]]})
 total = round(t, 3)
 out = np.zeros(int(total * SR) + SR, dtype=np.float32)
 for st, x in clips:

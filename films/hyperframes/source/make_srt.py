@@ -9,7 +9,8 @@ def split(cap):
         i = m.start() + 1
         if abs(i - mid) < bd: bd, best = abs(i - mid), i
     if best < 0 or bd > len(cap) * 0.28:
-        best = min((i for i, c in enumerate(cap) if c == " "), key=lambda i: abs(i - mid))
+        spaces = [i for i, c in enumerate(cap) if c == " "]
+        best = min(spaces, key=lambda i: abs(i - mid)) if spaces else int(mid)   # one long token (a URL): split it
     return [cap[:best].strip(), cap[best:].strip()]
 def ts(x):
     h, r = divmod(x, 3600); m, s = divmod(r, 60)

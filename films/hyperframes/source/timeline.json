@@ -199,7 +199,8 @@
   "lines": [
    {
     "start": 120.7,
-    "text": "Question one. What is the real limit here? Stops, or flights?"
+    "text": "Question one. What is the real limit here? Stops, or flights?",
+    "pause": 2.4
    },
    {
     "start": 126.791,
@@ -215,7 +216,8 @@
   "lines": [
    {
     "start": 131.557,
-    "text": "Question two. Forget whole routes. What is the cheapest cost to reach each city, using at most one flight?"
+    "text": "Question two. Forget whole routes. What is the cheapest cost to reach each city, using at most one flight?",
+    "pause": 2.4
    },
    {
     "start": 140.25,
@@ -231,7 +233,8 @@
   "lines": [
    {
     "start": 147.264,
-    "text": "Question three. To fill the next row, do you need the old routes? Or only the old row?"
+    "text": "Question three. To fill the next row, do you need the old routes? Or only the old row?",
+    "pause": 2.4
    },
    {
     "start": 154.621,
@@ -251,7 +254,8 @@
   "lines": [
    {
     "start": 165.483,
-    "text": "Last question. What breaks if you update the same row, while you scan the flights?"
+    "text": "Last question. What breaks if you update the same row, while you scan the flights?",
+    "pause": 2.4
    },
    {
     "start": 172.492,
