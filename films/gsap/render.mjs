@@ -2,7 +2,7 @@
 // Usage: node render.mjs [out.mp4] [--fps 30] [--workers 4] [--stills 1,5,10]
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
-import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -11,7 +11,8 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const out = args[0] && !args[0].startsWith('--') ? args[0] : path.join(here, 'video-silent.mp4');
 const FPS = +opt('--fps', 30), WORKERS = +opt('--workers', 4), stills = opt('--stills', null);
-const exe = process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+// CHROMIUM picks the browser; otherwise this sandbox's copy when it exists, else Playwright's own (npx playwright-core install chromium)
+const exe = process.env.CHROMIUM || (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
 const url = pathToFileURL(path.join(here, 'index.html')).href;
 // resolves when ffmpeg exits 0; a crash or a nonzero exit (a bad segment, a full disk) fails the render
 const finished = (proc, what) => new Promise((ok, fail) => proc.on('error', fail).on('close', code =>

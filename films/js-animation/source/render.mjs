@@ -7,6 +7,9 @@ const [fps = 30, workers = 4, from = 0, to] = process.argv.slice(2).map(Number);
 fs.mkdirSync(build, { recursive: true });
 // CHROMIUM picks the browser; otherwise this sandbox's copy when it exists, else Playwright's own (npx playwright install chromium)
 const exe = process.env.CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
+// resolves when ffmpeg exits 0; a crash or a nonzero exit (a bad segment, a full disk) fails the render
+const finished = (proc, what) => new Promise((ok, fail) => proc.on('error', fail).on('close', (code) =>
+  code === 0 ? ok() : fail(new Error(`ffmpeg ${what} exited with ${code}`))));
 async function open() {
   const browser = await chromium.launch({ executablePath: exe, args: ['--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -33,11 +36,11 @@ async function work(w) {
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
     if (++done % 300 === 0) console.log(`${done}/${N} frames  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   }
-  ff.stdin.end(); await new Promise((r) => ff.on('close', r)); await browser.close();
+  ff.stdin.end(); await browser.close(); await finished(ff, `segment ${w}`);
   return out;
 }
 const segs = (await Promise.all([...Array(workers).keys()].map(work))).filter(Boolean);
 fs.writeFileSync(path.join(build, 'segs.txt'), segs.map((s) => `file '${s}'`).join('\n'));
-await new Promise((r) => spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(build, 'segs.txt'), '-c', 'copy', path.join(build, 'video.mp4')], { stdio: 'inherit' }).on('close', r));
-segs.forEach((s) => fs.unlinkSync(s));
+await finished(spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(build, 'segs.txt'), '-c', 'copy', path.join(build, 'video.mp4')], { stdio: 'inherit' }), 'concat');
+segs.forEach((s) => fs.unlinkSync(s));  // only after a clean encode; a failure keeps the segments to look at
 console.log(`done: ${N} frames in ${((Date.now() - t0) / 1000).toFixed(0)}s`);

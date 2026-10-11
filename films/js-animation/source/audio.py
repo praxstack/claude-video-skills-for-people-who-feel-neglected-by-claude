@@ -7,6 +7,12 @@ import numpy as np, soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__))
 SR = 48000
 rng = np.random.default_rng(7)
+def box(x, k):
+    """np.convolve(x, np.ones(k) / k, mode="same") from a running sum: O(n), where the direct form is O(n*k)."""
+    n = len(x); c = np.concatenate(([0.0], np.cumsum(x, dtype=np.float64)))
+    j = np.arange(n) + (k - 1) // 2
+    return (c[np.minimum(j + 1, n)] - c[np.maximum(j - k + 1, 0)]) / k
+
 tl = json.load(open(os.path.join(HERE, "timeline.json")))
 TOTAL = tl[-1]["start"] + tl[-1]["dur"]
 N = int(TOTAL * SR) + SR
@@ -138,7 +144,7 @@ voice = np.zeros(N); voice[: min(N, len(v))] = v[:N]
 speech = np.abs(voice) > 0.01
 rms = np.sqrt(np.mean(voice[speech] ** 2)) if speech.any() else 1
 voice *= 0.11 / rms                                     # speech RMS about -19 dBFS
-lvl = np.convolve(np.abs(voice), np.ones(int(0.05 * SR)) / int(0.05 * SR), mode="same")
+lvl = box(np.abs(voice), int(0.05 * SR))
 duck = np.zeros(N); a_up, a_dn, acc = 1 / (0.05 * SR), 1 / (0.5 * SR), 0.0
 target = np.clip(lvl / 0.05, 0, 1)
 for i in range(0, N, 64):  # coarse envelope follower

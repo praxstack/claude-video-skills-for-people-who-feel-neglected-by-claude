@@ -16,4 +16,10 @@ for L in lines:
 chunks.append(np.zeros(int(24000*1.5),dtype=np.float32)); t+=1.5
 sf.write(os.path.join(OUT,'narration.wav'),np.concatenate(chunks),24000)
 json.dump(tl,open(os.path.join(OUT,'timeline.json'),'w'),indent=1)
+# the scene takes every beat time from src/timing.ts, so write it too: a new voice or script retimes the film
+T={x['id']:dict(start=x['start'],dur=x['dur'],end=round(x['start']+x['dur'],3),text=x['text'],chapter=x['chapter']) for x in tl}
+open(os.path.join(D,'..','src','timing.ts'),'w',encoding='utf-8').write(
+    '// Generated from voice/timeline.json (Kokoro narration). Seconds.\n'
+    'export const T: Record<string,{start:number;dur:number;end:number;text:string;chapter:string}> = '
+    + json.dumps(T,indent=1,ensure_ascii=False) + ';\nexport const TOTAL = ' + str(round(t,3)) + ';\n')
 print('total',round(t,2))

@@ -1,0 +1,9 @@
+/* Inter Display Bold (Inter 4.0, SIL OFL 1.1, see OFL.txt), subset to latin, punctuation, arrows and math
+   symbols. Fontsource has no Inter Display package, so the face ships here. */
+@font-face {
+  font-family: 'Inter Display';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url('./inter-display-latin-700-normal.woff2') format('woff2');
+}

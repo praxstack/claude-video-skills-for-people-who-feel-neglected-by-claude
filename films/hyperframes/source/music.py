@@ -20,7 +20,7 @@ def fft_convolve(x, h):
 
 def box(x, k):
     """np.convolve(x, np.ones(k) / k, mode="same") from a running sum: O(n), where the direct form is O(n*k)."""
-    n = len(x); c = np.concatenate(([0.0], np.cumsum(x)))
+    n = len(x); c = np.concatenate(([0.0], np.cumsum(x, dtype=np.float64)))
     j = np.arange(n) + (k - 1) // 2
     return (c[np.minimum(j + 1, n)] - c[np.maximum(j - k + 1, 0)]) / k
 

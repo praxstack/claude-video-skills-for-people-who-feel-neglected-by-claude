@@ -1,7 +1,7 @@
 # Builds the soundtrack: Kokoro narration placed on the beat timeline, a soft synthesized
 # music bed that ducks under the voice, and a whoosh on each chapter wipe.
 # Usage: python3 voice/mix.py timeline.json voice_dir out_dir
-import json, sys, numpy as np, soundfile as sf
+import json, os, sys, numpy as np, soundfile as sf
 
 SR = 48000
 tl = json.load(open(sys.argv[1]))
@@ -9,6 +9,12 @@ vdir, out = sys.argv[2], sys.argv[3]
 LEAD = 0.25
 total = tl[-1]["start"] + tl[-1]["dur"] + 0.6
 N = int(total * SR)
+
+def box(x, k):
+    """np.convolve(x, np.ones(k) / k, mode="same") from a running sum: O(n), where the direct form is O(n*k)."""
+    n = len(x); c = np.concatenate(([0.0], np.cumsum(x, dtype=np.float64)))
+    j = np.arange(n) + (k - 1) // 2
+    return (c[np.minimum(j + 1, n)] - c[np.maximum(j - k + 1, 0)]) / k
 
 def load(path):
     x, sr = sf.read(path, dtype="float32")
@@ -67,8 +73,7 @@ music *= fade
 # duck under voice (smoothed envelope)
 env = np.abs(voice)
 w = int(0.25 * SR)
-kern = np.ones(w, "float32") / w
-env = np.convolve(env, kern, mode="same")
+env = box(env, w).astype("float32")
 env = np.clip(env / 0.05, 0, 1)
 duck = 1.0 - 0.55 * env
 music *= duck
@@ -93,6 +98,7 @@ music_only = music * (10 ** (-20 / 20)) / (np.abs(music).max() + 1e-9) + wh * 0.
 mix = voice + music_only
 mix *= 0.95 / max(1.0, np.abs(mix).max())
 
+os.makedirs(out, exist_ok=True)
 sf.write(f"{out}/narration.wav", voice, SR)
 sf.write(f"{out}/music.wav", music_only.astype("float32"), SR)
 sf.write(f"{out}/mix.wav", mix.astype("float32"), SR)

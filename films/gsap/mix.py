@@ -14,6 +14,12 @@ TOTAL = scenes[-1]["start"] + scenes[-1]["dur"]
 N = int(TOTAL * SR) + SR
 rng = np.random.default_rng(787)
 
+def box(x, k):
+    """np.convolve(x, np.ones(k) / k, mode="same") from a running sum: O(n), where the direct form is O(n*k)."""
+    n = len(x); c = np.concatenate(([0.0], np.cumsum(x, dtype=np.float64)))
+    j = np.arange(n) + (k - 1) // 2
+    return (c[np.minimum(j + 1, n)] - c[np.maximum(j - k + 1, 0)]) / k
+
 def midi(m): return 440.0 * 2 ** ((m - 69) / 12)
 
 def piano(f, dur, vel):
@@ -84,9 +90,9 @@ for s in scenes:
 voice *= 0.89 / np.abs(voice).max()
 
 # duck the music while someone is talking
-env = np.convolve(np.abs(voice), np.ones(SR // 5) / (SR // 5), mode="same")
+env = box(np.abs(voice), SR // 5)
 env = np.clip(env / (env.max() * 0.25), 0, 1)
-env = np.convolve(env, np.ones(SR // 3) / (SR // 3), mode="same")
+env = box(env, SR // 3)
 gain = 0.20 * (1 - 0.5 * env)
 fade = np.ones(N); fade[: SR] = np.linspace(0, 1, SR); fade[-3 * SR:] = np.linspace(1, 0, 3 * SR)
 mix = music * (gain * fade)[:, None] + voice[:, None]
