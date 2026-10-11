@@ -8,3 +8,7 @@ build/
 .DS_Store
 *.mp4
 *.mov
+
+# films/ is committed on purpose: its media goes through Git LFS (.gitattributes)
+!films/**/*.mp4
+!films/**/build/
