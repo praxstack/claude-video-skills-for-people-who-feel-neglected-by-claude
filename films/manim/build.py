@@ -17,6 +17,16 @@ draft = "--draft" in sys.argv
 qual = ["-ql"] if draft else ["--resolution", "1920,1080", "--frame_rate", "30"]
 
 
+def need_voice():
+    # lc787.py skips a beat's sound when its WAV is missing, which would render a silent film
+    vdir = os.path.join(HERE, "voice")
+    keys = json.load(open(os.path.join(vdir, "durations.json")))
+    missing = [k for k in keys if not os.path.exists(os.path.join(vdir, f"{k}.wav"))]
+    if missing:
+        sys.exit(f"{len(missing)} narration WAVs missing from voice/ (first: {missing[0]}.wav); "
+                 "run: python make_voice.py <kokoro-v1.0.onnx> <voices-v1.0.bin>")
+
+
 def render(sc):
     # a separate media dir per scene avoids races on Manim's shared text cache
     cmd = ["manim", *qual, "--media_dir", os.path.join(MEDIA, f"m_{sc}"), "lc787.py", sc]
@@ -47,6 +57,7 @@ def ts(t):
 if __name__ == "__main__":
     os.makedirs(os.path.join(HERE, "build"), exist_ok=True)
     if "--join-only" not in sys.argv:
+        need_voice()
         with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
             for sc, code, err in ex.map(render, SCENES):
                 print(sc, "ok" if code == 0 else "FAILED")

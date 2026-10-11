@@ -1,11 +1,14 @@
 # Optional: swap the built-in Kokoro narration for a Microsoft edge-tts voice (run on your laptop;
 # edge-tts is blocked in the cloud sandbox that rendered this film).
 # Setup: pip install edge-tts ; ffmpeg on PATH
-# Run in this folder:  python add_voice_edge.py [voice]     e.g. en-US-AriaNeural, en-IN-NeerjaNeural, en-GB-SoniaNeural
-# Needs: pip-cheapest-flights.mp4, bed.m4a (music + sound effects, no voice), timeline.json
+# Run in this folder:  python add_voice_edge.py [voice] [video] [bed]     e.g. en-US-AriaNeural, en-IN-NeerjaNeural, en-GB-SoniaNeural
+# Needs timeline.json, a silent or voiced video and the bed (music + sound effects, no voice). The defaults are the
+# delivered pip-cheapest-flights.mp4 and bed.m4a; after a rebuild pass source/build/video.mp4 source/build/bed.wav.
 import asyncio, json, subprocess, sys, edge_tts
 
 VOICE = sys.argv[1] if len(sys.argv) > 1 else "en-US-AriaNeural"
+VIDEO = sys.argv[2] if len(sys.argv) > 2 else "pip-cheapest-flights.mp4"
+BED = sys.argv[3] if len(sys.argv) > 3 else "bed.m4a"
 scenes = json.load(open("timeline.json"))
 
 async def tts():
@@ -16,7 +19,7 @@ asyncio.run(tts())
 def length(f):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).decode())
 
-inputs, filters = ["-i", "pip-cheapest-flights.mp4", "-i", "bed.m4a"], []
+inputs, filters = ["-i", VIDEO, "-i", BED], []
 for i, s in enumerate(scenes):
     inputs += ["-i", f"v{i}.mp3"]
     room = s["dur"] - s.get("think", 0) - 0.6           # keep think-pauses silent

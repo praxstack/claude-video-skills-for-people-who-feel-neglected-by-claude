@@ -1,7 +1,9 @@
 // Render stills at given times: node tools/still.mjs 10 20.5 ...  -> stills/t_<time>.jpg
 import { chromium } from 'playwright-core'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: process.env.GPU ? ['--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// CHROME picks the browser; otherwise this sandbox's copy when it exists, else Playwright's own (npx playwright-core install chromium)
+const exe = process.env.CHROME || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
+const b = await chromium.launch({ executablePath: exe, args: process.env.GPU ? ['--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const pg = await b.newPage({ viewport: { width: 1920, height: 1080 } });
 pg.on('pageerror', e => console.log('pageerror', e.message)); pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('console', m.text()); });
 await pg.goto('file://' + path.join(root, 'dist/index.html'));
