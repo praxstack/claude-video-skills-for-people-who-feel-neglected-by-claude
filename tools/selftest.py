@@ -1456,6 +1456,24 @@ def test_data_refill(tmp):
           "running those commands writes timing.js beside the page and the narration where the page plays it")
 
 
+def test_footage(tmp):
+    print("footage")
+    L = load("legibility")
+    fp = {"rects": [[100, 100, 800, 450]], "keep": [[500, 400, 200, 60]]}
+    check(L.on_footage([200, 200, 300, 230], fp), "a text whose centre is on the recording is the recording's own")
+    check(not L.on_footage([1000, 200, 1100, 230], fp), "a text beside the recording is the film's and is judged")
+    check(not L.on_footage([510, 410, 680, 450], fp), "a note drawn over the recording (a keep box) is the film's and is judged")
+    check(L.on_footage([450, 410, 560, 440], fp), "a recorded label peeking out from under a note is still the recording's")
+    check(not L.on_footage([200, 200, 300, 230], None), "no footage report: every text is judged")
+    fmap = {"total": 2.0, "step": 0.25, "frames": [{"t": i * 0.25, "rects": [[i, 0, 10, 10]], "keep": []} for i in range(8)]}
+    check(L.map_at(fmap, 1.1)["t"] == 1.0 and L.map_at(fmap, 9.0)["t"] == 1.75 and L.map_at(None, 1.0) is None,
+          "map_at gives the footage report nearest a time, the last one past the end, and None with no map")
+    q = open(os.path.join(S, "qa.py")).read()
+    check("footage-map.json" in q and "map_at" in q, "qa's moving-text check reads footage-map.json when the project has one")
+    c = open(os.path.join(S, "capture.mjs")).read()
+    check(".footage.json" in c and "--footage-map" in c, "capture.mjs writes footage reports beside stills and over the film")
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
@@ -1464,7 +1482,7 @@ def main():
                   test_captions, test_voice_cache, test_packaging, test_deliver_folder, test_voice_swap,
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
-                  test_edge_swap, test_data_refill):
+                  test_edge_swap, test_data_refill, test_footage):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)

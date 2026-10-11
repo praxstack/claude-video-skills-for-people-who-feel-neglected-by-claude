@@ -11,7 +11,10 @@ Hard checks (fail the qa gate):
   flicker     no single-frame flashes (a frame that differs from both neighbours while they match each other)
   moving-text every text in the moving film (on a 4 fps grid, any length of film) meets the
               text rule unless it is moving: a text under 26 px or 4.5:1 for 0.5 s or more fails. Chapter cards, panels
-              and anything between the review stills are covered; a pop, fade or fly-through shorter than that is motion
+              and anything between the review stills are covered; a pop, fade or fly-through shorter than that is motion.
+              A film with recorded footage (window.FOOTAGE) gets footage-map.json in the project folder first
+              (node capture.mjs --page source/index.html --footage-map footage-map.json): the recording's own text is
+              then listed apart, and everything the film draws, notes on the footage included, is held to the rule
   inputs-unchanged  the final, timing.json and timeline.json end the run as they started it (a mix or re-voice
               finishing meanwhile would leave the report vouching for a file the checks never saw)
 Soft checks (warnings in the report):
@@ -192,7 +195,7 @@ def chapter_entry(video, tm):
     return out
 
 
-def moving_text(video, duration):
+def moving_text(video, duration, fmap=None):
     import importlib.util
     spec = importlib.util.spec_from_file_location("legibility", os.path.join(os.path.dirname(os.path.abspath(__file__)), "legibility.py"))
     L = importlib.util.module_from_spec(spec)
@@ -207,7 +210,8 @@ def moving_text(video, duration):
     tmp = tempfile.mkdtemp(prefix="qa-moving-")
     try:
         paths, times = L.sample(video, fps / 2, tmp)
-        rep = L.check(paths, 26, 4.5)
+        at_ = (lambda ts: [L.map_at(fmap, t) for t in ts]) if fmap else (lambda ts: None)
+        rep = L.check(paths, 26, 4.5, footage=at_(times))
         # in-between frame k sits after 2 fps frame k (k = -1: before the first one)
         want = [k for k in range(-1, len(rep)) if (k >= 0 and rep[k]["fails"]) or (k + 1 < len(rep) and rep[k + 1]["fails"])]
         want = [k for k in want if 0 <= times[max(k, 0)] + (step if k >= 0 else -step) < duration]
@@ -216,7 +220,7 @@ def moving_text(video, duration):
         for k in want:
             files.append(os.path.join(tmp, f"b{k + 1:05d}.png"))
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{at[k]:.3f}", "-i", video, "-frames:v", "1", files[-1]], check=True)
-        extra = dict(zip(want, L.check(files, 26, 4.5))) if files else {}
+        extra = dict(zip(want, L.check(files, 26, 4.5, footage=at_([at[k] for k in want])))) if files else {}
         grid = [(at[-1], extra[-1])] if -1 in extra else []
         for k, r in enumerate(rep):
             grid += [(times[k], r), (times[k] + step, extra.get(k, {"fails": []}))]
@@ -283,11 +287,18 @@ def main():
         checks[-1]["skipped"] = True  # a check that never ran cannot be waived
     if not a.skip_moving_text:
         print("  .. moving-text: reading the film's text a few times a second (a few minutes)", flush=True)
-        fps, dw, runs = moving_text(video, p["duration"])
+        mp = os.path.join(root, "footage-map.json")
+        fmap = json.load(open(mp)) if os.path.isfile(mp) else None
+        if fmap and abs(fmap.get("total", 0) - p["duration"]) > max(1.0, 0.01 * p["duration"]):
+            check("footage-map", False, f"footage-map.json covers {fmap.get('total', 0):.1f} s but the film is {p['duration']:.1f} s: "
+                  "make it again from the current page (capture.mjs --footage-map footage-map.json)")
+            fmap = None
+        fps, dw, runs = moving_text(video, p["duration"], fmap)
         long_ = [r for r in runs if r["long"]]
         json.dump(runs, open(os.path.join(qa, "moving-text.json"), "w"), indent=1)
         check("moving-text", not long_, f"{len(long_)} texts under 26 px / 4.5:1 for {dw:g} s or longer (sampled at {fps:g} fps; "
-              f"{len(runs) - len(long_)} shorter dips are motion)"
+              f"{len(runs) - len(long_)} shorter dips are motion"
+              + ("; the recording's own interface text is listed apart, per footage-map.json" if fmap else "") + ")"
               + ("; " + "; ".join(f"\"{r['text'][:30]}\" {r['start']:.1f}-{r['end']:.1f}s {r['worst_px']:.0f}px {r['worst_contrast']}:1"
                                   for r in long_[:5]) if long_ else ""))
     else:
