@@ -1,5 +1,0 @@
-- Tool: HyperFrames 0.8.137 (HeyGen) rendering one HTML composition driven by a single GSAP 3.14 timeline (DrawSVG, MotionPath, SplitText); fonts Inter + JetBrains Mono bundled locally.
-- Style: dark "airline launch film": one persistent route map carried through every chapter, boarding-pass tickets, chapter cards that fly through the camera, flowing route dashes, typed questions with a think timer, a flip-board dry run.
-- Voice: Kokoro-82M (offline neural TTS, voice af_heart, 1.1x), voiced line by line; the animation timing is built from the real line lengths (timing.js). Music and whooshes are synthesized in Python (music.py). edge-tts is blocked here; add_voice_edge.py swaps in an edge-tts voice on a laptop.
-- Re-render: `python3 tts.py <kokoro-dir>` → `HYPERFRAMES_BROWSER_PATH=<chrome headless shell> npx hyperframes@0.8.137 render . -o silent.mp4 -f 30 -q high` → `python3 music.py` → `./mix.sh silent.mp4 lc787-hyperframes.mp4`.
-- Limits: 1080p30 (not 60) to keep render time near 15 min on 4 CPU cores; no GPU, so no WebGL effects; music is simple synthesis, not a composed score.

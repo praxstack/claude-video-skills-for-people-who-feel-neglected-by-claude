@@ -21,10 +21,11 @@ def length(f):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                           "-of", "csv=p=0", f]).decode())
 
+END = length(VIDEO)   # -shortest stops at the video's end, so the last line must fit before it
 inputs, filters = ["-i", VIDEO], []
 for i, s in enumerate(lines):
     inputs += ["-i", f"v{i}.mp3"]
-    room = (lines[i + 1]["start"] if i + 1 < len(lines) else s["start"] + s["dur"] + 1.5) - s["start"] - 0.15
+    room = (lines[i + 1]["start"] if i + 1 < len(lines) else END) - s["start"] - 0.15
     speed = max(1.0, min(1.5, length(f"v{i}.mp3") / room))   # speed up only if a line would overrun
     ms = int(s["start"] * 1000)
     filters.append(f"[{i+1}:a]atempo={speed:.3f},adelay={ms}|{ms}[a{i}]")

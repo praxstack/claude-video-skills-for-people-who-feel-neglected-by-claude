@@ -142,12 +142,8 @@ skills/<tool>-video/  one skill each: SKILL.md, tool.json, scripts/, references/
 examples/             LC 787 brief + script (full film and a 62-second smoke-test cut), synced into assets/examples/
 tools/                SKILL template, builder brief, sync_shared.py, build_dist.py, selftest.py (CI regression tests)
 audit/                evidence from the 2026-10-07 quality and security audit (findings, report, receipts)
-films/                the sample films' sources and notes; their media is in Git LFS and skipped on clone (below)
+films/                the sample films' sources and notes (the films themselves are added separately, in Git LFS)
 ```
-
-The sample films' media (MP4, audio, images) is stored with Git LFS, and `.lfsconfig` stops a clone or a skills
-install from downloading it. To fetch one film, run `git lfs pull --include="films/manim/**" --exclude=""` with
-its folder, or `--include="films/**"` for all of them; the empty `--exclude` is what overrides the skip.
 
 `shared/` is the source of truth. Each skill carries a copy so it can be installed on its own; run
 `python3 tools/sync_shared.py` after editing `shared/` (`--check` fails if a copy is stale). To add a tool, follow

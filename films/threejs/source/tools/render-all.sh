@@ -2,7 +2,7 @@
 # Renders the film in two halves (each under the 2h job limit here), then joins them.
 cd "$(dirname "$0")/.."
 END=$(node -e "const T=require('./src/timeline.json');const l=T.at(-1);console.log((l.start+l.dur).toFixed(3))")
-MID=165
+MID=$(node -e "console.log(($END / 2).toFixed(3))")   # halfway, so a shorter or longer narration still splits evenly
 node tools/render.mjs --workers 3 --from 0 --to $MID --out build/partA.mp4 || exit 1
 node tools/render.mjs --workers 3 --from $MID --to $END --out build/partB.mp4 || exit 1
 printf "file '%s'\nfile '%s'\n" "$PWD/build/partA.mp4" "$PWD/build/partB.mp4" > build/parts.txt

@@ -21,10 +21,11 @@ asyncio.run(tts())
 def length(f):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).decode())
 
+END = length(VIDEO)   # -shortest stops at the video's end, so the last line must fit before it
 inputs, filt = ["-i", VIDEO, "-i", BED], []
 for i, l in enumerate(lines):
     inputs += ["-i", f"v{i:03d}.mp3"]
-    room = (lines[i + 1]["start"] if i + 1 < len(lines) else l["start"] + 8) - l["start"] - 0.15
+    room = (lines[i + 1]["start"] if i + 1 < len(lines) else END) - l["start"] - 0.15
     speed = max(1.0, min(1.4, length(f"v{i:03d}.mp3") / room))     # speed up only if a line would overlap the next
     ms = int(l["start"] * 1000)
     filt.append(f"[{i + 2}:a]atempo={speed:.3f},aresample=48000,adelay={ms}|{ms}[a{i}]")
