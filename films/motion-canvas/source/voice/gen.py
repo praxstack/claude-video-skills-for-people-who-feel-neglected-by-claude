@@ -16,6 +16,9 @@ for L in lines:
 chunks.append(np.zeros(int(24000*1.5),dtype=np.float32)); t+=1.5
 sf.write(os.path.join(OUT,'narration.wav'),np.concatenate(chunks),24000)
 json.dump(tl,open(os.path.join(OUT,'timeline.json'),'w'),indent=1)
+# the captions sidecar, as the delivered captions.srt: each caption for its line's length
+ts=lambda x:'%02d:%02d:%02d,%03d'%(round(x*1000)//3600000,round(x*1000)//60000%60,round(x*1000)//1000%60,round(x*1000)%1000)
+open(os.path.join(OUT,'captions.srt'),'w',encoding='utf-8').write(''.join(f"{i+1}\n{ts(x['start'])} --> {ts(x['start']+x['dur'])}\n{x['text']}\n\n" for i,x in enumerate(tl)))
 # the scene takes every beat time from src/timing.ts, so write it too: a new voice or script retimes the film
 T={x['id']:dict(start=x['start'],dur=x['dur'],end=round(x['start']+x['dur'],3),text=x['text'],chapter=x['chapter']) for x in tl}
 open(os.path.join(D,'..','src','timing.ts'),'w',encoding='utf-8').write(

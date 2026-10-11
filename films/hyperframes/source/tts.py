@@ -7,7 +7,7 @@ from kokoro_onnx import Kokoro
 
 KDIR = sys.argv[1]
 VOICE = sys.argv[2] if len(sys.argv) > 2 else "af_heart"
-SPEED = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
+SPEED = float(sys.argv[3]) if len(sys.argv) > 3 else 1.1   # the delivered film's speed
 GAP = 0.32          # silence between lines of one scene
 SR = 24000
 here = os.path.dirname(os.path.abspath(__file__))
