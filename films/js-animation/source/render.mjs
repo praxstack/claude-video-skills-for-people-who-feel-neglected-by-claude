@@ -1,11 +1,12 @@
 // render.mjs: draw every frame in headless Chromium, pipe to ffmpeg.
 // node render.mjs [fps=30] [workers=4] [from=0] [to=end]  -> build/video.mp4 (silent) + build/sfx.json
-import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { chromium } from 'playwright';
 import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url)), build = path.join(here, 'build');
 const [fps = 30, workers = 4, from = 0, to] = process.argv.slice(2).map(Number);
 fs.mkdirSync(build, { recursive: true });
-const exe = process.env.CHROMIUM || '/opt/pw-browsers/chromium';
+// CHROMIUM picks the browser; otherwise this sandbox's copy when it exists, else Playwright's own (npx playwright install chromium)
+const exe = process.env.CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
 async function open() {
   const browser = await chromium.launch({ executablePath: exe, args: ['--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });

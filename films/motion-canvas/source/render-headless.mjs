@@ -1,4 +1,4 @@
-import {chromium} from '/opt/node-tools/node_modules/playwright/index.mjs';
+import {chromium} from 'playwright';
 const b = await chromium.launch({args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']});
 const p = await b.newPage({viewport: {width: 1600, height: 1000}});
 p.on('console', m => { const t = m.text(); if (t.includes('[sync]') || m.type() === 'error') console.log('CONSOLE', m.type(), t.slice(0, 300)); });

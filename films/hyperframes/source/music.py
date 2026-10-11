@@ -18,6 +18,12 @@ def fft_convolve(x, h):
     N = 1 << (L - 1).bit_length()
     return np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(h, N), N)[:L]
 
+def box(x, k):
+    """np.convolve(x, np.ones(k) / k, mode="same") from a running sum: O(n), where the direct form is O(n*k)."""
+    n = len(x); c = np.concatenate(([0.0], np.cumsum(x)))
+    j = np.arange(n) + (k - 1) // 2
+    return (c[np.minimum(j + 1, n)] - c[np.maximum(j - k + 1, 0)]) / k
+
 # Progression (bright, calm): Cmaj7, Am7, Fmaj7, G6 ; 76 bpm, 4 beats per chord
 BPM = 76; beat = 60 / BPM; bar = 4 * beat
 chords = [[48, 55, 59, 64], [45, 52, 55, 60], [41, 48, 52, 57], [43, 50, 52, 59]]
@@ -68,8 +74,7 @@ def ramp(a, b, v, fade=1.0):
 for sid, sc in TM["scenes"].items():
     if sid.startswith("q"): ramp(sc["start"], sc["end"], 0.6)
 # smooth the gain curve
-k = int(0.8 * SR); ker = np.ones(k) / k
-g = np.convolve(g, ker, mode="same")
+g = box(g, int(0.8 * SR))
 # fade in / out
 g *= np.minimum(1, t / 1.5) * np.minimum(1, (T - t) / 2.5)
 music *= g[:, None]
@@ -78,10 +83,10 @@ music *= g[:, None]
 v, vsr = sf.read(os.path.join(here, "audio", "narration.wav"))
 vi = np.interp(t, np.arange(len(v)) / vsr, np.abs(v))
 w = int(0.05 * SR)
-envv = np.sqrt(np.convolve(vi ** 2, np.ones(w) / w, mode="same"))
+envv = np.sqrt(box(vi ** 2, w))
 envv = envv / (envv.max() + 1e-9)
 act = (envv > 0.04).astype(float)
-k = int(0.35 * SR); act = np.convolve(act, np.ones(k) / k, mode="same")
+act = box(act, int(0.35 * SR))
 duck = 1 - 0.55 * np.clip(act, 0, 1)
 music *= duck[:, None]
 music /= np.abs(music).max() + 1e-9

@@ -13,6 +13,9 @@ const out = args[0] && !args[0].startsWith('--') ? args[0] : path.join(here, 'vi
 const FPS = +opt('--fps', 30), WORKERS = +opt('--workers', 4), stills = opt('--stills', null);
 const exe = process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const url = pathToFileURL(path.join(here, 'index.html')).href;
+// resolves when ffmpeg exits 0; a crash or a nonzero exit (a bad segment, a full disk) fails the render
+const finished = (proc, what) => new Promise((ok, fail) => proc.on('error', fail).on('close', code =>
+  code === 0 ? ok() : fail(new Error(`ffmpeg ${what} exited with ${code}`))));
 
 async function openPage(browser) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
@@ -57,10 +60,10 @@ await Promise.all([...Array(WORKERS).keys()].map(async w => {
     if (w === 0 && (f - a) % 300 === 0) console.log(`  ${((f - a) / (b - a) * 100).toFixed(0)}%  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   }
   ff.stdin.end();
-  await new Promise(r => ff.on('close', r));
+  await finished(ff, `segment ${w}`);
 }));
 await browser.close();
 writeFileSync(path.join(tmp, 'list.txt'), [...Array(WORKERS).keys()].map(w => `file 'seg${w}.mp4'`).join('\n'));
-await new Promise(r => spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'), '-c', 'copy', out], { stdio: 'inherit' }).on('close', r));
-rmSync(tmp, { recursive: true, force: true });
+await finished(spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'), '-c', 'copy', out], { stdio: 'inherit' }), 'concat');
+rmSync(tmp, { recursive: true, force: true });  // only after a clean encode; a failure keeps .segments/ to look at
 console.log(`wrote ${out} in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
