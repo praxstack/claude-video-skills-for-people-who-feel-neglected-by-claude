@@ -4,12 +4,13 @@
 # Run in the folder with the MP4 and timeline.json:
 #   python swap_voice_edge_tts.py                     -> en-US-AriaNeural
 #   python swap_voice_edge_tts.py en-IN-NeerjaNeural
-#   python swap_voice_edge_tts.py en-US-AriaNeural <the MP4 the editor rendered under source/output/>   (after a rebuild)
+#   python swap_voice_edge_tts.py en-US-AriaNeural <the MP4 the editor rendered under source/output/> source/src/timeline.json   (after a rebuild)
 import asyncio, json, subprocess, sys, edge_tts
 
 VOICE = sys.argv[1] if len(sys.argv) > 1 else "en-US-AriaNeural"
 VIDEO = sys.argv[2] if len(sys.argv) > 2 else "cheapest-flights-motion-canvas.mp4"   # the delivered film by default
-lines = json.load(open("timeline.json"))
+TIMELINE = sys.argv[3] if len(sys.argv) > 3 else "timeline.json"   # after a rebuild, the rebuilt timing (source/src/timeline.json)
+lines = json.load(open(TIMELINE))
 
 async def tts():
     for i, s in enumerate(lines):

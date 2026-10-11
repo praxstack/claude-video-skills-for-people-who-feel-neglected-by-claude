@@ -3,14 +3,15 @@
 # Run in this folder:
 #   python add_voice_edge.py                     -> en-US-AriaNeural
 #   python add_voice_edge.py en-IN-NeerjaNeural  (also: en-US-GuyNeural, en-GB-SoniaNeural, en-IN-PrabhatNeural)
-#   python add_voice_edge.py en-US-AriaNeural source/out/video.mp4 source/out/music.wav   (after a rebuild)
+#   python add_voice_edge.py en-US-AriaNeural source/out/video.mp4 source/out/music.wav source/out/timeline.json   (after a rebuild)
 # Uses timeline.json (one line per caption, with start time) and music.m4a (the music bed).
 import asyncio, json, os, subprocess, sys, edge_tts
 
 VOICE = sys.argv[1] if len(sys.argv) > 1 else "en-US-AriaNeural"
 VIDEO = sys.argv[2] if len(sys.argv) > 2 else "cheapest-flights-remotion.mp4"   # the delivered film by default
 MUSIC = sys.argv[3] if len(sys.argv) > 3 else "music.m4a"
-lines = json.load(open("timeline.json"))
+TIMELINE = sys.argv[4] if len(sys.argv) > 4 else "timeline.json"   # after a rebuild, the rebuilt timing
+lines = json.load(open(TIMELINE))
 os.makedirs("edge_vo", exist_ok=True)
 
 async def tts():

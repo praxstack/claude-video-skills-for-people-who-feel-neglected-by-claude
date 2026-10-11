@@ -3,14 +3,15 @@
 # Run in this folder:
 #   python add_edge_voice.py                      -> en-US-AndrewNeural
 #   python add_edge_voice.py en-IN-PrabhatNeural
-#   python add_edge_voice.py en-US-AndrewNeural source/out/draft.mp4 source/audio/music.wav   (after a rebuild)
+#   python add_edge_voice.py en-US-AndrewNeural source/out/draft.mp4 source/audio/music.wav source/timeline.json   (after a rebuild)
 # Writes lc787-revideo-edge.mp4 (same video + music, new narration).
 import asyncio, json, os, subprocess, sys, edge_tts
 
 VOICE = sys.argv[1] if len(sys.argv) > 1 else "en-US-AndrewNeural"
 VIDEO = sys.argv[2] if len(sys.argv) > 2 else "lc787-revideo.mp4"   # the delivered film by default
 MUSIC = sys.argv[3] if len(sys.argv) > 3 else "music.m4a"
-lines = json.load(open("timeline.json"))
+TIMELINE = sys.argv[4] if len(sys.argv) > 4 else "timeline.json"   # after a rebuild, the rebuilt timing
+lines = json.load(open(TIMELINE))
 os.makedirs("edge", exist_ok=True)
 
 async def tts():
