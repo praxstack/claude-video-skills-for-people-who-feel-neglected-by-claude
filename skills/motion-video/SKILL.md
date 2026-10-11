@@ -142,6 +142,10 @@ node $S/capture.mjs --page source/index.html --width W --height H --prime 0.25 -
 python3 $S/legibility.py --project .           # every text 26 px and 4.5:1, measured on the frame's short side
 ```
 
+A film with a `screen` block (recorded footage) also needs `node $S/capture.mjs --page source/index.html
+--footage-map footage-map.json` before qa, so the recording's own small interface text is reported apart from
+the film's text (references/motion-guide.md, "screen").
+
 Open every still (Read the images) and check it against `references/quality-bar.md` ("The review pass"): text
 inside the safe area (on 9:16, nothing in the bottom 430 px or the right 120 px), nothing overlapping or cut
 off, the frame shows what its line says. Fix film.json (not the engine) and re-shoot until it does, then:

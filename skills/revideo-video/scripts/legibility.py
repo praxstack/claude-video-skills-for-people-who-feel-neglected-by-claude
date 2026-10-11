@@ -23,6 +23,14 @@ Usage:
   python3 legibility.py --video out/x.mp4 --every 5 samples the finished film
   python3 legibility.py --video out/x.mp4 --fps 4    follows text through the moving film: a text under the bar
                                                     for --dwell seconds (0.5) or longer fails; shorter dips are motion
+                    [--footage footage-map.json]    (a film with recorded footage: see below)
+
+Recorded footage (a product demo's screen recordings): the product's own interface is shown as it was recorded,
+so its text is not the film's to resize. When the page reports where footage is (window.FOOTAGE, written beside
+each still as <still>.footage.json by capture.mjs, or a --footage map over time), a text whose centre lies on the
+footage is listed apart ("on footage", grey boxes) and does not count as a failure. Everything the film draws is
+still held to the rules, including notes drawn over the footage (the map's "keep" boxes). Show what a line is
+about by pushing the camera in on it and saying it in the film's own text; do not lean on the recording's.
 Exit status 1 when any text breaks a rule. Open the marked copies: red boxes are failures, with the measurement.
 """
 import argparse
@@ -168,7 +176,41 @@ def judge(px, contrast, min_px=26, min_cr=4.5, min_cr_large=None, large_px=32):
     return why, near
 
 
-def check(paths, min_px, min_cr, min_cr_large=None, large_px=32, conf_min=0.7, conf_single=0.85):
+def on_footage(box, fp):
+    """Whether a text box ([x0, y0, x1, y1]) is the recording's own text: its centre inside one of the footage rects,
+    and not the film's own text drawn over the footage ("keep" rects: a text with three quarters of its box inside
+    one is the film's; a recorded label peeking out from under a note is still the recording's). Rects are
+    [x, y, w, h], frame px."""
+    if not fp:
+        return False
+    cx, cy = (box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0
+    hit = lambda r: r[0] <= cx <= r[0] + r[2] and r[1] <= cy <= r[1] + r[3]  # noqa: E731
+    area = max(1.0, (box[2] - box[0]) * (box[3] - box[1]))
+
+    def inside(r):
+        w = min(box[2], r[0] + r[2]) - max(box[0], r[0])
+        h = min(box[3], r[1] + r[3]) - max(box[1], r[1])
+        return w > 0 and h > 0 and w * h / area >= 0.75
+    return any(hit(r) for r in fp.get("rects", [])) and not any(inside(r) for r in fp.get("keep", []))
+
+
+def sidecar(path):
+    """The footage report capture.mjs writes beside a still (<still>.footage.json), or None."""
+    side = os.path.splitext(path)[0] + ".footage.json"
+    return json.load(open(side)) if os.path.exists(side) else None
+
+
+def map_at(fmap, t):
+    """The footage report nearest to time t in a --footage map (capture.mjs --footage-map)."""
+    if not fmap or not fmap.get("frames"):
+        return None
+    fr = fmap["frames"]
+    k = min(len(fr) - 1, max(0, int(round(t / fmap["step"]))))
+    return min(fr[max(0, k - 1):k + 2], key=lambda f: abs(f["t"] - t))
+
+
+def check(paths, min_px, min_cr, min_cr_large=None, large_px=32, conf_min=0.7, conf_single=0.85, footage=None):
+    """footage: a list of footage reports, one per path (or None each): texts on footage are listed apart."""
     min_cr_large = min_cr if min_cr_large is None else min_cr_large
     np = need("numpy")
     need("rapidocr_onnxruntime", "rapidocr-onnxruntime==1.2.3")
@@ -176,7 +218,8 @@ def check(paths, min_px, min_cr, min_cr_large=None, large_px=32, conf_min=0.7, c
     from rapidocr_onnxruntime import RapidOCR
     eng = RapidOCR()
     out = []
-    for p in paths:
+    for i, p in enumerate(paths):
+        fp = footage[i] if footage else None
         img = cv2.imread(p)[:, :, ::-1].astype(np.float64)
         L = lum(np, img)
         scale = 1080.0 / min(img.shape[0], img.shape[1])  # the short side: a 9:16 Short is 1080 wide
@@ -189,8 +232,12 @@ def check(paths, min_px, min_cr, min_cr_large=None, large_px=32, conf_min=0.7, c
             if not m:
                 continue
             why, near = judge(m["px"], m["contrast"], min_px, min_cr, min_cr_large, large_px)
-            items.append(dict(m, text=txt, conf=round(float(conf), 2), fail=why, near=near))
-        out.append({"image": p, "height": img.shape[0], "texts": items, "fails": [i for i in items if i["fail"]]})
+            if on_footage(m["box"], fp):
+                items.append(dict(m, text=txt, conf=round(float(conf), 2), fail=[], near=[], footage=why or ["meets the rules"]))
+            else:
+                items.append(dict(m, text=txt, conf=round(float(conf), 2), fail=why, near=near))
+        out.append({"image": p, "height": img.shape[0], "texts": items, "fails": [t for t in items if t["fail"]],
+                    "footage": [t for t in items if t.get("footage")]})
     return out
 
 
@@ -267,8 +314,14 @@ def mark(cv2, report, outdir):
     os.makedirs(outdir, exist_ok=True)
     for r in report:
         img = cv2.imread(r["image"])
+        for fr in (r.get("footage_rects") or []):
+            x, y, w, h = [int(round(v)) for v in fr]
+            cv2.rectangle(img, (x, y), (x + w, y + h), (160, 160, 160), 1)
         for t in r["texts"]:
             x0, y0, x1, y1 = t["box"]
+            if t.get("footage"):  # the recording's own text: grey, not judged
+                cv2.rectangle(img, (x0, y0), (x1, y1), (150, 150, 150), 1)
+                continue
             col = (40, 40, 235) if t["fail"] else (0, 200, 255) if t.get("near") else (90, 200, 90)
             cv2.rectangle(img, (x0, y0), (x1, y1), col, 2)
             if t["fail"] or t.get("near"):
@@ -294,6 +347,8 @@ def main():
                     help="with --video: sample this many frames a second and follow each failing text from frame to frame")
     ap.add_argument("--dwell", type=float, default=0.5,
                     help="with --fps: a text under the bar for this long or longer fails (default 0.5 s)")
+    ap.add_argument("--footage", default=None,
+                    help="with --video --fps: a footage map (capture.mjs --footage-map); texts on recorded footage are listed apart")
     ap.add_argument("--json", action="store_true", help="print the full report as JSON")
     a = ap.parse_args()
     tmp = None
@@ -310,7 +365,9 @@ def main():
     elif a.video and a.fps:
         tmp = tempfile.mkdtemp(prefix="legib-")
         paths, times = sample(a.video, a.fps, tmp)
-        rep = check(paths, a.min_px, a.min_contrast, a.min_contrast_large, a.large_px)
+        fmap = json.load(open(a.footage)) if a.footage else None
+        rep = check(paths, a.min_px, a.min_contrast, a.min_contrast_large, a.large_px,
+                    footage=[map_at(fmap, t) for t in times] if fmap else None)
         runs = dwell(rep, times, 1.0 / a.fps, a.dwell)
         long_ = [o for o in runs if o["long"]]
         for o in runs:
@@ -332,28 +389,40 @@ def main():
         paths = a.images
     if not paths:
         sys.exit("no images to check")
-    rep = check(paths, a.min_px, a.min_contrast, a.min_contrast_large, a.large_px)
+    fps_ = [sidecar(p) for p in paths] if not a.video else None
+    rep = check(paths, a.min_px, a.min_contrast, a.min_contrast_large, a.large_px,
+                footage=fps_ if fps_ and any(fps_) else None)
+    for r, fp in zip(rep, fps_ or []):
+        if fp:
+            r["footage_rects"] = fp.get("rects", [])
     nfail = sum(len(r["fails"]) for r in rep)
+    nfoot = sum(len(r.get("footage", [])) for r in rep)
     for r in rep:
         name = os.path.basename(r["image"])
         if a.video:
             name = f"t={(int(name[1:5]) - 1) * a.every:.0f}s"
         near = [t for t in r["texts"] if t.get("near") and not t["fail"]]
-        print(f"{name}: {len(r['texts'])} texts, {len(r['fails'])} failing, {len(near)} close calls")
+        print(f"{name}: {len(r['texts'])} texts, {len(r['fails'])} failing, {len(near)} close calls"
+              + (f", {len(r['footage'])} on recorded footage" if r.get("footage") else ""))
         for t in r["fails"]:
             print(f"    FAIL {', '.join(t['fail']):34s} \"{t['text'][:60]}\"")
         for t in near:
             print(f"    near {', '.join(t['near']):34s} \"{t['text'][:60]}\"")
-    small = sorted(t["px"] for r in rep for t in r["texts"])
+    own = sorted(t["px"] for r in rep for t in r["texts"] if not t.get("footage"))
     print(f"\n{sum(len(r['texts']) for r in rep)} texts in {len(rep)} images; {nfail} break a rule"
-          + (f"; smallest {small[0]:.0f} px" if small else ""))
+          + (f"; smallest {own[0]:.0f} px" if own else ""))
+    if nfoot:
+        under = sum(1 for r in rep for t in r.get("footage", []) if t["footage"] != ["meets the rules"])
+        print(f"{nfoot} texts are the product's recorded interface (grey boxes, not counted; {under} of them under the bar "
+              f"at this size): make sure each line's point is said in the film's own text or pushed in on")
     if a.json:
         print(json.dumps(rep, indent=1))
     if stills:
         import cv2
         mark(cv2, rep, os.path.join(stills, "legibility"))
         newest = max(os.path.getmtime(p) for p in paths)
-        json.dump({"checked_at": time.time(), "newest_still": newest, "images": len(paths), "fails": nfail, **covers,
+        json.dump({"checked_at": time.time(), "newest_still": newest, "images": len(paths), "fails": nfail,
+                   "footage_texts": nfoot, **covers,
                    "rules": {"min_px": a.min_px, "min_contrast": a.min_contrast, "large_px": a.large_px,
                              "min_contrast_large": a.min_contrast_large if a.min_contrast_large is not None else a.min_contrast,
                              "tolerance": 0},
