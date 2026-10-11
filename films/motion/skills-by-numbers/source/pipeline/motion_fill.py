@@ -18,7 +18,9 @@ Usage:
 """
 import argparse
 import csv
+import decimal
 import json
+import math
 import os
 import re
 import sys
@@ -29,7 +31,11 @@ NUM = re.compile(r"^-?\d+(\.\d+)?([eE][+-]?\d+)?$")
 
 
 def cell(x):
-    v = str(x if x is not None else "").strip()
+    if isinstance(x, (int, float)) and not isinstance(x, bool):  # JSON numbers, inline or from a .json file
+        return float(x)
+    if not isinstance(x, str):
+        return x
+    v = x.strip()
     if v and NUM.match(v.replace(",", "")):
         return float(v.replace(",", ""))
     return v
@@ -42,14 +48,14 @@ def load_sets(source):
     sets = {}
     for name, src in (film.get("data") or {}).items():
         if isinstance(src, list):
-            sets[name] = [{k: cell(v) if isinstance(v, str) else v for k, v in r.items()} for r in src]
+            sets[name] = [{k: cell(v) for k, v in r.items()} for r in src]
             continue
         if not isinstance(src, str) or re.match(r"^[a-z]+:|^/", src, re.I) or "../" in src:
             sys.exit(f"film.json data.{name}: give a relative path inside source/ or inline rows")
         p = os.path.join(source, src)
         with open(p, encoding="utf-8", newline="") as f:
             if p.lower().endswith(".json"):
-                sets[name] = json.load(f)
+                sets[name] = [{k: cell(v) for k, v in r.items()} for r in json.load(f)]
             else:
                 sets[name] = [{k.strip(): cell(v) for k, v in row.items()} for row in csv.DictReader(f)]
     return sets
@@ -74,32 +80,46 @@ def value(sets, name, col, agg, key, want, where):
             "first": vals[0], "last": vals[-1], "count": float(len(vals))}[agg]
 
 
+def js_round(v):
+    """Math.round: halves go up (2.5 -> 3, -2.5 -> -2), where Python's round() goes to even."""
+    f = math.floor(v)
+    return int(f + 1 if v - f >= 0.5 else f)
+
+
+def fixed(v, d):
+    """toLocaleString with d decimals: halves go away from zero on the shortest decimal that reads back as the
+    same double (0.35 -> 0.4, 1.005 -> 1.01), as ICU does in the browser."""
+    q = decimal.Decimal(repr(v)).quantize(decimal.Decimal(1).scaleb(-d), rounding=decimal.ROUND_HALF_UP)
+    return f"{q:,.{d}f}"
+
+
 def fmt_num(v, fmt):
-    """The same formats as M.fmtNum in engine/core.js."""
+    """The same formats, and the same rounding, as M.fmtNum in engine/core.js."""
     if not isinstance(v, float):
         return str(v)
     dec = re.match(r"^(?:pct)?0\.(0+)$", fmt or "")
     if fmt == "int":
-        return f"{round(v):,}"
+        return f"{js_round(v):,}"
     if dec and not fmt.startswith("pct"):
-        return f"{v:,.{len(dec.group(1))}f}"
+        return fixed(v, len(dec.group(1)))
     if fmt == "pct":
-        return f"{round(v):,}%"
+        return f"{js_round(v):,}%"
     if dec:
-        return f"{v:,.{len(dec.group(1))}f}%"
+        return fixed(v, len(dec.group(1))) + "%"
     if fmt == "x":
-        return f"{v:,.{1 if v < 10 else 0}f}x"
+        return fixed(v, 1 if v < 10 else 0) + "x"
     if fmt == "compact":
         a = abs(v)
-        return f"{v / 1e9:,.1f}B" if a >= 1e9 else f"{v / 1e6:,.1f}M" if a >= 1e6 else f"{v / 1e3:,.1f}k" if a >= 1e4 else f"{round(v):,}"
+        return (fixed(v / 1e9, 1) + "B" if a >= 1e9 else fixed(v / 1e6, 1) + "M" if a >= 1e6
+                else fixed(v / 1e3, 1) + "k" if a >= 1e4 else f"{js_round(v):,}")
     if fmt and fmt.startswith("money"):
-        return (fmt.split(":", 1)[1] if ":" in fmt else "$") + f"{round(v):,}"
+        return (fmt.split(":", 1)[1] if ":" in fmt else "$") + f"{js_round(v):,}"
     if fmt == "time":
-        s = round(v)
+        s = js_round(v)
         return f"{s // 60}:{s % 60:02d}"
     if v == int(v):
         return f"{int(v):,}"
-    return f"{v:,.{1 if abs(v) < 10 else 0}f}"
+    return fixed(v, 1 if abs(v) < 10 else 0)
 
 
 ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen " \
@@ -126,6 +146,12 @@ def words(v, fmt):
     """A number as the voice should say it, after the same rounding the format applies."""
     if not isinstance(v, float):
         return str(v)
+    if fmt == "time":  # 90 -> "one minute thirty seconds", as M:SS is read aloud
+        m, s = divmod(abs(js_round(v)), 60)
+        parts = [f"{int_words(m)} minute{'s' if m != 1 else ''}"] if m else []
+        if s or not m:
+            parts.append(f"{int_words(s)} second{'s' if s != 1 else ''}")
+        return ("minus " if v < 0 else "") + " ".join(parts)
     shown = fmt_num(v, fmt or "auto")
     suffix = ""
     if shown.endswith("%"):

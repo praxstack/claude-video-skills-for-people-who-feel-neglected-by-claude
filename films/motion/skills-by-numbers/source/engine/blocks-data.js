@@ -124,7 +124,7 @@
       const ttl = title(c, el);
       const top = ttl ? ttl.h : 0;
       const W = box.w, H = box.h - top;
-      const maxV = +p.max || Math.max(...data.map((d) => d.value), +(p.target && p.target.value) || 0);
+      const maxV = +p.max || Math.max(...data.map((d) => d.value), +(p.target && p.target.value) || 0) || 1;  // all zeros: empty bars, not NaN
       const fmt = p.format || (data.every((d) => Number.isInteger(d.value)) ? 'int' : '0.0');
       const longest = Math.max(...data.map((d) => d.label.length));
       const orient = p.orient && p.orient !== 'auto' ? p.orient : (M.shape === 'wide' && data.length <= 8 && longest <= 9 ? 'v' : 'h');

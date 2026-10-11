@@ -185,7 +185,8 @@
    *  (so words can be revealed one by one) and returns {words, marks}: marks are the highlighted word spans. */
   M.rich = (text, parent, opts = {}) => {
     const words = [], marks = [];
-    const re = /(\*[^*]+\*|`[^`]+`|\s+|[^\s*`]+|[*`])/g;   // a lone * or ` is just a character
+    // *a mark* has no space just inside its stars, so the two in "data/*.csv and 3 * 4" stay characters
+    const re = /(\*[^*\s](?:[^*]*[^*\s])?\*|`[^`]+`|\s+|[^\s*`]+|[*`])/g;   // a lone * or ` is just a character
     let m;
     const add = (w, cls) => {
       const s = M.el('span', 'w' + (cls ? ' ' + cls : ''), parent);

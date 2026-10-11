@@ -111,6 +111,8 @@ def main():
     shutil.copytree(src, sd, symlinks=True, ignore=lambda d, names: [n for n in names if n in SKIP or n.endswith((".mp4", ".mov"))])
     for f in ("brief.md", "script.json", "timing.json"):
         shutil.copy2(os.path.join(root, f), os.path.join(sd, f))
+    if os.path.exists(os.path.join(root, "script.template.json")):  # a data clip's narration template (motion_fill.py)
+        shutil.copy2(os.path.join(root, "script.template.json"), os.path.join(sd, "script.template.json"))
     vs = os.path.join(sd, "pipeline")
     os.makedirs(vs, exist_ok=True)
     for f in sorted(os.listdir(HERE)):  # the whole pipeline, including the skill's own render scripts

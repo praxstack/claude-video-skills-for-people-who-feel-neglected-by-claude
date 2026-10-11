@@ -66,7 +66,8 @@
     const rows = set(m[1], where), col = m[2].trim();
     if (rows.length && !(col in rows[0])) throw new Error(`${where}: dataset "${m[1]}" has no column "${col}" (columns: ${Object.keys(rows[0]).join(', ')})`);
     if (m[4]) {
-      const row = rows.find((r) => String(r[m[4].trim()]) === m[5].trim());
+      const want = m[5].trim(), wn = D.cell(want);  // "001" and "1.0" find the row CSV parsing made 1, as motion_fill.py does
+      const row = rows.find((r) => String(r[m[4].trim()]) === want || (typeof r[m[4].trim()] === 'number' && r[m[4].trim()] === wn));
       if (!row) throw new Error(`${where}: no row in "${m[1]}" where ${m[4]} = ${m[5]}`);
       return row[col];
     }
