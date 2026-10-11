@@ -18,6 +18,8 @@
 //   node capture.mjs --page source/index.html --stills chapters --timing timing.json      (one still per chapter)
 //   node capture.mjs --page source/index.html --stills lines --timing timing.json         (one still per line)
 //   node capture.mjs --page source/index.html --bench 3     (time 3 s of frames, print fps and the full-film ETA)
+//   node capture.mjs --page source/index.html --footage-map footage-map.json [--map-fps 4]
+//                    (a film with recorded footage: where it is on the frame over time, for qa.py's moving-text)
 //   --page 'source/index.html?q=final' passes the query through to the page (render=1 is appended)
 // Env: CHROMIUM=/path/to/chrome (auto-detected), GPU=1 (use the real GPU for WebGL on a laptop)
 import http from 'node:http';
@@ -151,8 +153,27 @@ if (opt('stills')) {
   for (const [name, t] of list.sort((a, b) => a[1] - b[1])) {
     await prime(page, last, t); last = t;
     fs.writeFileSync(path.join(dir, `${name}.jpg`), await grab(page, t, info.sel));
+    // a film that shows recorded footage (window.FOOTAGE: {rects, keep} in frame px) says where it is, beside the
+    // still, so legibility.py reports the recording's own text apart from the text the film draws
+    const fp = await page.evaluate(() => (window.FOOTAGE ? window.FOOTAGE() : null));
+    const side = path.join(dir, `${name}.footage.json`);
+    if (fp && fp.rects && fp.rects.length) fs.writeFileSync(side, JSON.stringify({ t, ...fp }));
+    else if (fs.existsSync(side)) fs.unlinkSync(side);
     console.log('still', name, t.toFixed(2));
   }
+  await browser.close(); srv.close(); process.exit(0);
+}
+if (opt('footage-map')) {
+  // where recorded footage is on the frame through the whole film, a few times a second, for qa.py's moving-text
+  // check (the same rule as the stills: the recording's own text is reported, the film's own text is held to the bar)
+  const out = path.resolve(opt('footage-map')), step = 1 / +opt('map-fps', 4);
+  const { browser, page, info } = await openPage();
+  const frames = [];
+  for (let t = 0; t < info.total; t += step) {
+    frames.push({ t: +t.toFixed(3), ...(await page.evaluate(async (t) => { await window.renderFrame(t); return window.FOOTAGE ? window.FOOTAGE() : { rects: [], keep: [] }; }, t)) });
+  }
+  fs.writeFileSync(out, JSON.stringify({ total: info.total, step, frames }));
+  console.log(`footage map: ${frames.length} times, ${frames.filter((f) => f.rects.length).length} with footage on screen -> ${out}`);
   await browser.close(); srv.close(); process.exit(0);
 }
 if (opt('bench')) {

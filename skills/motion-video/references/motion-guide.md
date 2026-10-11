@@ -12,6 +12,7 @@ voice/narration.wav    the voice
 source/
   film.json            THE CLIP: style, data, shots of blocks, cues on spoken phrases     <- you write this
   data/*.csv|json      datasets for charts and counters (data clips)
+  footage/<clip>/      a screen recording as JPEG frames f00001.jpg ... (product demos; git-ignored)
   timing.js            voice.py --emit source/timing.js (window.TIMING, stamped with its hash)
   theme.js             window.THEME = null (the look in film.json) or a registry theme from theme.py
   index.html main.js   the page: loads fonts, film.json and data; window.READY / TOTAL / renderFrame(t)
@@ -19,6 +20,7 @@ source/
   engine/              look.js (palettes, type scale) core.js (geometry, time refs, tweens, rich text)
                        data.js (datasets) stage.js (shots, layout, backdrop, captions, ink guard)
                        blocks-text.js blocks-data.js blocks-dsa.js (the 13 blocks)
+                       blocks-screen.js (screen: recorded footage) screen-sync.js (loaded after main.js)
   styles.css           every block's look, in CSS variables set from the palette
   vendor/              GSAP 3.15 + plugins and the woff2 fonts, copied from npm by `npm run vendor`
 ```
@@ -271,6 +273,43 @@ The code needs at least one line with something on it. Cues: `focus` moves the h
 Cues: `point` places or moves a named pointer to a new cell (`"name": "i"`, a short text, default "i"; `"index": 0`, `"tone": "warm"`); `range` tints cells `from`..`to` (indexes from 0, `from` not after `to`; it must change some cell's colour); `set` writes a value into a cell with a pop (`"index": 3`, `"value": 700`, both required); `clear` un-tints every cell (after a `range`). Default weight: row 1, column 0.9.
 
 
+### screen
+
+Real screen recordings of a product, for demos: the footage plays inside a plain rounded screen, a camera
+pushes in and pulls back over it, and a pen circles, underlines and writes notes on it. Extract each recording
+to JPEG frames first, one folder per clip under `source/footage/`:
+
+```bash
+mkdir -p source/footage/review && ffmpeg -i review.mp4 -q:v 2 source/footage/review/f%05d.jpg
+ls source/footage/review | wc -l      # the clip's "frames"
+```
+
+The frames must be real files inside `source/`: the page server refuses a symlink that points out of it, and
+the screen then shows an empty panel.
+
+| Field | Type | |
+|---|---|---|
+| `clips` (required) | json | every clip the block can show: `{"review": {"dir": "footage/review", "fps": 30, "frames": 1990}}` (a folder inside `source/`) |
+| `clip` (required) | text | the clip on screen first |
+| `from` | number | its second on screen first (default 0) |
+| `view` | json | `[x, y, w]`: the centre and width framed first, in recording px (default the whole recording) |
+| `size` | json | `[w, h]` of the recording in px (default `[1920, 1080]`) |
+
+Cues: `play` plays the footage from `from` to `to` (seconds of the clip; `"clip"` switches clips with a 0.3 s
+crossfade) until `until` or at `speed` (default 1), and two plays may not overlap; `view` moves the camera to
+`"box": [x, y, w]` over `d` seconds (0.2 to 4, default 0.9; `w` at least a fifth of the recording, since a closer
+push blurs it); `circle` and `underline` draw a pen stroke around or under `"box": [x, y, w, h]` (`tone`, default
+`bad`); `note` writes `text` on a paper slip centred on `"near": [x, y]` that keeps its size as the camera moves
+(`tone`, default `accent`; `tilt` in degrees). Marks stay until the shot ends, or until `out` (a time
+reference). All boxes are in recording px, so they stay on the footage as the camera moves. Default weight:
+row 2.3, column 1.6.
+
+The recording's own interface text is often small. `legibility.py` and qa's moving-text check report it apart
+from the film's own text: `screen-sync.js` exposes `window.FOOTAGE()` (where the footage and the notes are on the
+frame), `capture.mjs --stills` writes it beside each still, and before qa run
+`node $S/capture.mjs --page source/index.html --footage-map footage-map.json` in the project folder. Notes and
+everything else the film draws are still held to 26 px and 4.5:1.
+
 ## 6. Data
 
 ```json
@@ -349,6 +388,11 @@ for three lines with `highlight` on the spoken names → a big `stat` → `stat`
 
 **A code walkthrough**: one `code` block, `focus` cues on the phrases that name each line ("copy the row",
 "relax every flight"); keep lines under about 60 characters on 16:9 and 40 on 9:16.
+
+**A product demo**: record the app (Playwright `recordVideo`, or the OS screen recorder) in short clips, one per
+feature, then one `screen` block carried through most shots: `play` on each line's phrase, `view` to push in on
+what the line names, `circle` or `note` on the thing to notice, a `text` beside it for the claim. Title and `end`
+around it. Keep the film's own words outside the recording or in notes.
 
 **A weekly metric**: `line` carried from a full-width shot into a `line` + `ring` shot only with the same
 `split` in both (`assets/examples/gallery/`).
