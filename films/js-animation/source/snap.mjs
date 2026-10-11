@@ -1,0 +1,17 @@
+// snap.mjs: render chosen seconds to PNG for checking. node snap.mjs out_dir t1 t2 ...
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url));
+const [out, ...times] = process.argv.slice(2);
+fs.mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--allow-file-access-from-files'] });
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+page.on('console', (m) => console.log('console:', m.text())); page.on('pageerror', (e) => console.log('ERR', e.message));
+await page.goto('file://' + here + '/index.html?render');
+await page.evaluate(() => window.READY);
+for (const t of times) {
+  const data = await page.evaluate((t) => { renderFrame(+t); return document.getElementById('c').toDataURL('image/jpeg', 0.9); }, t);
+  fs.writeFileSync(path.join(out, `t${String(t).padStart(6, '0')}.jpg`), Buffer.from(data.split(',')[1], 'base64'));
+}
+console.log('total', await page.evaluate(() => window.TOTAL));
+await browser.close();

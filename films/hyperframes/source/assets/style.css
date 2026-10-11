@@ -1,0 +1,116 @@
+@font-face { font-family: "Inter"; font-weight: 400; src: url("fonts/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; src: url("fonts/inter-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; src: url("fonts/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; src: url("fonts/inter-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 800; src: url("fonts/inter-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "JBM"; font-weight: 400; src: url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JBM"; font-weight: 500; src: url("fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "JBM"; font-weight: 700; src: url("fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+
+:root {
+  --bg: #090b0f; --panel: #10141b; --panel2: #151a23; --line: #262e3b; --line2: #3a4456;
+  --ink: #edeff3; --mute: #8b94a5; --dim: #5a6375;
+  --amber: #ffb547; --teal: #34e0a1; --coral: #ff6b5e; --blue: #7cb2ff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+body { font-family: "Inter", "DejaVu Sans", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+.mono { font-family: "JBM", "DejaVu Sans Mono", monospace; }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+.clip { position: absolute; inset: 0; }
+
+/* background */
+#bg { overflow: hidden; }
+.glow { position: absolute; width: 1400px; height: 1400px; border-radius: 50%; filter: blur(40px); }
+#glowA { left: -500px; top: -700px; background: radial-gradient(circle, rgba(255,181,71,0.10), rgba(255,181,71,0) 62%); }
+#glowB { left: 1000px; top: 300px; background: radial-gradient(circle, rgba(124,178,255,0.08), rgba(124,178,255,0) 62%); }
+.dots { position: absolute; inset: -40px; background-image: radial-gradient(rgba(255,255,255,0.055) 1.2px, transparent 1.4px); background-size: 34px 34px; }
+.vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%); }
+
+/* stage */
+#stage { transform-origin: 50% 50%; }
+#world { position: absolute; left: 0; top: 0; width: 3600px; height: 1080px; transform-origin: 0 0; }
+#map, #overlay { position: absolute; left: 0; top: 0; overflow: visible; }
+#html { position: absolute; inset: 0; }
+#html > * { position: absolute; }
+
+/* svg text */
+svg text { font-family: "Inter", "DejaVu Sans", sans-serif; }
+svg .mono, svg text.mono { font-family: "JBM", "DejaVu Sans Mono", monospace; }
+
+/* chrome */
+#chrome { pointer-events: none; }
+.brand { position: absolute; left: 64px; top: 40px; display: flex; align-items: center; gap: 14px; font-size: 20px; }
+.plane-mark { width: 26px; height: 26px; fill: var(--amber); transform: rotate(45deg); }
+.brand .lc { color: var(--amber); font-size: 18px; letter-spacing: 0.08em; }
+.brand .sep { width: 1px; height: 18px; background: var(--line2); }
+.brand .name { color: var(--mute); font-weight: 500; }
+.chapters { position: absolute; right: 64px; top: 40px; display: flex; gap: 26px; font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 16px; letter-spacing: 0.04em; }
+.chapters .ch { color: var(--dim); display: flex; gap: 8px; align-items: center; }
+.chapters .ch b { font-weight: 500; }
+.progress { position: absolute; left: 64px; right: 64px; top: 86px; height: 2px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+#progressBar { width: 100%; height: 100%; background: linear-gradient(90deg, rgba(255,181,71,0.25), var(--amber)); transform-origin: 0 50%; transform: scaleX(0); }
+
+/* chapter cards */
+#card { pointer-events: none; }
+.scrim { position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 40%, #141922 0%, #090b0f 70%); opacity: 0; }
+.cardInner { position: absolute; left: 240px; top: 300px; width: 1440px; height: 480px; transform-origin: 40% 50%; opacity: 0; }
+.cardInner .kicker { font-size: 22px; letter-spacing: 0.22em; color: var(--amber); position: absolute; left: 6px; top: 0; }
+.cardInner .num { position: absolute; left: 0; top: 40px; font-size: 300px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: transparent; -webkit-text-stroke: 3px var(--amber); }
+.cardInner .title { position: absolute; left: 520px; top: 120px; font-size: 128px; font-weight: 800; letter-spacing: -0.045em; line-height: 1.02; white-space: nowrap; }
+.cardInner .title .char { display: inline-block; }
+.cardInner .sub { position: absolute; left: 526px; top: 290px; font-size: 32px; color: var(--mute); font-weight: 500; }
+
+/* captions */
+#captions { pointer-events: none; }
+.cap { position: absolute; left: 50%; bottom: 46px; max-width: 1560px; text-align: center; font-size: 32px; line-height: 1.32; font-weight: 500; color: #f4f5f7; padding: 10px 26px 12px; border-radius: 16px; background: rgba(9,11,15,0.78); border: 1px solid rgba(255,255,255,0.06); white-space: nowrap; opacity: 0; }
+.cap em { font-style: normal; color: var(--amber); }
+
+/* generic UI pieces */
+.panel { background: linear-gradient(180deg, rgba(23,28,37,0.96), rgba(16,20,27,0.96)); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04); }
+.chip { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; padding: 8px 18px; font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 22px; background: var(--panel2); border: 1px solid var(--line2); white-space: nowrap; }
+.tok { position: absolute; font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 30px; white-space: pre; color: var(--ink); line-height: 44px; height: 44px; }
+.tok .k { color: var(--mute); }
+.hl { position: absolute; border-radius: 10px; background: rgba(255,181,71,0.16); border: 1px solid rgba(255,181,71,0.55); opacity: 0; }
+.lbl { font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 17px; letter-spacing: 0.12em; color: var(--mute); text-transform: uppercase; white-space: nowrap; }
+
+/* ticket */
+.ticket { width: 640px; height: 220px; border-radius: 22px; background: linear-gradient(180deg, #171c25, #11151c); border: 1px solid var(--line2); overflow: hidden; }
+.ticket .stub { position: absolute; right: 0; top: 0; bottom: 0; width: 190px; border-left: 2px dashed var(--line2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.ticket .route { position: absolute; left: 34px; top: 58px; font-size: 46px; font-weight: 700; letter-spacing: -0.02em; }
+.ticket .math { position: absolute; left: 36px; top: 136px; font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 26px; color: var(--mute); }
+.ticket .stops { font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 24px; }
+.ticket .bigprice { font-size: 54px; font-weight: 800; letter-spacing: -0.03em; }
+.ticket .t-lbl { position: absolute; left: 36px; top: 24px; }
+.stamp { position: absolute; font-family: "JBM", "DejaVu Sans Mono", monospace; font-weight: 700; font-size: 20px; letter-spacing: 0.14em; padding: 8px 18px; border: 3px solid; border-radius: 10px; opacity: 0; }
+
+/* table */
+.cell { width: 150px; height: 96px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line2); overflow: hidden; }
+.cell .v { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 38px; font-weight: 500; }
+.cell .v.dimv { color: var(--dim); }
+
+/* code */
+.code { width: 1060px; height: 720px; }
+.code .bar { position: absolute; left: 0; right: 0; top: 0; height: 56px; border-bottom: 1px solid var(--line); }
+.code .dot { position: absolute; top: 21px; width: 13px; height: 13px; border-radius: 50%; }
+.code .fname { position: absolute; left: 100px; top: 15px; font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 18px; color: var(--mute); }
+.code .ln { position: absolute; left: 0; height: 38px; line-height: 38px; font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 22px; white-space: pre; color: var(--ink); }
+.code .ln .no { display: inline-block; width: 64px; text-align: right; padding-right: 22px; color: #3b4454; }
+.code .kw { color: #ffb547; } .code .ty { color: #7cb2ff; } .code .nu { color: #ff9f7a; } .code .cm { color: #5f6878; font-style: italic; } .code .fn { color: #34e0a1; }
+.code .cursor { position: absolute; left: 10px; right: 10px; height: 38px; border-radius: 8px; background: rgba(255,181,71,0.10); border-left: 3px solid var(--amber); opacity: 0; }
+
+/* approach rows */
+.row { width: 1200px; height: 112px; }
+.row .idx { position: absolute; left: 30px; top: 36px; font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 22px; color: var(--amber); }
+.row .nm { position: absolute; left: 92px; top: 20px; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+.row .sb { position: absolute; left: 94px; top: 66px; font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 18px; color: var(--mute); white-space: nowrap; }
+.row .cx { position: absolute; top: 22px; height: 68px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid var(--line); }
+.row .cx .t { position: absolute; left: 16px; top: 8px; font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 13px; letter-spacing: 0.16em; color: var(--dim); }
+.row .cx .val { position: absolute; left: 16px; top: 27px; font-family: "JBM", "DejaVu Sans Mono", monospace; font-size: 25px; white-space: nowrap; }
+
+/* prompt bar */
+.prompt { width: 1400px; height: 112px; }
+.prompt .badge { position: absolute; left: 26px; top: 26px; width: 60px; height: 60px; border-radius: 16px; background: var(--amber); color: #1a1205; font-family: "JBM", "DejaVu Sans Mono", monospace; font-weight: 700; font-size: 24px; display: flex; align-items: center; justify-content: center; }
+.prompt .q { position: absolute; left: 112px; top: 30px; font-size: 40px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; }
+
+.mono, .tok, .code, .chip, .cell .v, svg text { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

@@ -1,0 +1,269 @@
+// engine/blocks-text.js: blocks made of words. title, text (a statement), steps (a walkthrough), compare, end.
+// Every block builds its DOM inside ctx.el (its box), sizes its text to fit, and places every change at a line
+// time. *Marked words* get a highlighter stroke when the voice says them (or right after they appear).
+(function () {
+  const M = window.M;
+  if (!M || !M.tl) return;
+  const TY = LOOK.TYPE;
+
+  /** Words rise into place, staggered so a long line still lands in under a second. Returns when they land. */
+  M.rise = (words, t, size, d = 0.62) => {
+    if (!words.length) return t;
+    const st = Math.min(0.055, 0.85 / words.length);
+    M.init(words, { autoAlpha: 0 });
+    M.fromTo(words, { autoAlpha: 0, y: size * 0.42 }, { autoAlpha: 1, y: 0, duration: d, stagger: st, ease: 'lift' }, t);
+    return t + st * (words.length - 1) + d;
+  };
+  /** The highlighter stroke across marked words (left to right). */
+  M.sweep = (marks, t) => {
+    if (!marks.length) return;
+    M.fromTo(marks, { backgroundSize: '0% 38%' }, { backgroundSize: '100% 38%', duration: 0.42, stagger: 0.09, ease: 'power2.inOut' }, t);
+  };
+  /** When to sweep: when the voice says the first marked word (not before the words are up), else soon after. */
+  const markTime = (c, marks, landed) => {
+    if (!marks.length) return landed;
+    const said = c.spoken(marks[0].textContent, null);
+    return said === null ? landed + 0.25 : Math.max(said, landed + 0.05);
+  };
+  const center = (inn, el, on) => { if (on) { inn.style.alignItems = 'center'; inn.style.textAlign = 'center'; } };
+
+  // ------------------------------------------------------------------ title
+  M.block('title', {
+    fields: {
+      kicker: { type: 'text', help: 'small capitals above, e.g. "DAILY QUESTION · LC 787"' },
+      title: { type: 'text', required: true, help: 'the headline; *word* marks a highlight' },
+      sub: { type: 'text', help: 'one line under it' },
+      align: { type: 'enum', options: ['left', 'center'], help: 'default left' },
+    },
+    weight: { row: 1, column: 0.9 },
+    build(c) {
+      const { el, box, props: p, u } = c;
+      const inn = M.el('div', 'in', el);
+      center(inn, el, p.align === 'center');
+      const kick = p.kicker ? M.el('div', 'kicker', inn, null, p.kicker) : null;
+      const t = M.el('div', 't', inn);
+      const { words, marks } = M.rich(p.title, t);
+      const rule = M.el('div', 'rule', inn);
+      const sub = p.sub ? M.el('div', 'sub', inn) : null;
+      const subW = sub ? M.rich(p.sub, sub).words : [];
+      if (p.align === 'center') rule.style.alignSelf = 'center';
+      const other = (kick ? 60 : 0) + (sub ? 150 : 0) + 40;
+      const size = M.fit(t, box.w, Math.max(120 * u, box.h - other * u), (M.shape === 'tall' ? TY.titleTall : TY.title) * u, 56 * u, `${c.where} title`);
+      if (sub) M.fit(sub, box.w, 150 * u, TY.sub * u, TY.min * u, `${c.where} sub`);
+      return {
+        enter(t0) {
+          M.set(el, { autoAlpha: 1 }, t0);
+          if (kick) M.fromTo(kick, { autoAlpha: 0, x: -24 * u }, { autoAlpha: 1, x: 0, duration: 0.5 }, t0);
+          const landed = M.rise(words, t0 + 0.12, size, 0.7);
+          M.fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power3.inOut' }, landed - 0.3);
+          if (subW.length) M.rise(subW, landed - 0.15, TY.sub * u, 0.5);
+          M.sweep(marks, markTime(c, marks, landed));
+        },
+      };
+    },
+  });
+
+  // ------------------------------------------------------------------ text: a statement, with optional chips
+  M.block('text', {
+    fields: {
+      text: { type: 'text', required: true, help: 'the statement; *word* marks a highlight' },
+      kicker: { type: 'text' },
+      chips: { type: 'list', help: 'small pills under it, e.g. ["O(k·E) time", "O(n) space"]' },
+      font: { type: 'enum', options: ['serif', 'sans'], help: 'default serif' },
+      size: { type: 'enum', options: ['xl', 'l', 'm'], help: 'default l' },
+      align: { type: 'enum', options: ['left', 'center'] },
+    },
+    cues: ['chips', 'mark'],
+    weight: { row: 1, column: 1 },
+    build(c) {
+      const { el, box, props: p, u } = c;
+      const inn = M.el('div', 'in', el);
+      center(inn, el, p.align === 'center');
+      const kick = p.kicker ? M.el('div', 'kicker', inn, null, p.kicker) : null;
+      const t = M.el('div', 't ' + (p.font === 'sans' ? 'sans' : 'serif'), inn);
+      const { words, marks } = M.rich(p.text, t);
+      const chipsEl = p.chips && p.chips.length ? M.el('div', 'chips', inn) : null;
+      if (chipsEl && p.align === 'center') chipsEl.style.justifyContent = 'center';
+      const chips = (p.chips || []).map((x) => { const ch = M.el('span', 'chip', chipsEl); M.rich(x, ch); return ch; });
+      const base = (M.shape === 'tall' ? TY.statementTall : TY.statement) * ({ xl: 1.3, l: 1, m: 0.72 }[p.size || 'l'] || 1) * u;
+      const size = M.fit(t, box.w, box.h - (kick ? 70 * u : 0) - (chipsEl ? 110 * u : 0), base, 40 * u, `${c.where} text`);
+      const cueOf = (n) => c.cues.find((x) => x.do === n);
+      let landed = 0;
+      return {
+        enter(t0) {
+          M.set(el, { autoAlpha: 1 }, t0);
+          if (kick) M.fromTo(kick, { autoAlpha: 0, x: -24 * u }, { autoAlpha: 1, x: 0, duration: 0.5 }, t0);
+          landed = M.rise(words, t0 + 0.1, size, 0.66);
+          if (!cueOf('mark')) M.sweep(marks, markTime(c, marks, landed));
+          if (chips.length && !cueOf('chips')) M.fromTo(chips, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, stagger: 0.12, ease: 'back.out(2)' }, landed + 0.1);
+          if (chips.length) M.init(chips, { autoAlpha: 0 });
+        },
+        cues: {
+          chips: (cue, t1) => M.fromTo(chips, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, stagger: 0.14, ease: 'back.out(2)' }, Math.max(t1, landed)),
+          mark: (cue, t1) => M.sweep(marks, Math.max(t1, landed)),
+        },
+      };
+    },
+  });
+
+  // ------------------------------------------------------------------ steps: a walkthrough, one step per line
+  M.block('steps', {
+    fields: {
+      items: { type: 'list', required: true, help: 'one step each: "Title" or "Title | a short note"' },
+      title: { type: 'text', help: 'a small heading above the steps' },
+    },
+    cues: ['show'],
+    weight: { row: 1.1, column: 1.3 },
+    build(c) {
+      const { el, box, props: p, u, P } = c;
+      const inn = M.el('div', 'in', el);
+      const head = p.title ? M.el('div', 'kicker', inn, { marginBottom: 30 * u + 'px' }, p.title) : null;
+      const items = p.items.map((x) => (typeof x === 'string' ? x.split('|').map((s) => s.trim()) : [x.title, x.note]));
+      const n = items.length;
+      // more than five steps in a wide box flow into two columns, so each keeps room for its note
+      const cols = n > 5 && box.w >= 900 * u ? 2 : 1;
+      const perCol = Math.ceil(n / cols), gapX = 48 * u, colW = (box.w - gapX * (cols - 1)) / cols;
+      const avail = box.h - (head ? 80 * u : 0);
+      const per = avail / perCol;
+      const hs = M.clamp(per * 0.34, TY.min * u, 46 * u), ns = M.clamp(per * 0.24, TY.min * u, 34 * u), dot = M.clamp(per * 0.5, 56 * u, 76 * u);
+      const grid = M.el('div', 'grid', inn, { display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, columnGap: gapX + 'px' });
+      const colEls = Array.from({ length: cols }, () => M.el('div', 'col', grid, { position: 'relative', display: 'flex', flexDirection: 'column' }));
+      const rows = items.map(([h, note], i) => {
+        const st = M.el('div', 'st', colEls[Math.floor(i / perCol)], { height: per + 'px' });
+        const d = M.el('div', 'dot', st, { width: dot + 'px', height: dot + 'px', fontSize: Math.max(TY.min * u, dot * 0.42) + 'px' }, String(i + 1));
+        const body = M.el('div', 'body', st);
+        const hh = M.el('div', 'h', body, { fontSize: hs + 'px' });
+        M.rich(h, hh);
+        const nn = note ? M.el('div', 'n', body, { fontSize: ns + 'px' }) : null;
+        if (nn) M.rich(note, nn);
+        M.fit(body, colW - dot - 26 * u, per - 8 * u, hs, TY.min * u, `${c.where} step ${i + 1}`);
+        return { st, d, hh, nn, col: Math.floor(i / perCol) };
+      });
+      // a rail behind each column's dots; it fills as the steps are reached
+      const rails = colEls.map((ce, k) => {
+        const mine = rows.filter((r) => r.col === k);
+        const rail = M.el('div', 'rail', ce, { left: dot / 2 - 2 * u + 'px', top: mine[0].st.offsetTop + dot / 2 + 'px', height: Math.max(0, mine[mine.length - 1].st.offsetTop - mine[0].st.offsetTop) + 'px' });
+        ce.insertBefore(rail, ce.firstChild);
+        return { rail, fill: M.el('div', 'f', rail), n: mine.length, at: 0 };
+      });
+      const rail = rails.map((r) => r.rail);
+      const r0 = (k) => Math.floor(k / perCol);
+      const shown = new Set();
+      let cur = -1;
+      const show = (k, t1, activate = true) => {
+        if (k < 0 || k >= n || shown.has(k)) return;
+        shown.add(k);
+        const r = rows[k];
+        M.fromTo(r.st, { autoAlpha: 0, x: -30 * u }, { autoAlpha: 1, x: 0, duration: 0.55, ease: 'lift' }, t1);
+        if (!activate) return;
+        M.to(r.d, { backgroundColor: P.accent, borderColor: P.accent, color: P.onAccent, duration: 0.3 }, t1 + 0.1);
+        M.fromTo(r.d, { scale: 0.6 }, { scale: 1, duration: 0.5, ease: 'back.out(2.4)' }, t1 + 0.05);
+        if (cur >= 0) M.to(rows[cur].d, { backgroundColor: P.panel2, borderColor: P.good, color: P.goodInk, duration: 0.3 }, t1 + 0.1);
+        rails.forEach((r, ci) => {
+          const local = ci < r0(k) ? r.n - 1 : ci === r0(k) ? k - ci * perCol : 0;
+          const f = r.n > 1 ? local / (r.n - 1) : 1;
+          if (Math.abs(f - r.at) > 1e-3) { M.to(r.fill, { scaleY: f, duration: 0.6, ease: 'power2.inOut' }, t1); r.at = f; }
+        });
+        cur = k;
+      };
+      const cued = c.cues.some((x) => x.do === 'show');
+      rows.forEach((r) => M.init(r.st, { autoAlpha: 0 }));
+      return {
+        enter(t0) {
+          M.set(el, { autoAlpha: 1 }, t0);
+          if (head) M.fromTo(head, { autoAlpha: 0, x: -24 * u }, { autoAlpha: 1, x: 0, duration: 0.5 }, t0);
+          M.fromTo(rail, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, t0);
+          if (!cued) rows.forEach((r, k) => show(k, t0 + 0.15 + k * Math.min(0.18, 0.8 / n), false));   // all in within ~1.5 s
+        },
+        cues: { show: (cue, t1) => show((+cue.n || cur + 2) - 1, t1) },
+      };
+    },
+  });
+
+  // ------------------------------------------------------------------ compare: two options, one wins
+  M.block('compare', {
+    fields: {
+      left: { type: 'json', required: true, help: '{"title": "Brute force", "body": "Try every route", "chip": "O(n^(k+1))", "tone": "bad"}' },
+      right: { type: 'json', required: true, help: 'the same shape' },
+      winner: { type: 'enum', options: ['left', 'right'], help: 'gets a stamp on the "winner" cue' },
+      stamp: { type: 'text', help: 'the winner stamp text, default "✓ BETTER"' },
+    },
+    cues: ['right', 'winner'],
+    weight: { row: 1.2, column: 1.2 },
+    build(c) {
+      const { el, box, props: p, u, P } = c;
+      const inn = M.el('div', 'in', el);
+      const row = M.shape === 'wide' || box.w > box.h * 1.3;
+      inn.style.gridTemplateColumns = row ? '1fr 1fr' : '1fr';
+      inn.style.gridTemplateRows = row ? '1fr' : '1fr 1fr';
+      const sides = ['left', 'right'].map((k) => {
+        const s = p[k] || {};
+        const card = M.el('div', 'side card', inn);
+        const hue = M.hue(s.tone || (k === 'left' ? 'warm' : 'cool'));
+        const h = M.el('div', 'h', card, { color: P[hue + 'Ink'] }, s.title || '');
+        const b = M.el('div', 'b', card);
+        M.rich(s.body || '', b);
+        const chip = s.chip ? M.el('span', 'chip num', card) : null;
+        if (chip) M.rich(s.chip, chip);
+        const cw = row ? (box.w - 28 * u) / 2 : box.w, ch = row ? box.h : (box.h - 28 * u) / 2;
+        M.fit(b, cw - 68 * u, ch - 68 * u - 50 * u - (chip ? 70 * u : 0), 72 * u, 34 * u, `${c.where} ${k}`);
+        return { card, h, b, chip, hue };
+      });
+      const cueOf = (n) => c.cues.find((x) => x.do === n);
+      const stamp = M.el('div', 'stamp', null, null, p.stamp || '✓ BETTER');
+      let landed = 0;
+      return {
+        enter(t0) {
+          M.set(el, { autoAlpha: 1 }, t0);
+          M.fromTo(sides[0].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t0);
+          landed = t0 + 0.6;
+          if (!cueOf('right')) M.fromTo(sides[1].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t0 + 0.25);
+          else M.init(sides[1].card, { autoAlpha: 0 });
+        },
+        cues: {
+          right: (cue, t1) => M.fromTo(sides[1].card, { autoAlpha: 0, y: 40 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, Math.max(t1, landed - 0.3)),
+          winner: (cue, t1) => {
+            const k = (cue.side || p.winner || 'right') === 'left' ? 0 : 1;
+            const w = sides[k];
+            w.card.appendChild(stamp);
+            Object.assign(stamp.style, { background: P.good, color: P.onGood });
+            M.init(stamp, { autoAlpha: 0 });
+            M.to(w.card, { borderColor: P.good, backgroundColor: M.tint(P.good, P.panel, P.text, 0.12), duration: 0.4 }, t1);
+            M.fromTo(stamp, { autoAlpha: 0, scale: 1.8, rotation: -8 }, { autoAlpha: 1, scale: 1, rotation: -3, duration: 0.45, ease: 'back.out(2.2)' }, t1 + 0.05);
+          },
+        },
+      };
+    },
+  });
+
+  // ------------------------------------------------------------------ end card
+  M.block('end', {
+    fields: {
+      title: { type: 'text', required: true, help: 'the last line, e.g. "Try it before tomorrow\'s answer"' },
+      mark: { type: 'text', help: 'two letters in the badge (default: style.mark)' },
+      handle: { type: 'text', help: 'e.g. "@kaimorihq"' },
+      cta: { type: 'text', help: 'a pill, e.g. "Follow for a question a day"' },
+    },
+    weight: { row: 1, column: 1 },
+    build(c) {
+      const { el, box, props: p, u } = c;
+      const inn = M.el('div', 'in', el);
+      const mk = M.el('div', 'mk2', inn, { width: 120 * u + 'px', height: 120 * u + 'px', fontSize: 52 * u + 'px' }, p.mark || (M.style && M.style.mark) || 'KM');
+      const t = M.el('div', 't', inn);
+      const { words, marks } = M.rich(p.title, t);
+      const size = M.fit(t, box.w, box.h - 360 * u, (M.shape === 'tall' ? 84 : 92) * u, 48 * u, `${c.where} title`);
+      const h = p.handle ? M.el('div', 'h', inn, null, p.handle) : null;
+      const cta = p.cta ? M.el('div', 'cta chip', inn, null, p.cta) : null;
+      return {
+        enter(t0) {
+          M.set(el, { autoAlpha: 1 }, t0);
+          M.fromTo(mk, { autoAlpha: 0, scale: 0.4, rotation: -12 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.7, ease: 'back.out(2)' }, t0);
+          const landed = M.rise(words, t0 + 0.25, size, 0.7);
+          M.sweep(marks, markTime(c, marks, landed));
+          if (h) M.fromTo(h, { autoAlpha: 0, y: 16 * u }, { autoAlpha: 1, y: 0, duration: 0.5 }, landed - 0.1);
+          if (cta) M.fromTo(cta, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.55, ease: 'back.out(2)' }, landed + 0.15);
+        },
+      };
+    },
+  });
+})();

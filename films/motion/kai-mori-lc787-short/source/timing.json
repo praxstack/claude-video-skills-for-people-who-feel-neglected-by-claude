@@ -1,0 +1,251 @@
+{
+ "hash": "efb3b2b0dcfe2ae9",
+ "script_hash": "3a748a43c512885b",
+ "engine": "kokoro",
+ "voice": "af_heart",
+ "speed": 1.05,
+ "fallbacks": [],
+ "total": 51.287,
+ "fps": 30,
+ "width": 1080,
+ "height": 1920,
+ "title": "Cheapest flight, at most one stop",
+ "chapters": [
+  {
+   "n": 0,
+   "name": "Question",
+   "start": 0.4,
+   "end": 11.432
+  },
+  {
+   "n": 1,
+   "name": "Think",
+   "start": 12.232,
+   "end": 18.867
+  },
+  {
+   "n": 2,
+   "name": "Answer",
+   "start": 19.667,
+   "end": 31.558
+  },
+  {
+   "n": 3,
+   "name": "Why",
+   "start": 32.358,
+   "end": 51.287
+  }
+ ],
+ "scenes": [
+  {
+   "id": "title",
+   "chapter": 0,
+   "start": 0.4,
+   "end": 4.797,
+   "lines": [
+    "h1"
+   ]
+  },
+  {
+   "id": "map",
+   "chapter": 0,
+   "start": 4.797,
+   "end": 11.432,
+   "lines": [
+    "g1",
+    "g2"
+   ]
+  },
+  {
+   "id": "ask",
+   "chapter": 1,
+   "start": 12.232,
+   "end": 31.558,
+   "lines": [
+    "q1",
+    "r1",
+    "r2",
+    "r3",
+    "r4"
+   ]
+  },
+  {
+   "id": "rounds",
+   "chapter": 3,
+   "start": 32.358,
+   "end": 45.882,
+   "lines": [
+    "w1",
+    "w2",
+    "w3"
+   ]
+  },
+  {
+   "id": "end",
+   "chapter": 3,
+   "start": 45.882,
+   "end": 51.287,
+   "lines": [
+    "e1"
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "h1",
+   "chapter": 0,
+   "scene": "title",
+   "start": 0.4,
+   "voiceAt": 0.65,
+   "voiceDur": 3.797,
+   "think": 0.0,
+   "end": 4.797,
+   "dur": 4.397,
+   "cap": "Cheapest flight from 0 to 3, at most one stop.",
+   "say": "Cheapest flight from city zero to city three, with at most one stop."
+  },
+  {
+   "id": "g1",
+   "chapter": 0,
+   "scene": "map",
+   "start": 4.797,
+   "voiceAt": 5.047,
+   "voiceDur": 2.897,
+   "think": 0.0,
+   "end": 8.295,
+   "dur": 3.497,
+   "cap": "4 cities. Each arrow is a flight with its price.",
+   "say": "Four cities. Each arrow is a flight, with its price."
+  },
+  {
+   "id": "g2",
+   "chapter": 0,
+   "scene": "map",
+   "start": 8.295,
+   "voiceAt": 8.545,
+   "voiceDur": 2.538,
+   "think": 0.0,
+   "end": 11.432,
+   "dur": 3.138,
+   "cap": "k = 1: at most one city in between.",
+   "say": "k is one. So at most one city in between."
+  },
+  {
+   "id": "q1",
+   "chapter": 1,
+   "scene": "ask",
+   "start": 12.232,
+   "voiceAt": 12.482,
+   "voiceDur": 3.035,
+   "think": 3.0,
+   "end": 18.867,
+   "dur": 6.635,
+   "cap": "What is the cheapest price from 0 to 3?",
+   "say": "What is the cheapest price from zero to three? Pick one."
+  },
+  {
+   "id": "r1",
+   "chapter": 2,
+   "scene": "ask",
+   "start": 19.667,
+   "voiceAt": 19.917,
+   "voiceDur": 2.406,
+   "think": 0.0,
+   "end": 22.673,
+   "dur": 3.006,
+   "cap": "0 → 1 → 2 → 3 costs 400…",
+   "say": "Zero, one, two, three costs four hundred."
+  },
+  {
+   "id": "r2",
+   "chapter": 2,
+   "scene": "ask",
+   "start": 22.673,
+   "voiceAt": 22.923,
+   "voiceDur": 2.751,
+   "think": 0.0,
+   "end": 26.024,
+   "dur": 3.351,
+   "cap": "…but cities 1 and 2 are two stops. Not allowed.",
+   "say": "But cities one and two are two stops. Not allowed."
+  },
+  {
+   "id": "r3",
+   "chapter": 2,
+   "scene": "ask",
+   "start": 26.024,
+   "voiceAt": 26.274,
+   "voiceDur": 2.752,
+   "think": 0.0,
+   "end": 29.376,
+   "dur": 3.352,
+   "cap": "0 → 1 → 3: one stop, 700.",
+   "say": "Zero, one, three. One stop, seven hundred."
+  },
+  {
+   "id": "r4",
+   "chapter": 2,
+   "scene": "ask",
+   "start": 29.376,
+   "voiceAt": 29.626,
+   "voiceDur": 1.581,
+   "think": 0.0,
+   "end": 31.558,
+   "dur": 2.181,
+   "cap": "The answer is 700.",
+   "say": "The answer is seven hundred."
+  },
+  {
+   "id": "w1",
+   "chapter": 3,
+   "scene": "rounds",
+   "start": 32.358,
+   "voiceAt": 32.608,
+   "voiceDur": 2.059,
+   "think": 0.0,
+   "end": 35.017,
+   "dur": 2.659,
+   "cap": "k stops = k + 1 flights.",
+   "say": "k stops means k plus one flights."
+  },
+  {
+   "id": "w2",
+   "chapter": 3,
+   "scene": "rounds",
+   "start": 35.017,
+   "voiceAt": 35.267,
+   "voiceDur": 4.373,
+   "think": 0.0,
+   "end": 39.99,
+   "dur": 4.973,
+   "cap": "Relax every flight k + 1 times, reading last round's prices.",
+   "say": "So relax every flight k plus one times, reading last round's prices."
+  },
+  {
+   "id": "w3",
+   "chapter": 3,
+   "scene": "rounds",
+   "start": 39.99,
+   "voiceAt": 40.24,
+   "voiceDur": 5.291,
+   "think": 0.0,
+   "end": 45.882,
+   "dur": 5.891,
+   "cap": "Round 1 reaches city 1 for 100. Round 2 reaches city 3 for 700.",
+   "say": "Round one reaches city one for one hundred. Round two reaches city three for seven hundred."
+  },
+  {
+   "id": "e1",
+   "chapter": 3,
+   "scene": "end",
+   "start": 45.882,
+   "voiceAt": 46.132,
+   "voiceDur": 3.606,
+   "think": 0.0,
+   "end": 51.287,
+   "dur": 5.405,
+   "cap": "Bellman-Ford, k + 1 rounds: O(k·E) time. Tomorrow: a new one.",
+   "say": "Bellman Ford, k plus one rounds. A new question tomorrow."
+  }
+ ]
+}

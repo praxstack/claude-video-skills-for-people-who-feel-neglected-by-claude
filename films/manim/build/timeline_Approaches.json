@@ -1,0 +1,70 @@
+{
+ "scene": "Approaches",
+ "chapter": 4,
+ "beats": [
+  {
+   "key": "c1",
+   "start": 3.4,
+   "dur": 4.267,
+   "voice": 3.925,
+   "text": "Now every approach, and the idea that moves us to the next one.",
+   "spoken": "Now every approach, and the idea that moves us to the next one."
+  },
+  {
+   "key": "c2",
+   "start": 7.667,
+   "dur": 6.667,
+   "voice": 6.336,
+   "text": "Brute-force DFS tries every path: O(n^(k+1)) time, O(k) space.",
+   "spoken": "Brute force DFS tries every path: O of n to the k plus 1 time, O of k space."
+  },
+  {
+   "key": "c3",
+   "start": 14.333,
+   "dur": 10.1,
+   "voice": 9.749,
+   "text": "The same question repeats: cheapest from this city with this many flights left. Memoize it: O(k\u00b7E) time, O(n\u00b7k) space.",
+   "spoken": "The same question repeats: cheapest from this city with this many flights left. Memoize it: O of k times E time, O of n times k space."
+  },
+  {
+   "key": "c4",
+   "start": 24.433,
+   "dur": 9.567,
+   "voice": 9.216,
+   "text": "BFS goes one level per flight and keeps a city only when its cost improves: O(k\u00b7E) time, O(n + E) space.",
+   "spoken": "BFS goes one level per flight and keeps a city only when its cost improves: O of k times E time, O of n plus E space."
+  },
+  {
+   "key": "c5",
+   "start": 34.0,
+   "dur": 8.1,
+   "voice": 7.744,
+   "text": "Dijkstra works if the state carries the stops used: O(E\u00b7k\u00b7log(E\u00b7k)) time, O(n\u00b7k) space.",
+   "spoken": "Dijkstra works if the state carries the stops used: O of E k log E k time, O of n times k space."
+  },
+  {
+   "key": "c6",
+   "start": 42.1,
+   "dur": 8.767,
+   "voice": 8.405,
+   "text": "Bellman-Ford: k + 1 rounds over two rows. O(k\u00b7E) time, O(n) space. Simple, and the interview pick.",
+   "spoken": "Bellman Ford: k plus 1 rounds over two rows. O of k times E time, O of n space. Simple, and the interview pick."
+  },
+  {
+   "key": "c7",
+   "start": 50.867,
+   "dur": 6.333,
+   "voice": 3.947,
+   "text": "Why not plain Dijkstra? It always settles the cheapest city first.",
+   "spoken": "Why not plain Dijkstra? It always settles the cheapest city first."
+  },
+  {
+   "key": "c8",
+   "start": 57.2,
+   "dur": 11.4,
+   "voice": 9.451,
+   "text": "It settles 3 at 400, through two stops, and never looks at 700 again. With k = 1, 400 is illegal. Wrong answer.",
+   "spoken": "It settles 3 at 400, through two stops, and never looks at 700 again. With k equals 1, 400 is illegal. Wrong answer."
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "scene": "Brute",
+ "chapter": 2,
+ "beats": [
+  {
+   "key": "b1",
+   "start": 3.5,
+   "dur": 6.333,
+   "voice": 5.995,
+   "text": "Brute force: from src, try every flight, then every flight from there. Each path is one branch.",
+   "spoken": "Brute force: from source, try every flight, then every flight from there. Each path is one branch."
+  },
+  {
+   "key": "b2",
+   "start": 9.833,
+   "dur": 8.3,
+   "voice": 7.957,
+   "text": "With k = 1 we may land in at most one city on the way, so a path is at most 2 flights deep. Cut the tree there.",
+   "spoken": "With k equals 1 we may land in at most one city on the way, so a path is at most 2 flights deep. Cut the tree there."
+  },
+  {
+   "key": "b3",
+   "start": 18.133,
+   "dur": 6.5,
+   "voice": 6.165,
+   "text": "Branches that reach 3 in time are candidates. Here there is one: 700. Keep the minimum.",
+   "spoken": "Branches that reach 3 in time are candidates. Here there is one: 700. Keep the minimum."
+  },
+  {
+   "key": "b4",
+   "start": 24.633,
+   "dur": 8.233,
+   "voice": 7.872,
+   "text": "Each level can fan out to n cities, and there are k + 1 levels. That is up to n to the power k + 1 paths.",
+   "spoken": "Each level can fan out to n cities, and there are k plus 1 levels. That is up to n to the power k plus 1 paths."
+  },
+  {
+   "key": "b5",
+   "start": 32.867,
+   "dur": 5.867,
+   "voice": 5.525,
+   "text": "Time: O(n^(k+1)). Space is just the recursion depth: O(k).",
+   "spoken": "Time: O of n to the k plus 1. Space is just the recursion depth: O of k."
+  },
+  {
+   "key": "b6",
+   "start": 38.733,
+   "dur": 9.7,
+   "voice": 7.68,
+   "text": "With 100 cities and k = 10, that is 10^22 paths. We keep re-exploring the same places.",
+   "spoken": "With 100 cities and k equals 10, that is 10 to the 22 paths. We keep re-exploring the same places."
+  }
+ ]
+}

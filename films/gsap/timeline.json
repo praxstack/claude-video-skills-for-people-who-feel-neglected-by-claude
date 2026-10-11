@@ -1,0 +1,371 @@
+[
+ {
+  "id": "title",
+  "start": 0,
+  "dur": 7.011,
+  "voiceAt": 0.35,
+  "chapter": 0,
+  "text": "Cheapest Flights Within K Stops. LeetCode seven eight seven, in five short legs.",
+  "caption": "Cheapest Flights Within K Stops. LeetCode 787, in five short legs."
+ },
+ {
+  "id": "leg1",
+  "start": 7.011,
+  "dur": 2.851,
+  "voiceAt": 7.361,
+  "chapter": 1,
+  "text": "Leg one. The problem.",
+  "caption": "Leg one. The problem."
+ },
+ {
+  "id": "cities",
+  "start": 9.862,
+  "dur": 5.387,
+  "voiceAt": 10.212,
+  "chapter": 1,
+  "text": "We have n cities, numbered zero to n minus one. Here, n is four.",
+  "caption": "We have n cities, numbered 0 to n − 1. Here, n is 4."
+ },
+ {
+  "id": "flights",
+  "start": 15.249,
+  "dur": 10.315,
+  "voiceAt": 15.599,
+  "chapter": 1,
+  "text": "flights is a list of one-way routes, written as from, to, price. Zero, one, one hundred means: fly from city zero to city one, for one hundred.",
+  "caption": "flights is a list of one-way routes: [from, to, price]. [0, 1, 100] means fly from city 0 to city 1 for 100."
+ },
+ {
+  "id": "srcdst",
+  "start": 25.564,
+  "dur": 6.667,
+  "voiceAt": 25.914,
+  "chapter": 1,
+  "text": "That gives five arrows. You start at source, city zero, and want to reach destination, city three.",
+  "caption": "That gives five arrows. You start at src, city 0, and want to reach dst, city 3."
+ },
+ {
+  "id": "stops",
+  "start": 32.231,
+  "dur": 10.016,
+  "voiceAt": 32.581,
+  "chapter": 1,
+  "text": "k caps the stops. A stop is a city you land in, between source and destination. On zero, one, three, city one is the only stop.",
+  "caption": "k caps the stops. A stop is a city you land in between src and dst. On 0 → 1 → 3, city 1 is the only stop."
+ },
+ {
+  "id": "output",
+  "start": 42.247,
+  "dur": 6.667,
+  "voiceAt": 42.597,
+  "chapter": 1,
+  "text": "Return the cheapest total price using at most k stops, or minus one if no route fits.",
+  "caption": "Return the cheapest total price using at most k stops, or −1 if no route fits."
+ },
+ {
+  "id": "ex1bad",
+  "start": 48.914,
+  "dur": 8.245,
+  "voiceAt": 49.264,
+  "chapter": 1,
+  "text": "In example one, k is one. Zero, one, two, three costs just four hundred. But it makes two stops. Not allowed.",
+  "caption": "In example 1, k = 1. 0 → 1 → 2 → 3 costs just 400, but it makes two stops. Not allowed."
+ },
+ {
+  "id": "ex1good",
+  "start": 57.159,
+  "dur": 6.304,
+  "voiceAt": 57.509,
+  "chapter": 1,
+  "text": "Zero, one, three makes one stop, and costs seven hundred. The answer is seven hundred.",
+  "caption": "0 → 1 → 3 makes one stop and costs 700. The answer is 700."
+ },
+ {
+  "id": "ex2",
+  "start": 63.463,
+  "dur": 8.949,
+  "voiceAt": 63.813,
+  "chapter": 1,
+  "text": "Example two has three cities, and k is one. Zero, one, two costs two hundred, which beats the direct flight at five hundred.",
+  "caption": "Example 2: three cities, k = 1. 0 → 1 → 2 costs 200, which beats the direct flight at 500."
+ },
+ {
+  "id": "ex3",
+  "start": 72.412,
+  "dur": 10.437,
+  "voiceAt": 72.762,
+  "chapter": 1,
+  "text": "Example three is the same map, with k equal to zero. No stops at all, so only the direct flight counts. The answer is five hundred.",
+  "caption": "Example 3 is the same map with k = 0. No stops at all, so only the direct flight counts. Answer: 500."
+ },
+ {
+  "id": "leg2",
+  "start": 82.849,
+  "dur": 2.936,
+  "voiceAt": 83.199,
+  "chapter": 2,
+  "text": "Leg two. Brute force.",
+  "caption": "Leg two. Brute force."
+ },
+ {
+  "id": "dfs",
+  "start": 85.785,
+  "dur": 9.376,
+  "voiceAt": 86.135,
+  "chapter": 2,
+  "text": "Try every route. From source, follow each outgoing flight, then each flight after that, and stop once you have used k plus one flights.",
+  "caption": "Try every route. From src, follow each outgoing flight, then each flight after that, and stop once you have used k + 1 flights."
+ },
+ {
+  "id": "dfsbest",
+  "start": 95.161,
+  "dur": 9.269,
+  "voiceAt": 95.511,
+  "chapter": 2,
+  "text": "Whenever a branch lands on the destination, note its price. Here, the only branch that reaches city three in time costs seven hundred.",
+  "caption": "Whenever a branch lands on dst, note its price. Here, the only branch that reaches city 3 in time costs 700."
+ },
+ {
+  "id": "explode",
+  "start": 104.43,
+  "dur": 10.912,
+  "voiceAt": 104.78,
+  "chapter": 2,
+  "text": "On a bigger map, each level fans out up to n ways, across k plus one levels. That's O of n to the k plus one, time. And O of k stack space.",
+  "caption": "On a bigger map, each level fans out up to n ways, across k + 1 levels. That's O(n^(k+1)) time and O(k) stack space."
+ },
+ {
+  "id": "repeat",
+  "start": 115.342,
+  "dur": 8.347,
+  "voiceAt": 115.692,
+  "chapter": 2,
+  "text": "Look at the two glowing subtrees. Same city, same flights left: the exact same work, done twice. Remember that.",
+  "caption": "Look at the two glowing subtrees. Same city, same flights left: the exact same work, done twice. Remember that."
+ },
+ {
+  "id": "leg3",
+  "start": 123.689,
+  "dur": 5.36,
+  "voiceAt": 124.039,
+  "chapter": 3,
+  "text": "Leg three. Intuition. Try to answer each question before I do.",
+  "caption": "Leg three. Intuition. Try to answer each question before I do."
+ },
+ {
+  "id": "q1",
+  "start": 129.049,
+  "dur": 7.853,
+  "voiceAt": 129.399,
+  "chapter": 3,
+  "text": "First question. If you're allowed k stops, how many flights is that?",
+  "caption": "Question 1. If you're allowed k stops, how many flights is that?"
+ },
+ {
+  "id": "a1",
+  "start": 136.902,
+  "dur": 9.376,
+  "voiceAt": 137.252,
+  "chapter": 3,
+  "text": "One more than the stops. One stop means two flights. So k stops means at most k plus one flights. Count flights, not stops.",
+  "caption": "One more than the stops. One stop means two flights, so k stops means at most k + 1 flights. Count flights, not stops."
+ },
+ {
+  "id": "q2",
+  "start": 146.278,
+  "dur": 11.779,
+  "voiceAt": 146.628,
+  "chapter": 3,
+  "text": "Second question. Say you know the cheapest price to every city, using at most one flight. How do you get the prices for at most two?",
+  "caption": "Question 2. Say you know the cheapest price to every city using at most one flight. How do you get the prices for at most two?"
+ },
+ {
+  "id": "a2",
+  "start": 158.057,
+  "dur": 11.765,
+  "voiceAt": 158.407,
+  "chapter": 3,
+  "text": "Take each flight, u to v. Try the price to reach u, plus that flight's price. If that beats what v has, keep it. One to two gives two hundred. One to three gives seven hundred.",
+  "caption": "Take each flight u → v. Try price[u] + that flight. If it beats what v has, keep it. 1 → 2 gives 200. 1 → 3 gives 700."
+ },
+ {
+  "id": "rounds",
+  "start": 169.822,
+  "dur": 8.971,
+  "voiceAt": 170.172,
+  "chapter": 3,
+  "text": "One pass over every flight is one round, and each round allows exactly one more flight. So, run k plus one rounds.",
+  "caption": "One pass over every flight is one round, and each round allows exactly one more flight. So run k + 1 rounds."
+ },
+ {
+  "id": "q3",
+  "start": 178.793,
+  "dur": 9.24,
+  "voiceAt": 179.143,
+  "chapter": 3,
+  "text": "Third question. What goes wrong if you write the new prices into the same row you're reading from?",
+  "caption": "Question 3. What goes wrong if you write new prices into the same row you're reading from?"
+ },
+ {
+  "id": "inplace",
+  "start": 188.033,
+  "dur": 10.656,
+  "voiceAt": 188.383,
+  "chapter": 3,
+  "text": "Watch round zero. Zero to one sets one hundred. Then one to two reads that fresh hundred, and sets two hundred. Then two to three sets four hundred.",
+  "caption": "Watch round 0. 0 → 1 sets 100. Then 1 → 2 reads that fresh 100 and sets 200. Then 2 → 3 sets 400."
+ },
+ {
+  "id": "copyfix",
+  "start": 198.689,
+  "dur": 9.376,
+  "voiceAt": 199.039,
+  "chapter": 3,
+  "text": "Three flights slipped into one round, and we got four hundred, the illegal answer. The fix is to copy the row first. Read old, write new.",
+  "caption": "Three flights slipped into one round, and we got 400, the illegal answer. The fix: copy the row first. Read old, write new."
+ },
+ {
+  "id": "q4",
+  "start": 208.065,
+  "dur": 6.067,
+  "voiceAt": 208.415,
+  "chapter": 3,
+  "text": "Last question. Why not just run Dijkstra?",
+  "caption": "Last question. Why not just run Dijkstra?"
+ },
+ {
+  "id": "a4",
+  "start": 214.132,
+  "dur": 11.381,
+  "voiceAt": 214.482,
+  "chapter": 3,
+  "text": "Plain Dijkstra keeps one best price per city. It settles city three at four hundred, and forgets that route used two stops. The stop count has to be part of the state.",
+  "caption": "Plain Dijkstra keeps one best price per city. It settles city 3 at 400 and forgets that route used two stops. Stops must be part of the state."
+ },
+ {
+  "id": "leg4",
+  "start": 225.513,
+  "dur": 4.983,
+  "voiceAt": 225.863,
+  "chapter": 4,
+  "text": "Leg four. Every approach, and how each one improves on the last.",
+  "caption": "Leg four. Every approach, and how each one improves on the last."
+ },
+ {
+  "id": "ap1",
+  "start": 230.496,
+  "dur": 6.965,
+  "voiceAt": 230.846,
+  "chapter": 4,
+  "text": "Brute force D F S tries every route. O of n to the k plus one time, O of k space.",
+  "caption": "Brute-force DFS tries every route: O(n^(k+1)) time, O(k) space."
+ },
+ {
+  "id": "ap2",
+  "start": 237.461,
+  "dur": 11.232,
+  "voiceAt": 237.811,
+  "chapter": 4,
+  "text": "Same city with the same flights left gives the same answer, so cache it. D F S with memo is O of k times E time, and O of n times k space.",
+  "caption": "Same city with the same flights left gives the same answer, so cache it. DFS + memo: O(k·E) time, O(n·k) space."
+ },
+ {
+  "id": "ap3",
+  "start": 248.693,
+  "dur": 13.408,
+  "voiceAt": 249.043,
+  "chapter": 4,
+  "text": "B F S by levels. Each level is one more flight. Expand k plus one levels, and push a city only when its price improves. O of k times E time, O of n plus E space.",
+  "caption": "BFS by levels: each level is one more flight. Expand k + 1 levels, pushing a city only when its price improves. O(k·E) time, O(n + E) space."
+ },
+ {
+  "id": "ap4",
+  "start": 262.101,
+  "dur": 9.077,
+  "voiceAt": 262.451,
+  "chapter": 4,
+  "text": "Dijkstra works once stops join the state: cost, city, stops. O of E k, log E k time, and O of n k space.",
+  "caption": "Dijkstra works once stops join the state: (cost, city, stops). O(E·k·log(E·k)) time, O(n·k) space."
+ },
+ {
+  "id": "ap5",
+  "start": 271.178,
+  "dur": 12.323,
+  "voiceAt": 271.528,
+  "chapter": 4,
+  "text": "Bellman-Ford with k plus one rounds needs just two arrays. O of k times E time, O of n space. Short to write, and hard to get wrong. That's the interview pick.",
+  "caption": "Bellman-Ford with k + 1 rounds needs just two arrays. O(k·E) time, O(n) space. Short to write, hard to get wrong: the interview pick."
+ },
+ {
+  "id": "leg5",
+  "start": 283.501,
+  "dur": 5.857,
+  "voiceAt": 283.851,
+  "chapter": 5,
+  "text": "Leg five. The C plus plus solution, and a dry run of example one.",
+  "caption": "Leg five. The C++ solution, and a dry run of example 1."
+ },
+ {
+  "id": "c1",
+  "start": 289.358,
+  "dur": 7.413,
+  "voiceAt": 289.708,
+  "chapter": 5,
+  "text": "dist holds the cheapest known price for each city. Start every city at infinity, and the source at zero.",
+  "caption": "dist holds the cheapest known price for each city. Start every city at infinity, and src at 0."
+ },
+ {
+  "id": "c2",
+  "start": 296.771,
+  "dur": 8.395,
+  "voiceAt": 297.121,
+  "chapter": 5,
+  "text": "Run k plus one rounds. Each round starts by copying dist into next. We read from dist, and write into next.",
+  "caption": "Run k + 1 rounds. Each round starts by copying dist into next. Read from dist, write into next."
+ },
+ {
+  "id": "c3",
+  "start": 305.166,
+  "dur": 11.296,
+  "voiceAt": 305.516,
+  "chapter": 5,
+  "text": "For every flight, u, v, w: if u is reachable, and dist of u plus w beats next of v, update next of v. After the loop, dist becomes next.",
+  "caption": "For every flight (u, v, w): if u is reachable and dist[u] + w beats next[v], update next[v]. After the loop, dist becomes next."
+ },
+ {
+  "id": "r0",
+  "start": 316.462,
+  "dur": 8.779,
+  "voiceAt": 316.812,
+  "chapter": 5,
+  "text": "Round zero. Only zero to one works, so city one costs one hundred. Every other flight starts from a city we can't reach yet.",
+  "caption": "Round 0. Only 0 → 1 works, so city 1 costs 100. Every other flight starts from a city we can't reach yet."
+ },
+ {
+  "id": "r1",
+  "start": 325.241,
+  "dur": 14.368,
+  "voiceAt": 325.591,
+  "chapter": 5,
+  "text": "Round one. Zero to one doesn't improve. One to two gives two hundred. Two to zero is skipped. One to three gives seven hundred. Two to three is skipped, because the old price of city two is still infinity.",
+  "caption": "Round 1. 0 → 1 doesn't improve. 1 → 2 gives 200. 2 → 0 is skipped. 1 → 3 gives 700. 2 → 3 is skipped: the old price of city 2 is still ∞."
+ },
+ {
+  "id": "ret",
+  "start": 339.609,
+  "dur": 7.776,
+  "voiceAt": 339.959,
+  "chapter": 5,
+  "text": "Rounds done. dist of three is seven hundred, so return it. Had it stayed infinity, we'd return minus one.",
+  "caption": "Rounds done. dist[3] is 700, so return it. Had it stayed ∞, we'd return −1."
+ },
+ {
+  "id": "outro",
+  "start": 347.385,
+  "dur": 11.723,
+  "voiceAt": 347.735,
+  "chapter": 5,
+  "text": "k plus one rounds, a fresh copy each time. O of k times E time, O of n space. Cheapest flight within one stop: seven hundred.",
+  "caption": "k + 1 rounds, a fresh copy each time. O(k·E) time, O(n) space. Cheapest flight within one stop: 700."
+ }
+]

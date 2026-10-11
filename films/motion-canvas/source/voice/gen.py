@@ -1,0 +1,19 @@
+import json, sys, os, numpy as np, soundfile as sf
+from kokoro_onnx import Kokoro
+D=os.path.dirname(os.path.abspath(__file__)); K=sys.argv[1]; OUT=sys.argv[2]; voice=sys.argv[3] if len(sys.argv)>3 else 'af_heart'
+lines=json.load(open(os.path.join(D,'script.json')))
+k=Kokoro(os.path.join(K,'kokoro-v1.0.onnx'),os.path.join(K,'voices-v1.0.bin'))
+GAP=0.45; LEAD=0.6; t=LEAD; chunks=[np.zeros(int(24000*LEAD),dtype=np.float32)]; tl=[]
+prev=None
+for L in lines:
+    s,sr=k.create(L['say'],voice=voice,speed=1.0,lang='en-us')
+    s=np.asarray(s,dtype=np.float32)
+    # extra pause at chapter boundaries
+    gap = GAP + (0.6 if prev and prev!=L['chapter'] and prev.split(' ')[0]!=L['chapter'].split(' ')[0] else 0)
+    if tl: chunks.append(np.zeros(int(24000*gap),dtype=np.float32)); t+=gap
+    dur=len(s)/sr; tl.append(dict(id=L['id'],start=round(t,3),dur=round(dur,3),chapter=L['chapter'],text=L['cap'],say=L['say']))
+    chunks.append(s); t+=dur; prev=L['chapter']
+chunks.append(np.zeros(int(24000*1.5),dtype=np.float32)); t+=1.5
+sf.write(os.path.join(OUT,'narration.wav'),np.concatenate(chunks),24000)
+json.dump(tl,open(os.path.join(OUT,'timeline.json'),'w'),indent=1)
+print('total',round(t,2))

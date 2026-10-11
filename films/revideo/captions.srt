@@ -1,0 +1,171 @@
+1
+00:00:00,000 --> 00:00:05,382
+Cheapest Flights Within K Stops. LeetCode 787.
+
+2
+00:00:05,432 --> 00:00:13,366
+Five parts: the problem, brute force, the intuition, every approach, and the final C++ with a dry run.
+
+3
+00:00:13,416 --> 00:00:16,495
+Part one. The problem.
+
+4
+00:00:16,545 --> 00:00:20,359
+There are n cities. Here n = 4, numbered 0 to 3.
+
+5
+00:00:20,409 --> 00:00:29,450
+Each flight is [from, to, price]. [0, 1, 100] means: fly from city 0 to city 1, for 100.
+
+6
+00:00:29,500 --> 00:00:33,271
+These five flights make the map. Every flight is one way.
+
+7
+00:00:33,321 --> 00:00:38,287
+You start at src = 0, and you want to reach dst = 3.
+
+8
+00:00:38,337 --> 00:00:44,519
+k is the most stops you may make. A stop is a city you land in, between the start and the goal.
+
+9
+00:00:44,569 --> 00:00:52,863
+0 → 1 → 3 lands once, in city 1. That's one stop. It costs 100 + 600 = 700.
+
+10
+00:00:52,913 --> 00:01:02,167
+0 → 1 → 2 → 3 is cheaper, at 400. But it lands in city 1 and city 2. That's two stops, and k = 1, so it's not allowed.
+
+11
+00:01:02,217 --> 00:01:08,415
+So the answer is 700. If no route fits within k stops, return -1.
+
+12
+00:01:08,465 --> 00:01:18,743
+Change k, and the answer changes. k = 2 allows the 400 route. k = 0 needs a direct flight. There isn't one, so it's -1.
+
+13
+00:01:18,793 --> 00:01:21,915
+Part two. Brute force.
+
+14
+00:01:21,965 --> 00:01:30,472
+Start at src and try every flight out. From each city you land in, try every flight again. Stop after k + 1 flights.
+
+15
+00:01:30,522 --> 00:01:35,936
+Whenever a path lands on the destination, keep the cheapest. Here, that's 700.
+
+16
+00:01:35,986 --> 00:01:44,311
+But every level can branch up to n ways. That's O(n^(k+1)) time, and O(k) space for the recursion.
+
+17
+00:01:44,361 --> 00:01:49,348
+And the same cities get explored again and again. That repeated work is the clue.
+
+18
+00:01:49,398 --> 00:01:53,544
+Part three. Intuition, in three questions.
+
+19
+00:01:53,594 --> 00:01:58,573
+Question 1. What does "at most k stops" really limit?
+
+20
+00:01:58,623 --> 00:02:08,389
+Look at a route. Stops are the cities in the middle. Flights are the edges. One stop means two flights. So k stops means at most k + 1 flights.
+
+21
+00:02:08,439 --> 00:02:17,642
+Question 2. Suppose you know the cheapest price to every city, using at most i flights. How do you get it for i + 1?
+
+22
+00:02:17,692 --> 00:02:24,215
+Try every flight, u to v, one more time. The price to u, plus the ticket, might beat what v has.
+
+23
+00:02:24,265 --> 00:02:35,524
+So build it row by row. Row 0: only src, at 0. Row 1: 100 to city 1. Row 2: 200 to city 2, and 700 to city 3.
+
+24
+00:02:35,574 --> 00:02:41,279
+Question 3. Why not update one array in place, and save memory?
+
+25
+00:02:41,329 --> 00:02:51,735
+Watch one round. 0 → 1 writes 100. Then 1 → 2 reads that fresh 100, and writes 200. Then 2 → 3 writes 400.
+
+26
+00:02:51,785 --> 00:02:56,426
+One round just chained three flights. 400 breaks the limit.
+
+27
+00:02:56,476 --> 00:03:03,106
+The fix: read from the old row, and write into a copy. Then each round adds exactly one flight.
+
+28
+00:03:03,156 --> 00:03:07,323
+Part four. Every approach, side by side.
+
+29
+00:03:07,373 --> 00:03:13,790
+Brute-force DFS. O(n^(k+1)) time, O(k) space. Exponential.
+
+30
+00:03:13,840 --> 00:03:22,027
+Add a memo on (city, flights used), so each state is solved once. O(k·E) time, O(n·k) space.
+
+31
+00:03:22,077 --> 00:03:30,414
+BFS, one level per flight, stopping after k + 1 levels. O(k·E) time, O(n + E) space.
+
+32
+00:03:30,464 --> 00:03:38,758
+Dijkstra, with the stop count inside the state. It works, but it's heavier: O(E·k·log(E·k)) time, O(n·k) space.
+
+33
+00:03:38,808 --> 00:03:46,825
+Plain Dijkstra, tracking only price, fails. It finds 400 for city 3, but that uses three flights. k = 1.
+
+34
+00:03:46,875 --> 00:03:57,228
+Bellman-Ford, with k + 1 rounds. O(k·E) time, and just O(n) space. Simple, safe, and the one to write in an interview.
+
+35
+00:03:57,278 --> 00:04:02,107
+Part five. The C++ solution, and a dry run.
+
+36
+00:04:02,157 --> 00:04:09,064
+dist holds the cheapest price to each city. Everything starts at INF, except src, which is 0.
+
+37
+00:04:09,114 --> 00:04:13,461
+Run k + 1 rounds. Here k = 1, so that's two rounds.
+
+38
+00:04:13,511 --> 00:04:18,328
+Each round copies dist into next. Read from dist, write into next.
+
+39
+00:04:18,378 --> 00:04:26,373
+For every flight u → v with price w: if u is reachable, and dist[u] + w beats next[v], update it.
+
+40
+00:04:26,423 --> 00:04:33,202
+Round 0. Only 0 → 1 fires. next becomes [0, 100, INF, INF].
+
+41
+00:04:33,252 --> 00:04:42,869
+Round 1. 1 → 2 gives 200. 1 → 3 gives 700. 2 → 3 is skipped, because the old dist[2] was still INF.
+
+42
+00:04:42,919 --> 00:04:49,701
+After two rounds, dist[3] = 700. It's not INF, so return 700.
+
+43
+00:04:49,751 --> 00:04:57,114
+Remember two things. k stops = k + 1 flights. And read old, write new.

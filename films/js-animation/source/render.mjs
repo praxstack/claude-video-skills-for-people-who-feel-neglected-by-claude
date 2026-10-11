@@ -1,0 +1,42 @@
+// render.mjs: draw every frame in headless Chromium, pipe to ffmpeg.
+// node render.mjs [fps=30] [workers=4] [from=0] [to=end]  -> build/video.mp4 (silent) + build/sfx.json
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url)), build = path.join(here, 'build');
+const [fps = 30, workers = 4, from = 0, to] = process.argv.slice(2).map(Number);
+fs.mkdirSync(build, { recursive: true });
+const exe = process.env.CHROMIUM || '/opt/pw-browsers/chromium';
+async function open() {
+  const browser = await chromium.launch({ executablePath: exe, args: ['--allow-file-access-from-files'] });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', (e) => console.error('page error:', e.message));
+  await page.goto('file://' + path.join(here, 'index.html') + '?render');
+  await page.evaluate(() => window.READY);
+  return { browser, page };
+}
+const probe = await open();
+const total = to || (await probe.page.evaluate(() => window.TOTAL));
+fs.writeFileSync(path.join(build, 'sfx.json'), JSON.stringify(await probe.page.evaluate(() => window.SFX)));
+await probe.browser.close();
+const N = Math.round((total - from) * fps), per = Math.ceil(N / workers), t0 = Date.now();
+let done = 0;
+async function work(w) {
+  const a = w * per, b = Math.min(N, a + per); if (a >= b) return null;
+  const out = path.join(build, `seg${w}.mp4`);
+  const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', String(fps), out], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const { browser, page } = await open();
+  for (let f = a; f < b; f++) {
+    const data = await page.evaluate((t) => { renderFrame(t); return document.getElementById('c').toDataURL('image/jpeg', 0.94); }, from + f / fps);
+    const buf = Buffer.from(data.slice(data.indexOf(',') + 1), 'base64');
+    if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
+    if (++done % 300 === 0) console.log(`${done}/${N} frames  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  }
+  ff.stdin.end(); await new Promise((r) => ff.on('close', r)); await browser.close();
+  return out;
+}
+const segs = (await Promise.all([...Array(workers).keys()].map(work))).filter(Boolean);
+fs.writeFileSync(path.join(build, 'segs.txt'), segs.map((s) => `file '${s}'`).join('\n'));
+await new Promise((r) => spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(build, 'segs.txt'), '-c', 'copy', path.join(build, 'video.mp4')], { stdio: 'inherit' }).on('close', r));
+segs.forEach((s) => fs.unlinkSync(s));
+console.log(`done: ${N} frames in ${((Date.now() - t0) / 1000).toFixed(0)}s`);

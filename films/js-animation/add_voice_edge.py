@@ -1,0 +1,30 @@
+# Optional: swap the built-in Kokoro narration for a Microsoft edge-tts voice (run on your laptop;
+# edge-tts is blocked in the cloud sandbox that rendered this film).
+# Setup: pip install edge-tts ; ffmpeg on PATH
+# Run in this folder:  python add_voice_edge.py [voice]     e.g. en-US-AriaNeural, en-IN-NeerjaNeural, en-GB-SoniaNeural
+# Needs: pip-cheapest-flights.mp4, bed.m4a (music + sound effects, no voice), timeline.json
+import asyncio, json, subprocess, sys, edge_tts
+
+VOICE = sys.argv[1] if len(sys.argv) > 1 else "en-US-AriaNeural"
+scenes = json.load(open("timeline.json"))
+
+async def tts():
+    for i, s in enumerate(scenes):
+        await edge_tts.Communicate(s["text"], VOICE).save(f"v{i}.mp3")
+asyncio.run(tts())
+
+def length(f):
+    return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).decode())
+
+inputs, filters = ["-i", "pip-cheapest-flights.mp4", "-i", "bed.m4a"], []
+for i, s in enumerate(scenes):
+    inputs += ["-i", f"v{i}.mp3"]
+    room = s["dur"] - s.get("think", 0) - 0.6           # keep think-pauses silent
+    speed = max(1.0, min(1.35, length(f"v{i}.mp3") / room))
+    ms = int((s["start"] + 0.35) * 1000)
+    filters.append(f"[{i+2}:a]atempo={speed:.3f},adelay={ms}|{ms},volume=1.6[a{i}]")
+filters.append("".join(f"[a{i}]" for i in range(len(scenes))) + f"amix=inputs={len(scenes)}:normalize=0[voice]")
+filters.append("[1:a][voice]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5[out]")
+subprocess.run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[out]",
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", f"pip-cheapest-flights-{VOICE}.mp4"], check=True)
+print(f"Wrote pip-cheapest-flights-{VOICE}.mp4")

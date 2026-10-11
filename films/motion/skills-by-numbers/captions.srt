@@ -1,0 +1,40 @@
+1
+00:00:00,650 --> 00:00:03,098
+One pipeline, 10 drawing kits.
+
+2
+00:00:03,398 --> 00:00:08,711
+Same voice, music, captions and checks. Only the drawing differs.
+
+3
+00:00:09,812 --> 00:00:15,323
+Render speed: frames per second, per worker, 1080p on a CPU.
+
+4
+00:00:15,623 --> 00:00:19,906
+Top of the chart: Motion Canvas, about 10 frames a second.
+
+5
+00:00:20,206 --> 00:00:27,204
+Slowest: Three.js at 0.6, but a GPU makes it 20 to 50x faster.
+
+6
+00:00:27,504 --> 00:00:30,590
+A 6-minute film is 10,800 frames.
+
+7
+00:00:31,690 --> 00:00:35,348
+8 gates from brief to delivery. Nothing ships unchecked.
+
+8
+00:00:35,648 --> 00:00:40,568
+30 colour themes, every text at 4.5:1 contrast or more.
+
+9
+00:00:40,868 --> 00:00:45,755
+Edit the CSV: the bars, the counters and these words all change.
+
+10
+00:00:46,055 --> 00:00:48,945
+Pick a kit. Ship a film.
+

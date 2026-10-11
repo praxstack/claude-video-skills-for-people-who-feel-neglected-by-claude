@@ -1,0 +1,410 @@
+[
+ {
+  "start": 0.0,
+  "dur": 12.569,
+  "chapter": 0,
+  "text": "Four cities. Five one-way flights. Find the cheapest way from city zero to city three. But you may stop at most k times on the way. LeetCode seven eight seven. Cheapest Flights Within K Stops.",
+  "lines": [
+   {
+    "start": 0.6,
+    "text": "Four cities. Five one-way flights."
+   },
+   {
+    "start": 2.979,
+    "text": "Find the cheapest way from city zero to city three."
+   },
+   {
+    "start": 5.959,
+    "text": "But you may stop at most k times on the way."
+   },
+   {
+    "start": 8.55,
+    "text": "LeetCode seven eight seven. Cheapest Flights Within K Stops."
+   }
+  ]
+ },
+ {
+  "start": 12.569,
+  "dur": 2.6,
+  "chapter": 1,
+  "text": "Part one. The problem.",
+  "lines": [
+   {
+    "start": 12.769,
+    "text": "Part one. The problem."
+   }
+  ]
+ },
+ {
+  "start": 15.169,
+  "dur": 23.799,
+  "chapter": 1,
+  "text": "Here is the input, piece by piece. n is the number of cities. Four cities, numbered zero to three. Each entry in flights is one one-way flight. From, to, price. So zero, one, one hundred means: fly from city zero to city one, for one hundred. The other four entries draw the rest of the map. src is where you start, city zero. dst is where you must end, city three.",
+  "lines": [
+   {
+    "start": 15.369,
+    "text": "Here is the input, piece by piece."
+   },
+   {
+    "start": 17.657,
+    "text": "n is the number of cities. Four cities, numbered zero to three."
+   },
+   {
+    "start": 21.625,
+    "text": "Each entry in flights is one one-way flight. From, to, price."
+   },
+   {
+    "start": 25.615,
+    "text": "So zero, one, one hundred means: fly from city zero to city one, for one hundred."
+   },
+   {
+    "start": 31.033,
+    "text": "The other four entries draw the rest of the map."
+   },
+   {
+    "start": 33.674,
+    "text": "src is where you start, city zero. dst is where you must end, city three."
+   }
+  ]
+ },
+ {
+  "start": 38.968,
+  "dur": 10.606,
+  "chapter": 1,
+  "text": "Now, the word that matters. Stop. A stop is a city you land in, between the start and the end. So k equals one means at most one stop. Which means at most two flights.",
+  "lines": [
+   {
+    "start": 39.168,
+    "text": "Now, the word that matters. Stop."
+   },
+   {
+    "start": 41.376,
+    "text": "A stop is a city you land in, between the start and the end."
+   },
+   {
+    "start": 44.929,
+    "text": "So k equals one means at most one stop. Which means at most two flights."
+   }
+  ]
+ },
+ {
+  "start": 49.574,
+  "dur": 15.049,
+  "chapter": 1,
+  "text": "Route zero, one, three. One stop, and it costs seven hundred. Allowed. Route zero, one, two, three costs only four hundred. But it makes two stops. Not allowed. So the output is seven hundred. And if no route fits, return minus one.",
+  "lines": [
+   {
+    "start": 49.774,
+    "text": "Route zero, one, three. One stop, and it costs seven hundred. Allowed."
+   },
+   {
+    "start": 54.356,
+    "text": "Route zero, one, two, three costs only four hundred. But it makes two stops. Not allowed."
+   },
+   {
+    "start": 59.814,
+    "text": "So the output is seven hundred. And if no route fits, return minus one."
+   }
+  ]
+ },
+ {
+  "start": 64.623,
+  "dur": 21.999,
+  "chapter": 1,
+  "text": "Example two. Three cities. Zero to one for a hundred, one to two for a hundred, and a direct flight, zero to two, for five hundred. With k equals one, the one stop route costs two hundred. Output, two hundred. Example three is the same map with k equals zero. No stops at all, so only the direct flight counts. Output, five hundred.",
+  "lines": [
+   {
+    "start": 64.923,
+    "text": "Example two. Three cities. Zero to one for a hundred, one to two for a hundred, and a direct flight, zero to two, for five hundred."
+   },
+   {
+    "start": 73.307,
+    "text": "With k equals one, the one stop route costs two hundred. Output, two hundred."
+   },
+   {
+    "start": 78.193,
+    "text": "Example three is the same map with k equals zero. No stops at all, so only the direct flight counts. Output, five hundred."
+   }
+  ]
+ },
+ {
+  "start": 86.622,
+  "dur": 2.6,
+  "chapter": 2,
+  "text": "Part two. Brute force.",
+  "lines": [
+   {
+    "start": 86.822,
+    "text": "Part two. Brute force."
+   }
+  ]
+ },
+ {
+  "start": 89.222,
+  "dur": 14.27,
+  "chapter": 2,
+  "text": "Try every route. From the start, take every flight. Then every flight from there. Cut a branch once it would use more than k plus one flights. Every branch that lands on the destination is a candidate. Keep the cheapest. Seven hundred.",
+  "lines": [
+   {
+    "start": 89.422,
+    "text": "Try every route. From the start, take every flight. Then every flight from there."
+   },
+   {
+    "start": 94.094,
+    "text": "Cut a branch once it would use more than k plus one flights."
+   },
+   {
+    "start": 97.666,
+    "text": "Every branch that lands on the destination is a candidate. Keep the cheapest. Seven hundred."
+   }
+  ]
+ },
+ {
+  "start": 103.492,
+  "dur": 14.408,
+  "chapter": 2,
+  "text": "But in a dense graph, each level multiplies the branches by up to n. That is order n to the power k plus one time, with only order k space for the recursion. And notice. The same city, at the same depth, gets solved again, and again.",
+  "lines": [
+   {
+    "start": 103.692,
+    "text": "But in a dense graph, each level multiplies the branches by up to n."
+   },
+   {
+    "start": 107.767,
+    "text": "That is order n to the power k plus one time, with only order k space for the recursion."
+   },
+   {
+    "start": 113.237,
+    "text": "And notice. The same city, at the same depth, gets solved again, and again."
+   }
+  ]
+ },
+ {
+  "start": 117.9,
+  "dur": 2.6,
+  "chapter": 3,
+  "text": "Part three. Build the intuition.",
+  "lines": [
+   {
+    "start": 118.1,
+    "text": "Part three. Build the intuition."
+   }
+  ]
+ },
+ {
+  "start": 120.5,
+  "dur": 10.856,
+  "chapter": 3,
+  "text": "Question one. What is the real limit here? Stops, or flights? Flights. k stops means at most k plus one flights. Here, at most two.",
+  "lines": [
+   {
+    "start": 120.7,
+    "text": "Question one. What is the real limit here? Stops, or flights?"
+   },
+   {
+    "start": 126.791,
+    "text": "Flights. k stops means at most k plus one flights. Here, at most two."
+   }
+  ]
+ },
+ {
+  "start": 131.357,
+  "dur": 15.708,
+  "chapter": 3,
+  "text": "Question two. Forget whole routes. What is the cheapest cost to reach each city, using at most one flight? City zero costs nothing. City one costs a hundred. Cities two and three can't be reached yet. Infinity.",
+  "lines": [
+   {
+    "start": 131.557,
+    "text": "Question two. Forget whole routes. What is the cheapest cost to reach each city, using at most one flight?"
+   },
+   {
+    "start": 140.25,
+    "text": "City zero costs nothing. City one costs a hundred. Cities two and three can't be reached yet. Infinity."
+   }
+  ]
+ },
+ {
+  "start": 147.064,
+  "dur": 18.218,
+  "chapter": 3,
+  "text": "Question three. To fill the next row, do you need the old routes? Or only the old row? Only the old row. Take each city's best cost, and add one more flight. City two, a hundred plus a hundred, two hundred. City three, a hundred plus six hundred, seven hundred.",
+  "lines": [
+   {
+    "start": 147.264,
+    "text": "Question three. To fill the next row, do you need the old routes? Or only the old row?"
+   },
+   {
+    "start": 154.621,
+    "text": "Only the old row. Take each city's best cost, and add one more flight."
+   },
+   {
+    "start": 158.888,
+    "text": "City two, a hundred plus a hundred, two hundred. City three, a hundred plus six hundred, seven hundred."
+   }
+  ]
+ },
+ {
+  "start": 165.283,
+  "dur": 18.741,
+  "chapter": 3,
+  "text": "Last question. What breaks if you update the same row, while you scan the flights? One round starts chaining flights. City two becomes two hundred, and then city three instantly becomes four hundred. That four hundred used three flights. So, read the old row, and write a new one.",
+  "lines": [
+   {
+    "start": 165.483,
+    "text": "Last question. What breaks if you update the same row, while you scan the flights?"
+   },
+   {
+    "start": 172.492,
+    "text": "One round starts chaining flights. City two becomes two hundred, and then city three instantly becomes four hundred."
+   },
+   {
+    "start": 179.246,
+    "text": "That four hundred used three flights. So, read the old row, and write a new one."
+   }
+  ]
+ },
+ {
+  "start": 184.024,
+  "dur": 4.241,
+  "chapter": 4,
+  "text": "Part four. Every approach, and how each one improves on the last.",
+  "lines": [
+   {
+    "start": 184.224,
+    "text": "Part four. Every approach, and how each one improves on the last."
+   }
+  ]
+ },
+ {
+  "start": 188.265,
+  "dur": 30.829,
+  "chapter": 4,
+  "text": "Brute force DFS. Order n to the k plus one time, order k space. Memoize on city and flights used, so each state is solved once. Order k times E time, order n times k space. That memo table is exactly the rows we just drew. BFS by levels walks those rows one layer at a time. Order k times E time, order n plus E space. Dijkstra works too, but only with flights used inside the state. Order E k, log E k time, order n k space.",
+  "lines": [
+   {
+    "start": 188.465,
+    "text": "Brute force DFS. Order n to the k plus one time, order k space."
+   },
+   {
+    "start": 193.299,
+    "text": "Memoize on city and flights used, so each state is solved once. Order k times E time, order n times k space."
+   },
+   {
+    "start": 200.904,
+    "text": "That memo table is exactly the rows we just drew."
+   },
+   {
+    "start": 204.227,
+    "text": "BFS by levels walks those rows one layer at a time. Order k times E time, order n plus E space."
+   },
+   {
+    "start": 211.45,
+    "text": "Dijkstra works too, but only with flights used inside the state. Order E k, log E k time, order n k space."
+   }
+  ]
+ },
+ {
+  "start": 219.094,
+  "dur": 7.313,
+  "chapter": 4,
+  "text": "Plain Dijkstra fails. It ignores the flight count, takes the four hundred route with three flights, and answers four hundred.",
+  "lines": [
+   {
+    "start": 219.294,
+    "text": "Plain Dijkstra fails. It ignores the flight count, takes the four hundred route with three flights, and answers four hundred."
+   }
+  ]
+ },
+ {
+  "start": 226.407,
+  "dur": 11.765,
+  "chapter": 4,
+  "text": "Each row needs only the previous row. So keep just one row. That is Bellman-Ford, with k plus one rounds. Order k times E time, order n space. This is the interview pick.",
+  "lines": [
+   {
+    "start": 226.607,
+    "text": "Each row needs only the previous row. So keep just one row."
+   },
+   {
+    "start": 230.432,
+    "text": "That is Bellman-Ford, with k plus one rounds. Order k times E time, order n space. This is the interview pick."
+   }
+  ]
+ },
+ {
+  "start": 238.172,
+  "dur": 3.511,
+  "chapter": 5,
+  "text": "Part five. The C plus plus code, and a dry run.",
+  "lines": [
+   {
+    "start": 238.372,
+    "text": "Part five. The C plus plus code, and a dry run."
+   }
+  ]
+ },
+ {
+  "start": 241.683,
+  "dur": 22.687,
+  "chapter": 5,
+  "text": "dist starts at infinity everywhere, with zero at the source. Run k plus one rounds. Each round copies dist into next. Read the old row, write the new one. For each flight from u to v with price w: if u was reachable, and it's cheaper, update next of v. Then dist becomes next. Finally, return dist of dst, or minus one if it is still infinity.",
+  "lines": [
+   {
+    "start": 241.883,
+    "text": "dist starts at infinity everywhere, with zero at the source."
+   },
+   {
+    "start": 245.403,
+    "text": "Run k plus one rounds. Each round copies dist into next. Read the old row, write the new one."
+   },
+   {
+    "start": 251.505,
+    "text": "For each flight from u to v with price w: if u was reachable, and it's cheaper, update next of v."
+   },
+   {
+    "start": 257.975,
+    "text": "Then dist becomes next. Finally, return dist of dst, or minus one if it is still infinity."
+   }
+  ]
+ },
+ {
+  "start": 264.37,
+  "dur": 23.581,
+  "chapter": 5,
+  "text": "Dry run. Round zero. Only the flight zero to one starts from a reachable city. Next of one becomes a hundred. Round one. One to two gives two hundred. One to three gives seven hundred. Two to three is skipped, because in the old row, city two was still infinity. That's exactly why four hundred never sneaks in. Two rounds done. dist of three is seven hundred. That's the answer.",
+  "lines": [
+   {
+    "start": 264.57,
+    "text": "Dry run. Round zero. Only the flight zero to one starts from a reachable city. Next of one becomes a hundred."
+   },
+   {
+    "start": 271.9,
+    "text": "Round one. One to two gives two hundred. One to three gives seven hundred."
+   },
+   {
+    "start": 276.146,
+    "text": "Two to three is skipped, because in the old row, city two was still infinity. That's exactly why four hundred never sneaks in."
+   },
+   {
+    "start": 283.803,
+    "text": "Two rounds done. dist of three is seven hundred. That's the answer."
+   }
+  ]
+ },
+ {
+  "start": 287.951,
+  "dur": 12.234,
+  "chapter": 5,
+  "text": "Recap. k stops means k plus one rounds. Copy before you update. Order k E time, order n space. Now close this, and write it yourself, from memory.",
+  "lines": [
+   {
+    "start": 288.251,
+    "text": "Recap. k stops means k plus one rounds. Copy before you update. Order k E time, order n space."
+   },
+   {
+    "start": 295.301,
+    "text": "Now close this, and write it yourself, from memory."
+   }
+  ]
+ }
+]

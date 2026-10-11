@@ -1,0 +1,35 @@
+# Swap the built-in Kokoro narration for a Microsoft edge-tts voice.
+# Needs: pip install edge-tts, and ffmpeg on PATH.
+# Run in this folder:
+#   python add_voice_edge.py                     -> en-US-AriaNeural
+#   python add_voice_edge.py en-IN-NeerjaNeural  (also: en-US-GuyNeural, en-GB-SoniaNeural, en-IN-PrabhatNeural)
+# Uses timeline.json (one line per caption, with start time) and music.m4a (the music bed).
+import asyncio, json, os, subprocess, sys, edge_tts
+
+VOICE = sys.argv[1] if len(sys.argv) > 1 else "en-US-AriaNeural"
+VIDEO = "cheapest-flights-remotion.mp4"
+lines = json.load(open("timeline.json"))
+os.makedirs("edge_vo", exist_ok=True)
+
+async def tts():
+    for i, l in enumerate(lines):
+        await edge_tts.Communicate(l["say"], VOICE).save(f"edge_vo/{i:03d}.mp3")
+asyncio.run(tts())
+
+def length(f):
+    return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]))
+
+inputs, filt = ["-i", VIDEO, "-i", "music.m4a"], []
+for i, l in enumerate(lines):
+    f = f"edge_vo/{i:03d}.mp3"
+    inputs += ["-i", f]
+    speed = max(1.0, min(1.35, length(f) / max(0.5, l["dur"] - 0.25)))  # only speed up if a line overruns
+    ms = int(l["start"] * 1000) + 50
+    filt.append(f"[{i+2}:a]atempo={speed:.3f},adelay={ms}|{ms},aresample=48000[v{i}]")
+n = len(lines)
+filt.append("".join(f"[v{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,asplit=2[voice][sc]")
+filt.append("[1:a][sc]sidechaincompress=threshold=0.02:ratio=6:attack=20:release=400[duck]")
+filt.append("[voice][duck]amix=inputs=2:normalize=0,alimiter=limit=0.95[out]")
+subprocess.run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filt), "-map", "0:v", "-map", "[out]",
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", f"cheapest-flights-remotion-{VOICE}.mp4"], check=True)
+print("Wrote", f"cheapest-flights-remotion-{VOICE}.mp4")

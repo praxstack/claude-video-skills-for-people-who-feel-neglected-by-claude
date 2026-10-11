@@ -1,0 +1,295 @@
+1
+00:00:00,600 --> 00:00:02,659
+Four cities. Five one-way flights.
+
+2
+00:00:02,979 --> 00:00:05,639
+Find the cheapest way from city 0 to city 3…
+
+3
+00:00:05,959 --> 00:00:08,230
+…but you may stop at most k times on the way.
+
+4
+00:00:08,550 --> 00:00:12,069
+LeetCode 787: Cheapest Flights Within K Stops.
+
+5
+00:00:12,769 --> 00:00:14,120
+Part one. The problem.
+
+6
+00:00:15,369 --> 00:00:17,337
+Here is the input, piece by piece.
+
+7
+00:00:17,657 --> 00:00:21,305
+n is the number of cities: 4 cities, numbered 0 to 3.
+
+8
+00:00:21,625 --> 00:00:25,295
+Each entry in flights is one one-way flight: from, to, price.
+
+9
+00:00:25,615 --> 00:00:30,713
+So [0, 1, 100] means: fly from city 0 to city 1 for 100.
+
+10
+00:00:31,033 --> 00:00:33,354
+The other four entries draw the rest of the map.
+
+11
+00:00:33,674 --> 00:00:38,568
+src is where you start: city 0. dst is where you must end: city 3.
+
+12
+00:00:39,168 --> 00:00:41,056
+Now the word that matters: stop.
+
+13
+00:00:41,376 --> 00:00:44,609
+A stop is a city you land in between the start and the end.
+
+14
+00:00:44,929 --> 00:00:49,174
+So k = 1 means at most 1 stop, which means at most 2 flights.
+
+15
+00:00:49,774 --> 00:00:54,036
+Route 0 → 1 → 3: one stop, costs 700. Allowed.
+
+16
+00:00:54,356 --> 00:00:59,494
+Route 0 → 1 → 2 → 3 costs only 400, but it makes two stops. Not allowed.
+
+17
+00:00:59,814 --> 00:01:04,123
+So the output is 700. If no route fits, return -1.
+
+18
+00:01:04,923 --> 00:01:08,904
+Example 2: three cities. 0 → 1 for 100,
+
+19
+00:01:08,904 --> 00:01:12,987
+1 → 2 for 100, and 0 → 2 direct for 500.
+
+20
+00:01:13,307 --> 00:01:17,873
+With k = 1, the one-stop route costs 200. Output: 200.
+
+21
+00:01:18,193 --> 00:01:22,472
+Example 3 is the same map with k = 0: no stops,
+
+22
+00:01:22,472 --> 00:01:26,022
+so only the direct flight. Output: 500.
+
+23
+00:01:26,822 --> 00:01:28,196
+Part two. Brute force.
+
+24
+00:01:29,422 --> 00:01:31,163
+Try every route. From the start,
+
+25
+00:01:31,163 --> 00:01:33,774
+take every flight, then every flight from there.
+
+26
+00:01:34,094 --> 00:01:37,346
+Cut a branch once it would use more than k + 1 flights.
+
+27
+00:01:37,666 --> 00:01:41,551
+Every branch that lands on the destination is a candidate.
+
+28
+00:01:41,551 --> 00:01:43,092
+Keep the cheapest: 700.
+
+29
+00:01:43,692 --> 00:01:47,447
+In a dense graph, each level multiplies the branches by up to n.
+
+30
+00:01:47,767 --> 00:01:52,917
+That is O(n^(k+1)) time, with only O(k) space for the recursion.
+
+31
+00:01:53,237 --> 00:01:57,300
+And the same city, at the same depth, gets solved again and again.
+
+32
+00:01:58,100 --> 00:01:59,858
+Part three. Build the intuition.
+
+33
+00:02:00,700 --> 00:02:06,471
+Question 1. What is the real limit here: stops, or flights?
+
+34
+00:02:06,791 --> 00:02:10,957
+Flights. k stops means at most k + 1 flights. Here, at most 2.
+
+35
+00:02:11,557 --> 00:02:13,612
+Question 2. Forget whole routes.
+
+36
+00:02:13,612 --> 00:02:19,930
+What is the cheapest cost to each city with at most 1 flight?
+
+37
+00:02:20,250 --> 00:02:26,664
+City 0 costs 0. City 1 costs 100. Cities 2 and 3 are unreachable: infinity.
+
+38
+00:02:27,264 --> 00:02:29,153
+Question 3. To fill the next row,
+
+39
+00:02:29,153 --> 00:02:34,301
+do you need the old routes, or only the old row?
+
+40
+00:02:34,621 --> 00:02:38,568
+Only the old row. Take each city's best cost and add one more flight.
+
+41
+00:02:38,888 --> 00:02:44,883
+City 2: 100 + 100 = 200. City 3: 100 + 600 = 700.
+
+42
+00:02:45,483 --> 00:02:47,627
+Last question. What breaks if you update
+
+43
+00:02:47,627 --> 00:02:52,172
+the same row while you scan the flights?
+
+44
+00:02:52,492 --> 00:02:56,157
+One round chains flights: city 2 becomes 200,
+
+45
+00:02:56,157 --> 00:02:58,926
+then city 3 instantly becomes 400.
+
+46
+00:02:59,246 --> 00:03:03,424
+That 400 used 3 flights. So read the old row, and write a new one.
+
+47
+00:03:04,224 --> 00:03:07,765
+Part four. Every approach.
+
+48
+00:03:08,465 --> 00:03:12,979
+Brute-force DFS: O(n^(k+1)) time, O(k) space.
+
+49
+00:03:13,299 --> 00:03:16,142
+Memoize on (city, flights used):
+
+50
+00:03:16,142 --> 00:03:20,584
+each state solved once. O(k·E) time, O(n·k) space.
+
+51
+00:03:20,904 --> 00:03:23,907
+That memo table is exactly the rows we just drew.
+
+52
+00:03:24,227 --> 00:03:28,683
+BFS by levels walks those rows one layer at a time:
+
+53
+00:03:28,683 --> 00:03:31,130
+O(k·E) time, O(n + E) space.
+
+54
+00:03:31,450 --> 00:03:35,877
+Dijkstra works only with flights used inside the state:
+
+55
+00:03:35,877 --> 00:03:38,694
+O(E·k·log(E·k)) time, O(n·k) space.
+
+56
+00:03:39,294 --> 00:03:42,585
+Plain Dijkstra fails: it ignores the flight count,
+
+57
+00:03:42,585 --> 00:03:46,007
+takes the 400 route with 3 flights, and answers 400.
+
+58
+00:03:46,607 --> 00:03:50,112
+Each row needs only the previous row, so keep just one row.
+
+59
+00:03:50,432 --> 00:03:53,787
+That is Bellman-Ford with k + 1 rounds:
+
+60
+00:03:53,787 --> 00:03:57,572
+O(k·E) time, O(n) space. The interview pick.
+
+61
+00:03:58,372 --> 00:04:01,183
+Part five. The C++ code, and a dry run.
+
+62
+00:04:01,883 --> 00:04:05,083
+dist starts at infinity everywhere, with 0 at the source.
+
+63
+00:04:05,403 --> 00:04:08,792
+Run k + 1 rounds. Each round copies dist into next:
+
+64
+00:04:08,792 --> 00:04:11,185
+read the old row, write the new one.
+
+65
+00:04:11,505 --> 00:04:13,979
+For each flight u → v with price w:
+
+66
+00:04:13,979 --> 00:04:17,655
+if u was reachable and it's cheaper, update next[v].
+
+67
+00:04:17,975 --> 00:04:23,970
+Then dist becomes next. Return dist[dst], or -1 if it is still infinity.
+
+68
+00:04:24,570 --> 00:04:31,580
+Dry run. Round 0: only 0 → 1 starts from a reachable city. next[1] = 100.
+
+69
+00:04:31,900 --> 00:04:35,826
+Round 1: 1 → 2 gives 200. 1 → 3 gives 700.
+
+70
+00:04:36,146 --> 00:04:38,807
+2 → 3 is skipped: in the old row,
+
+71
+00:04:38,807 --> 00:04:43,483
+city 2 was still infinity. That's why 400 never sneaks in.
+
+72
+00:04:43,803 --> 00:04:47,451
+Two rounds done. dist[3] = 700. That's the answer.
+
+73
+00:04:48,251 --> 00:04:54,981
+k stops → k + 1 rounds. Copy before you update. O(k·E) time, O(n) space.
+
+74
+00:04:55,301 --> 00:04:57,785
+Now close this, and write it yourself from memory.

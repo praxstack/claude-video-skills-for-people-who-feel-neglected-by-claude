@@ -1,0 +1,362 @@
+[
+ {
+  "start": 0.0,
+  "dur": 4.6,
+  "chapter": 0,
+  "key": "i1",
+  "text": "Cheapest Flights Within K Stops. LeetCode 787.",
+  "spoken": "Cheapest Flights Within K Stops. LeetCode 7 87."
+ },
+ {
+  "start": 4.6,
+  "dur": 7.867,
+  "chapter": 0,
+  "key": "i2",
+  "text": "Five parts: the problem, brute force, the intuition, every approach, and the C++ with a dry run.",
+  "spoken": "Five parts: the problem, brute force, the intuition, every approach, and the C plus plus with a dry run."
+ },
+ {
+  "start": 16.933,
+  "dur": 5.662,
+  "chapter": 1,
+  "key": "p1",
+  "text": "n is the number of cities, numbered 0 to n − 1. Here, n is 4.",
+  "spoken": "n is the number of cities, numbered 0 to n minus 1. Here, n is 4."
+ },
+ {
+  "start": 22.595,
+  "dur": 4.84,
+  "chapter": 1,
+  "key": "p2",
+  "text": "flights is a list of one-way flights. Each entry is from, to, price.",
+  "spoken": "flights is a list of one-way flights. Each entry is from, to, price."
+ },
+ {
+  "start": 27.435,
+  "dur": 6.373,
+  "chapter": 1,
+  "key": "p3",
+  "text": "So [0, 1, 100] means: fly from city 0 to city 1 for 100.",
+  "spoken": "So 0, 1, 100 means: fly from city 0 to city 1 for 100."
+ },
+ {
+  "start": 33.808,
+  "dur": 7.34,
+  "chapter": 1,
+  "key": "p4",
+  "text": "The other four entries complete the map. They are one-way: 2 flies to 0, but 0 never flies to 2.",
+  "spoken": "The other four entries complete the map. They are one-way: 2 flies to 0, but 0 never flies to 2."
+ },
+ {
+  "start": 41.148,
+  "dur": 5.74,
+  "chapter": 1,
+  "key": "p5",
+  "text": "src is where you start. dst is where you must end. Here, 0 to 3.",
+  "spoken": "source is where you start. destination is where you must end. Here, 0 to 3."
+ },
+ {
+  "start": 46.888,
+  "dur": 8.533,
+  "chapter": 1,
+  "key": "p6",
+  "text": "k limits stops. A stop is a city you land in along the way, not src or dst. Here, k = 1.",
+  "spoken": "k limits stops. A stop is a city you land in along the way, not source or destination. Here, k equals 1."
+ },
+ {
+  "start": 55.422,
+  "dur": 8.0,
+  "chapter": 1,
+  "key": "p7",
+  "text": "Return the cheapest total price with at most k stops. If no route fits, return −1.",
+  "spoken": "Return the cheapest total price with at most k stops. If no route fits, return minus 1."
+ },
+ {
+  "start": 63.422,
+  "dur": 8.107,
+  "chapter": 1,
+  "key": "p8",
+  "text": "Route 0 → 1 → 3: 100 + 600 = 700. One stop, at city 1. Allowed.",
+  "spoken": "Route 0 to 1 to 3: 100 plus 600 equals 700. One stop, at city 1. Allowed."
+ },
+ {
+  "start": 71.528,
+  "dur": 8.733,
+  "chapter": 1,
+  "key": "p9",
+  "text": "Route 0 → 1 → 2 → 3 costs only 400. Cheaper! But it stops at 1 and at 2. Two stops is too many.",
+  "spoken": "Route 0 to 1 to 2 to 3 costs only 400. Cheaper! But it stops at 1 and at 2. Two stops is too many."
+ },
+ {
+  "start": 80.262,
+  "dur": 5.367,
+  "chapter": 1,
+  "key": "p10",
+  "text": "So the answer is 700. The cheapest route is not always a legal one.",
+  "spoken": "So the answer is 700. The cheapest route is not always a legal one."
+ },
+ {
+  "start": 85.628,
+  "dur": 10.8,
+  "chapter": 1,
+  "key": "p11",
+  "text": "Change k and the answer changes. k = 0 needs a direct flight, and there is none: −1. k = 2 makes the 400 route legal.",
+  "spoken": "Change k and the answer changes. k equals 0 needs a direct flight, and there is none: minus 1. k equals 2 makes the 400 route legal."
+ },
+ {
+  "start": 96.428,
+  "dur": 9.203,
+  "chapter": 1,
+  "key": "p12",
+  "text": "Examples 2 and 3 use a triangle. 0 → 1 → 2 costs 200 with one stop, so k = 1 gives 200.",
+  "spoken": "Examples 2 and 3 use a triangle. 0 to 1 to 2 costs 200 with one stop, so k equals 1 gives 200."
+ },
+ {
+  "start": 105.631,
+  "dur": 6.345,
+  "chapter": 1,
+  "key": "p13",
+  "text": "With k = 0, only the direct flight counts: 500.",
+  "spoken": "With k equals 0, only the direct flight counts: 500."
+ },
+ {
+  "start": 115.966,
+  "dur": 6.333,
+  "chapter": 2,
+  "key": "b1",
+  "text": "Brute force: from src, try every flight, then every flight from there. Each path is one branch.",
+  "spoken": "Brute force: from source, try every flight, then every flight from there. Each path is one branch."
+ },
+ {
+  "start": 122.299,
+  "dur": 8.3,
+  "chapter": 2,
+  "key": "b2",
+  "text": "With k = 1 we may land in at most one city on the way, so a path is at most 2 flights deep. Cut the tree there.",
+  "spoken": "With k equals 1 we may land in at most one city on the way, so a path is at most 2 flights deep. Cut the tree there."
+ },
+ {
+  "start": 130.599,
+  "dur": 6.5,
+  "chapter": 2,
+  "key": "b3",
+  "text": "Branches that reach 3 in time are candidates. Here there is one: 700. Keep the minimum.",
+  "spoken": "Branches that reach 3 in time are candidates. Here there is one: 700. Keep the minimum."
+ },
+ {
+  "start": 137.099,
+  "dur": 8.233,
+  "chapter": 2,
+  "key": "b4",
+  "text": "Each level can fan out to n cities, and there are k + 1 levels. That is up to n to the power k + 1 paths.",
+  "spoken": "Each level can fan out to n cities, and there are k plus 1 levels. That is up to n to the power k plus 1 paths."
+ },
+ {
+  "start": 145.333,
+  "dur": 5.867,
+  "chapter": 2,
+  "key": "b5",
+  "text": "Time: O(n^(k+1)). Space is just the recursion depth: O(k).",
+  "spoken": "Time: O of n to the k plus 1. Space is just the recursion depth: O of k."
+ },
+ {
+  "start": 151.199,
+  "dur": 9.7,
+  "chapter": 2,
+  "key": "b6",
+  "text": "With 100 cities and k = 10, that is 10^22 paths. We keep re-exploring the same places.",
+  "spoken": "With 100 cities and k equals 10, that is 10 to the 22 paths. We keep re-exploring the same places."
+ },
+ {
+  "start": 163.766,
+  "dur": 8.667,
+  "chapter": 3,
+  "key": "q1",
+  "text": "Question 1. The limit counts stops. Is there something simpler to count?",
+  "spoken": "Question 1. The limit counts stops. Is there something simpler to count?"
+ },
+ {
+  "start": 172.433,
+  "dur": 9.567,
+  "chapter": 3,
+  "key": "a1",
+  "text": "Count flights instead. A route with s stops takes s + 1 flights. So at most k stops means at most k + 1 flights.",
+  "spoken": "Count flights instead. A route with s stops takes s plus 1 flights. So at most k stops means at most k plus 1 flights."
+ },
+ {
+  "start": 181.999,
+  "dur": 12.2,
+  "chapter": 3,
+  "key": "q2",
+  "text": "Question 2. You know the cheapest cost to every city using at most 1 flight. How do you get the cheapest using at most 2?",
+  "spoken": "Question 2. You know the cheapest cost to every city using at most 1 flight. How do you get the cheapest using at most 2?"
+ },
+ {
+  "start": 194.199,
+  "dur": 5.9,
+  "chapter": 3,
+  "key": "a2",
+  "text": "Try every flight once more. If cost[u] + price beats cost[v], improve v.",
+  "spoken": "Try every flight once more. If cost of u plus price beats cost of v, improve v."
+ },
+ {
+  "start": 200.099,
+  "dur": 10.0,
+  "chapter": 3,
+  "key": "a3",
+  "text": "Start with 0 flights: only src is reachable, at cost 0. One pass over every flight gives row 1. Another pass gives row 2.",
+  "spoken": "Start with 0 flights: only source is reachable, at cost 0. One pass over every flight gives row 1. Another pass gives row 2."
+ },
+ {
+  "start": 210.099,
+  "dur": 8.7,
+  "chapter": 3,
+  "key": "a4",
+  "text": "Row i holds the cheapest cost using at most i flights. The answer is row k + 1 at dst: 700.",
+  "spoken": "Row i holds the cheapest cost using at most i flights. The answer is row k plus 1 at destination: 700."
+ },
+ {
+  "start": 218.799,
+  "dur": 8.4,
+  "chapter": 3,
+  "key": "q3",
+  "text": "Question 3. Why keep two rows? Why not update one row in place?",
+  "spoken": "Question 3. Why keep two rows? Why not update one row in place?"
+ },
+ {
+  "start": 227.199,
+  "dur": 11.433,
+  "chapter": 3,
+  "key": "a5",
+  "text": "Watch. 0 → 1 sets 100. Then 1 → 2 reads that fresh 100 and sets 200. Then 2 → 3 sets 400. All in one pass.",
+  "spoken": "Watch. 0 to 1 sets 100. Then 1 to 2 reads that fresh 100 and sets 200. Then 2 to 3 sets 400. All in one pass."
+ },
+ {
+  "start": 238.633,
+  "dur": 7.767,
+  "chapter": 3,
+  "key": "a6",
+  "text": "One pass chained three flights and broke the limit. The fix: read the old row, write a new one.",
+  "spoken": "One pass chained three flights and broke the limit. The fix: read the old row, write a new one."
+ },
+ {
+  "start": 250.164,
+  "dur": 4.267,
+  "chapter": 4,
+  "key": "c1",
+  "text": "Now every approach, and the idea that moves us to the next one.",
+  "spoken": "Now every approach, and the idea that moves us to the next one."
+ },
+ {
+  "start": 254.431,
+  "dur": 6.667,
+  "chapter": 4,
+  "key": "c2",
+  "text": "Brute-force DFS tries every path: O(n^(k+1)) time, O(k) space.",
+  "spoken": "Brute force DFS tries every path: O of n to the k plus 1 time, O of k space."
+ },
+ {
+  "start": 261.097,
+  "dur": 10.1,
+  "chapter": 4,
+  "key": "c3",
+  "text": "The same question repeats: cheapest from this city with this many flights left. Memoize it: O(k·E) time, O(n·k) space.",
+  "spoken": "The same question repeats: cheapest from this city with this many flights left. Memoize it: O of k times E time, O of n times k space."
+ },
+ {
+  "start": 271.197,
+  "dur": 9.567,
+  "chapter": 4,
+  "key": "c4",
+  "text": "BFS goes one level per flight and keeps a city only when its cost improves: O(k·E) time, O(n + E) space.",
+  "spoken": "BFS goes one level per flight and keeps a city only when its cost improves: O of k times E time, O of n plus E space."
+ },
+ {
+  "start": 280.764,
+  "dur": 8.1,
+  "chapter": 4,
+  "key": "c5",
+  "text": "Dijkstra works if the state carries the stops used: O(E·k·log(E·k)) time, O(n·k) space.",
+  "spoken": "Dijkstra works if the state carries the stops used: O of E k log E k time, O of n times k space."
+ },
+ {
+  "start": 288.864,
+  "dur": 8.767,
+  "chapter": 4,
+  "key": "c6",
+  "text": "Bellman-Ford: k + 1 rounds over two rows. O(k·E) time, O(n) space. Simple, and the interview pick.",
+  "spoken": "Bellman Ford: k plus 1 rounds over two rows. O of k times E time, O of n space. Simple, and the interview pick."
+ },
+ {
+  "start": 297.631,
+  "dur": 6.333,
+  "chapter": 4,
+  "key": "c7",
+  "text": "Why not plain Dijkstra? It always settles the cheapest city first.",
+  "spoken": "Why not plain Dijkstra? It always settles the cheapest city first."
+ },
+ {
+  "start": 303.964,
+  "dur": 11.4,
+  "chapter": 4,
+  "key": "c8",
+  "text": "It settles 3 at 400, through two stops, and never looks at 700 again. With k = 1, 400 is illegal. Wrong answer.",
+  "spoken": "It settles 3 at 400, through two stops, and never looks at 700 again. With k equals 1, 400 is illegal. Wrong answer."
+ },
+ {
+  "start": 319.329,
+  "dur": 6.1,
+  "chapter": 5,
+  "key": "d1",
+  "text": "Here is the C++. dist starts at infinity everywhere, except 0 at src.",
+  "spoken": "Here is the C plus plus. dist starts at infinity everywhere, except 0 at source."
+ },
+ {
+  "start": 325.429,
+  "dur": 7.407,
+  "chapter": 5,
+  "key": "d2",
+  "text": "We run k + 1 rounds. Each round copies dist into next, reads from dist, and writes into next.",
+  "spoken": "We run k plus 1 rounds. Each round copies dist into next, reads from dist, and writes into next."
+ },
+ {
+  "start": 332.836,
+  "dur": 11.473,
+  "chapter": 5,
+  "key": "d3",
+  "text": "Round 0. Flight 0 → 1: 0 + 100 beats infinity, so next[1] = 100. Every other flight starts at infinity, so it is skipped.",
+  "spoken": "Round 0. Flight 0 to 1: 0 plus 100 beats infinity, so next of 1 equals 100. Every other flight starts at infinity, so it is skipped."
+ },
+ {
+  "start": 344.309,
+  "dur": 3.807,
+  "chapter": 5,
+  "key": "d4",
+  "text": "dist becomes 0, 100, ∞, ∞.",
+  "spoken": "dist becomes 0, 100, infinity, infinity."
+ },
+ {
+  "start": 348.116,
+  "dur": 12.733,
+  "chapter": 5,
+  "key": "d5",
+  "text": "Round 1. 1 → 2 gives 200. 1 → 3 gives 700. 2 → 3 reads the old dist[2], still infinity, so it is skipped. That skip is the copy doing its job.",
+  "spoken": "Round 1. 1 to 2 gives 200. 1 to 3 gives 700. 2 to 3 reads the old dist of 2, still infinity, so it is skipped. That skip is the copy doing its job."
+ },
+ {
+  "start": 360.849,
+  "dur": 7.467,
+  "chapter": 5,
+  "key": "d6",
+  "text": "dist is now 0, 100, 200, 700. Return dist[dst]: 700.",
+  "spoken": "dist is now 0, 100, 200, 700. Return dist of destination: 700."
+ },
+ {
+  "start": 368.316,
+  "dur": 8.933,
+  "chapter": 5,
+  "key": "d7",
+  "text": "O(k·E) time, O(n) space. Remember: k stops means k + 1 flights. Read old, write new.",
+  "spoken": "O of k times E time, O of n space. Remember: k stops means k plus 1 flights. Read old, write new."
+ }
+]

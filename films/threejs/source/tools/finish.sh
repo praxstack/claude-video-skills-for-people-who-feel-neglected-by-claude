@@ -1,0 +1,17 @@
+#!/bin/sh
+# Mux the rendered video with the soundtrack and export the deliverables.
+cd "$(dirname "$0")/.."; O=${1:-/mnt/project-files/explainers/threejs}
+mkdir -p "$O"
+ffmpeg -loglevel error -y -i build/video.mp4 -i build/mix.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-16:TP=-1.5 -ar 48000 -c:a aac -b:a 192k -shortest -movflags +faststart "$O/cheapest-flights-threejs.mp4"
+ffmpeg -loglevel error -y -i build/music.wav -c:a aac -b:a 128k "$O/music.m4a"
+node -e "
+const T=require('./src/timeline.json'), S=require('./src/script.json'), fs=require('fs');
+const names=['Intro','Problem','Brute force','Intuition','Approaches','C++ and dry run'];
+fs.writeFileSync('$O/timeline.json', JSON.stringify(T.map((s,i)=>({start:s.start,dur:s.dur,chapter:names[s.ch],text:s.text,voiceAt:s.voiceAt,say:S[i].say||S[i].text})),null,1));
+const ts=x=>{const h=Math.floor(x/3600),m=Math.floor(x%3600/60),s=(x%60).toFixed(3).padStart(6,'0').replace('.',',');return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+s;};
+fs.writeFileSync('$O/captions.srt', T.map((s,i)=>(i+1)+'\n'+ts(s.voiceAt)+' --> '+ts(s.start+s.dur-0.1)+'\n'+s.text+'\n').join('\n'));
+"
+cp tools/add_voice_edge.py "$O/add_voice_edge.py"
+rm -rf "$O/source" && mkdir -p "$O/source" && cp -r src tools package.json "$O/source/" && rm -f "$O/source/tools/bench.mjs" "$O/source/tools/bench2.mjs" "$O/source/tools/add_voice_edge.py"
+ffmpeg -loglevel error -y -i "$O/cheapest-flights-threejs.mp4" -vf "fps=1/8,scale=480:-1,tile=4x11" -frames:v 1 "$O/contact-sheet.png"
+ls -la "$O"

@@ -1,0 +1,5 @@
+**Tool:** plain JavaScript + Canvas 2D (no animation or drawing libraries), rendered frame by frame in headless Chromium 1194 (Playwright 1.56) and piped to ffmpeg/libx264. Voice: Kokoro-82M `af_heart`, offline. Music and all 16 sound effects synthesized in numpy.
+**Render:** `cd source && python3 voice.py kokoro-v1.0.onnx voices-v1.0.bin && node render.mjs 30 4 && python3 audio.py`, then mux build/video.mp4 + build/mix.wav (about 6 min on 4 cores). Preview live by opening `source/index.html` in a browser (click to start the voice).
+**Style:** paper-cut storybook. Pip the traveler flies paper planes between floating islands; torn-paper edges, brush texture, handwritten fonts, a departures board for the approaches, a notebook page for the C++ with a highlighted dry run. 30 scenes, 5:50, 1920x1080 at 30 fps.
+**Voice swap:** `python add_voice_edge.py en-US-AriaNeural` on a laptop replaces Kokoro with edge-tts over `bed.m4a` (edge-tts is blocked in the sandbox).
+**What failed or was cut:** nothing failed. It runs 5:50, longer than the 5-minute target in BRIEF.md, because scene lengths follow the spoken narration and every think-pause in chapter 3 is 3.2 s.

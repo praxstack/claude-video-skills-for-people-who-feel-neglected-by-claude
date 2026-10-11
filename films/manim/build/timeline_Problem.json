@@ -1,0 +1,110 @@
+{
+ "scene": "Problem",
+ "chapter": 1,
+ "beats": [
+  {
+   "key": "p1",
+   "start": 4.1,
+   "dur": 5.662,
+   "voice": 5.312,
+   "text": "n is the number of cities, numbered 0 to n \u2212 1. Here, n is 4.",
+   "spoken": "n is the number of cities, numbered 0 to n minus 1. Here, n is 4."
+  },
+  {
+   "key": "p2",
+   "start": 9.762,
+   "dur": 4.84,
+   "voice": 4.501,
+   "text": "flights is a list of one-way flights. Each entry is from, to, price.",
+   "spoken": "flights is a list of one-way flights. Each entry is from, to, price."
+  },
+  {
+   "key": "p3",
+   "start": 14.602,
+   "dur": 6.373,
+   "voice": 6.037,
+   "text": "So [0, 1, 100] means: fly from city 0 to city 1 for 100.",
+   "spoken": "So 0, 1, 100 means: fly from city 0 to city 1 for 100."
+  },
+  {
+   "key": "p4",
+   "start": 20.975,
+   "dur": 7.34,
+   "voice": 7.019,
+   "text": "The other four entries complete the map. They are one-way: 2 flies to 0, but 0 never flies to 2.",
+   "spoken": "The other four entries complete the map. They are one-way: 2 flies to 0, but 0 never flies to 2."
+  },
+  {
+   "key": "p5",
+   "start": 28.315,
+   "dur": 5.74,
+   "voice": 5.419,
+   "text": "src is where you start. dst is where you must end. Here, 0 to 3.",
+   "spoken": "source is where you start. destination is where you must end. Here, 0 to 3."
+  },
+  {
+   "key": "p6",
+   "start": 34.055,
+   "dur": 8.533,
+   "voice": 7.787,
+   "text": "k limits stops. A stop is a city you land in along the way, not src or dst. Here, k = 1.",
+   "spoken": "k limits stops. A stop is a city you land in along the way, not source or destination. Here, k equals 1."
+  },
+  {
+   "key": "p7",
+   "start": 42.589,
+   "dur": 8.0,
+   "voice": 6.379,
+   "text": "Return the cheapest total price with at most k stops. If no route fits, return \u22121.",
+   "spoken": "Return the cheapest total price with at most k stops. If no route fits, return minus 1."
+  },
+  {
+   "key": "p8",
+   "start": 50.589,
+   "dur": 8.107,
+   "voice": 7.765,
+   "text": "Route 0 \u2192 1 \u2192 3: 100 + 600 = 700. One stop, at city 1. Allowed.",
+   "spoken": "Route 0 to 1 to 3: 100 plus 600 equals 700. One stop, at city 1. Allowed."
+  },
+  {
+   "key": "p9",
+   "start": 58.695,
+   "dur": 8.733,
+   "voice": 8.384,
+   "text": "Route 0 \u2192 1 \u2192 2 \u2192 3 costs only 400. Cheaper! But it stops at 1 and at 2. Two stops is too many.",
+   "spoken": "Route 0 to 1 to 2 to 3 costs only 400. Cheaper! But it stops at 1 and at 2. Two stops is too many."
+  },
+  {
+   "key": "p10",
+   "start": 67.429,
+   "dur": 5.367,
+   "voice": 5.035,
+   "text": "So the answer is 700. The cheapest route is not always a legal one.",
+   "spoken": "So the answer is 700. The cheapest route is not always a legal one."
+  },
+  {
+   "key": "p11",
+   "start": 72.795,
+   "dur": 10.8,
+   "voice": 10.453,
+   "text": "Change k and the answer changes. k = 0 needs a direct flight, and there is none: \u22121. k = 2 makes the 400 route legal.",
+   "spoken": "Change k and the answer changes. k equals 0 needs a direct flight, and there is none: minus 1. k equals 2 makes the 400 route legal."
+  },
+  {
+   "key": "p12",
+   "start": 83.595,
+   "dur": 9.203,
+   "voice": 8.853,
+   "text": "Examples 2 and 3 use a triangle. 0 \u2192 1 \u2192 2 costs 200 with one stop, so k = 1 gives 200.",
+   "spoken": "Examples 2 and 3 use a triangle. 0 to 1 to 2 costs 200 with one stop, so k equals 1 gives 200."
+  },
+  {
+   "key": "p13",
+   "start": 92.798,
+   "dur": 6.345,
+   "voice": 4.395,
+   "text": "With k = 0, only the direct flight counts: 500.",
+   "spoken": "With k equals 0, only the direct flight counts: 500."
+  }
+ ]
+}

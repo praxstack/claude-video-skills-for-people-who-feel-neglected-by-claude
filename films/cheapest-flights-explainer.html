@@ -1,0 +1,176 @@
+<title>Cheapest Flights Explainer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a 16:9 "screen" (map + input panel), caption bar under it, transport controls */
+:root{
+  --bg:#eef2f5; --screen:#ffffff; --fg:#17212b; --muted:#5b6876; --line:#d3dbe2;
+  --edge:#a9b5c0; --src:#1f7a5a; --dst:#7b3fc4; --hi:#d9480f; --bad:#b4232c; --ok:#1f7a5a; --mark:#fff1c2;
+  --display:"Fraunces",Georgia,serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1418; --screen:#1a2128; --fg:#e5ebf0; --muted:#96a3b0; --line:#2c3640;
+  --edge:#55636f; --src:#4cc49a; --dst:#b78af0; --hi:#ff8a4c; --bad:#f07178; --ok:#4cc49a; --mark:#4a3d12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1418; --screen:#1a2128; --fg:#e5ebf0; --muted:#96a3b0; --line:#2c3640;
+  --edge:#55636f; --src:#4cc49a; --dst:#b78af0; --hi:#ff8a4c; --bad:#f07178; --ok:#4cc49a; --mark:#4a3d12; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:900px;margin:0 auto;padding-inline:16px;padding-block:20px 40px;display:grid;gap:12px}
+h1{font-family:var(--display);font-size:1.6rem;margin:0}
+.screen{background:var(--screen);border:1px solid var(--line);border-radius:12px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;padding:14px;min-height:300px}
+@media (max-width:640px){.screen{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.side{display:grid;gap:10px;align-content:start;min-width:0}
+.label{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.code{font-family:var(--mono);font-size:.85rem;background:var(--bg);border-radius:8px;padding:10px;overflow-x:auto;white-space:pre;line-height:1.7}
+.code .m{background:var(--mark);border-radius:3px;outline:2px solid var(--hi)}
+.code .dim{opacity:.35}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px;font-size:.92rem}
+.card b{font-family:var(--mono)}
+.caption{font-size:1.15rem;min-height:3.4em;background:var(--screen);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.caption .t{font-family:var(--display);font-weight:600;display:block;font-size:.85rem;color:var(--hi);letter-spacing:.04em}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--body);font-weight:600;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--screen);color:var(--fg);cursor:pointer}
+button.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+button:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.prog{flex:1 1 200px;display:flex;gap:4px}
+.prog span{flex:1;height:6px;border-radius:3px;background:var(--line);cursor:pointer}
+.prog span.done{background:var(--fg)} .prog span.now{background:var(--hi)}
+.ok{color:var(--ok);font-weight:600} .bad{color:var(--bad);font-weight:600}
+.fade{animation:fade .5s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}}
+</style>
+
+<div class="wrap">
+  <h1>What is LeetCode 787 actually asking?</h1>
+  <p style="margin:0;color:var(--muted)">Plays on its own like a video. Turn Voice on to hear it narrated. Space pauses, arrow keys skip.</p>
+  <div class="screen">
+    <svg id="map" viewBox="0 0 400 300" role="img" aria-label="Animated flight map"></svg>
+    <div class="side">
+      <div><div class="label" id="inlabel">The input</div><div class="code" id="code"></div></div>
+      <div id="card"></div>
+    </div>
+  </div>
+  <div class="caption" id="cap"></div>
+  <div class="ctrl">
+    <button id="prev">Back</button>
+    <button id="play" class="primary">Play</button>
+    <button id="next">Next</button>
+    <button id="voice" aria-pressed="false">Voice: off</button>
+    <select id="vsel" aria-label="Narration voice" style="font-family:var(--body);padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--screen);color:var(--fg);max-width:100%"></select>
+    <div class="prog" id="prog"></div>
+  </div>
+</div>
+
+<script>
+const G={
+ a:{F:[[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]],POS:[[70,150],[200,60],[200,240],[330,150]],n:4,src:0,dst:3},
+ b:{F:[[0,1,100],[1,2,100],[0,2,500]],POS:[[70,220],[200,70],[330,220]],n:3,src:0,dst:2}};
+let F=G.a.F,POS=G.a.POS,GG=G.a;
+// each scene: which cities/edges shown, highlights, code mark, caption, card
+const S=[
+ {t:"The story",cap:"You are a travel agent. There are some cities and some one-way flights between them. A customer wants to fly from one city to another as cheaply as possible, but they hate changing planes too often.",
+  nodes:[],edges:[],mark:null,card:""},
+ {t:"n = 4",cap:"n is the number of cities. With n = 4 the cities are named 0, 1, 2 and 3. That is all n tells you.",
+  nodes:[0,1,2,3],edges:[],mark:"n",card:`<b>n = 4</b> means cities <b>0, 1, 2, 3</b>`},
+ {t:"One flight",cap:"Each entry in flights is one one-way flight written as [from, to, price]. [0,1,100] means you can fly from city 0 to city 1 for 100.",
+  nodes:[0,1,2,3],edges:[0],mark:"f0",card:`<b>[0, 1, 100]</b><br>from <b>0</b> → to <b>1</b>, costs <b>100</b>`},
+ {t:"All the flights",cap:"Draw every entry the same way. The arrows matter: [2,0,100] goes from 2 to 0, so you cannot use it to fly from 0 to 2.",
+  nodes:[0,1,2,3],edges:[0,1,2,3,4],mark:"fall",card:`5 entries = 5 arrows.<br>One-way only.`},
+ {t:"src and dst",cap:"src is where the customer starts (city 0, green). dst is where they want to end up (city 3, purple).",
+  nodes:[0,1,2,3],edges:[0,1,2,3,4],mark:"sd",card:`<b>src = 0</b> start<br><b>dst = 3</b> finish`},
+ {t:"A route",cap:"A route is a chain of flights from src to dst. 0 → 1 → 3 uses two flights. Its price is the sum: 100 + 600 = 700.",
+  nodes:[0,1,2,3],edges:[0,1,2,3,4],path:[0,1,3],mark:"sd",card:`Route <b>0 → 1 → 3</b><br>100 + 600 = <b>700</b>`},
+ {t:"What a stop is",cap:"A stop is a city you land in between src and dst. On 0 → 1 → 3 you stop only in city 1, so it has 1 stop. Flights minus one equals stops.",
+  nodes:[0,1,2,3],edges:[0,1,2,3,4],path:[0,1,3],stops:[1],mark:"sd",card:`Stops on <b>0 → 1 → 3</b>: city <b>1</b><br>= <b>1 stop</b>`},
+ {t:"k = 1",cap:"k is the most stops the customer will accept. k = 1 means at most one city in between.",
+  nodes:[0,1,2,3],edges:[0,1,2,3,4],mark:"k",card:`<b>k = 1</b><br>allowed: 0 or 1 stop`},
+ {t:"A cheaper route",cap:"0 → 1 → 2 → 3 costs 100 + 100 + 200 = 400, cheaper than 700. But it stops in city 1 and city 2. That is 2 stops, more than k = 1, so it is not allowed.",
+  nodes:[0,1,2,3],edges:[0,1,2,3,4],path:[0,1,2,3],stops:[1,2],bad:true,mark:"k",card:`Route <b>0 → 1 → 2 → 3</b> = <b>400</b><br>stops: 1, 2 → <span class="bad">2 stops, not allowed</span>`},
+ {t:"The output",cap:"Output: the cheapest price among routes with at most k stops. Only 0 → 1 → 3 qualifies, so the answer is 700. If no route qualified, you would return -1.",
+  nodes:[0,1,2,3],edges:[0,1,2,3,4],path:[0,1,3],mark:"all",card:`0 → 1 → 3 = 700 <span class="ok">allowed</span><br>0 → 1 → 2 → 3 = 400 <span class="bad">too many stops</span><br><br>Output: <b>700</b>`},
+ {t:"Example 2",g:"b",k:1,cap:"New input: 3 cities, flights [0,1,100], [1,2,100], [0,2,500]. src = 0, dst = 2, k = 1. Two routes reach city 2.",
+  nodes:[0,1,2],edges:[0,1,2],mark:"sd",card:`0 → 2 direct = <b>500</b>, 0 stops<br>0 → 1 → 2 = 100 + 100 = <b>200</b>, 1 stop`},
+ {t:"Example 2 answer",g:"b",k:1,cap:"With k = 1, both routes are allowed. The cheaper one is 0 → 1 → 2, so the output is 200.",
+  nodes:[0,1,2],edges:[0,1,2],path:[0,1,2],stops:[1],mark:"all",ans:200,card:`Both allowed with k = 1.<br>Output: <b>200</b>`},
+ {t:"Example 3",g:"b",k:0,cap:"Same flights, but k = 0: no stops at all. The 200 route stops in city 1, so it is not allowed.",
+  nodes:[0,1,2],edges:[0,1,2],path:[0,1,2],stops:[1],bad:true,mark:"k",card:`0 → 1 → 2 = 200 <span class="bad">1 stop, not allowed</span>`},
+ {t:"Example 3 answer",g:"b",k:0,cap:"Only the direct flight 0 → 2 has zero stops. Output: 500. A cheaper path existing does not matter if it breaks the stop limit.",
+  nodes:[0,1,2],edges:[0,1,2],path:[0,2],mark:"all",ans:500,card:`0 → 2 direct = 500 <span class="ok">allowed</span><br>Output: <b>500</b>`},
+ {t:"When the answer is -1",g:"a",k:0,cap:"Back to Example 1 with k = 0. There is no direct flight from 0 to 3, and every route needs at least one stop. Nothing qualifies, so the output is -1.",
+  nodes:[0,1,2,3],edges:[0,1,2,3,4],mark:"all",ans:-1,card:`k = 0, no direct 0 → 3 flight.<br>Output: <b>-1</b>`},
+ {t:"Check yourself",g:"a",k:2,cap:"Same input, but k = 2. What is the output now? Pause and answer before you go back to the code.",
+  nodes:[0,1,2,3],edges:[0,1,2,3,4],mark:"q",card:`If <b>k = 2</b>, output = <b>?</b>`}
+];
+
+function code(sc){
+  const mark=sc.mark;
+  const fl=F.map((f,i)=>`<span class="${mark==='f'+i||mark==='fall'?'m':''}">[${f.join(',')}]</span>`).join(',\n ');
+  const c=(id,txt)=>`<span class="${mark===id||mark==='all'?'m':''}">${txt}</span>`;
+  const k=sc.k??1, ans=sc.ans??(mark==='all'?700:null);
+  return `${c('n','n = '+GG.n)}\nflights = [\n ${fl}\n]\n${c('sd','src = '+GG.src)}, ${c('sd','dst = '+GG.dst)}\n${c('k','k = '+k)}\n\nOutput: ${ans!==null?'<span class="m">'+ans+'</span>':mark==='q'?'?':'…'}`;
+}
+
+function map(sc){
+  const used=new Set();
+  if(sc.path)for(let i=0;i+1<sc.path.length;i++)used.add(sc.path[i]+'-'+sc.path[i+1]);
+  const hc=sc.bad?'var(--bad)':'var(--hi)';
+  let s=`<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--edge)"/></marker>
+  <marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="${hc}"/></marker></defs>`;
+  const R=22;
+  sc.edges.forEach(ei=>{
+    const[a,b,p]=F[ei];const[x1,y1]=POS[a],[x2,y2]=POS[b];
+    const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+    const sx=x1+ux*R,sy=y1+uy*R,ex=x2-ux*(R+3),ey=y2-uy*(R+3);
+    const on=used.has(a+'-'+b), focus=sc.mark==='f'+ei;
+    const col=on?hc:focus?'var(--hi)':'var(--edge)';
+    s+=`<line class="fade" x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${on||focus?3.5:1.8}" marker-end="url(#${on||focus?'h':'a'})"/>`;
+    const mx=(sx+ex)/2-uy*15,my=(sy+ey)/2+ux*15;
+    s+=`<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-family="IBM Plex Mono,monospace" font-size="13" font-weight="600" fill="${on||focus?col:'var(--muted)'}">${p}</text>`;
+  });
+  const showSD=['sd','k','all','q'].includes(sc.mark)||sc.path;
+  sc.nodes.forEach(i=>{
+    const[x,y]=POS[i];
+    let col='var(--fg)';if(showSD&&i===GG.src)col='var(--src)';if(showSD&&i===GG.dst)col='var(--dst)';
+    const stop=sc.stops&&sc.stops.includes(i);
+    s+=`<circle class="fade" cx="${x}" cy="${y}" r="${R}" fill="var(--screen)" stroke="${stop?hc:col}" stroke-width="${stop?4:2.5}" ${stop?'stroke-dasharray="5 3"':''}/>`;
+    s+=`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="IBM Plex Mono,monospace" font-size="17" font-weight="600" fill="${col}">${i}</text>`;
+    if(showSD&&i===GG.src)s+=`<text x="${x}" y="${y+38}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--src)">src</text>`;
+    if(showSD&&i===GG.dst)s+=`<text x="${x}" y="${y+38}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--dst)">dst</text>`;
+    if(stop)s+=`<text x="${x}" y="${y-32}" text-anchor="middle" font-size="12" font-weight="600" fill="${hc}">stop</text>`;
+  });
+  if(!sc.nodes.length)s+=`<text x="200" y="150" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-size="22" fill="var(--muted)">Cities, flights, a budget for stops</text>`;
+  return s;
+}
+
+const $=id=>document.getElementById(id);
+let cur=0,timer=null;
+function show(i){
+  cur=Math.max(0,Math.min(S.length-1,i));const sc=S[cur];GG=G[sc.g||'a'];F=GG.F;POS=GG.POS;
+  $('map').innerHTML=map(sc);
+  $('code').innerHTML=code(sc);speak(sc.cap);
+  $('card').innerHTML=sc.card?`<div class="card fade">${sc.card}</div>`:'';
+  $('cap').innerHTML=`<span class="t">${cur+1} / ${S.length} · ${sc.t}</span><span class="fade">${sc.cap}</span>`;
+  $('prog').innerHTML=S.map((_,k)=>`<span data-i="${k}" class="${k<cur?'done':k===cur?'now':''}" title="Scene ${k+1}"></span>`).join('');
+}
+let voice=false,chosen=null;
+const NAT=/natural|neural|online|enhanced|premium|siri|google/i;
+function loadVoices(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;
+ vs.sort((a,b)=>(NAT.test(b.name)-NAT.test(a.name))||a.name.localeCompare(b.name));
+ const sel=document.getElementById('vsel');sel.innerHTML=vs.map((v,i)=>`<option value="${i}">${NAT.test(v.name)?'★ ':''}${v.name} (${v.lang})</option>`).join('');
+ sel.onchange=()=>{chosen=vs[+sel.value];speak(S[cur].cap);};chosen=vs[0];}catch(e){}}
+try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}catch(e){}
+function speak(t){try{if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=0.95;if(chosen)u.voice=chosen;speechSynthesis.speak(u);}catch(e){}}
+function dur(){return Math.max(4500,S[cur].cap.length*55);}
+function tick(){if(cur>=S.length-1)return stop();show(cur+1);timer=setTimeout(tick,dur());}
+function stop(){clearTimeout(timer);timer=null;$('play').textContent='Play';}
+$('play').onclick=()=>{if(timer)return stop();if(cur>=S.length-1)show(0);$('play').textContent='Pause';timer=setTimeout(tick,dur());};
+$('next').onclick=()=>{stop();show(cur+1);};
+$('prev').onclick=()=>{stop();show(cur-1);};
+$('prog').onclick=e=>{const d=e.target.dataset.i;if(d!==undefined){stop();show(+d);}};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click();if(e.key===' '){e.preventDefault();$('play').click();}});
+$('voice').onclick=()=>{voice=!voice;$('voice').textContent='Voice: '+(voice?'on':'off');$('voice').setAttribute('aria-pressed',voice);if(voice)speak(S[cur].cap);else try{speechSynthesis.cancel()}catch(e){}};
+show(0);
+// autoplay like a video (captions only; voice needs a tap)
+$('play').textContent='Pause';timer=setTimeout(tick,dur());
+</script>
