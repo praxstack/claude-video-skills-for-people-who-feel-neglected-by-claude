@@ -1379,6 +1379,13 @@ def test_edge_swap(tmp):
     check(r.returncode != 0 and "too slowly" in r.stderr and not os.path.exists(out),
           "a line that cannot fit a slot shorter than 0.5 s stops the swap instead of running into the next line",
           r.stderr[-300:])
+    # a question 0.9 s before the next line, 0.6 s of it the viewer's think pause: the 0.4 s line has 0.3 s, not 0.9
+    json.dump([{"id": "a", "start": 0.5, "dur": 0.9, "say": "why", "pause": 0, "think": 0.6}, {"id": "b", "start": 1.4, "dur": 1.0, "say": "two", "pause": 0}],
+              open(os.path.join(run, "timeline.json"), "w"))
+    r = subprocess.run([sys.executable, "edge_voice_swap.py", "en-IN-NeerjaNeural"], cwd=run, capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=fake))
+    check(r.returncode != 0 and "too slowly" in r.stderr and not os.path.exists(out),
+          "a line's think pause is not room for the new voice, so it stays silent", r.stderr[-300:])
 
 
 def test_data_refill(tmp):
