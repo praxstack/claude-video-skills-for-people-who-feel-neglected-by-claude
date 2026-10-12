@@ -19,8 +19,8 @@ export const C = {
 };
 
 export const F = {
-  sans: 'Inter, sans-serif',
-  serif: '"Instrument Serif", serif',
+  sans: 'Inter, "LC787 symbols", sans-serif',
+  serif: '"Instrument Serif", "LC787 symbols", serif',
   mono: '"JetBrains Mono", monospace',
 };
 

@@ -2,7 +2,7 @@
 'use strict';
 const CANVAS = document.getElementById('c'), CTX = CANVAS.getContext('2d');
 window.READY = (async () => {
-  await Promise.all(["40px 'Patrick Hand'", "40px 'Caveat Brush'", "20px 'JetBrains Mono'", "bold 20px 'JetBrains Mono'"].map((f) => document.fonts.load(f)));
+  await Promise.all(["40px 'Patrick Hand'", "40px 'Caveat Brush'", "20px 'JetBrains Mono'", "bold 20px 'JetBrains Mono'"].map((f) => document.fonts.load(f, 'Ag²³·…↑→↓∞≤▸✓✗')));
   initTextures(); initArt(); initStory();
   return true;
 })();

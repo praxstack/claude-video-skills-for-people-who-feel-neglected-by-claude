@@ -205,7 +205,7 @@ function makeMap(cities, edges, prefix) {
     const tagIn = S('g', {}, tag);
     const tw = String(w).length * 15 + 34;
     S('rect', { x: -tw / 2, y: -21, width: tw, height: 42, rx: 21, fill: COL.card, stroke: COL.ink, 'stroke-width': 3 }, tagIn);
-    S('text', { x: 0, y: 9, 'text-anchor': 'middle', 'font-family': 'Inter', 'font-weight': 800, 'font-size': 25, fill: COL.ink }, tagIn).textContent = w;
+    S('text', { x: 0, y: 9, 'text-anchor': 'middle', 'font-family': 'Inter, "GSAP symbols"', 'font-weight': 800, 'font-size': 25, fill: COL.ink }, tagIn).textContent = w;
     m.edge[k] = { path, head, tri, full, tag: tagIn, mid, a, b, w, d: tq.d };
     gsap.set(path, { drawSVG: '0%' });
     gsap.set(head, { autoAlpha: 0 });
@@ -244,7 +244,7 @@ function flag(text, color, x, y, side) {
   const ox = side < 0 ? -w - 70 : 70;
   S('line', { x1: side < 0 ? -58 : 58, y1: 0, x2: side < 0 ? ox + w : ox, y2: 0, stroke: color, 'stroke-width': 4 }, gi);
   S('rect', { x: ox, y: -24, width: w, height: 48, rx: 12, fill: color, stroke: COL.ink, 'stroke-width': 3 }, gi);
-  S('text', { x: ox + w / 2, y: 9, 'text-anchor': 'middle', 'font-family': 'Inter', 'font-weight': 800, 'font-size': 24, fill: '#fff', 'letter-spacing': 2 }, gi).textContent = text;
+  S('text', { x: ox + w / 2, y: 9, 'text-anchor': 'middle', 'font-family': 'Inter, "GSAP symbols"', 'font-weight': 800, 'font-size': 24, fill: '#fff', 'letter-spacing': 2 }, gi).textContent = text;
   gsap.set(gi, { autoAlpha: 0, scale: 0.4, transformOrigin: side < 0 ? '100% 50%' : '0% 50%' });
   return gi;
 }
@@ -259,7 +259,7 @@ function mapStamp(text, color, x, y, rot = -10, size = 26) {
   const gi = S('g', {}, g);
   const w = text.length * size * 0.66 + 36;
   S('rect', { x: -w / 2, y: -size * 0.95, width: w, height: size * 1.9, rx: 10, fill: 'rgba(251,246,236,.92)', stroke: color, 'stroke-width': 5 }, gi);
-  S('text', { x: 0, y: size * 0.36, 'text-anchor': 'middle', 'font-family': 'Inter', 'font-weight': 800, 'font-size': size, fill: color, 'letter-spacing': 1.5 }, gi).textContent = text;
+  S('text', { x: 0, y: size * 0.36, 'text-anchor': 'middle', 'font-family': 'Inter, "GSAP symbols"', 'font-weight': 800, 'font-size': size, fill: color, 'letter-spacing': 1.5 }, gi).textContent = text;
   gsap.set(gi, { autoAlpha: 0, scale: 2.4, transformOrigin: '50% 50%' });
   return gi;
 }
@@ -269,7 +269,7 @@ function priceLabel(text, x, y, color = COL.mustard) {
   const gi = S('g', {}, g);
   const w = text.length * 16 + 30;
   S('rect', { x: -w / 2, y: -22, width: w, height: 44, rx: 10, fill: color, stroke: COL.ink, 'stroke-width': 3 }, gi);
-  const tx = S('text', { x: 0, y: 9, 'text-anchor': 'middle', 'font-family': 'JBM', 'font-weight': 700, 'font-size': 26, fill: COL.ink }, gi);
+  const tx = S('text', { x: 0, y: 9, 'text-anchor': 'middle', 'font-family': 'JBM, "GSAP symbols"', 'font-weight': 700, 'font-size': 26, fill: COL.ink }, gi);
   tx.textContent = text;
   gsap.set(gi, { autoAlpha: 0, scale: 0.3, transformOrigin: '50% 50%' });
   gi.txt = tx;
@@ -760,7 +760,7 @@ TE.forEach(([u, v, w]) => {
   const p = S('path', { d: tq.d, fill: 'none', stroke: COL.ink, 'stroke-width': 4.5, 'stroke-linecap': 'round' }, tEdgeLayer);
   const full = S('path', { d: `M${P0} Q${C} ${P1}`, fill: 'none', stroke: 'none' }, tEdgeLayer);
   const mid = qp(P0, C, P1, 0.5);
-  const lab = S('text', { x: mid[0] + (P1[0] >= P0[0] ? 34 : -34), y: mid[1] + 6, 'text-anchor': 'middle', 'font-family': 'JBM', 'font-weight': 700, 'font-size': 24, fill: COL.ink2 }, tEdgeLayer);
+  const lab = S('text', { x: mid[0] + (P1[0] >= P0[0] ? 34 : -34), y: mid[1] + 6, 'text-anchor': 'middle', 'font-family': 'JBM, "GSAP symbols"', 'font-weight': 700, 'font-size': 24, fill: COL.ink2 }, tEdgeLayer);
   lab.textContent = w;
   gsap.set(p, { drawSVG: '0%' }); gsap.set(lab, { autoAlpha: 0 });
   tedges.push({ p, full, lab, u, v });
@@ -771,15 +771,15 @@ function priceLabelS(text, x, y, color = COL.mustard) {
   const gi = S('g', {}, g);
   const w = text.length * 16 + 30;
   S('rect', { x: -w / 2, y: -22, width: w, height: 44, rx: 10, fill: color, stroke: COL.ink, 'stroke-width': 3 }, gi);
-  S('text', { x: 0, y: 9, 'text-anchor': 'middle', 'font-family': 'JBM', 'font-weight': 700, 'font-size': 26, fill: COL.ink }, gi).textContent = text;
+  S('text', { x: 0, y: 9, 'text-anchor': 'middle', 'font-family': 'JBM, "GSAP symbols"', 'font-weight': 700, 'font-size': 26, fill: COL.ink }, gi).textContent = text;
   gsap.set(gi, { autoAlpha: 0, scale: 0.3, transformOrigin: '50% 50%' });
   return gi;
 }
 const lvlLabs = [['0 flights', 220], ['1 flight', 430], ['2 flights = k + 1', 650]].map(([t, y]) => {
-  const e = S('text', { x: 1660, y: y + 8, 'font-family': 'Inter', 'font-weight': 700, 'font-size': 22, fill: COL.ink2 }, treeG); e.textContent = t; gsap.set(e, { autoAlpha: 0 }); return e;
+  const e = S('text', { x: 1660, y: y + 8, 'font-family': 'Inter, "GSAP symbols"', 'font-weight': 700, 'font-size': 22, fill: COL.ink2 }, treeG); e.textContent = t; gsap.set(e, { autoAlpha: 0 }); return e;
 });
 const limitLine = S('line', { x1: 700, y1: 790, x2: 1880, y2: 790, stroke: COL.red, 'stroke-width': 3.5, 'stroke-dasharray': '14 10' }, treeG);
-const limitLab = S('text', { x: 1880, y: 775, 'text-anchor': 'end', 'font-family': 'Inter', 'font-weight': 800, 'font-size': 20, fill: COL.red, 'letter-spacing': 1.5 }, treeG);
+const limitLab = S('text', { x: 1880, y: 775, 'text-anchor': 'end', 'font-family': 'Inter, "GSAP symbols"', 'font-weight': 800, 'font-size': 20, fill: COL.red, 'letter-spacing': 1.5 }, treeG);
 limitLab.textContent = 'FLIGHT LIMIT REACHED · STOP';
 const ghosts = [['0', [860, 875]], ['3', [1020, 875]]].map(([l, p]) => { const n = tnode('g' + l, l, p, 30); n.g.setAttribute('opacity', 1); return n; });
 const ghostLines = ghosts.map(gn => { const l = S('line', { x1: 940, y1: 690, x2: gn.p[0], y2: gn.p[1] - 32, stroke: COL.grey, 'stroke-width': 3, 'stroke-dasharray': '6 8' }, tEdgeLayer); gsap.set(l, { autoAlpha: 0 }); return l; });

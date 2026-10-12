@@ -17,6 +17,23 @@
 @font-face { font-family: JBM; font-weight: 400; src: url(fonts/jetbrains-mono-latin-400-normal.woff2); }
 @font-face { font-family: JBM; font-weight: 600; src: url(fonts/jetbrains-mono-latin-600-normal.woff2); }
 @font-face { font-family: JBM; font-weight: 700; src: url(fonts/jetbrains-mono-latin-700-normal.woff2); }
+/* the symbols these fonts lack, drawn as in the delivered film (DejaVu, Liberation-derived and Inter subsets; licenses in fonts/FALLBACK-LICENSES.txt) */
+@font-face { font-family: "Fraunces"; font-weight: 500; font-style: italic; src: url(fonts/fallback-serif-italic.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Fraunces"; font-weight: 500; font-style: normal; src: url(fonts/fallback-serif.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Fraunces"; font-weight: 600; font-style: italic; src: url(fonts/fallback-serif-bolditalic.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Fraunces"; font-weight: 600; font-style: normal; src: url(fonts/fallback-serif-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Fraunces"; font-weight: 700; font-style: normal; src: url(fonts/fallback-serif-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; src: url(fonts/fallback-sans.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Inter"; font-weight: 500; font-style: normal; src: url(fonts/fallback-sans.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; src: url(fonts/fallback-sans-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Inter"; font-weight: 700; font-style: normal; src: url(fonts/fallback-sans-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Inter"; font-weight: 800; font-style: normal; src: url(fonts/fallback-sans-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "JBM"; font-weight: 400; font-style: normal; src: url(fonts/fallback-dejavu-mono.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264,U+2713; }
+@font-face { font-family: "JBM"; font-weight: 600; font-style: normal; src: url(fonts/fallback-dejavu-mono-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264,U+2713; }
+@font-face { font-family: "JBM"; font-weight: 700; font-style: normal; src: url(fonts/fallback-dejavu-mono-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264,U+2713; }
+/* drawn by the host's last-resort font in the delivered film (regular face, bolded by the browser at heavy weights): the SVG stamps and chips name this family */
+@font-face { font-family: "GSAP symbols"; font-weight: 400; font-style: normal; src: url(fonts/fallback-dejavu-sans.woff2) format("woff2"); unicode-range: U+2708; }
+@font-face { font-family: "GSAP symbols"; font-weight: 400; font-style: normal; src: url(fonts/fallback-inter-400.woff2) format("woff2"); unicode-range: U+2713; }
 
 :root {
   --paper: #F4ECDC; --card: #FBF6EC; --ink: #1F2A44; --ink2: #3A4766; --coral: #E4572E; --coralD: #B8401F;
@@ -157,8 +174,9 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 <script src="audio.js"></script>
 <script>
 // build only after the fonts are in, so measured positions match the render
+// (plus every symbol face: those have a unicode-range and would otherwise load only when a symbol first appears)
 Promise.all(['700 40px Fraunces', 'italic 500 40px Fraunces', '500 20px Inter', '700 20px Inter', '800 20px Inter', '700 20px JBM', '400 20px JBM']
-  .map(f => document.fonts.load(f))).then(() => { const s = document.createElement('script'); s.src = 'film.js'; document.body.appendChild(s); });
+  .map(f => document.fonts.load(f)).concat([...document.fonts].filter(f => f.unicodeRange !== 'U+0-10FFFF').map(f => f.load().catch(() => {})))).then(() => { const s = document.createElement('script'); s.src = 'film.js'; document.body.appendChild(s); });
 </script>
 </body>
 </html>

@@ -87,7 +87,8 @@ if __name__ == "__main__":
     files = [found(sc) for sc in SCENES]
     lst = os.path.join(HERE, "build", "concat.txt")
     with open(lst, "w") as f:
-        f.writelines(f"file '{p}'\n" for p in files)
+        # ffconcat quoting: a ' inside the path is written as '\''
+        f.writelines("file '" + p.replace("'", "'\\''") + "'\n" for p in files)
     out = os.path.join(HERE, "lc787-manim.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst,
                     "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out], check=True)

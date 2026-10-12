@@ -33,7 +33,9 @@ async function worker(w) {
   return seg;
 }
 const segs = (await Promise.all(Array.from({ length: WORKERS }, (_, w) => worker(w)))).filter(Boolean);
-const list = path.join(root, 'build', 'segs.txt'); fs.writeFileSync(list, segs.map(s => `file '${s}'`).join('\n'));
+// ffconcat quoting: a ' inside the path is written as '\''
+const concatLine = (p) => `file '${p.replace(/'/g, "'\\''")}'`;
+const list = path.join(root, 'build', 'segs.txt'); fs.writeFileSync(list, segs.map(concatLine).join('\n'));
 execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', OUT]);
 segs.forEach(s => fs.unlinkSync(s));  // only after a clean encode; a failure keeps the segments to look at
 console.log('wrote', OUT, ((Date.now() - t0) / 60000).toFixed(1), 'min');

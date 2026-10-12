@@ -40,7 +40,9 @@ async function work(w) {
   return out;
 }
 const segs = (await Promise.all([...Array(workers).keys()].map(work))).filter(Boolean);
-fs.writeFileSync(path.join(build, 'segs.txt'), segs.map((s) => `file '${s}'`).join('\n'));
+// ffconcat quoting: a ' inside the path is written as '\''
+const concatLine = (p) => `file '${p.replace(/'/g, "'\\''")}'`;
+fs.writeFileSync(path.join(build, 'segs.txt'), segs.map(concatLine).join('\n'));
 await finished(spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(build, 'segs.txt'), '-c', 'copy', path.join(build, 'video.mp4')], { stdio: 'inherit' }), 'concat');
 segs.forEach((s) => fs.unlinkSync(s));  // only after a clean encode; a failure keeps the segments to look at
 console.log(`done: ${N} frames in ${((Date.now() - t0) / 1000).toFixed(0)}s`);

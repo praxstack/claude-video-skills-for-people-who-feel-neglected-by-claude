@@ -10,6 +10,7 @@ import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/700.css';
 import '@fontsource/jetbrains-mono/800.css';
+import './fonts/fallback.css';
 import durs from './durations.json';
 import {buildTimeline, CAMS, CHAPTERS, Cam, TScene} from './script';
 import {C, F, FPS, lerp, sp, tw, clamp01} from './lib';
@@ -155,8 +156,8 @@ export const Main: React.FC = () => {
   const f = useCurrentFrame();
   const [handle] = useState(() => delayRender('fonts'));
   useEffect(() => {
-    const fams = ['400 20px Inter', '500 20px Inter', '600 20px Inter', '700 20px Inter', '800 20px Inter', '400 20px "Instrument Serif"', 'italic 400 20px "Instrument Serif"', '400 20px "JetBrains Mono"', '700 20px "JetBrains Mono"', '800 20px "JetBrains Mono"'];
-    Promise.all(fams.map((x) => document.fonts.load(x, '0123 Abc∞→≤'))).then(() => continueRender(handle)).catch(() => continueRender(handle));
+    const fams = ['400 20px Inter', '500 20px Inter', '600 20px Inter', '700 20px Inter', '800 20px Inter', '400 20px "Instrument Serif"', 'italic 400 20px "Instrument Serif"', '400 20px "JetBrains Mono"', '700 20px "JetBrains Mono"', '800 20px "JetBrains Mono"', '400 20px "LC787 symbols"'];
+    Promise.all(fams.map((x) => document.fonts.load(x, '0123 Abc²³·’“”…←→⇒−∞≤─★✓✕✗'))).then(() => continueRender(handle)).catch(() => continueRender(handle));
   }, [handle]);
   const i = sceneAt(f);
   const sc = TL[i];

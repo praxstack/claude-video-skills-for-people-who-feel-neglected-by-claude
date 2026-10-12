@@ -209,6 +209,8 @@ srv.close();
 const left = man.segments.filter((s) => !s.done).length;
 if (left) { console.log(`stopped at the ${MAXMIN}-minute budget: ${left} segments left. Run the same command again to resume.`); process.exit(3); }
 const list = path.join(segDir, 'list.txt');
-fs.writeFileSync(list, man.segments.map((s) => `file '${path.join(segDir, s.file)}'`).join('\n'));
+// ffconcat quoting: a ' inside the path is written as '\''
+const concatLine = (p) => `file '${p.replace(/'/g, "'\\''")}'`;
+fs.writeFileSync(list, man.segments.map((s) => concatLine(path.join(segDir, s.file))).join('\n'));
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', OUT]);
 console.log(`wrote ${OUT}: ${(TOTAL - FROM).toFixed(2)} s in ${((Date.now() - started) / 60000).toFixed(1)} min`);

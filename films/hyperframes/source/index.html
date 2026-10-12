@@ -47,6 +47,10 @@
 
       <div id="captions" class="clip" data-start="0" data-track-index="4"></div>
     </div>
+    <script>
+      // load the symbol faces now (they have a unicode-range, so they would otherwise load only when a symbol first appears)
+      document.fonts.forEach(function (f) { if (f.unicodeRange !== "U+0-10FFFF") f.load().catch(function () {}); });
+    </script>
     <script src="assets/main.js"></script>
     <script>
       // the composition is as long as the narration: tts.py rewrites timing.js, so stamp every duration from it
