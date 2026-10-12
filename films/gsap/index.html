@@ -173,10 +173,9 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 <script src="script.js"></script>
 <script src="audio.js"></script>
 <script>
-// build only after the fonts are in, so measured positions match the render
-// (plus every symbol face: those have a unicode-range and would otherwise load only when a symbol first appears)
-Promise.all(['700 40px Fraunces', 'italic 500 40px Fraunces', '500 20px Inter', '700 20px Inter', '800 20px Inter', '700 20px JBM', '400 20px JBM']
-  .map(f => document.fonts.load(f)).concat([...document.fonts].filter(f => f.unicodeRange !== 'U+0-10FFFF').map(f => f.load().catch(() => {})))).then(() => { const s = document.createElement('script'); s.src = 'film.js'; document.body.appendChild(s); });
+// build only after every declared face is in (each weight and style, and the symbol faces), so the positions
+// film.js measures are the same on every machine and match the render
+Promise.all([...document.fonts].map(f => f.load().catch(() => {}))).then(() => { const s = document.createElement('script'); s.src = 'film.js'; document.body.appendChild(s); });
 </script>
 </body>
 </html>
