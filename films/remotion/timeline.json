@@ -7,6 +7,7 @@
   "key": "title.0",
   "text": "Cheapest Flights Within K Stops. LeetCode 787.",
   "say": "Cheapest Flights Within K Stops. LeetCode seven eighty seven.",
+  "speech": 4.183,
   "dur": 4.183
  },
  {
@@ -17,6 +18,7 @@
   "key": "title.1",
   "text": "Five parts: the problem, brute force, intuition, every approach, then C++ with a dry run.",
   "say": "Five parts: the problem, brute force, intuition, every approach, then C plus plus with a dry run.",
+  "speech": 6.615,
   "dur": 8.217
  },
  {
@@ -27,6 +29,7 @@
   "key": "input.0",
   "text": "Here is the input. n is the number of cities.",
   "say": "Here is the input. n is the number of cities.",
+  "speech": 2.967,
   "dur": 2.967
  },
  {
@@ -37,6 +40,7 @@
   "key": "input.1",
   "text": "n = 4, so the cities are 0, 1, 2 and 3.",
   "say": "n is four, so the cities are zero, one, two and three.",
+  "speech": 3.415,
   "dur": 4.1
  },
  {
@@ -47,6 +51,7 @@
   "key": "flights.0",
   "text": "Each flight is [from, to, price].",
   "say": "Each flight is: from, to, price.",
+  "speech": 2.327,
   "dur": 2.6
  },
  {
@@ -57,6 +62,7 @@
   "key": "flights.1",
   "text": "[0, 1, 100] is a one-way flight from city 0 to city 1 that costs 100.",
   "say": "Zero, one, one hundred is a one way flight from city zero to city one that costs one hundred.",
+  "speech": 6.551,
   "dur": 6.551
  },
  {
@@ -67,6 +73,7 @@
   "key": "flights.2",
   "text": "Five rows, five one-way flights.",
   "say": "Five rows, five one-way flights.",
+  "speech": 2.433,
   "dur": 4.749
  },
  {
@@ -77,6 +84,7 @@
   "key": "sdk.0",
   "text": "src is where you start: city 0.",
   "say": "src is where you start: city zero.",
+  "speech": 2.732,
   "dur": 2.732
  },
  {
@@ -87,6 +95,7 @@
   "key": "sdk.1",
   "text": "dst is where you must end: city 3.",
   "say": "dst is where you must end: city three.",
+  "speech": 2.839,
   "dur": 2.839
  },
  {
@@ -97,6 +106,7 @@
   "key": "sdk.2",
   "text": "k is the most stops you may make. A stop is a city you land in on the way.",
   "say": "k is the most stops you may make. A stop is a city you land in on the way.",
+  "speech": 4.695,
   "dur": 4.695
  },
  {
@@ -107,6 +117,7 @@
   "key": "sdk.3",
   "text": "Here k = 1, so one stop is allowed.",
   "say": "Here k is one, so one stop is allowed.",
+  "speech": 2.775,
   "dur": 3.467
  },
  {
@@ -117,6 +128,7 @@
   "key": "output.0",
   "text": "Return the cheapest total price that uses at most k stops.",
   "say": "Return the cheapest total price that uses at most k stops.",
+  "speech": 3.969,
   "dur": 3.969
  },
  {
@@ -127,6 +139,7 @@
   "key": "output.1",
   "text": "If no route fits, return -1.",
   "say": "If no route fits, return minus one.",
+  "speech": 2.647,
   "dur": 4.231
  },
  {
@@ -137,6 +150,7 @@
   "key": "ex1.0",
   "text": "Example 1: which routes reach city 3?",
   "say": "Example one: which routes reach city three?",
+  "speech": 2.86,
   "dur": 2.86
  },
  {
@@ -147,6 +161,7 @@
   "key": "ex1.1",
   "text": "0 → 1 → 3 costs 100 + 600 = 700, with one stop. Allowed.",
   "say": "Zero, one, three costs one hundred plus six hundred, seven hundred, with one stop. Allowed.",
+  "speech": 5.975,
   "dur": 5.975
  },
  {
@@ -157,6 +172,7 @@
   "key": "ex1.2",
   "text": "0 → 1 → 2 → 3 costs only 400, but it makes two stops. Not allowed.",
   "say": "Zero, one, two, three costs only four hundred, but it makes two stops. Not allowed.",
+  "speech": 5.505,
   "dur": 5.505
  },
  {
@@ -167,6 +183,7 @@
   "key": "ex1.3",
   "text": "So the answer is 700.",
   "say": "So the answer is seven hundred.",
+  "speech": 2.156,
   "dur": 3.76
  },
  {
@@ -177,6 +194,7 @@
   "key": "ex2.0",
   "text": "Change k, and the answer changes.",
   "say": "Change k, and the answer changes.",
+  "speech": 2.497,
   "dur": 2.497
  },
  {
@@ -187,6 +205,7 @@
   "key": "ex2.1",
   "text": "k = 2: the 400 route becomes legal, so the answer is 400.",
   "say": "With k equal to two, the four hundred route becomes legal, so the answer is four hundred.",
+  "speech": 5.655,
   "dur": 5.655
  },
  {
@@ -197,6 +216,7 @@
   "key": "ex2.2",
   "text": "k = 0: there is no direct flight from 0 to 3, so -1.",
   "say": "With k equal to zero, there is no direct flight from zero to three, so minus one.",
+  "speech": 5.505,
   "dur": 5.505
  },
  {
@@ -207,6 +227,7 @@
   "key": "ex2.3",
   "text": "Example 2 is a triangle. With k = 1: 100 + 100 = 200.",
   "say": "Example two is a triangle. With k equal to one: one hundred plus one hundred, two hundred.",
+  "speech": 6.167,
   "dur": 6.167
  },
  {
@@ -217,6 +238,7 @@
   "key": "ex2.4",
   "text": "With k = 0, only the direct flight is left: 500.",
   "say": "With k equal to zero, only the direct flight is left: five hundred.",
+  "speech": 4.759,
   "dur": 6.343
  },
  {
@@ -227,6 +249,7 @@
   "key": "ch2.0",
   "text": "Part 2. Brute force.",
   "say": "Part two. Brute force.",
+  "speech": 1.772,
   "dur": 3.1
  },
  {
@@ -237,6 +260,7 @@
   "key": "dfs.0",
   "text": "Brute force: from the source, try every route with depth-first search.",
   "say": "Brute force: from the source, try every route with depth-first search.",
+  "speech": 4.268,
   "dur": 4.268
  },
  {
@@ -247,6 +271,7 @@
   "key": "dfs.1",
   "text": "Each level of the tree is one more flight.",
   "say": "Each level of the tree is one more flight.",
+  "speech": 2.561,
   "dur": 3
  },
  {
@@ -257,6 +282,7 @@
   "key": "dfs.2",
   "text": "k = 1 allows at most 2 flights, so we cut the tree below depth 2.",
   "say": "k equal to one allows at most two flights, so we cut the tree below depth two.",
+  "speech": 4.972,
   "dur": 4.972
  },
  {
@@ -267,6 +293,7 @@
   "key": "dfs.3",
   "text": "Of the routes that reach city 3, the cheapest is 700.",
   "say": "Of the routes that reach city three, the cheapest is seven hundred.",
+  "speech": 3.649,
   "dur": 5.26
  },
  {
@@ -277,6 +304,7 @@
   "key": "dfscost.0",
   "text": "In general, each level can branch to n cities, and there are k + 1 levels.",
   "say": "In general, each level can branch to n cities, and there are k plus one levels.",
+  "speech": 5.036,
   "dur": 5.036
  },
  {
@@ -287,6 +315,7 @@
   "key": "dfscost.1",
   "text": "That is O(n^(k+1)) time, and O(k) space for the recursion stack.",
   "say": "That is O of n to the power k plus one time, and O of k space for the recursion stack.",
+  "speech": 5.847,
   "dur": 5.847
  },
  {
@@ -297,6 +326,7 @@
   "key": "dfscost.2",
   "text": "Worse, it keeps re-solving the same state: same city, same flights left.",
   "say": "Worse, it keeps re-solving the same state: same city, same flights left.",
+  "speech": 4.78,
   "dur": 6.483
  },
  {
@@ -307,6 +337,7 @@
   "key": "ch3.0",
   "text": "Part 3. Building the intuition.",
   "say": "Part three. Building the intuition.",
+  "speech": 2.327,
   "dur": 3.234
  },
  {
@@ -317,6 +348,7 @@
   "key": "q1.0",
   "text": "Question 1: what does \"at most k stops\" actually limit?",
   "say": "Question one: what does at most k stops actually limit?",
+  "speech": 3.585,
   "dur": 5.985
  },
  {
@@ -327,6 +359,7 @@
   "key": "q1.1",
   "text": "Flights. A route with k stops uses k + 1 flights.",
   "say": "Flights. A route with k stops uses k plus one flights.",
+  "speech": 3.799,
   "dur": 3.8
  },
  {
@@ -337,6 +370,7 @@
   "key": "q1.2",
   "text": "So we count flights, not stops.",
   "say": "So we count flights, not stops.",
+  "speech": 2.113,
   "dur": 3.815
  },
  {
@@ -347,6 +381,7 @@
   "key": "q2.0",
   "text": "Question 2: say you know the cheapest cost to every city using at most i flights.",
   "say": "Question two: say you know the cheapest cost to every city using at most i flights.",
+  "speech": 5.185,
   "dur": 5.185
  },
  {
@@ -357,6 +392,7 @@
   "key": "q2.1",
   "text": "How do you get the costs for i + 1 flights?",
   "say": "How do you get the costs for i plus one flights?",
+  "speech": 2.817,
   "dur": 5.217
  },
  {
@@ -367,6 +403,7 @@
   "key": "q2.2",
   "text": "Use every flight once more. A flight u → v with price w offers v the cost dist[u] + w.",
   "say": "Use every flight once more. A flight from u to v with price w offers v the cost dist of u plus w.",
+  "speech": 7.617,
   "dur": 7.617
  },
  {
@@ -377,6 +414,7 @@
   "key": "q2.3",
   "text": "Keep the smaller value.",
   "say": "Keep the smaller value.",
+  "speech": 1.708,
   "dur": 4.014
  },
  {
@@ -387,6 +425,7 @@
   "key": "layers.0",
   "text": "So build the answer in layers, one flight at a time.",
   "say": "So build the answer in layers, one flight at a time.",
+  "speech": 3.201,
   "dur": 3.201
  },
  {
@@ -397,6 +436,7 @@
   "key": "layers.1",
   "text": "With 0 flights, only the source is reachable, at cost 0.",
   "say": "With zero flights, only the source is reachable, at cost zero.",
+  "speech": 4.055,
   "dur": 4.055
  },
  {
@@ -407,6 +447,7 @@
   "key": "layers.2",
   "text": "With up to 1 flight, city 1 costs 100.",
   "say": "With up to one flight, city one costs one hundred.",
+  "speech": 3.159,
   "dur": 3.159
  },
  {
@@ -417,6 +458,7 @@
   "key": "layers.3",
   "text": "With up to 2 flights, city 2 costs 200 and city 3 costs 700.",
   "say": "With up to two flights, city two costs two hundred and city three costs seven hundred.",
+  "speech": 5.164,
   "dur": 5.164
  },
  {
@@ -427,6 +469,7 @@
   "key": "layers.4",
   "text": "The answer sits in row k + 1, column dst: 700.",
   "say": "The answer sits in row k plus one, column dst: seven hundred.",
+  "speech": 4.78,
   "dur": 6.588
  },
  {
@@ -437,6 +480,7 @@
   "key": "trap.0",
   "text": "Question 3: can we save memory and update a single array in place?",
   "say": "Question three: can we save memory and update a single array in place?",
+  "speech": 4.353,
   "dur": 6.153
  },
  {
@@ -447,6 +491,7 @@
   "key": "trap.1",
   "text": "Watch one round, with flights in input order.",
   "say": "Watch one round, with flights in input order.",
+  "speech": 2.924,
   "dur": 2.924
  },
  {
@@ -457,6 +502,7 @@
   "key": "trap.2",
   "text": "0 → 1 sets city 1 to 100.",
   "say": "Zero to one sets city one to one hundred.",
+  "speech": 2.839,
   "dur": 2.839
  },
  {
@@ -467,6 +513,7 @@
   "key": "trap.3",
   "text": "1 → 2 reads that fresh 100 and sets city 2 to 200.",
   "say": "One to two reads that fresh one hundred and sets city two to two hundred.",
+  "speech": 4.353,
   "dur": 4.353
  },
  {
@@ -477,6 +524,7 @@
   "key": "trap.4",
   "text": "Then 2 → 3 reads 200 and sets city 3 to 400.",
   "say": "Then two to three reads two hundred and sets city three to four hundred.",
+  "speech": 4.097,
   "dur": 5
  },
  {
@@ -487,6 +535,7 @@
   "key": "trap.5",
   "text": "One round just chained three flights. The limit is broken.",
   "say": "One round just chained three flights. The limit is broken.",
+  "speech": 3.5,
   "dur": 3.5
  },
  {
@@ -497,6 +546,7 @@
   "key": "trap.6",
   "text": "The fix: read from the old array, write into a copy.",
   "say": "The fix: read from the old array, write into a copy.",
+  "speech": 3.479,
   "dur": 5.764
  },
  {
@@ -507,6 +557,7 @@
   "key": "dijkstra.0",
   "text": "Last question: why not plain Dijkstra?",
   "say": "Last question: why not plain Dijkstra?",
+  "speech": 2.625,
   "dur": 4.025
  },
  {
@@ -517,6 +568,7 @@
   "key": "dijkstra.1",
   "text": "It settles the cheapest city first: 0, then 1 at 100, then 2 at 200.",
   "say": "It settles the cheapest city first: zero, then one at one hundred, then two at two hundred.",
+  "speech": 5.527,
   "dur": 5.527
  },
  {
@@ -527,6 +579,7 @@
   "key": "dijkstra.2",
   "text": "So it reaches city 3 for 400, using three flights.",
   "say": "So it reaches city three for four hundred, using three flights.",
+  "speech": 3.671,
   "dur": 3.671
  },
  {
@@ -537,6 +590,7 @@
   "key": "dijkstra.3",
   "text": "Cheapest is not the same as allowed.",
   "say": "Cheapest is not the same as allowed.",
+  "speech": 2.369,
   "dur": 2.369
  },
  {
@@ -547,6 +601,7 @@
   "key": "dijkstra.4",
   "text": "With Dijkstra, the stop count has to be part of the state.",
   "say": "With Dijkstra, the stop count has to be part of the state.",
+  "speech": 3.436,
   "dur": 5.241
  },
  {
@@ -557,6 +612,7 @@
   "key": "ch4.0",
   "text": "Part 4. Every approach.",
   "say": "Part four. Every approach.",
+  "speech": 1.985,
   "dur": 3.1
  },
  {
@@ -567,6 +623,7 @@
   "key": "a1.0",
   "text": "Approach 1: brute-force DFS over every route, up to k + 1 flights.",
   "say": "Approach one: brute force DFS over every route, up to k plus one flights.",
+  "speech": 5.335,
   "dur": 5.335
  },
  {
@@ -577,6 +634,7 @@
   "key": "a1.1",
   "text": "O(n^(k+1)) time, O(k) space.",
   "say": "O of n to the k plus one time. O of k space.",
+  "speech": 3.628,
   "dur": 3.628
  },
  {
@@ -587,6 +645,7 @@
   "key": "a1.2",
   "text": "Its waste: the same city with the same flights left is solved again and again.",
   "say": "Its waste: the same city with the same flights left is solved again and again.",
+  "speech": 4.929,
   "dur": 6.287
  },
  {
@@ -597,6 +656,7 @@
   "key": "a2.0",
   "text": "Approach 2: memoize on (city, flights left), so each state is solved once.",
   "say": "Approach two: memoize on city and flights left, so each state is solved once.",
+  "speech": 4.951,
   "dur": 4.951
  },
  {
@@ -607,6 +667,7 @@
   "key": "a2.1",
   "text": "O(k·E) time, O(n·k) space.",
   "say": "O of k times E time. O of n times k space.",
+  "speech": 3.713,
   "dur": 5.849
  },
  {
@@ -617,6 +678,7 @@
   "key": "a3.0",
   "text": "Approach 3: BFS by levels. Each level is one more flight; stop after k + 1 levels.",
   "say": "Approach three: BFS by levels. Each level is one more flight. Stop after k plus one levels.",
+  "speech": 6.977,
   "dur": 6.977
  },
  {
@@ -627,6 +689,7 @@
   "key": "a3.1",
   "text": "Only push a city when its cost improves. O(k·E) time, O(n + E) space.",
   "say": "Only push a city when its cost improves. O of k times E time, O of n plus E space.",
+  "speech": 6.06,
   "dur": 8.023
  },
  {
@@ -637,6 +700,7 @@
   "key": "a4.0",
   "text": "Approach 4: Dijkstra with stops in the state. Correct, but the heap adds a log factor.",
   "say": "Approach 4: Dijkstra with stops in the state. Correct, but the heap adds a log factor.",
+  "speech": 5.527,
   "dur": 5.527
  },
  {
@@ -647,6 +711,7 @@
   "key": "a4.1",
   "text": "O(E·k·log(E·k)) time, O(n·k) space.",
   "say": "O of E k log E k time. O of n times k space.",
+  "speech": 4.097,
   "dur": 6.24
  },
  {
@@ -657,6 +722,7 @@
   "key": "a5.0",
   "text": "Approach 5: Bellman-Ford with k + 1 rounds. Each round relaxes every flight from the previous round.",
   "say": "Approach five: Bellman Ford with k plus one rounds. Each round relaxes every flight from the previous round.",
+  "speech": 7.425,
   "dur": 7.425
  },
  {
@@ -667,6 +733,7 @@
   "key": "a5.1",
   "text": "O(k·E) time, only O(n) space. This is the interview pick.",
   "say": "O of k times E time, and only O of n space. This is the interview pick.",
+  "speech": 5.249,
   "dur": 7.558
  },
  {
@@ -677,6 +744,7 @@
   "key": "table.0",
   "text": "Side by side: Bellman-Ford ties on time and wins on memory and simplicity.",
   "say": "Side by side: Bellman Ford ties on time, and wins on memory and simplicity.",
+  "speech": 5.292,
   "dur": 8
  },
  {
@@ -687,6 +755,7 @@
   "key": "ch5.0",
   "text": "Part 5. The C++ and a dry run.",
   "say": "Part five. The C plus plus, and a dry run.",
+  "speech": 2.967,
   "dur": 3.867
  },
  {
@@ -697,6 +766,7 @@
   "key": "code.0",
   "text": "Here is the C++.",
   "say": "Here is the C plus plus.",
+  "speech": 1.815,
   "dur": 2.2
  },
  {
@@ -707,6 +777,7 @@
   "key": "code.1",
   "text": "dist starts at infinity everywhere, with 0 at the source.",
   "say": "dist starts at infinity everywhere, with zero at the source.",
+  "speech": 3.692,
   "dur": 3.692
  },
  {
@@ -717,6 +788,7 @@
   "key": "code.2",
   "text": "Run k + 1 rounds, because k stops means k + 1 flights.",
   "say": "Run k plus one rounds, because k stops means k plus one flights.",
+  "speech": 4.609,
   "dur": 4.609
  },
  {
@@ -727,6 +799,7 @@
   "key": "code.3",
   "text": "Each round copies dist into next: read old values, write new ones.",
   "say": "Each round copies dist into next: read old values, write new ones.",
+  "speech": 4.46,
   "dur": 4.46
  },
  {
@@ -737,6 +810,7 @@
   "key": "code.4",
   "text": "Relax every flight: if dist[u] + w beats next[v], take it.",
   "say": "Relax every flight: if dist of u plus w beats next of v, take it.",
+  "speech": 4.865,
   "dur": 4.865
  },
  {
@@ -747,6 +821,7 @@
   "key": "code.5",
   "text": "At the end, return dist[dst], or -1 if it is unreachable.",
   "say": "At the end, return dist of dst, or minus one if it is unreachable.",
+  "speech": 4.887,
   "dur": 6.074
  },
  {
@@ -757,6 +832,7 @@
   "key": "dry0.0",
   "text": "Dry run on example 1. Start: dist = [0, ∞, ∞, ∞].",
   "say": "Dry run on example one. Start: dist is zero, infinity, infinity, infinity.",
+  "speech": 6.06,
   "dur": 6.06
  },
  {
@@ -767,6 +843,7 @@
   "key": "dry0.1",
   "text": "Round 0. next starts as a copy of dist.",
   "say": "Round zero. next starts as a copy of dist.",
+  "speech": 3.095,
   "dur": 3.095
  },
  {
@@ -777,6 +854,7 @@
   "key": "dry0.2",
   "text": "0 → 1: 0 + 100 beats ∞, so next[1] = 100.",
   "say": "Zero to one: zero plus one hundred beats infinity, so next of one is one hundred.",
+  "speech": 5.697,
   "dur": 5.697
  },
  {
@@ -787,6 +865,7 @@
   "key": "dry0.3",
   "text": "The other four flights leave cities that are still ∞ in dist. Skipped.",
   "say": "The other four flights leave cities that are still infinity in dist. Skipped.",
+  "speech": 4.524,
   "dur": 4.524
  },
  {
@@ -797,6 +876,7 @@
   "key": "dry0.4",
   "text": "dist = next: [0, 100, ∞, ∞].",
   "say": "dist becomes next: zero, one hundred, infinity, infinity.",
+  "speech": 4.119,
   "dur": 5.224
  },
  {
@@ -807,6 +887,7 @@
   "key": "dry1.0",
   "text": "Round 1. 0 → 1 gives 100 again: no improvement.",
   "say": "Round one. Zero to one gives one hundred again: no improvement.",
+  "speech": 4.268,
   "dur": 4.268
  },
  {
@@ -817,6 +898,7 @@
   "key": "dry1.1",
   "text": "1 → 2: 100 + 100 = 200.",
   "say": "One to two: one hundred plus one hundred, two hundred.",
+  "speech": 3.287,
   "dur": 3.287
  },
  {
@@ -827,6 +909,7 @@
   "key": "dry1.2",
   "text": "2 → 0 is skipped: the old dist[2] is still ∞.",
   "say": "Two to zero is skipped: the old dist of two is still infinity.",
+  "speech": 4.012,
   "dur": 4.012
  },
  {
@@ -837,6 +920,7 @@
   "key": "dry1.3",
   "text": "1 → 3: 100 + 600 = 700.",
   "say": "One to three: one hundred plus six hundred, seven hundred.",
+  "speech": 3.564,
   "dur": 3.564
  },
  {
@@ -847,6 +931,7 @@
   "key": "dry1.4",
   "text": "2 → 3 is skipped too. That is exactly what blocks the 400 route.",
   "say": "Two to three is skipped too. That is exactly what blocks the four hundred route.",
+  "speech": 4.673,
   "dur": 4.673
  },
  {
@@ -857,6 +942,7 @@
   "key": "dry1.5",
   "text": "dist = [0, 100, 200, 700].",
   "say": "dist becomes zero, one hundred, two hundred, seven hundred.",
+  "speech": 3.841,
   "dur": 4.929
  },
  {
@@ -867,6 +953,7 @@
   "key": "answer.0",
   "text": "k + 1 = 2 rounds are done.",
   "say": "k plus one, that is two rounds, are done.",
+  "speech": 2.647,
   "dur": 2.647
  },
  {
@@ -877,6 +964,7 @@
   "key": "answer.1",
   "text": "dist[3] = 700, so we return 700.",
   "say": "dist of three is seven hundred, so we return seven hundred.",
+  "speech": 3.713,
   "dur": 3.713
  },
  {
@@ -887,6 +975,7 @@
   "key": "answer.2",
   "text": "Time O(k·E), space O(n).",
   "say": "Time: O of k times E. Space: O of n.",
+  "speech": 3.244,
   "dur": 5.34
  },
  {
@@ -897,6 +986,7 @@
   "key": "outro.0",
   "text": "Three things to remember.",
   "say": "Three things to remember.",
+  "speech": 1.729,
   "dur": 1.729
  },
  {
@@ -907,6 +997,7 @@
   "key": "outro.1",
   "text": "k stops means k + 1 flights.",
   "say": "k stops means k plus one flights.",
+  "speech": 2.412,
   "dur": 2.412
  },
  {
@@ -917,6 +1008,7 @@
   "key": "outro.2",
   "text": "One round adds one flight.",
   "say": "One round adds one flight.",
+  "speech": 1.879,
   "dur": 1.879
  },
  {
@@ -927,6 +1019,7 @@
   "key": "outro.3",
   "text": "Read the old array, write the new one.",
   "say": "Read the old array, write the new one.",
+  "speech": 2.284,
   "dur": 2.284
  },
  {
@@ -937,6 +1030,7 @@
   "key": "outro.4",
   "text": "Quick check: with k = 2, what does it return? Pause and work it out.",
   "say": "Quick check: with k equal to two, what does it return? Pause and work it out.",
+  "speech": 4.652,
   "dur": 7.252
  },
  {
@@ -947,6 +1041,7 @@
   "key": "outro.5",
   "text": "400. The third round lets 2 → 3 use dist[2] = 200.",
   "say": "Four hundred. The third round lets two to three use dist of two, which is two hundred.",
+  "speech": 5.249,
   "dur": 8.244
  }
 ]

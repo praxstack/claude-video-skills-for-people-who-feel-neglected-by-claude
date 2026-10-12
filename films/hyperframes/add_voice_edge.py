@@ -30,7 +30,9 @@ for i, l in enumerate(lines):
     ms = int(l["start"] * 1000)
     filt.append(f"[{i + 2}:a]atempo={speed:.3f},aresample=48000,adelay={ms}|{ms}[a{i}]")
 filt.append("".join(f"[a{i}]" for i in range(len(lines))) + f"amix=inputs={len(lines)}:normalize=0,volume=2[v]")
-filt.append("[v][1:a]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[out]")
+# silence after the mix, so -shortest ends with the video, never with the last line (or the music) before it;
+# resampled first, since ffmpeg 6 fed amix straight into apad writes an mp4 it cannot finish
+filt.append("[v][1:a]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,apad[out]")
 out = VIDEO.replace(".mp4", f"-{VOICE}.mp4")
 subprocess.run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filt), "-map", "0:v", "-map", "[out]",
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)

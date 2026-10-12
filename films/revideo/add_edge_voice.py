@@ -27,12 +27,16 @@ inputs, filters = ["-i", VIDEO, "-i", MUSIC], []
 for i, s in enumerate(lines):
     f = f"edge/{s['id']}.mp3"
     inputs += ["-i", f]
-    room = s["dur"] - 0.35
+    # the original voice's length plus 0.25 of the breath after it: a line's extra time (a question's thinking
+    # pause, a chapter card's hold) comes after that and stays silent
+    room = s["voice"] + 0.25
     speed = max(1.0, min(1.4, length(f) / room))   # speed up only if a line overruns its beat
     ms = int((s["start"] + 0.25) * 1000)
     filters.append(f"[{i+2}:a]atempo={speed:.3f},adelay={ms}|{ms}[a{i}]")
 filters.append("".join(f"[a{i}]" for i in range(len(lines))) + f"amix=inputs={len(lines)}:normalize=0[v]")
-filters.append("[1:a][v]amix=inputs=2:normalize=0[out]")
+# silence after the mix, so -shortest ends with the video, never with the last line (or the music) before it;
+# resampled first, since ffmpeg 6 fed amix straight into apad writes an mp4 it cannot finish
+filters.append("[1:a][v]amix=inputs=2:normalize=0,aresample=48000,apad[out]")
 subprocess.run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[out]",
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "lc787-revideo-edge.mp4"], check=True)
 print("Wrote lc787-revideo-edge.mp4")

@@ -6,13 +6,15 @@ O=$(mkdir -p "${1:-out}" && cd "${1:-out}" && pwd)   # absolute, so it still poi
 cd "$(dirname "$0")/.."
 # the bundle below replaces $O/source, so an outdir whose source/ is this project would delete it
 [ "$(cd "$O" && pwd -P)/source" != "$(pwd -P)" ] || { echo "finish.sh: pick an outdir other than this project's parent" >&2; exit 1; }
+# and one inside src/ or tools/ would be written into the folders it copies: src/timeline.json overwritten, then src copied into itself
+case "$(cd "$O" && pwd -P)/" in "$(pwd -P)/src/"* | "$(pwd -P)/tools/"*) echo "finish.sh: pick an outdir outside src/ and tools/" >&2; exit 1 ;; esac
 ffmpeg -loglevel error -y -i build/video.mp4 -i build/mix.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-16:TP=-1.5 -ar 48000 -c:a aac -b:a 192k -shortest -movflags +faststart "$O/cheapest-flights-threejs.mp4"
 ffmpeg -loglevel error -y -i build/music.wav -c:a aac -b:a 128k "$O/music.m4a"
 # the outdir reaches node through the environment, so a path with a quote in it cannot break the script
 O="$O" node -e "
 const T=require('./src/timeline.json'), S=require('./src/script.json'), fs=require('fs');
 const names=['Intro','Problem','Brute force','Intuition','Approaches','C++ and dry run'];
-fs.writeFileSync(process.env.O+'/timeline.json', JSON.stringify(T.map((s,i)=>({start:s.start,dur:s.dur,chapter:names[s.ch],text:s.text,voiceAt:s.voiceAt,say:S[i].say||S[i].text})),null,1));
+fs.writeFileSync(process.env.O+'/timeline.json', JSON.stringify(T.map((s,i)=>({start:s.start,dur:s.dur,chapter:names[s.ch],text:s.text,voiceAt:s.voiceAt,audio:s.audio,say:S[i].say||S[i].text})),null,1));
 const ts=x=>{const ms=Math.round(x*1000),p=(n,w=2)=>String(n).padStart(w,'0');return p(Math.floor(ms/3600000))+':'+p(Math.floor(ms/60000)%60)+':'+p(Math.floor(ms/1000)%60)+','+p(ms%1000,3);};
 fs.writeFileSync(process.env.O+'/captions.srt', T.map((s,i)=>(i+1)+'\n'+ts(s.voiceAt)+' --> '+ts(s.start+s.dur-0.1)+'\n'+s.text+'\n').join('\n'));
 "

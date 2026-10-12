@@ -5,6 +5,7 @@
   "chapter": "Intro",
   "text": "Cheapest Flights Within K Stops. LeetCode 787.",
   "voiceAt": 0.6,
+  "audio": 3.819,
   "say": "Cheapest Flights, Within K Stops. LeetCode seven eighty-seven."
  },
  {
@@ -13,6 +14,7 @@
   "chapter": "Intro",
   "text": "First we decode the problem. Then brute force. Then the questions that lead to the real solution.",
   "voiceAt": 6.719,
+  "audio": 5.568,
   "say": "First we decode the problem. Then brute force. Then the questions that lead to the real solution."
  },
  {
@@ -21,6 +23,7 @@
   "chapter": "Problem",
   "text": "You're given n cities, numbered 0 to n − 1. Here n = 4.",
   "voiceAt": 14.337,
+  "audio": 4.203,
   "say": "You're given n cities, numbered zero to n minus one. Here, n is four."
  },
  {
@@ -29,6 +32,7 @@
   "chapter": "Problem",
   "text": "flights is a list of one-way tickets. Each ticket is [from, to, price].",
   "voiceAt": 19.24,
+  "audio": 4.309,
   "say": "Flights is a list of one-way tickets. Each ticket is: from, to, price."
  },
  {
@@ -37,6 +41,7 @@
   "chapter": "Problem",
   "text": "0 → 1 costs 100. 1 → 2 costs 100. 2 → 0 costs 100. 1 → 3 costs 600. 2 → 3 costs 200.",
   "voiceAt": 24.249,
+  "audio": 8.811,
   "say": "Zero to one costs a hundred. One to two, a hundred. Two, back to zero, a hundred. One to three, six hundred. And two to three, two hundred."
  },
  {
@@ -45,6 +50,7 @@
   "chapter": "Problem",
   "text": "src is where you start: city 0. dst is where you must end: city 3.",
   "voiceAt": 34.36,
+  "audio": 4.8,
   "say": "Source is where you start: city zero. Destination is where you must end: city three."
  },
  {
@@ -53,6 +59,7 @@
   "chapter": "Problem",
   "text": "k = 1 is the most stops you may make. A stop is a city you land in between src and dst.",
   "voiceAt": 39.86,
+  "audio": 6.869,
   "say": "k equals one. That's the most stops you may make. A stop is any city you land in, between source and destination."
  },
  {
@@ -61,6 +68,7 @@
   "chapter": "Problem",
   "text": "Route 0 → 1 → 3 lands once, in city 1. One stop. 100 + 600 = 700. Allowed.",
   "voiceAt": 47.429,
+  "audio": 6.869,
   "say": "Route zero, one, three lands once, in city one. One stop. A hundred plus six hundred is seven hundred. Allowed."
  },
  {
@@ -69,6 +77,7 @@
   "chapter": "Problem",
   "text": "Route 0 → 1 → 2 → 3 costs only 400. But it lands in cities 1 and 2. Two stops. Too many.",
   "voiceAt": 54.998,
+  "audio": 6.443,
   "say": "Route zero, one, two, three costs only four hundred. But it lands in cities one and two. Two stops. Too many."
  },
  {
@@ -77,6 +86,7 @@
   "chapter": "Problem",
   "text": "So the answer is 700: the cheapest price with at most k stops. If no route fits, return −1.",
   "voiceAt": 62.141,
+  "audio": 6.656,
   "say": "So the answer is seven hundred: the cheapest price with at most k stops. If no route fits, return minus one."
  },
  {
@@ -85,6 +95,7 @@
   "chapter": "Problem",
   "text": "Change k and the answer changes. k = 2 allows the 400 route. k = 0 needs a direct flight, and there isn't one: −1.",
   "voiceAt": 69.497,
+  "audio": 9.344,
   "say": "Change k, and the answer changes. k equals two allows the four hundred route. k equals zero needs a direct flight, and there isn't one. Minus one."
  },
  {
@@ -93,6 +104,7 @@
   "chapter": "Problem",
   "text": "Example 2 is a triangle: 0 → 1 → 2 for 200, or direct 0 → 2 for 500. With k = 1, the answer is 200.",
   "voiceAt": 79.541,
+  "audio": 9.515,
   "say": "Example two is a triangle. Zero, one, two, for two hundred. Or direct, zero to two, for five hundred. With k equals one, the answer is two hundred."
  },
  {
@@ -101,6 +113,7 @@
   "chapter": "Problem",
   "text": "Example 3: same map, k = 0. Only the direct flight fits, so the answer is 500.",
   "voiceAt": 89.756,
+  "audio": 6.272,
   "say": "Example three: same map, k equals zero. Only the direct flight fits, so the answer is five hundred."
  },
  {
@@ -109,6 +122,7 @@
   "chapter": "Brute force",
   "text": "Brute force: from src, try every flight. From wherever you land, try every flight again. Stop after k + 1 flights.",
   "voiceAt": 98.078,
+  "audio": 7.531,
   "say": "Brute force. From the source, try every flight. From wherever you land, try every flight again. Stop after k plus one flights."
  },
  {
@@ -117,6 +131,7 @@
   "chapter": "Brute force",
   "text": "Every route that ends at dst is a candidate. Keep the cheapest: 0 → 1 → 3 for 700.",
   "voiceAt": 106.309,
+  "audio": 6.699,
   "say": "Every route that ends at the destination is a candidate. Keep the cheapest: zero, one, three, for seven hundred."
  },
  {
@@ -125,6 +140,7 @@
   "chapter": "Brute force",
   "text": "But each level can branch n ways. Time O(n^(k+1)), space O(k) for the recursion. Big k, and it explodes.",
   "voiceAt": 113.708,
+  "audio": 8.853,
   "say": "But each level can branch n ways. Time is O of n to the k plus one. Space is O of k, for the recursion. With a big k, it explodes."
  },
  {
@@ -133,6 +149,7 @@
   "chapter": "Intuition",
   "text": "Let's find the real idea with four questions.",
   "voiceAt": 125.211,
+  "audio": 2.475,
   "say": "Let's find the real idea, with four questions."
  },
  {
@@ -141,6 +158,7 @@
   "chapter": "Intuition",
   "text": "Question 1: what does k really limit?",
   "voiceAt": 128.586,
+  "audio": 2.261,
   "say": "Question one. What does k really limit?"
  },
  {
@@ -149,6 +167,7 @@
   "chapter": "Intuition",
   "text": "A route with k stops uses k + 1 flights. So stop counting stops. Count flights.",
   "voiceAt": 133.347,
+  "audio": 5.397,
   "say": "A route with k stops uses k plus one flights. So stop counting stops. Count flights."
  },
  {
@@ -157,6 +176,7 @@
   "chapter": "Intuition",
   "text": "Question 2: if you knew the cheapest cost to every city using at most 1 flight, could you get the cheapest using at most 2?",
   "voiceAt": 139.444,
+  "audio": 6.848,
   "say": "Question two. If you knew the cheapest cost to every city using at most one flight, could you get the cheapest using at most two?"
  },
  {
@@ -165,6 +185,7 @@
   "chapter": "Intuition",
   "text": "Yes. Take every known cost, add one more flight, keep the minimum. One round = one more flight.",
   "voiceAt": 148.592,
+  "audio": 5.931,
   "say": "Yes. Take every known cost, add one more flight, and keep the minimum. One round, equals one more flight."
  },
  {
@@ -173,6 +194,7 @@
   "chapter": "Intuition",
   "text": "Repeat it k + 1 times and you're done. That's Bellman-Ford, stopped after k + 1 rounds.",
   "voiceAt": 155.223,
+  "audio": 5.803,
   "say": "Repeat it k plus one times, and you're done. That's Bellman-Ford, stopped after k plus one rounds."
  },
  {
@@ -181,6 +203,7 @@
   "chapter": "Intuition",
   "text": "Question 3: what breaks if you update the same array during a round?",
   "voiceAt": 161.726,
+  "audio": 3.84,
   "say": "Question three. What breaks, if you update the same array during a round?"
  },
  {
@@ -189,6 +212,7 @@
   "chapter": "Intuition",
   "text": "City 1 becomes 100. In the same round, 1 → 2 reads it: 200. Then 2 → 3 reads that: 400. Three flights in one round.",
   "voiceAt": 168.066,
+  "audio": 9.152,
   "say": "City one becomes a hundred. In the same round, one to two reads it: two hundred. Then two to three reads that: four hundred. Three flights, in one round."
  },
  {
@@ -197,6 +221,7 @@
   "chapter": "Intuition",
   "text": "The fix: read from the old array, write into a copy. Now each round adds exactly one flight.",
   "voiceAt": 177.918,
+  "audio": 6.037,
   "say": "The fix: read from the old array, and write into a copy. Now each round adds exactly one flight."
  },
  {
@@ -205,6 +230,7 @@
   "chapter": "Intuition",
   "text": "Question 4: why not plain Dijkstra?",
   "voiceAt": 184.655,
+  "audio": 2.176,
   "say": "Question four. Why not plain Dijkstra?"
  },
  {
@@ -213,6 +239,7 @@
   "chapter": "Intuition",
   "text": "Dijkstra keeps only the cheapest cost per city. City 2 is cheapest at 200, but that already took 2 flights. From there it reaches 3 for 400, ignoring the limit.",
   "voiceAt": 189.331,
+  "audio": 10.901,
   "say": "Dijkstra keeps only the cheapest cost per city. City two is cheapest at two hundred, but that already took two flights. From there, it reaches three for four hundred, ignoring the limit."
  },
  {
@@ -221,6 +248,7 @@
   "chapter": "Intuition",
   "text": "Cheapest isn't enough. The state needs (city, flights used).",
   "voiceAt": 200.932,
+  "audio": 3.669,
   "say": "Cheapest isn't enough. The state needs the city, and the flights used."
  },
  {
@@ -229,6 +257,7 @@
   "chapter": "Approaches",
   "text": "Now every approach, from slowest to best.",
   "voiceAt": 206.651,
+  "audio": 2.304,
   "say": "Now, every approach, from slowest to best."
  },
  {
@@ -237,6 +266,7 @@
   "chapter": "Approaches",
   "text": "Brute-force DFS tries every route. O(n^(k+1)) time, O(k) space.",
   "voiceAt": 209.655,
+  "audio": 5.739,
   "say": "Brute force D F S tries every route. O of n to the k plus one time. O of k space."
  },
  {
@@ -245,6 +275,7 @@
   "chapter": "Approaches",
   "text": "DFS + memo solves each (city, flights left) pair once. O(k·E) time, O(n·k) space.",
   "voiceAt": 216.094,
+  "audio": 7.68,
   "say": "D F S with memo solves each pair of city and flights left, once. O of k times E time. O of n times k space."
  },
  {
@@ -253,6 +284,7 @@
   "chapter": "Approaches",
   "text": "BFS by levels: one level per flight, dropping routes that aren't cheaper. O(k·E) time, O(n + E) space.",
   "voiceAt": 224.474,
+  "audio": 8,
   "say": "B F S by levels: one level per flight, dropping routes that aren't cheaper. O of k times E time. O of n plus E space."
  },
  {
@@ -261,6 +293,7 @@
   "chapter": "Approaches",
   "text": "Dijkstra with stops in the state pops (cost, city, stops) from a heap. O(E·k·log(E·k)) time, O(n·k) space.",
   "voiceAt": 233.174,
+  "audio": 8.171,
   "say": "Dijkstra with stops in the state pops cost, city, and stops from a heap. O of E k log E k time. O of n times k space."
  },
  {
@@ -269,6 +302,7 @@
   "chapter": "Approaches",
   "text": "Bellman-Ford with k + 1 rounds: O(k·E) time, just O(n) space. Short, safe, easy to explain. The interview pick.",
   "voiceAt": 242.045,
+  "audio": 9.664,
   "say": "Bellman-Ford, with k plus one rounds. O of k times E time, and just O of n space. Short, safe, and easy to explain. This is the interview pick."
  },
  {
@@ -277,6 +311,7 @@
   "chapter": "C++ and dry run",
   "text": "Here's the C++. dist starts at infinity everywhere, and 0 at src.",
   "voiceAt": 254.559,
+  "audio": 4.8,
   "say": "Here's the C plus plus. dist starts at infinity everywhere, and zero at the source."
  },
  {
@@ -285,6 +320,7 @@
   "chapter": "C++ and dry run",
   "text": "Loop k + 1 rounds, because k stops means k + 1 flights.",
   "voiceAt": 260.059,
+  "audio": 4.139,
   "say": "Loop k plus one rounds, because k stops means k plus one flights."
  },
  {
@@ -293,6 +329,7 @@
   "chapter": "C++ and dry run",
   "text": "Each round copies dist into next. Read the old costs, write the new ones.",
   "voiceAt": 264.898,
+  "audio": 4.224,
   "say": "Each round copies dist into next. Read the old costs, and write the new ones."
  },
  {
@@ -301,6 +338,7 @@
   "chapter": "C++ and dry run",
   "text": "For each flight u → v with price w: if dist[u] is reachable and dist[u] + w beats next[v], update next[v].",
   "voiceAt": 269.822,
+  "audio": 8.171,
   "say": "For each flight, u to v, with price w: if dist of u is reachable, and dist of u plus w beats next of v, update next of v."
  },
  {
@@ -309,6 +347,7 @@
   "chapter": "C++ and dry run",
   "text": "After the rounds, return dist[dst], or −1 if it's still infinity.",
   "voiceAt": 278.693,
+  "audio": 5.013,
   "say": "After the rounds, return dist of destination. Or minus one, if it's still infinity."
  },
  {
@@ -317,6 +356,7 @@
   "chapter": "C++ and dry run",
   "text": "Dry run on Example 1. Start: [0, ∞, ∞, ∞].",
   "voiceAt": 284.406,
+  "audio": 4.843,
   "say": "Dry run, on example one. Start: zero, infinity, infinity, infinity."
  },
  {
@@ -325,6 +365,7 @@
   "chapter": "C++ and dry run",
   "text": "Round 0 scans all five flights. Only 0 → 1 fires: city 1 becomes 100. The rest start from ∞.",
   "voiceAt": 289.949,
+  "audio": 7.68,
   "say": "Round zero scans all five flights. Only zero to one fires: city one becomes a hundred. The rest start from infinity."
  },
  {
@@ -333,6 +374,7 @@
   "chapter": "C++ and dry run",
   "text": "Round 1: 1 → 2 gives 200. 1 → 3 gives 700. 2 → 3 is skipped: the old dist[2] is still ∞.",
   "voiceAt": 299.949,
+  "audio": 8.235,
   "say": "Round one. One to two gives two hundred. One to three gives seven hundred. Two to three is skipped, because the old dist of two is still infinity."
  },
  {
@@ -341,6 +383,7 @@
   "chapter": "C++ and dry run",
   "text": "dist is now [0, 100, 200, 700]. dist[3] = 700. That's the answer.",
   "voiceAt": 310.949,
+  "audio": 6.165,
   "say": "dist is now: zero, a hundred, two hundred, seven hundred. dist of three is seven hundred. That's the answer."
  },
  {
@@ -349,6 +392,7 @@
   "chapter": "C++ and dry run",
   "text": "O(k·E) time, O(n) space. Think in flights. Read old, write new.",
   "voiceAt": 318.614,
+  "audio": 4.587,
   "say": "O of k times E time. O of n space. Think in flights. Read old, write new."
  }
 ]

@@ -29,11 +29,15 @@ asyncio.run(main())
 inputs, filters = ['-i', a.video, '-i', a.music], []
 for i, s in enumerate(TL):
     p = os.path.join(tmp, f'{i:02d}.mp3'); inputs += ['-i', p]
-    room = s['start'] + s['dur'] - s['voiceAt'] - 0.15          # time until the next scene starts
+    # the original line's length plus the usual 0.55 s after it, less a breath: a scene's extra thinking or
+    # viewing time (tools/build.mjs EXTRA) comes after that and stays silent
+    room = s['audio'] + 0.4
     tempo = min(1.3, max(1.0, dur(p) / room))                    # speed up only if a line would overrun
     filters.append(f'[{i + 2}:a]atempo={tempo:.3f},adelay={int(s["voiceAt"] * 1000)}:all=1[v{i}]')
 mix = ''.join(f'[v{i}]' for i in range(len(TL)))
 filters.append(f'{mix}amix=inputs={len(TL)}:normalize=0[voice]')
-filters.append('[1:a][voice]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5[a]')
+# silence after the mix, so -shortest ends with the video, never with the last line (or the music) before it;
+# resampled first, since ffmpeg 6 fed amix straight into apad writes an mp4 it cannot finish
+filters.append('[1:a][voice]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5,aresample=48000,apad[a]')
 subprocess.check_call(['ffmpeg', '-y', *inputs, '-filter_complex', ';'.join(filters), '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', a.out])
 print('wrote', a.out)

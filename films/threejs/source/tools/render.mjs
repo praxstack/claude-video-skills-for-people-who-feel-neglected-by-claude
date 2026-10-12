@@ -1,6 +1,6 @@
 // Renders the film frame by frame in headless Chromium (SwiftShader WebGL), in parallel chunks.
 // node tools/render.mjs [--fps 30] [--workers 3] [--from 0] [--to <end>] [--out build/video.mp4]
-import { chromium } from 'playwright-core'; import fs from 'fs'; import path from 'path'; import { spawn, execFileSync } from 'child_process'; import { fileURLToPath } from 'url';
+import { chromium } from 'playwright-core'; import fs from 'fs'; import path from 'path'; import { spawn, execFileSync } from 'child_process'; import { fileURLToPath, pathToFileURL } from 'url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const FPS = +arg('fps', 30), WORKERS = +arg('workers', 3);
@@ -22,7 +22,8 @@ async function worker(w) {
   const br = await chromium.launch({ executablePath: exe, args: process.env.GPU ? ['--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const pg = await br.newPage({ viewport: { width: 1920, height: 1080 } });
   pg.on('pageerror', e => console.log('pageerror', e.message));
-  await pg.goto('file://' + path.join(root, 'dist/index.html'));
+  // a file URL, not 'file://' + path: a # or ? in the checkout path would cut the address there
+  await pg.goto(pathToFileURL(path.join(root, 'dist/index.html')).href);
   await pg.waitForFunction(() => window.ready || window.initError, null, { timeout: 120000 });
   for (let f = a; f < b; f++) {
     const b64 = await pg.evaluate(async t => { window.renderAt(t); return await window.grab(0.95); }, f / FPS);

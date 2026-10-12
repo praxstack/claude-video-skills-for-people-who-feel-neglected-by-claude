@@ -1,7 +1,7 @@
 // render.mjs: draw every frame in headless Chromium, pipe to ffmpeg.
 // node render.mjs [fps=30] [workers=4] [from=0] [to=end]  -> build/video.mp4 (silent) + build/sfx.json
 import { chromium } from 'playwright';
-import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url)), build = path.join(here, 'build');
 const [fps = 30, workers = 4, from = 0, to] = process.argv.slice(2).map(Number);
 fs.mkdirSync(build, { recursive: true });
@@ -14,7 +14,8 @@ async function open() {
   const browser = await chromium.launch({ executablePath: exe, args: ['--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', (e) => console.error('page error:', e.message));
-  await page.goto('file://' + path.join(here, 'index.html') + '?render');
+  // a file URL, not 'file://' + path: a # or ? in the checkout path would cut the address there
+  await page.goto(pathToFileURL(path.join(here, 'index.html')).href + '?render');
   await page.evaluate(() => window.READY);
   return { browser, page };
 }

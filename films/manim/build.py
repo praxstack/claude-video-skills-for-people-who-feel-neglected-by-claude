@@ -97,7 +97,7 @@ if __name__ == "__main__":
     for sc, path in zip(SCENES, files):
         part = json.load(open(os.path.join(HERE, "build", f"timeline_{sc}.json")))
         for b in part["beats"]:
-            timeline.append({"start": round(offset + b["start"], 3), "dur": b["dur"], "chapter": part["chapter"],
+            timeline.append({"start": round(offset + b["start"], 3), "dur": b["dur"], "voice": b["voice"], "chapter": part["chapter"],
                              "key": b["key"], "text": b["text"], "spoken": b["spoken"]})
         offset += dur(path)
     json.dump(timeline, open(os.path.join(HERE, "timeline.json"), "w"), indent=1, ensure_ascii=False)

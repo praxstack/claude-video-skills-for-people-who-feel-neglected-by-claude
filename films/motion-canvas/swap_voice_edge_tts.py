@@ -29,7 +29,9 @@ for i, s in enumerate(lines):
     speed = max(1.0, min(1.5, length(f"v{i}.mp3") / room))   # speed up only if a line would overrun
     ms = int(s["start"] * 1000)
     filters.append(f"[{i+1}:a]atempo={speed:.3f},adelay={ms}|{ms}[a{i}]")
-filters.append("".join(f"[a{i}]" for i in range(len(lines))) + f"amix=inputs={len(lines)}:normalize=0[out]")
+# silence after the mix, so -shortest ends with the video, never with the last line (or the music) before it;
+# resampled first, since ffmpeg 6 fed amix straight into apad writes an mp4 it cannot finish
+filters.append("".join(f"[a{i}]" for i in range(len(lines))) + f"amix=inputs={len(lines)}:normalize=0,aresample=48000,apad[out]")
 subprocess.run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[out]",
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
                 VIDEO.replace(".mp4", "-edge-tts.mp4")], check=True)

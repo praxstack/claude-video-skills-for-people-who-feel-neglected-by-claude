@@ -1280,7 +1280,7 @@ UI.appendChild(hud); UI.appendChild(cap);
 // ---------- seeking API for the renderer ----------
 tl.set({}, {}, TOTAL);
 window.DURATION = TOTAL;
-window.SCENES = SCRIPT.map(s => ({ id: s.id, start: +SC[s.id].t0.toFixed(3), dur: +SC[s.id].dur.toFixed(3), voiceAt: +(SC[s.id].t0 + VO).toFixed(3), chapter: s.ch, text: s.say || s.cap, caption: s.cap }));
+window.SCENES = SCRIPT.map(s => ({ id: s.id, start: +SC[s.id].t0.toFixed(3), dur: +SC[s.id].dur.toFixed(3), voiceAt: +(SC[s.id].t0 + VO).toFixed(3), voiceEnd: +SC[s.id].vEnd.toFixed(3), chapter: s.ch, text: s.say || s.cap, caption: s.cap }));
 window.seek = (t) => { tl.time(t, false); ambient(t); };
 window.seek(0);
 document.fonts.ready.then(() => { window.READY = true; });  // the renderer starts capturing at READY

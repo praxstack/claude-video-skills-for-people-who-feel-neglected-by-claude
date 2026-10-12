@@ -29,7 +29,9 @@ for i, s in enumerate(scenes):
     ms = int((s["start"] + 0.35) * 1000)
     filters.append(f"[{i+2}:a]atempo={speed:.3f},adelay={ms}|{ms},volume=1.6[a{i}]")
 filters.append("".join(f"[a{i}]" for i in range(len(scenes))) + f"amix=inputs={len(scenes)}:normalize=0[voice]")
-filters.append("[1:a][voice]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5[out]")
+# silence after the mix, so -shortest ends with the video, never with the last line (or the music) before it;
+# resampled first, since ffmpeg 6 fed amix straight into apad writes an mp4 it cannot finish
+filters.append("[1:a][voice]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5,aresample=48000,apad[out]")
 subprocess.run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[out]",
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", f"pip-cheapest-flights-{VOICE}.mp4"], check=True)
 print(f"Wrote pip-cheapest-flights-{VOICE}.mp4")

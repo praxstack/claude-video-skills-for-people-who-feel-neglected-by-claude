@@ -5,7 +5,8 @@
   "dur": 4.147,
   "chapter": "Question",
   "text": "Cheapest flight from 0 to 3, at most one stop.",
-  "say": "Cheapest flight from city zero to city three, with at most one stop."
+  "say": "Cheapest flight from city zero to city three, with at most one stop.",
+  "think": 0.0
  },
  {
   "id": "g1",
@@ -13,7 +14,8 @@
   "dur": 3.248,
   "chapter": "Question",
   "text": "4 cities. Each arrow is a flight with its price.",
-  "say": "Four cities. Each arrow is a flight, with its price."
+  "say": "Four cities. Each arrow is a flight, with its price.",
+  "think": 0.0
  },
  {
   "id": "g2",
@@ -21,7 +23,8 @@
   "dur": 2.887,
   "chapter": "Question",
   "text": "k = 1: at most one city in between.",
-  "say": "k is one. So at most one city in between."
+  "say": "k is one. So at most one city in between.",
+  "think": 0.0
  },
  {
   "id": "q1",
@@ -29,7 +32,8 @@
   "dur": 6.385,
   "chapter": "Think",
   "text": "What is the cheapest price from 0 to 3?",
-  "say": "What is the cheapest price from zero to three? Pick one."
+  "say": "What is the cheapest price from zero to three? Pick one.",
+  "think": 3.0
  },
  {
   "id": "r1",
@@ -37,7 +41,8 @@
   "dur": 2.756,
   "chapter": "Answer",
   "text": "0 → 1 → 2 → 3 costs 400…",
-  "say": "Zero, one, two, three costs four hundred."
+  "say": "Zero, one, two, three costs four hundred.",
+  "think": 0.0
  },
  {
   "id": "r2",
@@ -45,7 +50,8 @@
   "dur": 3.101,
   "chapter": "Answer",
   "text": "…but cities 1 and 2 are two stops. Not allowed.",
-  "say": "But cities one and two are two stops. Not allowed."
+  "say": "But cities one and two are two stops. Not allowed.",
+  "think": 0.0
  },
  {
   "id": "r3",
@@ -53,7 +59,8 @@
   "dur": 3.102,
   "chapter": "Answer",
   "text": "0 → 1 → 3: one stop, 700.",
-  "say": "Zero, one, three. One stop, seven hundred."
+  "say": "Zero, one, three. One stop, seven hundred.",
+  "think": 0.0
  },
  {
   "id": "r4",
@@ -61,7 +68,8 @@
   "dur": 1.932,
   "chapter": "Answer",
   "text": "The answer is 700.",
-  "say": "The answer is seven hundred."
+  "say": "The answer is seven hundred.",
+  "think": 0.0
  },
  {
   "id": "w1",
@@ -69,7 +77,8 @@
   "dur": 2.409,
   "chapter": "Why",
   "text": "k stops = k + 1 flights.",
-  "say": "k stops means k plus one flights."
+  "say": "k stops means k plus one flights.",
+  "think": 0.0
  },
  {
   "id": "w2",
@@ -77,7 +86,8 @@
   "dur": 4.723,
   "chapter": "Why",
   "text": "Relax every flight k + 1 times, reading last round's prices.",
-  "say": "So relax every flight k plus one times, reading last round's prices."
+  "say": "So relax every flight k plus one times, reading last round's prices.",
+  "think": 0.0
  },
  {
   "id": "w3",
@@ -85,7 +95,8 @@
   "dur": 5.642,
   "chapter": "Why",
   "text": "Round 1 reaches city 1 for 100. Round 2 reaches city 3 for 700.",
-  "say": "Round one reaches city one for one hundred. Round two reaches city three for seven hundred."
+  "say": "Round one reaches city one for one hundred. Round two reaches city three for seven hundred.",
+  "think": 0.0
  },
  {
   "id": "e1",
@@ -93,6 +104,7 @@
   "dur": 5.155,
   "chapter": "Why",
   "text": "Bellman-Ford, k + 1 rounds: O(k·E) time. Tomorrow: a new one.",
-  "say": "Bellman Ford, k plus one rounds. A new question tomorrow."
+  "say": "Bellman Ford, k plus one rounds. A new question tomorrow.",
+  "think": 0.0
  }
 ]
