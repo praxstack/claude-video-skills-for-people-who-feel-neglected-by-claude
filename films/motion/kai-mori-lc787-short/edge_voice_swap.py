@@ -10,6 +10,7 @@ Run, in the folder with the MP4, timeline.json and bed.m4a:
   python edge_voice_swap.py en-IN-NeerjaNeural      (Indian English, female)
   python edge_voice_swap.py en-IN-PrabhatNeural     (Indian English, male)
   python edge_voice_swap.py en-GB-SoniaNeural my-video.mp4
+  python edge_voice_swap.py en-IN-NeerjaNeural source/out/video.mp4 source/audio/bed.m4a   (after a re-render)
 List voices: edge-tts --list-voices
 """
 import asyncio
@@ -25,6 +26,7 @@ import edge_tts
 VOICE = sys.argv[1] if len(sys.argv) > 1 else "en-US-AriaNeural"
 mp4s = [f for f in glob.glob("*.mp4") if "-en-" not in f]
 VIDEO = sys.argv[2] if len(sys.argv) > 2 else (mp4s[0] if mp4s else sys.exit("no .mp4 here"))
+BED = sys.argv[3] if len(sys.argv) > 3 else "bed.m4a"   # the music and effects without the voice
 lines = json.load(open("timeline.json", encoding="utf-8"))
 tmp = tempfile.mkdtemp()
 
@@ -40,7 +42,7 @@ def length(f):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).decode())
 
 
-inputs, filt = ["-i", VIDEO, "-i", "bed.m4a"], []
+inputs, filt = ["-i", VIDEO, "-i", BED], []
 for i, ln in enumerate(lines):
     f = os.path.join(tmp, f"v{i:03d}.mp3")
     inputs += ["-i", f]

@@ -40,7 +40,10 @@ def bell(f, dur, vel):
 
 L = np.zeros(N); Rr = np.zeros(N)
 def add(sig, at, pan=0.0):
-    i = max(0, int(at * SR)); j = min(N, i + len(sig)); sig = sig[: j - i]
+    i = max(0, int(at * SR)); j = min(N, i + len(sig))
+    if j <= i:  # starts past the end (the closing chord can land after the 1 s tail)
+        return
+    sig = sig[: j - i]
     L[i:j] += sig * np.sqrt(0.5 * (1 - pan)); Rr[i:j] += sig * np.sqrt(0.5 * (1 + pan))
 
 # D major: Dmaj9 - Bm7 - Gmaj7 - A7sus4, one bar each at 72 bpm

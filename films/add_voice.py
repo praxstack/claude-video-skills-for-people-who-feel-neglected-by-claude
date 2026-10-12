@@ -19,13 +19,29 @@ for c in caps:
     starts.append(t)
     t += max(4500, len(c) * 55)
 
-inputs, filters = ["-i", "cheapest-flights-explainer.mp4"], []
+def length(f):
+    return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).decode())
+
+# Those scenes are shorter than their spoken lines (the captions were timed for reading), so each scene's picture is
+# held on its last frame until its line has been said, plus a breath, and the next scene and line start after that:
+# lines never overlap, and the voiced film runs longer than the silent one.
+VIDEO = "cheapest-flights-explainer.mp4"
+END = length(VIDEO)
+inputs, filters, at = ["-i", VIDEO], [], 0.0
 for i, s in enumerate(starts):
+    a, b = s / 1000, (starts[i + 1] / 1000 if i + 1 < len(starts) else END)
+    hold = max(0.0, length(f"scene{i}.mp3") + 0.4 - (b - a))
     inputs += ["-i", f"scene{i}.mp3"]
-    filters.append(f"[{i+1}:a]adelay={s}|{s}[a{i}]")
-mix = "".join(f"[a{i}]" for i in range(len(caps)))
-filters.append(f"{mix}amix=inputs={len(caps)}:normalize=0[out]")
+    filters.append(f"[0:v]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={hold:.3f}[v{i}]")
+    ms = int(at * 1000)
+    filters.append(f"[{i+1}:a]adelay={ms}|{ms}[a{i}]")
+    at += b - a + hold
+n = len(caps)
+filters.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v]")
+# padded with silence to the retimed film's length, so it never ends with the last line (resampled first, as in the
+# other swap scripts; -shortest is not used, since apad and the picture come from the same graph here)
+filters.append("".join(f"[a{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,aresample=48000,apad=whole_dur={at:.3f}[out]")
 subprocess.run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),
-                "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-c:a", "aac",
+                "-map", "[v]", "-map", "[out]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
                 "cheapest-flights-explainer-voiced.mp4"], check=True)
 print("Wrote cheapest-flights-explainer-voiced.mp4")

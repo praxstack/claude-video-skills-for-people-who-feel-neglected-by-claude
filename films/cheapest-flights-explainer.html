@@ -153,17 +153,19 @@ function show(i){
   $('cap').innerHTML=`<span class="t">${cur+1} / ${S.length} · ${sc.t}</span><span class="fade">${sc.cap}</span>`;
   $('prog').innerHTML=S.map((_,k)=>`<span data-i="${k}" class="${k<cur?'done':k===cur?'now':''}" title="Scene ${k+1}"></span>`).join('');
 }
-let voice=false,chosen=null;
+let voice=false,chosen=null,said=true,utt=null,held=false;  // said: the current line has been spoken to its end
 const NAT=/natural|neural|online|enhanced|premium|siri|google/i;
 function loadVoices(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;
  vs.sort((a,b)=>(NAT.test(b.name)-NAT.test(a.name))||a.name.localeCompare(b.name));
  const sel=document.getElementById('vsel');sel.innerHTML=vs.map((v,i)=>`<option value="${i}">${NAT.test(v.name)?'★ ':''}${v.name} (${v.lang})</option>`).join('');
  sel.onchange=()=>{chosen=vs[+sel.value];speak(S[cur].cap);};chosen=vs[0];}catch(e){}}
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}catch(e){}
-function speak(t){try{if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=0.95;if(chosen)u.voice=chosen;speechSynthesis.speak(u);}catch(e){}}
+function speak(t){try{if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=0.95;if(chosen)u.voice=chosen;
+ u.onend=u.onerror=()=>{if(utt===u){said=true;if(held)tick();}};utt=u;speechSynthesis.speak(u);said=false;}catch(e){said=true;}}
 function dur(){return Math.max(4500,S[cur].cap.length*55);}
-function tick(){if(cur>=S.length-1)return stop();show(cur+1);timer=setTimeout(tick,dur());}
-function stop(){clearTimeout(timer);timer=null;$('play').textContent='Play';}
+// with Voice on, a scene also waits for its line to finish: the caption timing alone is faster than speech
+function tick(){if(voice&&!said){held=true;return;}held=false;if(cur>=S.length-1)return stop();show(cur+1);timer=setTimeout(tick,dur());}
+function stop(){clearTimeout(timer);timer=null;held=false;$('play').textContent='Play';}
 $('play').onclick=()=>{if(timer)return stop();if(cur>=S.length-1)show(0);$('play').textContent='Pause';timer=setTimeout(tick,dur());};
 $('next').onclick=()=>{stop();show(cur+1);};
 $('prev').onclick=()=>{stop();show(cur-1);};
