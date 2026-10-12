@@ -87,13 +87,17 @@ RATE = 25     # how much faster (percent) the voice itself may speak a line that
 
 
 def room(i):
-    """The seconds line i has before the next line starts (or the film ends), less its think pause (a question's,
-    which stays silent) and a short breath: 0.12 s, or a quarter of a slot shorter than that. Never more than the
-    real gap, so a line that cannot fit is found."""
+    """The seconds line i has before the next line starts (or the film ends), less a short breath: 0.12 s, or a
+    quarter of a slot shorter than that. Never more than the real gap, so a line that cannot fit is found. A line
+    with a think pause has only its own voice's length: the countdown starts where that voice ended (voiceAt +
+    voiceDur, the scenes' .think time) and stays silent."""
     ln = lines[i]
-    end = lines[i + 1]["start"] if i + 1 < len(lines) else ln["start"] + ln["dur"]
-    gap = max(end - ln["start"] - float(ln.get("think", 0) or 0), 0.0)
-    return gap - min(0.12, gap * 0.25)
+    gap = max((lines[i + 1]["start"] if i + 1 < len(lines) else ln["start"] + ln["dur"]) - ln["start"], 0.0)
+    r = gap - min(0.12, gap * 0.25)
+    think = float(ln.get("think", 0) or 0)
+    if think > 0:  # an older timeline without voiceDur: at least keep the pause's own length out
+        r = min(r, float(ln["voiceDur"]) if "voiceDur" in ln else max(gap - think, 0.0))
+    return r
 
 
 def fit(i):
