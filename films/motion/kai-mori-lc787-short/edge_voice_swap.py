@@ -44,8 +44,9 @@ inputs, filt = ["-i", VIDEO, "-i", "bed.m4a"], []
 for i, ln in enumerate(lines):
     f = os.path.join(tmp, f"v{i:03d}.mp3")
     inputs += ["-i", f]
-    # until the next line, less a breath and the line's think pause (a question's), which stays silent
-    room = (lines[i + 1]["start"] if i + 1 < len(lines) else ln["start"] + ln["dur"]) - ln["start"] - 0.12 - ln.get("think", 0)
+    room = (lines[i + 1]["start"] if i + 1 < len(lines) else ln["start"] + ln["dur"]) - ln["start"] - 0.12
+    if ln.get("think"):  # a question's countdown starts where its voice ended (start + voiceDur) and stays silent
+        room = min(room, ln["voiceDur"])
     speed = max(1.0, min(1.35, length(f) / max(room, 0.5)))  # speed up only if a line would run into the next
     ms = int(ln["start"] * 1000)
     filt.append(f"[{i + 2}:a]atempo={speed:.3f},aresample=48000,adelay={ms}|{ms}[a{i}]")

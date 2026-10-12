@@ -6,6 +6,7 @@
   "chapter": "Question",
   "text": "Cheapest flight from 0 to 3, at most one stop.",
   "say": "Cheapest flight from city zero to city three, with at most one stop.",
+  "voiceDur": 3.797,
   "think": 0.0
  },
  {
@@ -15,6 +16,7 @@
   "chapter": "Question",
   "text": "4 cities. Each arrow is a flight with its price.",
   "say": "Four cities. Each arrow is a flight, with its price.",
+  "voiceDur": 2.897,
   "think": 0.0
  },
  {
@@ -24,6 +26,7 @@
   "chapter": "Question",
   "text": "k = 1: at most one city in between.",
   "say": "k is one. So at most one city in between.",
+  "voiceDur": 2.538,
   "think": 0.0
  },
  {
@@ -33,6 +36,7 @@
   "chapter": "Think",
   "text": "What is the cheapest price from 0 to 3?",
   "say": "What is the cheapest price from zero to three? Pick one.",
+  "voiceDur": 3.035,
   "think": 3.0
  },
  {
@@ -42,6 +46,7 @@
   "chapter": "Answer",
   "text": "0 → 1 → 2 → 3 costs 400…",
   "say": "Zero, one, two, three costs four hundred.",
+  "voiceDur": 2.406,
   "think": 0.0
  },
  {
@@ -51,6 +56,7 @@
   "chapter": "Answer",
   "text": "…but cities 1 and 2 are two stops. Not allowed.",
   "say": "But cities one and two are two stops. Not allowed.",
+  "voiceDur": 2.751,
   "think": 0.0
  },
  {
@@ -60,6 +66,7 @@
   "chapter": "Answer",
   "text": "0 → 1 → 3: one stop, 700.",
   "say": "Zero, one, three. One stop, seven hundred.",
+  "voiceDur": 2.752,
   "think": 0.0
  },
  {
@@ -69,6 +76,7 @@
   "chapter": "Answer",
   "text": "The answer is 700.",
   "say": "The answer is seven hundred.",
+  "voiceDur": 1.581,
   "think": 0.0
  },
  {
@@ -78,6 +86,7 @@
   "chapter": "Why",
   "text": "k stops = k + 1 flights.",
   "say": "k stops means k plus one flights.",
+  "voiceDur": 2.059,
   "think": 0.0
  },
  {
@@ -87,6 +96,7 @@
   "chapter": "Why",
   "text": "Relax every flight k + 1 times, reading last round's prices.",
   "say": "So relax every flight k plus one times, reading last round's prices.",
+  "voiceDur": 4.373,
   "think": 0.0
  },
  {
@@ -96,6 +106,7 @@
   "chapter": "Why",
   "text": "Round 1 reaches city 1 for 100. Round 2 reaches city 3 for 700.",
   "say": "Round one reaches city one for one hundred. Round two reaches city three for seven hundred.",
+  "voiceDur": 5.291,
   "think": 0.0
  },
  {
@@ -105,6 +116,7 @@
   "chapter": "Why",
   "text": "Bellman-Ford, k + 1 rounds: O(k·E) time. Tomorrow: a new one.",
   "say": "Bellman Ford, k plus one rounds. A new question tomorrow.",
+  "voiceDur": 3.606,
   "think": 0.0
  }
 ]
