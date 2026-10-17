@@ -73,10 +73,17 @@ const vAt = (id, f = 0) => L[id].voiceAt + f * L[id].voiceDur;      // f = 0..1 
 const vEnd = (id) => L[id].voiceAt + L[id].voiceDur;                 // last word (think pause starts here)
 const lStart = (id) => L[id].start, lEnd = (id) => L[id].end;        // the line's whole slot
 // estimated moment a phrase is spoken inside a line (character position; lands within a few hundred ms)
+// The position is measured in the words the voice actually read (`spoken`, when voice.py spelled numbers or symbols
+// out): "8 + 9" is read "8 plus 9", so a phrase late in a line of sums lands later than its place in `say` suggests.
+// Write the phrase as it appears in `spoken` or in `say`; the spoken text is searched first.
 function sayAt(id, phrase, off = 0) {
-  const s = L[id].say.toLowerCase(), i = s.indexOf(String(phrase).toLowerCase());
-  if (i < 0) throw new Error(`phrase '${phrase}' is not in line ${id}: "${L[id].say}"`);
-  return L[id].voiceAt + L[id].voiceDur * (i / s.length) + off;
+  const l = L[id], q = String(phrase).toLowerCase();
+  for (const txt of [l.spoken, l.say]) {
+    if (!txt) continue;
+    const s = txt.toLowerCase(), i = s.indexOf(q);
+    if (i >= 0) return l.voiceAt + l.voiceDur * (i / s.length) + off;
+  }
+  throw new Error(`phrase '${phrase}' is not in line ${id}: "${l.spoken || l.say}"`);
 }
 const inLine = (t, id) => t >= L[id].start && t < L[id].end;
 function lineAt(t) { for (const l of TIMING_.lines) if (t >= l.start && t < l.end) return l; return null; }
