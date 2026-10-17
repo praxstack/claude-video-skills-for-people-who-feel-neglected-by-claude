@@ -240,42 +240,49 @@ CAPTION_FUZZ = 0.75   # a word OCR slipped on still counts when it reads this al
 CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
 
 
-def digit_words(cue):
-    """The words a cue's digits are spoken as ("700" -> seven, hundred): on screen each must be read exactly (700
-    for 900 is the wrong caption). Numbers written as words ("one of them", "key point") are ordinary words."""
-    from spoken import words
-    return set(words(" ".join(re.findall(r"\d[\d.,:]*\d|\d", cue))))
+LOOK_ALIKE = str.maketrans("lI|Oo", "11100")  # what OCR reads for 1 and 0 next to digits
 
 
-def ocr_digits(seen):
-    """OCR's usual digit slips folded back inside a token that holds a digit: l, I and | for 1, O and o for 0
-    ("1O" is 10, "70O" is 700, "l2" is 12), and a lone l or | is 1 ("Step l")."""
-    seen = re.sub(r"(?<!\S)[l|](?=[\s:.,]|$)", "1", seen)
-    # only a token made of digits and their look-alikes: H2O, GPT-4o, l2 (the norm) and log2 keep their letters
-    return re.sub(r"(?<![^\s(])[\dlI|Oo.,:]*\d[\dlI|Oo.,:]*(?![^\s)])",
-                  lambda m: m.group().translate(str.maketrans("lI|Oo", "11100")), seen)
+def fold_digits(text, ocr=False):
+    """`text` with OCR's slips for 1 and 0 next to a digit read back ("1O" -> 10, "70O" -> 700, "l2" -> 12; "GPT-4o"
+    and "H2O" fold alike in the cue and on screen); on screen (ocr) a lone l or | is also 1 ("Step l")."""
+    if ocr:
+        text = re.sub(r"(?<![^\W\d_])[l|](?![^\W\d_])", "1", text)
+    return re.sub(r"[\dlI|Oo.,:]+", lambda m: m.group().translate(LOOK_ALIKE) if re.search(r"\d", m.group())
+                  else m.group(), text)
 
 
-def cue_ok(share, missing, cue=""):
-    """A cue is on screen when CAPTION_SHARE of its words are read and none of its digits' words is missing."""
-    return share >= CAPTION_SHARE and not (digit_words(cue) & set(missing))
+def caption_numbers(text, ocr=False):
+    """The numbers a caption shows, as digit strings ("700", "0.5", "9:41"). OCR's slips for 1 and 0 next to a
+    digit are read back the same way on both sides ("1O" is 10, "70O" 700, "l2" 12, "5O%" 50, and "GPT-4o" or
+    "H2O" fold alike in the cue and on screen); on screen a lone l or | is 1 ("Step l")."""
+    out = []
+    for run in re.findall(r"[\d.,:]+", fold_digits(text, ocr)):
+        out += re.findall(r"\d+(?:[.:]\d+)*", re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", run))  # 1,000 is 1000
+    return out
+
+
+def cue_ok(share, missing, cue=None):
+    """A cue is on screen when CAPTION_SHARE of its words are read and every number it shows is read exactly
+    (caption_seen lists a number not read as "#700")."""
+    return share >= CAPTION_SHARE and not any(str(w).startswith("#") for w in missing)
 
 
 def caption_seen(cue, seen):
-    """(share of the cue's words found in the OCR text `seen`, the words not found). Words are compared in
+    """(share of the cue's words found in the OCR text `seen`, what was not found). Words are compared in
     spoken.words form (numbers as words, punctuation gone) and in order, each on-screen word used once: a label
     elsewhere in the frame that shares a few words with the cue does not stand in for it. A word of 4 letters or more
-    may carry one OCR slip (a ratio of CAPTION_FUZZ) or sit inside a word OCR ran together ("cheapestflights"); a
-    number word must be read exactly ("three" is not "there")."""
+    may carry one OCR slip (a ratio of CAPTION_FUZZ) or sit inside a word OCR ran together ("cheapestflights").
+    Separately, every number the cue shows must be on screen as that number (caption_numbers): 700 for 900, 10 for
+    1 or 2024 for 2 is the wrong caption, listed as "#900"."""
+    import collections
     import difflib
     from spoken import words
-    want, raw, folded = words(cue), words(seen), words(ocr_digits(seen))
-    num = digit_words(cue)
 
     def match(w, h):
         if w == h:
             return True
-        if len(w) < 4 or w in num:
+        if len(w) < 4:
             return False
         if w in h:  # run together ("cheapestflights"), but "invalid" is not "valid" and "unsorted" is not "sorted"
             k = h.find(w)
@@ -283,7 +290,8 @@ def caption_seen(cue, seen):
         # one OCR slip keeps the first letter ("clty" for "city"); "decrease" for "increase" is another word
         same = lambda c: "l" if c in "il" else c  # noqa: E731  ("Iist" for "list": OCR reads an l as I)
         return same(w[0]) == same(h[:1]) and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ
-    def score(got):
+
+    def score(want, got):
         missing, at = [], 0
         for w in want:
             j = next((j for j in range(at, len(got)) if match(w, got[j])), None)
@@ -292,9 +300,12 @@ def caption_seen(cue, seen):
                 continue
             # a run-together word may hold the next words too ("cheapestflights" holds cheapest and flights)
             at = j if (w != got[j] and w in got[j] and not got[j].endswith(w)) else j + 1
-        return (1.0 - len(missing) / len(want)) if want else 1.0, missing
-    # the read as OCR gave it, or with its digit slips folded back ("Step l", "70O"): whichever holds the caption
-    return max(score(raw), score(folded), key=lambda r: (not (num & set(r[1])), r[0]))
+        return ((1.0 - len(missing) / len(want)) if want else 1.0), missing
+    # the words as written and as read, or both with digit slips folded ("1O-2O"): the numbers are checked below
+    share, missing = max(score(words(cue), words(seen)),
+                         score(words(fold_digits(cue)), words(fold_digits(seen, ocr=True))), key=lambda r: r[0])
+    lost = collections.Counter(caption_numbers(cue)) - collections.Counter(caption_numbers(seen, ocr=True))
+    return share, missing + ["#" + n for n in sorted(lost.elements())]
 
 
 def best_caption_read(cue, boxes):

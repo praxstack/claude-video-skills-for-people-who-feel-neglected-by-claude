@@ -362,9 +362,10 @@ def words(text, lang=None):
 # ---- what a caption must keep from its voice: meaning words and number values (the script gate, vstate.py)
 NOT_WORDS = {"not", "no", "never", "neither", "nor", "non", "none", "nothing", "nobody"}
 # the same 'not' in the other languages KEY_WORDS protects ("La ruta no es válida" against "La ruta es válida")
-# (French "ne" is 'not' only with plus, guère or personne after it: "n'est plus" is, "il n'y a que deux" ("only two")
-# and "n'importe quel" ("any") are not; a Spanish "¿no?" ending a line is a tag question)
-NOT_BY_LANG = {"es": {"no", "nunca", "ni", "jamás"}, "fr": {"pas", "non", "jamais", "rien", "aucun", "aucune"},
+# (French "ne" is 'not' when the first of plus, guère, personne or que after it is not que, or after personne or
+# nul: "n'est plus", "personne ne sait" are; "il n'y a que deux ... plus un" ("only two") and "n'importe quel" are
+# not; a Spanish "¿no?" ending a line is a tag question)
+NOT_BY_LANG = {"es": {"no", "nunca", "ni", "jamás"}, "fr": {"pas", "non", "jamais", "rien", "aucun", "aucune", "ni"},
                "it": {"non", "mai", "né"}, "pt": {"não", "nunca", "nem"}}
 LT_WORDS = {"less", "below", "fewer", "under", "smaller", "lower", "beneath"}
 GT_WORDS = {"greater", "above", "more", "bigger", "larger", "higher"}
@@ -384,7 +385,12 @@ def meaning(text, lang=None):
         nots = NOT_BY_LANG.get(str(lang).lower().split("-")[0], set())
         ws = words(text, lang)
         ws = ws[:-1] if ws[-1:] == ["no"] and len(ws) > 1 else ws
-        ne = any(w in ("ne", "n") and {"plus", "guère", "personne"} & set(ws[i + 1:]) for i, w in enumerate(ws))
+        def ne_not(i):
+            if i and ws[i - 1] in ("personne", "nul"):
+                return True
+            nxt = next((w for w in ws[i + 1:] if w in ("plus", "guère", "personne", "que", "qu")), None)
+            return nxt is not None and nxt not in ("que", "qu")
+        ne = any(w in ("ne", "n") and ne_not(i) for i, w in enumerate(ws))
         return {"not"} if nots & set(ws) or (ne and str(lang).lower().startswith("fr")) else set()
     ws = words(text, lang)
     out, i = set(), 0

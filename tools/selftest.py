@@ -1606,6 +1606,9 @@ def test_spoken(tmp):
           and sp.contradiction("Un seul chemin", "Il n'y a qu'un chemin", "fr-fr") is None
           and sp.contradiction("Un nœud au hasard", "Prenez n'importe quel nœud", "fr-fr") is None
           and bool(sp.contradiction("Le chemin est valide", "Le chemin n'est plus valide", "fr-fr"))
+          and sp.contradiction("Deux chemins, plus un raccourci", "Il n'y a que deux chemins, plus un raccourci", "fr-fr") is None
+          and bool(sp.contradiction("Quelqu'un le sait", "Personne ne le sait", "fr-fr"))
+          and bool(sp.contradiction("Il peut lire et écrire", "Il ne peut ni lire ni écrire", "fr-fr"))
           and sp.contradiction("Es fácil", "Es fácil, ¿no?", "es") is None,
           "a caption that drops the voice's 'not' in Spanish or French contradicts it")
     check(sp.words("It doesn't change.") == sp.words("It does not change.") and sp.words("can't") == sp.words("cannot"),
@@ -1906,7 +1909,12 @@ def test_captions_on_screen(tmp):
              ("Pick one of the seven paths", "Pick one of the seyen paths"), ("Take 12 steps", "Take l2 steps")]
     slips += [("H2O boils at 100", "H2O boils at 100"), ("Use GPT-4o today", "Use GPT-4o today"), ("the l1 norm", "the l1 norm"),
               ("Length l", "Length l")]
+    slips += [("Save 50% now", "Save 5O% now"), ("Is it 10?", "Is it 1O?"), ("from 10-20", "from 1O-2O"), ("Use H2O", "Use H20")]
     bad = [c for c, s in slips if not ok_(c, s)]
+    wrong = [("Round 1 ends", "Round 1O ends"), ("It costs 70 now", "It costs 70O now"), ("Take 2 steps", "Take l2 steps"),
+             ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps")]
+    check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
+          str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))
     share, _ = q.caption_seen("Cheapest flights within k stops.", "Cheapestflights within k stops")
     check(share == 1.0, "words OCR ran together still count")
