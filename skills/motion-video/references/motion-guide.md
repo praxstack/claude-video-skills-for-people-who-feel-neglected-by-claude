@@ -48,7 +48,8 @@ parallel. Nothing reads the clock.
 ```
 
 **style**: `look` `paper` (light, warm, the default) or `ink` (dark); `brand` (top left; `false` hides it),
-`mark` (two letters in the badge), `tag` (top right), `captions: false` (no burned-in captions),
+`mark` (two letters in the badge), `tag` (top right), `captions: false` (no burned-in captions; QA's
+captions-on-screen check then reads as not applicable),
 `karaoke: false` (captions without the spoken word lit).
 
 **shots**: each starts when the voice reaches its line `at` (the first shot names the first line and starts at 0) and lasts until the

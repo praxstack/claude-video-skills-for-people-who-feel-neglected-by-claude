@@ -65,7 +65,7 @@ def sentences(text):
 async def tts():
     # one call per sentence, joined by the line's pause, so the pacing matches the film's own voice
     for i, ln in enumerate(lines):
-        pause, text = float(ln.get("pause", 0)), (ln.get("say") or ln["text"]).strip()
+        pause, text = float(ln.get("pause", 0)), (ln.get("spoken") or ln.get("say") or ln["text"]).strip()
         parts = sentences(text) if pause > 0 else [text]
         files = [os.path.join(tmp, f"v{i:03d}-{j:02d}.mp3") for j in range(len(parts))]
         for part, f in zip(parts, files):
@@ -136,7 +136,7 @@ def fit(i):
 async def say(i, rate):
     """Line i again, rate percent faster, in one call: its sentences without the added pauses."""
     ln, f = lines[i], os.path.join(tmp, f"v{i:03d}-fast.mp3")
-    await edge_tts.Communicate(ln.get("say") or ln["text"], VOICE, rate=f"+{rate}%").save(f)
+    await edge_tts.Communicate(ln.get("spoken") or ln.get("say") or ln["text"], VOICE, rate=f"+{rate}%").save(f)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f, "-ac", "1", "-ar", "48000", os.path.join(tmp, f"v{i:03d}.wav")], check=True)
     trim_tail(i)
 

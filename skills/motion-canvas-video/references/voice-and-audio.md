@@ -51,13 +51,19 @@ s". Two steps now stand between `say` and the viewer:
 
 - **spoken.py** (run by voice.py on every line, before any engine) spells out what the engines garble: decimals
   and signs ("-0.5" -> "minus zero point five"), comparisons (`>`, `<=`, `≠`), `a[i]` -> "a of i",
-  `log2(8)` -> "log base two of 8", `x/y` -> "x over y", powers, `O(...)` -> "order ...". Whatever it cannot place is
-  left alone. `python3 spoken.py "a line"` prints the spoken form and the comparison words.
+  `log2(8)` -> "log base two of 8", `x/y` and `(a + b)/2` -> "over", `->` -> "to", `=` -> "equals", powers,
+  `O(...)` -> "order ...". A dash in prose stays a dash (only `x - 1`, between numbers or single letters, is
+  "minus"), and I/O, A/B, 24/7, prices ($3.50) and versions keep their own reading. A line in another language
+  (`meta.lang`) reaches its engine as written. A `/`, `<` or `>` still left after it fails the script gate.
+  `python3 spoken.py "a line"` prints the spoken form and the comparison words.
 - **speechcheck.py** listens: it transcribes every clip in `voice/lines/` with faster-whisper (offline, CPU,
   installed on first use) and compares it word by word with the spoken form, numbers as words, so "0.5" and "zero
-  point five" match. A line fails when a number, sign or comparison word differs, or when more than a quarter of its
-  words do. It writes `voice/speech-check.json`, and the voice gate needs that report to cover the current clips and
-  words: re-run it after any re-voice (`--only id1,id2` re-hears just those).
+  point five" match. A line fails when a number, sign, comparison or "not" differs, or when more than a quarter of its
+  words do; a slip on an ordinary word that sounds like a number ("to", "for", "one of these") is only a word error.
+  It writes `voice/speech-check.json`, and the voice gate needs that report to cover the current clips and words:
+  re-run it after any re-voice (`--only id1,id2` re-hears just those). The gate judges each line again from the
+  report's evidence and the current `speech_ok`, at 0.25, whatever `--max-wer` a run used. A film in another
+  language is heard with the multilingual `small` model in that language.
 
   ```bash
   python3 $SKILL/scripts/speechcheck.py --project .

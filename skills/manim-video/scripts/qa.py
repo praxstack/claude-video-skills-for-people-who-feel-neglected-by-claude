@@ -242,24 +242,49 @@ CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole 
 
 def caption_seen(cue, seen):
     """(share of the cue's words found in the OCR text `seen`, the words not found). Words are compared in
-    spoken.words form (numbers as words, punctuation gone), each allowed an OCR slip (a ratio of CAPTION_FUZZ),
-    and a word of 3 letters or more also counts when OCR ran it into its neighbours ("cheapestflights")."""
+    spoken.words form (numbers as words, punctuation gone) and in order, each on-screen word used once: a label
+    elsewhere in the frame that shares a few words with the cue does not stand in for it. A word of 4 letters or more
+    may carry one OCR slip (a ratio of CAPTION_FUZZ) or sit inside a word OCR ran together ("cheapestflights")."""
     import difflib
     from spoken import words
     want, got = words(cue), words(seen)
-    have, joined = set(got), "".join(got)
-    missing = []
+
+    def match(w, h):
+        return w == h or (len(w) >= 4 and (w in h or difflib.SequenceMatcher(None, w, h, autojunk=False).ratio()
+                                           >= CAPTION_FUZZ))
+    missing, at = [], 0
     for w in want:
-        if w in have or (len(w) >= 3 and (w in joined or any(
-                difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ for h in have))):
+        j = next((j for j in range(at, len(got)) if match(w, got[j])), None)
+        if j is None:
+            missing.append(w)
             continue
-        missing.append(w)
+        # a run-together word may hold the next words too ("cheapestflights" holds cheapest and flights)
+        at = j if (w != got[j] and w in got[j] and not got[j].endswith(w)) else j + 1
     return (1.0 - len(missing) / len(want)) if want else 1.0, missing
 
 
-def captions_on_screen(video, tm, qa_dir=None, width=1280):
+def best_caption_read(cue, boxes):
+    """(share, missing, text) for the one or two neighbouring OCR lines that read most like the cue. A caption is
+    one or two lines of text; judging it against single lines keeps the scene's own labels from adding up to it."""
+    best = (0.0, words_of(cue), "")
+    for n in (1, 2):
+        for k in range(0, max(0, len(boxes) - n + 1)):
+            text = " ".join(boxes[k:k + n])
+            share, missing = caption_seen(cue, text)
+            if share > best[0]:
+                best = (share, missing, text)
+    return best
+
+
+def words_of(text):
+    from spoken import words
+    return words(text)
+
+
+def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30.0):
     """One row per caption cue: {start, end, at, text, share, missing, read, ok}. One OCR per cue (a second, at the
-    cue's middle, only when the first frame lacks it); frames wider than `width` are scaled down to it first."""
+    cue's middle, only when the first frame lacks it); frames wider than `width` are scaled down to it first.
+    A cue is read no later than the film's last frame (a film may end a little before its timing does)."""
     import shutil
     import tempfile
     import captions
@@ -272,32 +297,50 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280):
     from rapidocr_onnxruntime import RapidOCR
     eng = RapidOCR()
     tmp = tempfile.mkdtemp(prefix="qa-captions-")
+    last = (duration - 1.0 / max(1.0, fps)) if duration else None
 
     def read(t, k):
+        """The OCR lines of the frame at t, top to bottom ([] when no frame could be read there)."""
         f = os.path.join(tmp, f"c{k}.png")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0.0, t):.3f}", "-i", video, "-frames:v", "1",
-                        "-vf", f"scale='min({width},iw)':-2", f], check=True)
+                        "-vf", f"scale='min({width},iw)':-2", f], check=False)
+        if not os.path.isfile(f):
+            return []
         res, _ = eng(f)
-        return " ".join(str(txt) for _, txt, conf in (res or []) if float(conf) >= 0.5)
+        return [str(txt) for _, txt, conf in (res or []) if float(conf) >= 0.5]
     rows = []
     try:
         for k, (a, b, text) in enumerate(captions.cues(tm)):
             at = max(a, b - CAPTION_LEAD)
-            seen = read(at, k)
-            share, missing = caption_seen(text, seen)
+            if last is not None:
+                at = max(0.0, min(at, last))
+            boxes = read(at, k)
+            share, missing, seen = best_caption_read(text, boxes)
             if share < CAPTION_SHARE and b - a > 0.6:  # a fade or a late swap at the end: look once more, mid-cue
-                mid = (a + b) / 2
-                seen2 = read(mid, f"{k}m")
-                share2, missing2 = caption_seen(text, seen2)
+                mid = (a + b) / 2 if last is None else min((a + b) / 2, last)
+                boxes2 = read(mid, f"{k}m")
+                share2, missing2, seen2 = best_caption_read(text, boxes2)
                 if share2 > share:
-                    at, seen, share, missing = mid, seen2, share2, missing2
+                    at, boxes, share, missing, seen = mid, boxes2, share2, missing2, seen2
             rows.append({"start": round(a, 3), "end": round(b, 3), "at": round(at, 3), "text": text,
-                         "share": round(share, 2), "missing": missing, "read": seen[:400], "ok": share >= CAPTION_SHARE})
+                         "share": round(share, 2), "missing": missing,
+                         "read": (" | ".join(boxes) if boxes else "(no frame could be read here)")[:400],
+                         "ok": share >= CAPTION_SHARE})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if qa_dir:
         json.dump(rows, open(os.path.join(qa_dir, "captions-on-screen.json"), "w"), indent=1, ensure_ascii=False)
     return rows
+
+
+def captions_off(root):
+    """Why this film draws no captions, when it says so itself (motion-video's style.captions: false), else None."""
+    try:
+        film = json.load(open(os.path.join(root, "source", "film.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    style = film.get("style") if isinstance(film, dict) else None
+    return "source/film.json sets style.captions to false" if isinstance(style, dict) and style.get("captions") is False else None
 
 
 def main():
@@ -376,15 +419,19 @@ def main():
     else:
         check("moving-text", False, "skipped (--skip-moving-text): run the full check before the qa gate")
         checks[-1]["skipped"] = True  # a check that never ran cannot be waived
-    if not a.skip_captions:
+    off = captions_off(root)
+    if off:
+        check("captions-on-screen", True, f"not applicable: {off} (no captions are drawn)")
+    elif not a.skip_captions:
         print("  .. captions-on-screen: reading each caption cue off the film", flush=True)
-        rows = captions_on_screen(video, tm, qa)
+        rows = captions_on_screen(video, tm, qa, duration=p["duration"], fps=p["fps"] or 30.0)
         gone = [r for r in rows if not r["ok"]]
         check("captions-on-screen", rows and not gone,
               (f"{len(rows) - len(gone)}/{len(rows)} caption cues are on screen while they are due"
-               f" (>= {CAPTION_SHARE:.0%} of their words read; qa/captions-on-screen.json)" if rows else
+               f" (>= {CAPTION_SHARE:.0%} of their words read in order; qa/captions-on-screen.json)" if rows else
                "timing.json has no captions to show")
               + ("; missing: " + "; ".join(f"{r['at']:.1f}s \"{r['text'][:40]}\" ({r['share']:.0%})" for r in gone[:6])
+                 + ". A film that rightly shows no captions: --waive captions-on-screen=\"<why>\""
                  if gone else ""))
     else:
         check("captions-on-screen", False, "skipped (--skip-captions): run the full check before the qa gate")

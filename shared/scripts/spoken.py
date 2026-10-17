@@ -11,10 +11,17 @@ and fails the line if the voice said something else.
   spoken("b = -0.5")       -> "b equals minus zero point five"
   spoken("a[1] to a[6]")   -> "a of 1 to a of 6"
   spoken("log2(8) + 1")    -> "log base two of 8 plus 1"
-  spoken("1/3 of x²")      -> "1 over 3 of x squared"
+  spoken("(a + b)/2")      -> "(a plus b) over 2"
+  spoken("key -> value")   -> "key to value"
 
-words(text) is the comparison form speechcheck.py and the script gate use: lower case, numbers as words,
-no punctuation, so "0.5" and "zero point five" and "Zero point five." are the same three words.
+What it leaves alone: a dash in prose ("the trick - and it is a good one - is"), versions (v1.0.0), prices ($3.50)
+and every line in a language other than English (meta.lang): those engines read their own numbers. I/O, A/B and
+24/7 are read as names, not division, and an HTML tag <video> as "video". A "/", "<" or ">" still left over fails the script gate.
+
+tokens(text) / words(text) are the comparison form speechcheck.py, the script gate and QA use: lower case, numbers
+as words, no punctuation, so "0.5", "zero point five" and "Zero point five." are the same three words. tokens()
+also marks the words a number error is made of (numbers, signs, comparisons, "not"), so a slip on "want to" is a
+plain word error while "zero five" for "zero point five" is a number error.
 
 Usage:
   python3 spoken.py "text"            print the spoken form and the comparison words
@@ -65,22 +72,52 @@ def decimal_words(m):
     return f"{out} point {' '.join(DIGIT[int(c)] for c in frac)}"
 
 
-# a decimal that is not part of a dotted chain (1.0.0, 192.168.0.1) or a longer word (v1.5 stays "v1.5")
-DECIMAL = re.compile(r"(?<![\w.])([-−]?)(\d+)\.(\d+)(?![\d.]\d|\w)")
+# a decimal that is not part of a dotted chain (1.0.0, 192.168.0.1), a longer word (v1.5 stays "v1.5") or a price
+# ($3.50: engines read currency themselves); a unit may follow it (0.5s, 2.5x)
+DECIMAL = re.compile(r"(?<![\w.$£€¥])([-−]?)(\d+)\.(\d+)(?!\.?\d)")
 # a minus written straight onto a number: "-3", "(−2", "= -1"; not a hyphen in "x-1" or "2-3 times"
 NEG = re.compile(r"(?:(?<=^)|(?<=[\s(=,\[]))[-−](?=\d)")
+# a minus written straight onto a letter: "e −s" (the minus sign is only ever maths), "= -x", "(-b"; not "x-axis"
+NEG_LETTER = re.compile(r"−(?=[A-Za-z(])|(?:(?<=^)|(?<=[\s(=,\[]))-(?=[A-Za-z]\b|\()")
+# a spaced dash is "minus" only between a number or single letter and another: "x - 1", "(a + b) - c";
+# in prose ("the trick - and it is a good one - is") it stays a dash, which the engine reads as a pause
+SPACED_MINUS = re.compile(r"((?<![\w.])(?:\d+(?:\.\d+)?|[A-Za-z])|\))\s+[-−]\s+(?=[-−]?\d|[A-Za-z]\b|\()")
+# slashes that are not division
+SLASH_WORDS = [(r"\bI/O\b", "I O"), (r"\bA/B\b", "A B"), (r"\b24/7\b", "24 7"), (r"\b[nN]/[aA]\b", "N A"),
+               (r"\band/or\b", "and or"), (r"\bw/o\b", "without")]
+UNIT_PER = re.compile(r"\b(k?m|cm|mm|kg|g|[KMGT]?B|bits?|bytes?|frames?|ops|req|tokens?|words?)\s*/\s*"
+                      r"(s|sec|h|hr|min|ms|day)\b")
+ARROWS = [("->", " to "), ("=>", " so "), ("<-", " from ")]
 
 
-def spoken(text):
-    """The words the voice engine should read for `text` (see the module docstring)."""
+def english(lang):
+    """The rules here are English words; another language's narration is left to its own engine."""
+    return not lang or str(lang).lower().startswith("en")
+
+
+def spoken(text, lang=None):
+    """The words the voice engine should read for `text` (see the module docstring). `lang` is the narration's
+    Kokoro language (meta.lang); a non-English line is returned as written."""
     t = str(text)
+    if not english(lang):
+        return t
+    for a, b in SLASH_WORDS:
+        t = re.sub(a, b, t)
+    t = re.sub(r"<(/?)([A-Za-z][\w-]*)>", r"\2", t)                             # an HTML tag <video> is its name
+    t = t.replace("<<", " shifted left by ").replace(">>", " shifted right by ")
+    for a, b in ARROWS:
+        t = t.replace(a, b)
+    t = re.sub(r"\blog2\s*\(([^()]+)\)", r"log base two of \1", t)
     t = re.sub(r"\blog2\s*\(", "log base two of (", t)
     t = re.sub(r"\blog2\b", "log base two", t)
     t = re.sub(r"\bO\(((?:[^()]|\([^()]*\))*)\)", lambda m: "order " + m.group(1), t)  # O(log n), O(n^(k+1))
-    t = re.sub(r"(\b[A-Za-z]\w*)\[([^\[\]]+)\]", r"\1 of \2", t)              # a[i] -> a of i
-    t = re.sub(r"(?<=[\w)])\s*\.\.(?=\s*[\w(-])(?!\.)", " to ", t)              # 0..7 -> 0 to 7 (an ellipsis stays)
-    t = DECIMAL.sub(decimal_words, t)
+    for _ in range(3):                                                          # a[i] -> a of i; dp[i][j] too
+        t = re.sub(r"(\b[A-Za-z]\w*|\))\[([^\[\]]+)\]", r"\1 of \2", t)
+    t = re.sub(r"(?<![\w.])(\d+|[A-Za-z])\.\.(?=[-−]?\d|[A-Za-z]\b)", r"\1 to ", t)  # 0..7 -> 0 to 7
+    t = SPACED_MINUS.sub(r"\1 minus ", t)
+    t = DECIMAL.sub(lambda m: decimal_words(m) + " ", t)
     t = NEG.sub("minus ", t)
+    t = NEG_LETTER.sub("minus ", t)
     for a, b in SUPER_WORD.items():
         t = t.replace(a, b)
     t = re.sub(r"\^\(([^()]*)\)", r" to the power \1 ", t)                        # e^(x+1)
@@ -92,32 +129,81 @@ def spoken(text):
         t = t.replace(a, b)
     t = re.sub(r"(?<=\S)\s*>\s*(?=\S)", " is greater than ", t)
     t = re.sub(r"(?<=\S)\s*<\s*(?=\S)", " is less than ", t)
-    # a slash between numbers or single letters is "over" (1/3, x/y); words with a slash (and/or) keep theirs
-    t = re.sub(r"(?<![\w/])(\d+|[A-Za-z]|\))\s*/\s*(\d+|[A-Za-z]\b|\()", r"\1 over \2", t)
+    t = UNIT_PER.sub(r"\1 per \2", t)                                           # m/s -> m per s
+    # a slash between numbers, single letters or brackets is "over" (1/3, x/y, (a + b)/2); words keep theirs
+    t = re.sub(r"(?<![\w/])(\d+|[A-Za-z])\s*/\s*(?=\d|[A-Za-z]\b|\()", r"\1 over ", t)
+    t = re.sub(r"\)\s*/\s*(?=[\w(])", ") over ", t)
+    t = re.sub(r"(?<=[\w)\]])\s*=\s*(?=[\w(−-])", " equals ", t)
     t = re.sub(r"(?<=[\w)])\s*\+\s*(?=[\w(−-])", " plus ", t)
-    t = re.sub(r"(?<=[\w)])\s+[-−]\s+(?=[\w(])", " minus ", t)                # a - b, with spaces round it
     t = re.sub(r"(?<=\d)\s*%", " percent", t)
     t = re.sub(r"(?<=\d)\s*°", " degrees", t)
-    return re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s+", " ", t).strip()
+    return re.sub(r"\s+([.,;:!?])", r"\1", t)
 
 
 HOMOPHONE = {"to": "two", "too": "two", "for": "four", "won": "one", "ate": "eight", "oh": "zero", "nought": "zero"}
+ORDINAL = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth",
+           "twelve": "twelfth"}
+SCALE_WORDS = {"hundred", "thousand", "million", "billion", "trillion"}
+# words whose loss or change alters the maths: a diff touching one is a number error, whatever the WER
+NUMBER_WORDS = (set(DIGIT[:1] + DIGIT[2:] + TEENS + TENS[2:]) | SCALE_WORDS
+                | {"half", "quarter", "squared", "cubed", "greater", "less", "least", "most", "not", "equal", "equals",
+                   "minus", "plus", "times", "percent", "power", "positive", "negative", "infinity"})
+# words that are maths only next to a number: "zero point five", "1 over 3", "one thousand" (not "key point",
+# "move over", "each one of these")
+NEAR_NUMBER = {"one", "point", "over"}
+MARK = "ŉ"  # a letter no English text has, tagging words made from digits (they are numbers, whatever they spell)
 
 
-def words(text):
-    """Comparison form: spoken, lower case, every number as words, punctuation gone, homophones of digits folded."""
-    t = spoken(text).lower()
-    t = re.sub(r"(?<=\d)\s*[-\u2013]\s*(?=\d)", " to ", t)                         # whisper writes "2 to 7" as 2-7
-    t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)                                   # 1,000,000
-    t = re.sub(r"\d+", lambda m: " " + (number_words(int(m.group())) if len(m.group()) <= 15
-                                        else " ".join(DIGIT[int(c)] for c in m.group())) + " ", t)
-    t = t.replace("=", " equals ").replace("-", " ")
+def ordinal_words(n):
+    w = number_words(n).split()
+    last = w[-1]
+    w[-1] = ORDINAL.get(last) or (last[:-1] + "ieth" if last.endswith("y") else last + "th")
+    return " ".join(w)
+
+
+def tokens(text, lang=None):
+    """[(word, is_number)] in comparison form: spoken, lower case, every number as words, punctuation gone,
+    homophones of digits folded ("to" heard for "2"). is_number marks the words a number error is made of."""
+    eng = english(lang)
+    t = spoken(text, lang).lower()
+    if eng:
+        t = re.sub(r"(?<=\d)\s*[-–]\s*(?=\d)", " to ", t)                     # whisper writes "2 to 7" as 2-7
+        t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)                               # 1,000,000
+        t = re.sub(r"(\d+)(st|nd|rd|th)\b", lambda m: " ".join(MARK + w for w in ordinal_words(int(m.group(1))).split()), t)
+        t = re.sub(r"(?<![\d.])(\d+)\.(\d+)(?![.\d])", lambda m: f"{m.group(1)} point {' '.join(m.group(2))}", t)
+        t = re.sub(r"\d+", lambda m: " " + " ".join(MARK + w for w in (
+            number_words(int(m.group())) if len(m.group()) <= 15 else " ".join(DIGIT[int(c)] for c in m.group())
+        ).split()) + " ", t)
+        t = t.replace("=", " equals ")
+    else:
+        t = re.sub(r"\d+", lambda m: f" {MARK}{m.group()} ", t)
+    t = t.replace("-", " ")
     t = re.sub(r"[^\w\s]", " ", t)
-    return [HOMOPHONE.get(w, w) for w in t.split()]
+    raw = t.split()
+    out = []
+    for k, w in enumerate(raw):
+        num = w.startswith(MARK)
+        w = w.lstrip(MARK)
+        if eng:
+            nxt = raw[k + 1].lstrip(MARK) if k + 1 < len(raw) else ""
+            if w == "a" and nxt in SCALE_WORDS:
+                w = "one"                                                       # "a million" is "1 million"
+            elif not num:
+                w = HOMOPHONE.get(w, w)
+            num = num or w in NUMBER_WORDS and raw[k] == w  # a folded homophone ("to") is not a number
+        out.append([w, num])
+    if eng:  # "point", "over", "one" are numbers when a number stands next to them
+        for k, (w, num) in enumerate(out):
+            if not num and w in NEAR_NUMBER and any(0 <= j < len(out) and out[j][1] and out[j][0] not in NEAR_NUMBER
+                                                    for j in (k - 1, k + 1)):
+                out[k][1] = True
+    return [(w, n) for w, n in out]
 
 
-NUMBER_WORDS = set(DIGIT + TEENS + TENS[2:] + ["hundred", "thousand", "million", "billion", "trillion", "point",
-                                              "minus", "over", "squared", "cubed", "greater", "less", "half", "quarter"])
+def words(text, lang=None):
+    """Comparison form (see tokens): the words alone."""
+    return [w for w, _ in tokens(text, lang)]
 
 
 if __name__ == "__main__":

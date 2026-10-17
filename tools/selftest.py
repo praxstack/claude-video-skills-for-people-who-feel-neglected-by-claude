@@ -1517,9 +1517,18 @@ def test_spoken(tmp):
     print("spoken form")
     sp = load("spoken")
     for text, want in (("0.5", "zero point five"), ("y > 0.5", "y is greater than zero point five"),
-                       ("-0.5", "minus zero point five"), ("b = -0.5.", "b = minus zero point five."), ("a[1]", "a of 1"),
-                       ("log2(8)", "log base two of (8)"), ("1/3", "1 over 3"), ("v1.0.0", "v1.0.0"), ("and/or", "and/or"),
-                       ("O(n^(k+1))", "order n to the power k plus 1"), ("O(log n)", "order log n")):
+                       ("-0.5", "minus zero point five"), ("b = -0.5.", "b equals minus zero point five."), ("a[1]", "a of 1"),
+                       ("log2(8)", "log base two of 8"), ("1/3", "1 over 3"), ("v1.0.0", "v1.0.0"), ("and/or", "and or"),
+                       ("O(n^(k+1))", "order n to the power k plus 1"), ("O(log n)", "order log n"),
+                       # prose keeps its dashes and arrows read as words, not maths (review of PR 13)
+                       ("The trick - and it's a good one - is simple", "The trick - and it's a good one - is simple"),
+                       ("Map each key -> its value", "Map each key to its value"), ("x - 1", "x minus 1"),
+                       ("Use the <video> tag", "Use the video tag"), ("1 << 3", "1 shifted left by 3"),
+                       ("Disk I/O", "Disk I O"), ("24/7", "24 7"), ("5 m/s", "5 m per s"),
+                       ("(a + b)/2", "(a plus b) over 2"), ("1 / (1 + e −s)", "1 over (1 plus e minus s)"),
+                       ("It takes 0.5s", "It takes zero point five s"), ("$3.50", "$3.50"), ("dp[i][j]", "dp of i of j"),
+                       ("wait.. what", "wait.. what"), ("0..7", "0 to 7"), ("is 0.5.", "is zero point five."),
+                       ("-16 LUFS", "minus 16 LUFS"), ("x-axis", "x-axis")):
         got = sp.spoken(text)
         check(got == want, f"spoken({text!r}) is {want!r}", f"got {got!r}")
     check(sp.words("0.5") == sp.words("zero point five") == sp.words("Zero point five.") == ["zero", "point", "five"],
@@ -1528,6 +1537,9 @@ def test_spoken(tmp):
           str(sp.words("items 2-7")))
     check(sp.words("log2(8)") == ["log", "base", "two", "of", "eight"] and sp.words("a[i]") == ["a", "of", "i"],
           "words() gives the comparison form of what the voice reads")
+    check(sp.words("The 1st element") == sp.words("The first element") and sp.words("a million") == sp.words("1 million")
+          and sp.words("2.5 times") == ["two", "point", "five", "times"], "ordinals, 'a million' and written decimals compare as said")
+    check(sp.spoken("La media es 0.5", "es") == "La media es 0.5", "a line in another language reaches its engine as written")
 
 
 def speech_report(pr, ok=True, skip_ids=()):
@@ -1572,6 +1584,12 @@ def test_speechcheck(tmp):
           str((wer, nums, diff)))
     wer, nums, _ = sc_.compare("s > 0", "s zero")
     check(bool(nums), "a dropped 'greater than' is a number error")
+    for said, heard in (("x ≤ 5", "x is at least 5"), ("It is not sorted.", "It is sorted."), ("It takes 0.5s", "It takes 0 5s"),
+                        ("(a + b)/2", "A plus B slash 2.")):
+        check(bool(sc_.compare(said, heard)[1]), f"{heard!r} for {said!r} is a number error")
+    for said, heard in (("I want to see it", "I wanna see it"), ("Each one of these", "Each of these"), ("the key point", "the key thing"),
+                        ("move over", "move"), ("a million", "1 million"), ("The 1st element", "The first element")):
+        check(not sc_.compare(said, heard)[1], f"{heard!r} for {said!r} is not a number error (a plain word slip at most)")
     v, pr = voiced_project(tmp, "speech-gate", ["The bias is -0.5.", "y > 0.5 means yes.", "Items 2 to 7."])
     g = v.gate_voice(pr)
     check(failed(g, "every line was listened to"), "the voice gate fails without voice/speech-check.json")
@@ -1591,6 +1609,43 @@ def test_speechcheck(tmp):
     sc["lines"][0]["say"] = "The bias is -0.25."  # the words changed: the clip's check is for other words
     json.dump(sc, open(pr.p("script.json"), "w"))
     check(failed(v.gate_voice(pr), "every current clip was listened to"), "a speech check of other words than the line's fails")
+    sc["lines"][0]["say"] = "The bias is -0.5."
+    json.dump(sc, open(pr.p("script.json"), "w"))
+    speech_report(pr)
+    rep = json.load(open(pr.p("voice", "speech-check.json")))
+    rep["lines"][1].update(wer=0.6, ok=True)  # a run with --max-wer 1.0 called it fine
+    json.dump(rep, open(pr.p("voice", "speech-check.json"), "w"))
+    check(failed(v.gate_voice(pr), "every line says what the script says"),
+          "the voice gate judges each line from its evidence, not the report's own ok (a looser --max-wer)")
+    sc["lines"][1]["speech_ok"] = "whisper hears 'y' as 'why'; the clip says y"
+    json.dump(sc, open(pr.p("script.json"), "w"))
+    check(not failed(v.gate_voice(pr), "every line says what the script says"), "speech_ok in the current script excuses the line")
+    sc["lines"][1]["speech_ok"] = True
+    json.dump(sc, open(pr.p("script.json"), "w"))
+    check(failed(v.gate_voice(pr), "every line says what the script says"), "speech_ok: true is no reason")
+
+
+def test_examples_teach(tmp):
+    print("bundled examples pass the teaching checks")
+    v = load("vstate")
+    dirs = [os.path.join(ROOT, "examples", d) for d in sorted(os.listdir(os.path.join(ROOT, "examples")))]
+    mv = os.path.join(ROOT, "skills", "motion-video", "assets", "examples")
+    dirs += [os.path.join(mv, d) for d in sorted(os.listdir(mv))]
+    for d in dirs:
+        sp = next((os.path.join(d, f) for f in ("script.json", "script.template.json") if os.path.isfile(os.path.join(d, f))), None)
+        if not sp:
+            continue
+        sc = json.load(open(sp, encoding="utf-8"))
+        g = v.Gate("script")
+        v.teaching_lines(g, [ln for ln in sc.get("lines", []) if isinstance(ln, dict)], (sc.get("meta") or {}).get("lang"))
+        bad = [m for st, m, _ in g.items if st == "FAIL"]
+        check(not bad, f"{os.path.relpath(d, ROOT)}: captions, click wording and `show` pass", "; ".join(bad)[:300])
+        if os.path.isfile(os.path.join(d, "brief.md")):
+            _, pr = make_project(tmp, "brief-" + os.path.relpath(d, ROOT).replace(os.sep, "-"))
+            shutil.copy(os.path.join(d, "brief.md"), pr.p("brief.md"))
+            gb = v.gate_brief(pr)
+            bad = [m for st, m, _ in gb.items if st == "FAIL" and ("One idea" in m or "Picture first" in m or "one idea" in m)]
+            check(not bad, f"{os.path.relpath(d, ROOT)}: brief names its one idea and picture", "; ".join(bad)[:300])
 
 
 def test_teaching_gates(tmp):
@@ -1623,19 +1678,35 @@ def test_teaching_gates(tmp):
           "'Try it with the slider' fails the script gate; drag as a force does not")
     clicks[0] = line(0, "Watch the curve as k grows.")
     check(not failed(script(clicks), "nothing asks the viewer to click"), "the film saying what it does itself passes")
-    for text in ("Click the button to run it.", "Now drag the point to the right.", "You can scroll down to see more.",
-                 "Hover over a node to see its cost.", "Press play.", "Type in your own numbers.", "Tap any cell to see its sum.",
-                 "As you drag the slider, the curve bends.", "Use the slider below.", "Go ahead and click on any city."):
+    for text in ("Click the button to run it.", "Now drag the slider to the right.", "You can drag the point to the right.",
+                 "You can scroll down to see more.", "Hover over a node to see its cost.", "Press play.", "Type in your own numbers.",
+                 "Tap any cell to see its sum.", "As you drag the slider, the curve bends.", "Use the slider below.",
+                 "Go ahead and click on any city.", "Hit the button.", "Toggle the checkbox.", "Feel free to drag the slider.",
+                 "Mouse over a cell.", "To see more, click the node.", "Click Run.", "Tap Next."):
         check(v.viewer_clicks(text), f"{text!r} is caught as an instruction to click")
     for text in ("Drag slows the ball down.", "Air drag grows with speed.", "If you drag a box across the floor, friction pushes back.",
                  "The drone hovers above the field.", "The lock clicks shut.", "Brute force would try every route.",
                  "Let's try it on example one.", "Each key press adds one.", "Drag and lift both depend on speed.",
                  "Press the dough flat.", "Move the left pointer one cell right.", "Push the node onto the stack.",
                  "Slide the window one step.", "A sliding window keeps the sum.", "Try to guess before the answer appears.",
-                 "The printing press changed everything.", "You can see the pointer move."):
+                 "The printing press changed everything.", "You can see the pointer move.",
+                 "Try it yourself: what is the cheapest route?", "Now try it again with five elements.",
+                 "Drag each point toward its nearest centroid.", "Type a number into the calculator.",
+                 "Hover your hand over the pan to feel the heat.", "Scroll through the array one cell at a time.",
+                 "If you click your fingers, sound travels outward.", "Press any key on a piano and the string vibrates.",
+                 "Tap water is safe to drink.", "So, select the smallest edge."):
         check(not v.viewer_clicks(text), f"{text!r} is not an instruction to click", str(v.viewer_clicks(text)))
-    walk = [line(0, "Click Settings, then Deploy.", ui_ok="a walkthrough of the viewer's own dashboard"), line(1, "Done."), line(2, "Next.")]
+    walk = [line(0, "Click Settings, then Deploy."), line(1, "Done."), line(2, "Next.")]
+    check(failed(script(walk), "nothing asks the viewer to click"), "'Click Settings' (a named button) is caught")
+    walk[0]["ui_ok"] = True
+    check(failed(script(walk), "nothing asks the viewer to click"), "ui_ok: true is no reason")
+    walk[0]["ui_ok"] = "a walkthrough of the viewer's own dashboard"
     check(not failed(script(walk), "nothing asks the viewer to click"), "ui_ok with a reason excuses a walkthrough line")
+    flip = [line(0, "The route is valid.", "The route is not valid."), line(1, "y is greater than zero.", "y is less than zero."),
+            line(2, "The route isn't valid.", "The route is not valid.")]
+    g = script(flip)
+    check(failed(g, "keeps the voice's negations") and "l0:" in str(g.items) and "l1:" in str(g.items) and "l2:" not in str(g.items),
+          "a caption that drops a 'not' or swaps greater for less fails; isn't for is not passes", str(g.items)[-400:])
     base = [line(i, f"Line {i} says something new.") for i in range(6)]
     g = script(base)
     check(not failed(g, "what moves") and not failed(g, "in a row") and not failed(g, "a third of the film"),
@@ -1696,6 +1767,12 @@ def test_captions_on_screen(tmp):
     check(0.6 <= share < 1.0 and "cities" in missing, "a caption clipped to its first line is partly read, the rest listed")
     share, _ = q.caption_seen("Round 1 reaches city 3 for 700.", "LeetCode 787 · C++")
     check(share < 0.6, "other text on screen is not the caption")
+    labels = ["Round 1", "city 0..3", "100", "200", "700", "stops", "k = 1", "LeetCode 787"]
+    check(all(q.best_caption_read(c, labels)[0] < 0.6 for c in ("Round 1 reaches city 3 for 700.", "Then the price to city 2 drops to 200.",
+                                                                "The answer is 700 with one stop.")),
+          "a frame of scene labels that share a few words with the caption does not count as the caption")
+    share, _ = q.caption_seen("The node moves from the left node to the right node", "The node moves")
+    check(share < 0.6, "one on-screen word does not stand in for every time the caption repeats it")
     vs = load("vstate")
     check("captions-on-screen" in vs.QA_HARD_CHECKS, "the qa gate requires the captions-on-screen check")
     if not have(exe="ffmpeg"):
@@ -1723,6 +1800,11 @@ def test_captions_on_screen(tmp):
     rows = q.captions_on_screen(burned, tm, proj) if r.returncode == 0 else []
     check(len(rows) == 3 and all(r["ok"] for r in rows) and os.path.isfile(os.path.join(proj, "captions-on-screen.json")),
           "the same film with captions burned by captions.py --burn passes every cue", json.dumps(rows)[:400] + r.stderr[-200:])
+    short = os.path.join(proj, "build", "short.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", burned, "-t", "5.4", "-c", "copy", short], check=True)
+    rows = q.captions_on_screen(short, tm, duration=5.4, fps=30.0)
+    check(len(rows) == 3 and all(r["at"] <= 5.4 for r in rows), "a film that ends before its timing is read up to its last frame, no crash",
+          json.dumps(rows)[:300])
 
 
 def test_footage(tmp):
@@ -1751,7 +1833,7 @@ def main():
                   test_captions, test_voice_cache, test_packaging, test_deliver_folder, test_voice_swap,
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
-                  test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_teaching_gates,
+                  test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_examples_teach, test_teaching_gates,
                   test_captions_on_screen):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)

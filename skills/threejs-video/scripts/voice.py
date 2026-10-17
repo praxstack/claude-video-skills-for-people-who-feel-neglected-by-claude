@@ -30,7 +30,8 @@ Outputs:
   voice/lines/<id>.wav    one clip per line (24 kHz mono, silence trimmed, cached by text+voice)
   voice/narration.wav     every clip placed at its time (what the final mix uses)
   timing.json             {total, chapters, scenes, lines:[{id,start,voiceAt,voiceDur,think,end,dur,chapter,cap,say}]}
-  timeline.json           deliverable: [{id,start,dur,chapter,text,say,pause,voiceDur,think}] (used by edge_voice_swap.py)
+  timeline.json           deliverable: [{id,start,dur,chapter,text,say,spoken?,pause,voiceDur,think}] (edge_voice_swap.py
+                          reads `spoken` when present, so a swapped voice says numbers the same way)
   each --emit target      the same timing as .json / .js (window.TIMING) / .ts / .mjs / .py, stamped with its hash
 """
 import argparse
@@ -349,6 +350,7 @@ def pick_engine(want, voice, speed, model_dir, allow_robotic, lang=None):
 # ----------------------------------------------------------------------------- timing
 def build_timing(script, durs, a):
     meta, lines = script["meta"], script["lines"]
+    lang = getattr(a, "lang", None) or meta.get("lang")
     chapters = meta.get("chapters", [])
     t = float(meta.get("intro_lead", a.intro_lead))
     out, prev_ch = [], None
@@ -384,7 +386,7 @@ def build_timing(script, durs, a):
                     "think": think, "end": round(t + slot, 3), "dur": round(slot, 3),
                     "cap": ln["cap"], "say": ln["say"], **({"tag": ln["tag"]} if "tag" in ln else {}),
                     # what the engine was given, when spoken.py changed it (the hash of an unchanged film stays put)
-                    **({"spoken": spoken(ln["say"])} if spoken(ln["say"]) != ln["say"] else {})})
+                    **({"spoken": spoken(ln["say"], lang)} if spoken(ln["say"], lang) != ln["say"] else {})})
         t += slot
         prev_ch = ch
     total = round(t + float(meta.get("outro_tail", a.outro_tail)), 3)
@@ -538,7 +540,7 @@ def main():
     durs, clips, made = {}, {}, {}
     for ln in script["lines"]:
         p = os.path.join(cache, f"{ln['id']}.wav")
-        sp = spoken(ln["say"])  # numbers and symbols spelled out the way a teacher says them (spoken.py)
+        sp = spoken(ln["say"], lang)  # numbers and symbols spelled out the way a teacher says them (spoken.py)
         keyf = p + ".key"
         robotic_ok = True
         k = read_key(keyf) if os.path.exists(p) else None
@@ -615,7 +617,8 @@ def main():
     chapters = meta.get("chapters", [])
     tl = [{"id": ln["id"], "start": ln["voiceAt"], "dur": round(ln["end"] - ln["voiceAt"], 3),
            "chapter": chapters[ln["chapter"]] if ln["chapter"] < len(chapters) else ln["chapter"],
-           "text": ln["cap"], "say": ln["say"], "pause": pause, "voiceDur": ln["voiceDur"], "think": ln["think"]} for ln in timing["lines"]]
+           "text": ln["cap"], "say": ln["say"], **({"spoken": ln["spoken"]} if "spoken" in ln else {}),
+           "pause": pause, "voiceDur": ln["voiceDur"], "think": ln["think"]} for ln in timing["lines"]]
     write_if_changed(os.path.join(root, "timeline.json"), json.dumps(tl, ensure_ascii=False, indent=1))
     for e in a.emit:
         emit(os.path.join(root, e) if not os.path.isabs(e) else e, timing, h)

@@ -25,10 +25,40 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402
-from spoken import NUMBER_WORDS, spoken, words  # noqa: E402
+from spoken import english, spoken, tokens  # noqa: E402
 
 PINS = {"faster-whisper": "faster-whisper==1.2.1", "soundfile": "soundfile==0.14.0", "numpy": "numpy>=1.24"}
 REPORT = os.path.join("voice", "speech-check.json")
+MAX_WER = 0.25  # the voice gate holds every line to this, whatever --max-wer a run was given
+# Kokoro language -> whisper language
+WHISPER_LANG = {"es": "es", "fr-fr": "fr", "it": "it", "pt-br": "pt", "ja": "ja", "cmn": "zh", "hi": "hi"}
+
+
+def film_lang(root, script):
+    """The language the clips were voiced in: what voice.py recorded in the clips' keys (it honours --lang), else
+    meta.lang. None means English."""
+    for ln in script.get("lines", []):
+        if isinstance(ln, dict):
+            try:
+                k = json.load(open(os.path.join(root, "voice", "lines", f"{ln.get('id')}.wav.key"), encoding="utf-8"))
+                if isinstance(k, dict) and "lang" in k:
+                    return k["lang"]
+            except (OSError, ValueError):
+                pass
+            break
+    meta = script.get("meta") if isinstance(script.get("meta"), dict) else {}
+    return meta.get("lang")
+
+
+def line_ok(row, ln):
+    """Whether a report row passes, decided from its evidence (number errors, WER) and the line's current
+    `speech_ok`, never from the row's own `ok` (a run with a looser --max-wer or a dropped excuse would carry over)."""
+    excuse = str(ln.get("speech_ok") or "").strip() if isinstance(ln.get("speech_ok"), str) else ""
+    try:
+        clean = not row.get("number_errors") and float(row.get("wer", 1)) <= MAX_WER
+    except (TypeError, ValueError):
+        clean = False
+    return clean or bool(excuse), excuse
 
 
 def sha_file(path):
@@ -39,10 +69,12 @@ def sha_file(path):
     return h.hexdigest()[:16]
 
 
-def compare(expected, heard):
+def compare(expected, heard, lang=None):
     """Word-level diff of two texts in comparison form. Returns (wer, number_errors, diff) where diff lists the
-    differing spans as 'said X, heard Y'."""
-    a, b = words(expected), words(heard)
+    differing spans as 'said X, heard Y'. A span is a number error when a number, sign or comparison word sits in it
+    on either side (spoken.tokens marks them; "to" heard as "wanna" is not one, "zero point five" as "zero five" is)."""
+    ta, tb = tokens(expected, lang), tokens(heard, lang)
+    a, b = [w for w, _ in ta], [w for w, _ in tb]
     sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
     errs, nums, diff = 0, [], []
     for op, i1, i2, j1, j2 in sm.get_opcodes():
@@ -51,12 +83,12 @@ def compare(expected, heard):
         errs += max(i2 - i1, j2 - j1)
         want, got = " ".join(a[i1:i2]), " ".join(b[j1:j2])
         diff.append(f"said '{want}', heard '{got}'")
-        if any(w in NUMBER_WORDS for w in a[i1:i2] + b[j1:j2]):
+        if any(n for _, n in ta[i1:i2] + tb[j1:j2]):
             nums.append(f"'{want}' heard as '{got}'")
     return (errs / max(1, len(a))), nums, diff
 
 
-def transcribe_all(paths, model_name):
+def transcribe_all(paths, model_name, lang=None):
     np = pydeps.need("numpy", PINS["numpy"])
     sf = pydeps.need("soundfile", PINS["soundfile"])
     pydeps.need("faster_whisper", PINS["faster-whisper"])
@@ -70,7 +102,8 @@ def transcribe_all(paths, model_name):
         if sr != 16000:  # whisper wants 16 kHz; linear resampling is plenty for recognition
             n = int(round(len(x) * 16000 / sr))
             x = np.interp(np.arange(n) * sr / 16000, np.arange(len(x)), x).astype(np.float32)
-        segs, _ = model.transcribe(x, language="en", beam_size=5, condition_on_previous_text=False,
+        code = "en" if english(lang) else WHISPER_LANG.get(str(lang).lower(), str(lang).split("-")[0].lower())
+        segs, _ = model.transcribe(x, language=code, beam_size=5, condition_on_previous_text=False,
                                    without_timestamps=True)
         out[key] = " ".join(s.text.strip() for s in segs).strip()
     return out
@@ -79,13 +112,19 @@ def transcribe_all(paths, model_name):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
-    ap.add_argument("--model", default="base.en", help="faster-whisper model (tiny.en, base.en, small.en ...)")
-    ap.add_argument("--max-wer", type=float, default=0.25)
+    ap.add_argument("--model", default=None, help="faster-whisper model (tiny.en, base.en, small.en ...; default "
+                    "base.en, or the multilingual small for a film in another language)")
+    ap.add_argument("--max-wer", type=float, default=MAX_WER, help="a looser value only reports: the voice gate holds "
+                    f"every line to {MAX_WER}")
     ap.add_argument("--only", default="", help="comma-separated line ids (the rest keep their earlier result)")
     a = ap.parse_args()
     root = os.path.abspath(a.project)
     script = json.load(open(os.path.join(root, "script.json"), encoding="utf-8"))
     lines = [ln for ln in script.get("lines", []) if isinstance(ln, dict)]
+    lang = film_lang(root, script)
+    model = a.model or ("base.en" if english(lang) else "small")
+    if not english(lang) and model.endswith(".en"):
+        sys.exit(f"the film is narrated in {lang}: an English-only model ({model}) cannot hear it; use small or medium")
     only = {s for s in a.only.split(",") if s}
     rpath = os.path.join(root, REPORT)
     old = {}
@@ -102,21 +141,24 @@ def main():
         clips[ln["id"]] = sha_file(p)
         prev = old.get(ln["id"])
         # a line is heard again when asked to, or when its clip or its words changed since the last check
-        fresh = prev and prev.get("clip") == clips[ln["id"]] and prev.get("expected") == spoken(ln["say"])
-        if (only and ln["id"] in only) or (not only and not fresh):
+        fresh = (prev and prev.get("clip") == clips[ln["id"]] and prev.get("expected") == spoken(ln["say"], lang)
+                 and prev.get("model") == model)
+        # with --only, a line never heard before is heard too (there is no earlier result to keep)
+        if (only and (ln["id"] in only or not prev)) or (not only and not fresh):
             todo[ln["id"]] = p
-    heard = transcribe_all(todo, a.model) if todo else {}
+    heard = transcribe_all(todo, model, lang) if todo else {}
     rows, bad = [], []
     for ln in lines:
         i = ln["id"]
-        expected = spoken(ln["say"])
+        expected = spoken(ln["say"], lang)
         if i in heard:
-            wer, nums, diff = compare(expected, heard[i])
+            wer, nums, diff = compare(expected, heard[i], lang)
             row = {"id": i, "clip": clips[i], "expected": expected, "heard": heard[i], "wer": round(wer, 3),
-                   "number_errors": nums, "diff": diff[:6], "model": a.model}
+                   "number_errors": nums, "diff": diff[:6], "model": model}
         else:
             row = dict(old[i])
-        excuse = str(ln.get("speech_ok") or "").strip()
+        row.pop("excused", None)
+        excuse = str(ln.get("speech_ok") or "").strip() if isinstance(ln.get("speech_ok"), str) else ""
         row["ok"] = (not row["number_errors"] and row["wer"] <= a.max_wer) or bool(excuse)
         if excuse:
             row["excused"] = excuse
@@ -125,7 +167,7 @@ def main():
             bad.append(row)
         mark = "ok  " if row["ok"] and not excuse else ("ok* " if row["ok"] else "FAIL")
         print(f"{mark} {i:<14} wer {row['wer']:.2f}  {'; '.join(row['number_errors'] or row['diff'][:2])}"[:160])
-    report = {"model": a.model, "max_wer": a.max_wer, "ok": not bad, "lines": rows}
+    report = {"model": model, "lang": lang, "max_wer": a.max_wer, "ok": not bad, "lines": rows}
     tmp = rpath + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)

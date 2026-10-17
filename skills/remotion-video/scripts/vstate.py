@@ -42,47 +42,56 @@ STATE = ".video-state.json"
 NATURAL_ENGINES = {"kokoro", "edge-tts", "piper", "elevenlabs", "openai-tts", "azure-tts", "google-tts", "recorded"}
 ROBOTIC_ENGINES = {"espeak", "espeak-ng", "say", "sapi", "speechsynthesis", "pyttsx3", "festival", "flite"}
 # characters a TTS engine reads badly or not at all and spoken.py does not spell out; write them out in `say`
-TTS_HOSTILE = "→←↑↓⇒≤≥≠∞^[]{}|`_≈×÷√∑∈∉∀∃λ·•…"
+# what the engines garble or drop, checked in the spoken form: "/" is read "slash", "<" and ">" are dropped silently
+TTS_HOSTILE = "→←↑↓⇒≤≥≠∞^[]{}|`_≈×÷√∑∈∉∀∃λ·•…/<>"
 # a caption is the written form of the sentence the voice says: this share of their words (spoken.words) must agree
 CAP_AGREE = 0.6
+# words that flip a line's meaning: a caption that drops or swaps one ("not valid" for "valid", "greater" for "less")
+# says the opposite of the voice however similar the rest is. Numbers are left to CAP_AGREE: a caption writes 787
+# where the voice says "seven eighty seven", and both are right
+FLIP_WORDS = {"not", "no", "never", "cannot", "none", "nothing", "greater", "less", "least", "most", "minus",
+              "positive", "negative", "above", "below"}
 
 # A film cannot be clicked. Narration written for an interactive page ("Try it with the slider") was reused in a film,
 # so the viewer was told to do something they cannot. These match the wording only where it is addressed to the
 # viewer: an imperative at the start of a sentence, "you can/could/will ..." with the verb, or the slider itself.
-# "Drag slows the ball", "drag and lift", "the lock clicks shut", "if you drag a box across the floor", "press the
-# dough flat" and "let's try it" pass: the screen-only verbs (click, hover, scroll, swipe) need no object, the ones
-# that also mean something off screen (tap, drag, press) need a thing on a screen to act on. "Move the pointer",
-# "push the node" and "slide the window" are how an algorithm is narrated, so only a slider is caught with those.
-_SCREEN_ONLY = r"(?:click|hover|scroll|swipe)"
-_ANY_OBJ = (r"(?:the|this|that|these|those|it|them|a|an|each|every|any|your|one|left|right|up|down|across|over|"
-            r"through|around|here|there|on|anywhere|back|along|and|to)\b")
-_THING = (r"(?:slider|button|node|dot|point|cell|bar|handle|knob|toggle|switch|key|card|icon|link|tab|marker|"
-          r"checkbox|dropdown|menu|vertex|tile|chip|cursor|mouse|screen|page|value|number)s?")
+# Only wording that can mean nothing but a screen is caught, so narration passes: "drag slows the ball", "drag each
+# point toward its centroid", "press the dough flat", "scroll through the array", "hover your hand over the pan",
+# "if you click your fingers", "try it yourself" (the viewer thinks it through) and "type a number into the
+# calculator" all pass. Caught: click/tap/hover over/mouse over something; drag, press, hit, select or toggle a
+# control (slider, button, checkbox ...); press play/enter; scroll down; type into; "Click Run" (a named button);
+# anything the viewer is told they "can" or "will" do to a thing on screen; and any use of a slider.
+_UI = (r"(?:slider|button|handle|knob|toggle|switch|checkbox|check\s+box|dropdown|drop-down|menu|icon|link|tab|"
+       r"scrollbar|text\s*box|input\s+field|cursor|mouse|screen)s?")
 _DET = r"(?:the|this|that|these|those|a|an|any|each|every|your|one\s+of\s+the)\s+(?:[\w-]+\s+){0,2}"
-_OFF_SCREEN = r"(?:tap|drag|press)"
-_ACT = (rf"(?:{_SCREEN_ONLY}\s+{_ANY_OBJ}|{_OFF_SCREEN}\s+(?:here|on\s+it|anywhere|play|pause|enter|space|"
-        rf"any\s+key|{_DET}{_THING}\b)"
-        r"|try\s+(?:it|this|that|them|one|yourself|for\s+yourself|out|again|another)\b"
-        r"(?![^.!?]*\b(?:in\s+your\s+head|on\s+paper)\b)"
-        r"|try\s+(?:moving|dragging|clicking|tapping|sliding|adjusting|changing|toggling|scrolling|pressing|typing|"
-        r"hovering|playing\s+with|setting)\b"
-        r"|type\s+(?:in|into|a|an|the|your|any|some|something)\b)")
-_LEAD = r"(?:(?:now|so|okay|ok|go\s+ahead\s+and|just|please|first|then|next|and|here|again|also|simply)[,\s]+)*"
-_SENT = r"(?:^|(?<=[.!?;:\u2014\u2013(\"\u201c])\s*|\n\s*)"
+_AT = r"(?:on\s+|over\s+)?(?:the|this|that|these|those|it|them|a|an|each|every|any|here|anywhere|there)\b"
+_ACT = (rf"(?:(?:click|tap|double-click)\s+{_AT}|(?:hover|mouse)\s+(?:over|on)\b"
+        rf"|(?:drag|press|hit|select|toggle|tick|untick|check|uncheck|grab)\s+(?:on\s+)?{_DET}{_UI}\b"
+        r"|press\s+(?:play|pause|enter|return|space(?:bar)?|escape)\b|scroll\s+(?:down|up|back\s+up)\b"
+        r"|try\s+(?:clicking|tapping|dragging|scrolling|hovering|toggling|sliding|pressing)\b"
+        r"|type\s+(?:in|into)\b)")
+# what the viewer is told they can do: here any object counts ("you can drag the point")
+_YOUR_ACT = rf"(?:{_ACT}|(?:drag|press|tap|select|move|grab)\s+{_DET}[\w-]+)"
+_LEAD = (r"(?:(?:now|so|okay|ok|go\s+ahead\s+and|feel\s+free\s+to|just|please|first|then|next|and|here|again|also|"
+         r"simply)[,\s]+)*")
+_SENT = r"(?:^|(?<=[.!?;:,—–(\"“])\s*|\n\s*)"
 _MODAL = r"(?:can|could|should|will|may|might|must|need\s+to|have\s+to|get\s+to|now|just|then|also)"
 VIEWER_CLICKS = re.compile(
-    rf"{_SENT}{_LEAD}{_ACT}"                                                # Click the node. Now try it.
-    rf"|\byou(?:'ll|'d|\s+{_MODAL})(?:\s+(?:also|just|then|now|simply))?\s+{_ACT}"  # you can drag the point
-    rf"|\b(?:as|when|if|once|while)\s+you\s+{_ACT}"                       # as you drag the slider
+    rf"{_SENT}{_LEAD}{_ACT}"                                                # Click the node. To see more, click it.
+    rf"|\byou(?:'ll|'d|\s+{_MODAL})(?:\s+(?:also|just|then|now|simply))?\s+{_YOUR_ACT}"  # you can drag the point
+    rf"|\b(?:as|when|if|once|while)\s+you\s+{_ACT}"                      # as you drag the slider
     r"|\b(?:use|move|drag|slide|grab|adjust|with|using|turn|push|pull|set|change)\s+(?:the|this|that|a|each|your)\s+"
     r"(?:[\w-]+\s+)?slider\b",                                             # with the slider
     re.I)
+# a named button, which only a capital letter tells from narration: "Click Run.", "Tap Next", "Press Enter"
+NAMED_BUTTON = re.compile(r"(?:^|[.!?;:,]\s+|\n\s*)(?:(?:[Nn]ow|[Tt]hen|[Ss]o|[Jj]ust|[Nn]ext)\s+)?"
+                          r"(?:[Cc]lick|[Tt]ap|[Pp]ress|[Hh]it|[Ss]elect)\s+(?:on\s+)?[A-Z][\w-]*")
 
 
 def viewer_clicks(text):
     """The phrase in `text` that asks the viewer to interact (click, drag, use the slider ...), or None."""
-    m = VIEWER_CLICKS.search(str(text or ""))
-    return m.group(0).strip(" \n\"“(") if m else None
+    m = VIEWER_CLICKS.search(str(text or "")) or NAMED_BUTTON.search(str(text or ""))
+    return m.group(0).strip(" \n\"“(.!?;:,") if m else None
 
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))  # hints print runnable paths
 _HINTS = {
@@ -278,7 +287,9 @@ def gate_brief(pr):
             if g.ok(len(body) >= 12, f"'{n.title()}' section is filled in", "write real content under it"
                     + (f" ({what[n]})" if n in what else "")) and n == "one idea":
                 listed = re.search(r"^\s*(?:[-*+]|\d+[.)])\s", body, re.M)
-                said = [x for x in re.split(r"(?<=[.!?])\s+", " ".join(body.split())) if x.strip()]
+                # a sentence ends at . ! ? before a capital, not after an abbreviation (vs., e.g., i.e., Dr.)
+                flat = re.sub(r"\b(?:vs|e\.g|i\.e|etc|cf|Dr|Mr|Ms|Mrs|St|approx|no)\.", "_", " ".join(body.split()), flags=re.I)
+                said = [x for x in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"“(])", flat) if x.strip()]
                 g.ok(not listed and len(said) <= 2, "'One idea' is one idea (one or two sentences, not a list)"
                      + (f" ({len(said)} sentences)" if not listed and len(said) > 2 else " (a list)" if listed else ""),
                      "a film teaches one thing: write it as the one sentence a viewer should be able to repeat after "
@@ -334,29 +345,44 @@ def estimate_seconds(sc):
     return est
 
 
-def teaching_lines(g, lines):
+def excuse(ln, key):
+    """A line's written reason to skip one check ("cap_ok": "<why>"); true, 1 or a blank string is no reason."""
+    v = ln.get(key)
+    return v.strip() if isinstance(v, str) else ""
+
+
+def teaching_lines(g, lines, lang=None):
     """The script gate's checks of what a viewer reads, hears and sees on each line (course films, Oct 2026):
     the caption is the written form of what is said, nothing asks the viewer to click, and each line names the visible
     event its animation performs, never the same one twice in a row or all film long."""
     import difflib
     sys.path.insert(0, SCRIPTS)
-    from spoken import words  # noqa: E402  (ships next to this file; stdlib only)
+    from spoken import tokens  # noqa: E402  (ships next to this file; stdlib only)
+    words = lambda s: [w for w, _ in tokens(s, lang)]  # noqa: E731
+    key = lambda s: {w for w in words(re.sub(r"n['’]t\b", " not", s)) if w in FLIP_WORDS}  # noqa: E731
     text = lambda ln, k: ln.get(k) if isinstance(ln.get(k), str) else ""  # noqa: E731
-    off = []
+    off, flip = [], []
     for ln in lines:
         cap, say = text(ln, "cap"), text(ln, "say")
-        if not cap.strip() or not say.strip() or str(ln.get("cap_ok") or "").strip():
+        if not cap.strip() or not say.strip() or excuse(ln, "cap_ok"):
             continue
         r = difflib.SequenceMatcher(a=words(cap), b=words(say), autojunk=False).ratio()
         if r < CAP_AGREE:
             off.append(f"{ln.get('id')} ({r:.2f}): \"{cap[:48]}\" vs \"{say[:48]}\"")
+        elif key(cap) != key(say):
+            a_, b_ = key(cap) - key(say), key(say) - key(cap)
+            flip.append(f"{ln.get('id')}: caption has {' '.join(sorted(a_)) or 'nothing'} where the voice says "
+                        f"{' '.join(sorted(b_)) or 'nothing'}")
     g.ok(not off, "every caption is the written form of what the voice says" + (f" ({' | '.join(off[:4])})" if off else ""),
          f"make `cap` the written form of the same sentence (symbols welcome, no extra or missing ideas: a formula on "
          f"screen the voice does not say fails), or `say` the spoken form of the caption; at least {CAP_AGREE:g} of their "
          "words must agree. Only for a line where they rightly differ: \"cap_ok\": \"<why>\"")
+    g.ok(not flip, "every caption keeps the voice's negations, signs and comparisons" + (f" ({' | '.join(flip[:4])})" if flip else ""),
+         "a caption that drops a 'not', swaps greater for less or shows another number says the opposite of the voice: "
+         "make both say the same thing. Only where they rightly differ: \"cap_ok\": \"<why>\"")
     clicks = []
     for ln in lines:
-        if str(ln.get("ui_ok") or "").strip():
+        if excuse(ln, "ui_ok"):
             continue
         for k in ("say", "cap"):
             hit = viewer_clicks(text(ln, k))
@@ -440,7 +466,7 @@ def gate_script(pr):
                 missing.append(f"{i}.{k} must be text, not {ln[k]!r}")
         if not ln.get("say_ok"):
             # what the voice is given: spoken.py spells out a[i], 0.5, >, ->, ^2 and the like, so only what it leaves
-            chars = sorted({c for c in _spoken(str(ln.get("say", ""))) if c in TTS_HOSTILE})
+            chars = sorted({c for c in _spoken(str(ln.get("say", "")), meta.get("lang")) if c in TTS_HOSTILE})
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
         ch = ln.get("chapter")
@@ -451,8 +477,9 @@ def gate_script(pr):
     g.ok(not bad_ids, "line ids are unique and simple" + (f" (bad: {bad_ids[:5]})" if bad_ids else ""))
     g.ok(not missing, "every line has chapter, cap and say" + (f" (missing: {missing[:6]})" if missing else ""))
     g.ok(not hostile, "`say` text has no symbols the voice would garble" + (f" ({hostile[:6]})" if hostile else ""),
-         "spell symbols out in `say` (→ 'to', ≤ 'at most', ∞ 'infinity', [0,1,100] 'zero, one, one hundred')")
-    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)])
+         "spell symbols out in `say` (→ 'to', ≤ 'at most', ∞ 'infinity', [0,1,100] 'zero, one, one hundred', "
+         "lo/hi 'lo over hi' or 'lo or hi', a URL as its name)")
+    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)], meta.get("lang"))
     # effect cues are placed by music.py, after the render: a misspelt kind or a text offset would stop it there
     def secs(v):  # what music.py's float() takes, and a finite time
         try:
@@ -627,14 +654,16 @@ def speech_heard(pr, g):
         g.ok(False, "every line was listened to (voice/speech-check.json)", hint)
         return
     stale, bad = [], []
-    for ln in load_script(pr).get("lines", []):
+    sc = load_script(pr)
+    lang = _sc.film_lang(pr.root, sc)
+    for ln in sc.get("lines", []):
         if not isinstance(ln, dict):
             continue
         clip, r = pr.p("voice", "lines", f"{ln.get('id')}.wav"), rows.get(ln.get("id"))
         if r is None or not os.path.exists(clip) or r.get("clip") != _sc.sha_file(clip) \
-                or r.get("expected") != _spoken(ln.get("say", "")):
+                or r.get("expected") != _spoken(ln.get("say", ""), lang):
             stale.append(str(ln.get("id")))
-        elif not r.get("ok"):
+        elif not _sc.line_ok(r, ln)[0]:  # judged here from the evidence, not the report's own verdict
             bad.append(f"{ln['id']}: {'; '.join(r.get('number_errors') or r.get('diff') or [])[:90]}")
     g.ok(not stale, "every current clip was listened to" + (f" (not yet: {', '.join(stale[:5])})" if stale else ""), hint)
     g.ok(not bad, "every line says what the script says" + (f" ({' | '.join(bad[:3])})" if bad else ""), hint)

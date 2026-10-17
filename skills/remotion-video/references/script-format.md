@@ -41,13 +41,13 @@
 | `id` | Stable name for the beat; scene code keys animations to it. Up to 32 letters, digits, `_` and `-`, starting with a letter or digit. |
 | `chapter` | Index into `meta.chapters`. DSA order: 0 Intro, 1 Problem, 2 Brute force, 3 Intuition, 4 Approaches, 5 Code + dry run. |
 | `scene` | Groups consecutive lines that share one composition (optional; defaults to the chapter). |
-| `cap` | The caption: the written form of the sentence the voice says. Symbols welcome (→ ≤ ∞ [0, 1, 100] O(k·E)), extra or missing ideas not: the script gate compares their words and fails a line under 0.6 agreement. |
+| `cap` | The caption: the written form of the sentence the voice says. Symbols welcome (→ ≤ ∞ [0, 1, 100] O(k·E)), extra or missing ideas not: the script gate compares their words and fails a line under 0.6 agreement, or one whose "not", "no", "greater", "less", "minus" or the like differs from the voice's. |
 | `say` | What the voice speaks. Write it naturally: `spoken.py` spells out numbers and maths before the engine reads it (below). The script gate rejects only symbols it leaves (∞ [0, 1] { } \| _ …), checked on the spoken form. |
 | `show` | Required. One short phrase naming the visible event this line's animation performs, matching what is said: "a cursor walks cells 1 to 6 while a counter ticks to 6", "pair boxes rise out of the array, each showing its sum". The gate fails a line without one, two lines in a row with the same one, and one `show` on more than a third of a film of 6+ lines. |
 | `cap_ok` | `"<why>"` excuses one line from the caption agreement (a caption that rightly says something else, e.g. a title card over a spoken question). |
 | `say_ok` | `true` skips the symbol check for one line, when the engine reads the symbol correctly (say why in the brief). |
 | `speech_ok` | `"<why>"`: the clip is right but whisper keeps mishearing it, so `speechcheck.py` lists the line instead of failing it. Listen to the clip before you write it. |
-| `ui_ok` | `"<why>"`: only for a walkthrough where the viewer does the steps in their own app ("Click Deploy"); a film itself cannot be clicked. |
+| `ui_ok` | `"<why>"`: only for a line that names a screen action on purpose, e.g. a walkthrough where the viewer does the steps in their own app ("Click Deploy"), or a real button in a circuits lesson ("press the button and the light turns on"); a film itself cannot be clicked. |
 | `think` | Seconds of silence after the line so the viewer can try first. Use 2 to 3 s on every intuition question. |
 | `min` | Minimum slot length when the picture needs more time than the words (a long route animation). |
 | `lead`, `pad` | Per-line overrides of the silence before/after the voice (a line's own `lead` also wins over `chapter_lead`). |

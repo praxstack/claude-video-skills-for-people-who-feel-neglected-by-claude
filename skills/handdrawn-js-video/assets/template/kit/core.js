@@ -75,7 +75,8 @@ const lStart = (id) => L[id].start, lEnd = (id) => L[id].end;        // the line
 // estimated moment a phrase is spoken inside a line (character position; lands within a few hundred ms)
 // The position is measured in the words the voice actually read (`spoken`, when voice.py spelled numbers or symbols
 // out): "8 + 9" is read "8 plus 9", so a phrase late in a line of sums lands later than its place in `say` suggests.
-// Write the phrase as it appears in `spoken` or in `say`; the spoken text is searched first.
+// Write the phrase as it appears in `spoken` or in `say`; the spoken text is searched first and the first match
+// wins, so "plus" finds the "+" spelled out before a "plus" written later in the line: pass a longer phrase to pin it.
 function sayAt(id, phrase, off = 0) {
   const l = L[id], q = String(phrase).toLowerCase();
   for (const txt of [l.spoken, l.say]) {
