@@ -1,0 +1,79 @@
+{
+ "whoosh": {
+  "file": "whoosh.ogg",
+  "hit": 0.46,
+  "seconds": 1.04,
+  "source": "https://opengameart.org/content/air-whoosh",
+  "download": "https://opengameart.org/sites/default/files/whoosh2_0.wav",
+  "author": "pyranostudios",
+  "title": "Air whoosh",
+  "license": "CC0-1.0",
+  "shaping": "one pass cut from the loop"
+ },
+ "pop": {
+  "file": "pop.ogg",
+  "hit": 0.007,
+  "seconds": 0.188,
+  "source": "https://kenney.nl/assets/interface-sounds",
+  "download": "https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip (Audio/drop_003.ogg)",
+  "author": "Kenney (kenney.nl)",
+  "title": "Interface Sounds",
+  "license": "CC0-1.0",
+  "shaping": "as recorded"
+ },
+ "chime": {
+  "file": "chime.ogg",
+  "hit": 0.012,
+  "seconds": 0.258,
+  "source": "https://kenney.nl/assets/interface-sounds",
+  "download": "https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip (Audio/glass_001.ogg)",
+  "author": "Kenney (kenney.nl)",
+  "title": "Interface Sounds",
+  "license": "CC0-1.0",
+  "shaping": "as recorded"
+ },
+ "tick": {
+  "file": "tick.ogg",
+  "hit": 0.005,
+  "seconds": 0.02,
+  "source": "https://kenney.nl/assets/interface-sounds",
+  "download": "https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip (Audio/tick_002.ogg)",
+  "author": "Kenney (kenney.nl)",
+  "title": "Interface Sounds",
+  "license": "CC0-1.0",
+  "shaping": "as recorded"
+ },
+ "click": {
+  "file": "click.ogg",
+  "hit": 0.006,
+  "seconds": 0.097,
+  "source": "https://kenney.nl/assets/interface-sounds",
+  "download": "https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip (Audio/click_001.ogg)",
+  "author": "Kenney (kenney.nl)",
+  "title": "Interface Sounds",
+  "license": "CC0-1.0",
+  "shaping": "as recorded"
+ },
+ "thud": {
+  "file": "thud.ogg",
+  "hit": 0.007,
+  "seconds": 0.508,
+  "source": "https://kenney.nl/assets/impact-sounds",
+  "download": "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip (Audio/impactSoft_heavy_000.ogg)",
+  "author": "Kenney (kenney.nl)",
+  "title": "Impact Sounds",
+  "license": "CC0-1.0",
+  "shaping": "as recorded"
+ },
+ "rise": {
+  "file": "rise.ogg",
+  "hit": 1.194,
+  "seconds": 1.4,
+  "source": "https://opengameart.org/content/air-whoosh",
+  "download": "https://opengameart.org/sites/default/files/whoosh2_0.wav",
+  "author": "pyranostudios",
+  "title": "Air whoosh",
+  "license": "CC0-1.0",
+  "shaping": "that pass reversed, cut at its loudest point and slowed to 1.4 s"
+ }
+}

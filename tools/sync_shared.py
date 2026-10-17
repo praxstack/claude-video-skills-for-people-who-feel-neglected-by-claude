@@ -6,6 +6,7 @@ reach ../shared. This copies:
   shared/scripts/*       -> skills/<name>/scripts/       (tool-specific scripts in that folder are left alone)
   shared/references/*    -> skills/<name>/references/    (the tool guide <tool>-guide.md is left alone)
   examples/*             -> skills/<name>/assets/examples/
+  shared/assets/sfx/*    -> skills/<name>/assets/sfx/          (the recorded effects music.py places)
 
 tools/shared_manifest.txt lists every path sync has placed in a skill (one per line, relative to skills/<name>/).
 Sync rewrites it and deletes copies whose shared source is gone; --check fails on a differing copy, on an orphan
@@ -21,7 +22,8 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAIRS = [("shared/scripts", "scripts"), ("shared/references", "references"), ("examples", "assets/examples")]
+PAIRS = [("shared/scripts", "scripts"), ("shared/references", "references"), ("examples", "assets/examples"),
+         ("shared/assets/sfx", "assets/sfx")]
 IGNORE = {"__pycache__", ".DS_Store"}
 
 

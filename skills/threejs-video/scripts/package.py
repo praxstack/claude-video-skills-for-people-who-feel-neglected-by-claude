@@ -217,6 +217,9 @@ def main():
             if os.path.isdir(os.path.join(src, f))]
     if os.path.lexists(os.path.join(src, "pipeline")) and not os.path.isdir(os.path.join(src, "pipeline")):
         over.append("pipeline (a file where the pipeline/ folder goes)")
+    psfx = os.path.join(src, "pipeline", "sfx")  # package.py puts the recorded effects there; a folder is replaced
+    if os.path.lexists(psfx) and (os.path.islink(psfx) or not os.path.isdir(psfx)):  # (an earlier delivery's source/ has one)
+        over.append(os.path.join("pipeline", "sfx") + " (a file or link where the pipeline/sfx/ folder goes)")
     if over:
         sys.exit(f"the scene source has {', '.join(over)} in the way of what package.py adds to source/; rename or move them first")
     keep = vstate.scene_videos(src, SKIP)  # read now: nothing after the first write should be able to stop packaging
@@ -263,6 +266,11 @@ def main():
     kit = os.path.join(os.path.dirname(HERE), "tool.json")  # the kit's settings, which captions.py reads (rich_captions)
     if os.path.isfile(kit):
         shutil.copy2(kit, os.path.join(vs, "tool.json"))
+    sfx = os.path.join(os.path.dirname(HERE), "assets", "sfx")  # the recorded effects music.py places
+    if os.path.isdir(sfx):  # so pipeline/music.py re-renders with the same sounds as the delivered film
+        if os.path.isdir(os.path.join(vs, "sfx")):  # copied in from a scene source that was itself a delivery
+            shutil.rmtree(os.path.join(vs, "sfx"))
+        shutil.copytree(sfx, os.path.join(vs, "sfx"))
     if os.path.islink(vd):  # a link here would send the copy outside the deliver folder: remove the link itself
         os.unlink(vd)
     os.makedirs(vd, exist_ok=True)

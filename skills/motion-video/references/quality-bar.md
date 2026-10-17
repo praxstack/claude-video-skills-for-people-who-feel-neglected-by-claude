@@ -30,7 +30,8 @@ and their trust.
 5. **Character and texture.** Hand-drawn wobble, paper grain, comic bursts ("POP!", "700!"), a mascot token
    that travels the route. Pick one personality and keep it.
 6. **Sound design.** Narration on top, a quiet score underneath that ducks under the voice, small effects on
-   events (pop on a node appearing, whoosh on chapter change, tick on a counter, chime on the answer).
+   events (pop on a node appearing, whoosh on chapter change, tick on a counter, chime on the answer). Effects are
+   real recordings (`assets/sfx/`), each landing on the frame its event happens, never on a timer or spread evenly.
 7. **Chapter cards and lower thirds.** Each chapter opens with a title card or a lower third in the style
    ("01 · THE PROBLEM", like the reference film's "7:00 AM RISE AND SHINE").
    A card never sits over content: fade the subject, its labels and the caption fully out (0.25-0.3 s)

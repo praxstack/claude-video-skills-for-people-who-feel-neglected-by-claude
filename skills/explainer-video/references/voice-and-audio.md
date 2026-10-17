@@ -84,15 +84,34 @@ voice over the bed and writes a new MP4 named after the voice. Mention this in t
 
 ## Music and effects
 
-`music.py` synthesizes everything in numpy (no downloads, no licensing questions):
+`music.py` synthesizes the music bed in numpy and places real recorded effects. Nothing is downloaded at render
+time, so it runs offline and re-renders identically:
 
 - Moods: `calm` (Cmaj7 to Am7 to Fmaj7 to G6 pad with soft keys and bass, 76 bpm), `piano` (felt piano in D, 72
   bpm), `pulse` (Am F C G pad with an arpeggio, more drive), `none`.
 - The bed thins during think pauses and swells at chapter starts; a whoosh lands on every chapter change
-  (`--no-whoosh` to drop); `--chime` adds a two-tone chime at every chapter change too.
-- Per-line effects from `script.json` (`"sfx": [{"at": 0.4, "kind": "pop"}]`): whoosh, pop, chime, tick, click,
-  thud, rise. Use them on visible events: a node appearing (pop), a counter ticking (tick), the answer landing
-  (chime), a rejection (thud).
+  (`--no-whoosh` to drop); `--chime` adds a chime at every chapter change too.
+- Effects are CC0 recordings in `assets/sfx/` (whoosh, pop, chime, tick, click, thud, rise; sources and credits in
+  `assets/sfx/SOUNDS.md`; CC0 needs no credit line in the film). If a file is missing or the machine's libsndfile
+  can't read Ogg, music.py says so and uses its code-built stand-in for that one. `--synth-sfx` forces the stand-ins.
+- Every effect is tied to an on-screen event, never spread on a timer. Each recording has a `hit` (the centre of
+  its loudest 10 ms: a few ms in for a pop, the swell of a whoosh, the top of a rise) and music.py puts the hit on
+  the event: the chapter whoosh peaks on the chapter cut (moving earlier only if it would run into the first
+  word), and a per-line cue lands where the scene animates.
+- Per-line effects from `script.json`, keyed the same way the scene code keys its animation:
+  `{"kind": "pop", "at": 0.4}` (0.4 s after the voice starts), `{"kind": "chime", "at": "end"}` (the voice ends,
+  where results land), `{"kind": "tick", "on": "round one"}` (when the voice reaches that phrase, by the same
+  character-position estimate the scenes use). Use them on visible events: a node appearing (pop), a counter
+  ticking (tick), the answer landing (chime), a rejection (thud).
+- A cue's time is where its hit lands, not where the sound starts. Before the recorded effects, `"at"` was the
+  start: a `rise` at X now builds up before X and peaks on it (it used to start at X and peak about 1.3 s later),
+  and a per-line whoosh starts about 0.5 s earlier than before. Re-check old cues by ear. A cue whose hit would
+  land before 0 or after the film ends is skipped, and the run says so.
+- `audio/sfx_cues.json` lists every effect placed: `hit_at` (where its hit lands), `event_at` (the event; it differs
+  only for a chapter whoosh moved earlier), `kind`, `event` and `sound` (recorded or code-built). Check
+  a few of those times in the final MP4 with headphones, and compare frames either side of the cue.
+- New or different recordings: `tools/build_sfx.py` in the repo pins each source by SHA-256 and rebuilds the files
+  and `sounds.json`. Keep them CC0.
 
 Numpy gotcha: smooth long envelopes with cumulative sums. `np.convolve` with a 0.5 s window over a 6-minute
 48 kHz signal effectively hangs.

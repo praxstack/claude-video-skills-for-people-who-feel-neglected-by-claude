@@ -44,7 +44,7 @@
 | `think` | Seconds of silence after the line so the viewer can try first. Use 2 to 3 s on every intuition question. |
 | `min` | Minimum slot length when the picture needs more time than the words (a long route animation). |
 | `lead`, `pad` | Per-line overrides of the silence before/after the voice (a line's own `lead` also wins over `chapter_lead`). |
-| `sfx` | Optional effect cues relative to the line's voice start: whoosh, pop, chime, tick, click, thud, rise. `music.py` reads them from `script.json`. Any edit to `script.json`, sfx included, marks the voice phase stale (the gate hashes the script), so re-run `voice.py` after it (cached clips make that quick). |
+| `sfx` | Optional effect cues, each tied to what the scene does on this line: `{"kind": "pop", "at": 0.4}` (seconds after the voice starts), `"at": "end"` (the voice ends), or `"on": "a phrase"` (when the voice reaches it). That time is where the sound's hit lands, not where it starts: a `rise` builds up before it and peaks on it. Kinds: whoosh, pop, chime, tick, click, thud, rise (recorded, `assets/sfx/`). `music.py` reads them from `script.json`. Any edit to `script.json`, sfx included, marks the voice phase stale (the gate hashes the script), so re-run `voice.py` after it (cached clips make that quick). |
 | `meta.voice/speed` | Kokoro voice (af_heart, am_michael, bf_emma, am_adam...) and speed (1.0 to 1.1 reads well). |
 | `meta.music` | calm, piano, pulse or none. |
 
@@ -111,4 +111,5 @@ at(L.q1.voiceAt + L.q1.voiceDur)  // think timer runs for L.q1.think seconds fro
 
 When a phrase inside a long line needs a cue, estimate it from the character position
 (`voiceAt + voiceDur * say.indexOf(phrase) / say.length`); it lands within a few hundred milliseconds, which
-reads as in sync. If it must be exact, split the line in two.
+reads as in sync. If it must be exact, split the line in two. A sound effect for that moment uses the same estimate:
+`"sfx": [{"kind": "pop", "on": "phrase"}]` (music.py matches the phrase ignoring case), so picture and sound agree.

@@ -356,10 +356,14 @@ def gate_script(pr):
                 cues.append(f"{ln.get('id')}.sfx {cue!r} (give a list of cues)")
             elif cue.get("kind") not in SFX_KINDS:
                 cues.append(f"{ln.get('id')}.sfx kind {cue.get('kind')!r}")
-            elif "at" in cue and not secs(cue["at"]):
+            elif "at" in cue and not secs(cue["at"]) and not (cue["at"] == "end" and "on" not in cue):
                 cues.append(f"{ln.get('id')}.sfx at {cue['at']!r}")
+            elif "on" in cue and not (isinstance(cue["on"], str) and cue["on"].strip()
+                                      and cue["on"].lower() in str(ln.get("say") or "").lower()):
+                cues.append(f"{ln.get('id')}.sfx on {cue['on']!r} (not in its say text)")
     g.ok(not cues, "sound-effect cues are ones music.py makes" + (f" (not: {', '.join(cues[:4])})" if cues else ""),
-         f'"sfx": [{{"kind": "pop", "at": 0.5}}], kind one of {", ".join(SFX_KINDS)}, at in seconds after the line starts')
+         f'"sfx": [{{"kind": "pop", "at": 0.5}}], kind one of {", ".join(SFX_KINDS)}; at is seconds after the voice starts '
+         f'or "end" (the voice ends), or "on": a phrase from that line\'s say (lands when the voice reaches it)')
     mood = meta.get("music")
     known = mood in (None, "") or mood in MUSIC_MOODS
     g.ok(known, "meta.music is a mood music.py makes" + ("" if known else f" (not {mood!r})"),
