@@ -82,8 +82,8 @@ LEAD_DECIMAL = re.compile(r"(?:(?<=^)|(?<=[\s(=,\[]))([-−]?)\.(\d+)\b(?!\.\d)"
 # a minus written straight onto a number: "-3", "(−2", "= -1"; not a hyphen in "x-1" or "2-3 times"
 NEG = re.compile(r"(?:(?<=^)|(?<=[\s(=,\[]))[-−](?=\d)")
 # a minus written straight onto a letter: "e −s" (the minus sign is only ever maths), "= -x", "(-b", "times -x";
-# not "x-axis". After a word ("ls -l", "the flags are -a", "direction -g") it could be a flag or a sign: it is left,
-# and the script gate asks for words
+# not "x-axis". At the start of a line or after a word ("-a shows hidden files", "ls -l", "direction -g") it could be
+# a flag or a sign: it is left, and the script gate asks for words
 NEG_LETTER = re.compile(r"−(?=[^\W\d_]|\()|(?:(?<=^)|(?<=[(=,\[\s]))-(?=[^\W\d_]\b|\()")
 SIGN_AFTER = {"equals", "times", "plus", "minus", "than", "by", "over"}
 
@@ -92,7 +92,7 @@ def neg_letter(m):
     if m.group(0) == "−":
         return "minus "
     before = m.string[:m.start()]
-    if not before.strip() or before.rstrip()[-1] in "(=,[*+/" or before.split()[-1].lower() in SIGN_AFTER:
+    if before.strip() and (before.rstrip()[-1] in "(=,[*+/" or before.split()[-1].lower() in SIGN_AFTER):
         return "minus "
     return m.group(0)  # "ls -l", "direction -g": a flag or a sign; left for the script gate to ask
 
@@ -106,13 +106,14 @@ like because maybe usually roughly often always never sometimes also still too v
 
 def atom(tok):
     """A maths atom on one side of a dash: a lowercase letter (x, n), an identifier with a digit or underscore
-    (t2, x_1), a power (x², 2x) or something closed by a bracket (f(x), dp[i]). Inside a bracket only what follows
-    the last opening one counts ("f(n" is n). Plain words and capitals are not: "answer - 42", "Q1 - Q2", "A - B"."""
+    (t2, x_1), a power (x²) or something closed by a bracket (f(x), dp[i]). Inside a bracket only what follows
+    the last opening one counts ("f(n" is n). Plain words, capitals and a number with a unit are not: "answer - 42",
+    "Q1 - Q2", "A - B", "2x - 3x", "5s - 10s"."""
     tok = tok.rstrip(",.;:")
     if re.search(r"[)\]]$", tok) and re.search(r"[(\[]", tok):
         return True
     core = re.sub(r"\^.*$", "", re.split(r"[(\[]", tok)[-1]).rstrip(")]")
-    return bool(re.fullmatch(r"[a-z]|[a-z_]+\d\w*|[a-z]\w*_\w*|\d*[a-z]?[²³ⁿ]|\d+[a-z]|[^\W\d_A-Z]", core))
+    return bool(re.fullmatch(r"[a-z]|[a-z_]+\d\w*|[a-z]\w*_\w*|\d*[a-z]?[²³ⁿ]|[^\W\d_A-Z]", core))
 
 
 def number(tok):
@@ -120,28 +121,32 @@ def number(tok):
     return bool(re.fullmatch(r"\d+(?:\.\d+)?", core))
 
 
-OPERATOR = re.compile(r"^(?:[=+*/^<>≤≥%]|==|!=|<=|>=|[-−]|equals|plus|times|minus)$")
+OPERATOR = re.compile(r"^(?:[=+*/^<>≤≥%]|==|!=|<=|>=|[-−])$")  # symbols only: "2 - 3 times a week" is a range
 
 
 def dash(m):
-    """A spaced dash. "minus" between two maths atoms or an atom and a number ("x - 1", "t2 - t1", "dp[i] - dp[j]",
-    "f(n - 1)", "x² - 2x"), or inside a chain of operators ("mid = low - high", "right - left + 1", "x = 18 - 25");
-    an em dash, a pause, before a function word ("p - which holds", "3 - not 4"); anything else ("18 - 25",
-    "Step 1 - sort", "answer - 42", "max - min" in prose) is left as " - ", which the script gate fails: write
-    "minus", "to" or an em dash. It never guesses from the rest of the line, because a wrong guess is spoken wrong
-    and then heard as said."""
+    """A spaced dash. "minus" between a maths atom and an atom, a number or a term ("x - 1", "t2 - t1",
+    "dp[i] - dp[j]", "f(n - 1)", "x² - 2x", "5 - x"), or between names in a written formula ("mid = low - high",
+    "right - left + 1", "n = len - 1"); an em dash, a pause, before a function word ("p - which holds", "3 - not 4").
+    Anything else ("18 - 25", "2 - 3 times", "Step 1 - sort", "answer - 42", "lr = 0.01 - small") is left as " - ",
+    which the script gate fails: write "minus", "to" or an em dash. It never guesses from the rest of the line,
+    because a wrong guess is spoken wrong and then heard as said."""
     t = m.string
     before, after = t[:m.start()].split(), t[m.end():].split()
     left, right = (before or [""])[-1], (after or [""])[0]
     nxt = after[1] if len(after) > 1 else ""
     word = re.sub(r"\W", "", right).lower()
-    side = lambda w: atom(w) or number(w)  # noqa: E731
-    chain = (len(before) > 1 and OPERATOR.match(before[-2])) or (len(after) > 1 and OPERATOR.match(after[1]))
-    if word in PROSE_NEXT and not (atom(right) and not re.fullmatch(r"[A-Za-z]\w*", nxt or "")):
+    if word in PROSE_NEXT and len(word) > 1:
         return " — "
-    if (atom(left) and side(right)) or (number(left) and atom(right)):
+    term = lambda w: atom(w) or number(w) or bool(re.fullmatch(r"\d+[a-z]", w.rstrip(",.;:)]")))  # noqa: E731
+    lead = len(before) > 1 and OPERATOR.match(before[-2])
+    if atom(left) and term(right) and not (left == "a" and not lead):
         return " minus "
-    if chain and (side(left) or re.fullmatch(r"\(*[a-z_]\w*", left)) and (side(right) or re.fullmatch(r"[a-z_]\w*[)\]]*", right)):
+    if number(left) and atom(right):
+        return " minus "
+    name = lambda w: bool(re.fullmatch(r"\(*[a-z_]\w*[)\]]*[,.;:]?", w))  # noqa: E731
+    ends = not nxt or OPERATOR.match(nxt) or bool(re.search(r"[,.;:)\]]$", right))
+    if (lead or (nxt and OPERATOR.match(nxt))) and name(left) and (name(right) or number(right)) and ends:
         return " minus "
     return m.group(0)  # undecided: left as " - " for the script gate
 
@@ -156,7 +161,8 @@ ARROWS = [("->", " to "), ("=>", " gives "), ("<-", " from ")]
 
 
 CURRENCY = {"$": ("dollar", "cent"), "£": ("pound", "penny"), "€": ("euro", "cent")}
-SCALE = {"k": "thousand", "K": "thousand", "M": "million", "B": "billion", "bn": "billion"}
+SCALE = {"k": "thousand", "K": "thousand", "m": "million", "M": "million", "b": "billion", "B": "billion",
+         "bn": "billion"}
 
 
 def money(m):
@@ -184,25 +190,35 @@ def spoken(text, lang=None):
         return t
     for a, b in SLASH_WORDS:
         t = re.sub(a, b, t)
-    t = re.sub(r"(?<![\w!])(\d+|[A-Za-z])!(?![=\w])", r"\1 factorial", t)        # n!, 5! = 120
+    t = re.sub(r"(?<![\w.])(\d+(?:\.\d+)?)[eE]([-+−]?)(\d+)\b",                     # 1e-3, 2.5E+6
+               lambda m: f"{m.group(1)} times ten to the {'minus ' if m.group(2) in '-−' and m.group(2) else ''}"
+               f"{m.group(3)}", t)
+    # n!, k!, 5! = 120; "part 2!" and "Plan B!" are an exclamation
+    t = re.sub(r"(?<![\w!])([a-z])!(?![=\w])", r"\1 factorial", t)
+    t = re.sub(r"(?<![\w!.])(\d+)!(?=\s*(?:=(?!=)|[*/×÷]|is\b|equals\b|over\b|times\b|divided\b))", r"\1 factorial", t)
     t = re.sub(r"#include\s*<([\w./]+)>", r"include \1", t)                     # #include <stdio.h>
     t = re.sub(r"(?<=\w)<(\w+(?:,\s*\w+)*)>", lambda m: " of " + m.group(1).replace(",", " and"), t)  # map<string, int>
     t = re.sub(r"<(/?)([A-Za-z][\w-]*)\s*/?>", r"\2", t)                        # an HTML tag <video> is its name
     t = t.replace("<<", " shifted left by ").replace(">>", " shifted right by ")
-    t = re.sub(r"\bis\s*<=", "is at most", t)
-    t = re.sub(r"\bis\s*>=", "is at least", t)
+    t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
+    t = re.sub(r"\bis\s*(?:>=|≥)", "is at least", t)
+    for a, b in (("+=", " plus equals "), ("-=", " minus equals "), ("*=", " times equals "), ("/=", " divided by equals ")):
+        t = re.sub(r"(?<=[\w)\]])\s*" + re.escape(a) + r"(?!=)", b, t)               # x -= 1
     t = re.sub(r"\bis\s*<(?!=)\s*", "is less than ", t)
     t = re.sub(r"\bis\s*>(?!=)\s*", "is greater than ", t)
-    t = re.sub(r"([$£€])(\d+(?:\.\d+)?)\s*(k|K|M|B|bn|thousand|million|billion|trillion)\b",           # $5M, $5.5 million
+    t = re.sub(r"([$£€])(\d+(?:\.\d+)?)\s*(k|K|m|M|b|B|bn|thousand|million|billion|trillion)\b",           # $5M, $5.5 million
                lambda m: f"{m.group(2)} {SCALE.get(m.group(3), m.group(3))} {CURRENCY[m.group(1)][0]}s", t)
-    t = re.sub(r"([$£€])(\d+)\.(\d)(?![\d.,]?\d)", lambda m: f"{m.group(2)} point {DIGIT[int(m.group(3))]} "     # $10.5
+    t = re.sub(r"([$£€])(\d+)\.(\d)(?![\d.,]?\d|[A-Za-z])", lambda m: f"{m.group(2)} point {DIGIT[int(m.group(3))]} "     # $10.5
                f"{CURRENCY[m.group(1)][0]}s", t)
-    t = re.sub(r"([$£€])(\d{1,3}(?:,\d{3})+(?![\d,])|\d+(?![\d,]))(?:\.(\d\d))?(?![\d.,]?\d)", money, t)    # $3.50, $1,299.99
+    t = re.sub(r"([$£€])(\d{1,3}(?:,\d{3})+(?!\d|,\d)|\d+(?!\d|,\d))(?:\.(\d\d))?(?![\d.,]?\d|[A-Za-z])", money, t)    # $3.50, $1,299.99
     for a, b in ARROWS:
         t = t.replace(a, b)
+    # a formula written without spaces ("mid=low-high", "max-depth=3", "GPT-4+tools"): its hyphen is a dash to place
+    t = re.sub(r"(?<!\S)(?=\S*[=+*/<>])\S+", lambda m: re.sub(r"(?<=[\w)\]])-(?=[\w(])", " - ", m.group()), t)
     t = SPACED_DASH.sub(dash, t)
-    # a formula written without spaces ("mid=low-high", "n=len-1"): a hyphen between names is a minus there
-    t = re.sub(r"(?<!\S)(?=\S*[=+*/<>])\S+", lambda m: re.sub(r"(?<=[\w)\]])-(?=[\w(])", " minus ", m.group()), t)
+    # "n-1", "k-1", "f(n)-1": a letter or a bracket straight onto a number is a minus (the voice drops the hyphen)
+    t = re.sub(r"(?<![\w.-])([a-z])-(\d+)(?![\w.-])", r"\1 minus \2", t)
+    t = re.sub(r"(?<=[)\]])-(?=\d)", " minus ", t)
     t = re.sub(r"\blog2\s*\(([^()]+)\)", r"log base two of \1", t)
     t = re.sub(r"\blog2\s*\(", "log base two of (", t)
     t = re.sub(r"\blog2\b", "log base two", t)
@@ -227,8 +243,10 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<=\S)\s*>\s*(?=\S)", " is greater than ", t)
     t = re.sub(r"(?<=\S)\s*<\s*(?=\S)", " is less than ", t)
     t = UNIT_PER.sub(r"\1 per \2", t)                                           # m/s -> m per s
-    # a slash between numbers, single letters or brackets is "over" (1/3, x/y, (a + b)/2); words keep theirs
-    t = re.sub(r"(?<![\w/])(\d+|[A-Za-z])\s*/\s*(?=\d|[A-Za-z]\b|\()", r"\1 over ", t)
+    # a slash after a single letter or a bracket is "over" (x/y, n/2, (a + b)/2), and between numbers in a fraction
+    # with a one-digit bottom (1/3); words keep theirs, and "3/15" (a date?) is left for the script gate
+    t = re.sub(r"(?<![\w/])(\d+)\s*/\s*(?=\d(?![\d/])|\()", r"\1 over ", t)        # 1/3, 1/(1 + x); "3/15" is left
+    t = re.sub(r"(?<![\w/])([A-Za-z])\s*/\s*(?=\d|[A-Za-z]\b|\()", r"\1 over ", t)
     t = re.sub(r"\)\s*/\s*(?=[\w(])", ") over ", t)
     t = re.sub(r"(?<=[\w)\]])\s*=\s*(?=[\w(−-])", " equals ", t)
     t = re.sub(r"(?<=[\w)])\s*\+\s*(?=[\w(−-])", " plus ", t)
@@ -335,6 +353,9 @@ def words(text, lang=None):
 
 # ---- what a caption must keep from its voice: meaning words and number values (the script gate, vstate.py)
 NOT_WORDS = {"not", "no", "never", "neither", "nor", "non", "none", "nothing", "nobody"}
+# the same 'not' in the other languages KEY_WORDS protects ("La ruta no es válida" against "La ruta es válida")
+NOT_BY_LANG = {"es": {"no", "nunca", "ni", "jamás"}, "fr": {"ne", "n", "pas", "non", "jamais"},
+               "it": {"non", "mai", "né"}, "pt": {"não", "nunca", "nem"}}
 LT_WORDS = {"less", "below", "fewer", "under", "smaller", "lower", "beneath"}
 GT_WORDS = {"greater", "above", "more", "bigger", "larger", "higher"}
 MAX_WORDS = {"max", "maximum", "largest", "biggest", "highest", "most"}
@@ -348,10 +369,13 @@ def meaning(text, lang=None):
     """The meaning classes a line carries: not, lt (less than), gt, le (at most), ge (at least), max, min, minus,
     plus. Written however the line likes: "never" and "do not" are both not; "≤", "at most", "no more than", "never
     more than", "less than or equal to" and "5 or less" are all le; "below" is lt."""
-    if not english(lang):
-        return set()
+    if not english(lang):  # only the 'not' is read in another language
+        nots = NOT_BY_LANG.get(str(lang).lower().split("-")[0], set())
+        return {"not"} if nots & set(words(text, lang)) else set()
     ws = words(text, lang)
     out, i = set(), 0
+    if re.search(r"\S\s+[-−]\s+\S", spoken(text, lang)):
+        out.add("dash")  # a dash spoken.py left unplaced ("high - low") may be the other side's minus
     at = lambda k: ws[k] if 0 <= k < len(ws) else ""  # noqa: E731
     while i < len(ws):
         w, nxt, nxt2, prev = at(i), at(i + 1), at(i + 2), at(i - 1)
@@ -388,9 +412,9 @@ def meaning(text, lang=None):
             out.add("max")
         elif w in MIN_WORDS:
             out.add("min")
-        elif w in ("minus", "negative"):
+        elif w == "minus":
             out.add("minus")
-        elif w in ("plus", "positive"):
+        elif w == "plus":
             out.add("plus")
         i += 1
     return out
@@ -423,6 +447,8 @@ def _run_values(run):
         elif tok in SCALE_VALUE:
             total, cur = total + (cur or 1) * SCALE_VALUE[tok], 0.0
     vals = {total + cur + (float("0." + frac) if frac else 0)}
+    if "oh" in run and all(t in UNIT_VALUE or t == "oh" for t in run):
+        return {float("".join("0" if t == "oh" else str(UNIT_VALUE[t]) for t in run))}  # one oh one: 101
     if all(t in UNIT_VALUE for t in run) and len(run) > 1:
         groups, k = [], 0
         while k < len(run):
@@ -444,7 +470,7 @@ def numbers(text, lang=None):
     t = re.sub(r"(\d+)(?:st|nd|rd|th)\b", r" \1 ", t)
     t = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", t)                                 # twenty-five
     t = re.sub(r"\b(\d+(?:\.\d+)?)\s?(k|m|b|bn)\b", lambda m: f" {m.group(1)}x{SUFFIX_VALUE[m.group(2)]} ", t)
-    toks = re.findall(r"\d+(?:\.\d+)?x\d+|\d+(?:\.\d+)?|[a-z]+|[^\s\w]", t)
+    toks = re.findall(r"\d+(?:\.\d+)?x\d+|\d{4}s\b|\d+(?:\.\d+)?|[a-z]+|[^\s\w]", t)
     toks = [w[:-3] + "y" if w.endswith("ies") and w[:-3] + "y" in UNIT_VALUE else w for w in toks]  # the nineties
     if not english(lang):
         return [{float(x)} for x in toks if x[0].isdigit() and "x" not in x]
@@ -465,6 +491,13 @@ def numbers(text, lang=None):
         if tok == "one" and not run and (prev in ONE_NOT_AFTER or nxt in ONE_NOT_BEFORE):
             close()
             continue                                                         # "the one", "one of these": a thing
+        if re.fullmatch(r"\d\d\d0s", tok):
+            close()
+            out.append({float(tok[:-1]), float(tok[2:-1])})                  # the 1990s, the nineties
+            continue
+        if tok == "oh" and run and run[-1] in UNIT_VALUE and nxt in UNIT_VALUE:
+            run.append("oh")                                                 # nineteen oh five
+            continue
         if tok == "and" and run and run[-1] in SCALE_VALUE and (nxt in UNIT_VALUE or nxt.isdigit()):
             continue                                                         # one hundred and five
         if tok in ORDINAL_VALUE and run and run[-1] in UNIT_VALUE and UNIT_VALUE[run[-1]] >= 20 and ORDINAL_VALUE[tok] < 10:
@@ -474,7 +507,7 @@ def numbers(text, lang=None):
         numeric = (tok[0].isdigit() or tok in UNIT_VALUE or tok in SCALE_VALUE or (tok == "point" and run)
                    or (tok == "a" and nxt in SCALE_VALUE))
         if numeric:
-            if run and unit(tok) and unit(run[-1]) and "point" not in run:
+            if run and unit(tok) and unit(run[-1]) and "point" not in run and "oh" not in run[-1:]:
                 close()                                                      # one two three: three numbers
             run.append("one" if tok == "a" else tok)
             continue
@@ -516,6 +549,8 @@ def contradiction(cap, say, lang=None):
     a, b = meaning(cap, lang), meaning(say, lang)
     mine, theirs = set(), set()
     for one in ("not", "minus"):
+        if one == "minus" and "dash" in a | b:
+            continue
         if (one in a) != (one in b):
             (mine if one in a else theirs).add(one)
     for x, y in OPPOSITE:

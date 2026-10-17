@@ -54,13 +54,16 @@ s". Two steps now stand between `say` and the viewer:
   `log2(8)` -> "log base two of 8", `x/y` and `(a + b)/2` -> "over", `->` -> "to", `=` -> "equals", powers,
   `O(...)` -> "order ...", `n % 2` -> "n modulo 2", `!visited` -> "not visited", `$3.50` -> "3 dollars and 50
   cents", `$5M` -> "5 million dollars". It guesses only where it is sure, because a wrong guess is spoken wrong and
-  then heard as said. A spaced dash between maths atoms (`x - 1`, `t2 - t1`, `dp[i] - dp[j]`, `f(n - 1)`) or in
-  a chain of operators (`mid = low - high`, `x = 18 - 25`) is "minus"; before a word like "and", "which" or
-  "not" it is an em dash. `-x` is "minus x" after `=`, `(`, `*` or "equals"/"times"/"plus". `n!` is "n factorial",
-  `&&` "and". A line in another language (`meta.lang`) reaches its engine as written. Whatever is still uncertain
-  fails the script gate and asks for words: a `/`, `<`, `>` or `*` left over (`int *p`), a dash it could not place
-  ("len - 1", "18 - 25", "Step 1 - sort": write "minus", "to" or an em dash), a `-g` or `-l` after a word (a sign
-  or a flag), a price it could not read (`$1.234`).
+  then heard as said. A spaced dash between maths atoms (`x - 1`, `t2 - t1`, `dp[i] - dp[j]`, `f(n - 1)`) or
+  between names in a formula (`mid = low - high`, `n = len - 1`) is "minus", and so is `n-1` or `k-1` written
+  without spaces; before a word like "and", "which" or "not" it is an em dash. `-x` is "minus x" after `=`, `(`,
+  `*` or "equals"/"times"/"plus". `n!` is "n factorial" (a number only before `=` or "is": "part 2!" is an
+  exclamation), `x -= 1` "x minus equals 1", `&&` "and", `1e-3` "1 times ten to the minus 3", `$2m` "2 million
+  dollars". A line in another language (`meta.lang`) reaches its engine as written. Whatever is still uncertain
+  fails the script gate and asks for words: a `/`, `<`, `>` or `*` left over (`int *p`, `3/15`), a dash it could
+  not place ("len - 1", "18 - 25", "2 - 3 times", "5s - 10s", "Step 1 - sort", `max-depth=3`: write "minus",
+  "to" or an em dash), `n-k`, a `-g` or `-l` after a word or starting a line (a sign or a flag), a price it could
+  not read (`$1.234`), a bare `&` (`a&b`: write "a and b" or "a bitwise and b").
   `python3 spoken.py "a line"` prints the spoken form and the comparison words.
 - **speechcheck.py** listens: it transcribes every clip in `voice/lines/` with faster-whisper (offline, CPU,
   installed on first use) and compares it word by word with the spoken form, numbers as words, so "0.5" and "zero

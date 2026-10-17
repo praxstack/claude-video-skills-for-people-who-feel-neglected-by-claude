@@ -258,7 +258,8 @@ def caption_seen(cue, seen):
             k = h.find(w)
             return not re.search(r"(?:un|in|im|il|ir|non|dis|mis|anti)$", h[:k])
         # one OCR slip keeps the first letter ("clty" for "city"); "decrease" for "increase" is another word
-        return w[0] == h[:1] and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ
+        same = lambda c: "l" if c in "il" else c  # noqa: E731  ("Iist" for "list": OCR reads an l as I)
+        return same(w[0]) == same(h[:1]) and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ
     missing, at = [], 0
     for w in want:
         j = next((j for j in range(at, len(got)) if match(w, got[j])), None)
@@ -374,6 +375,20 @@ def captions_off(root, source="source"):
     return f"{source or 'source'}/film.json sets style.captions to false" if isinstance(style, dict) and style.get("captions") is False else None
 
 
+# Kokoro languages whose letters RapidOCR's default model (Chinese and Latin letters) cannot read
+OCR_UNREAD = {"ja": "Japanese", "hi": "Hindi"}
+
+
+def ocr_unread(root):
+    """The film language's name when its captions are in letters the OCR model cannot read, else None."""
+    try:
+        import speechcheck
+        lang = speechcheck.film_lang(root, json.load(open(os.path.join(root, "script.json"), encoding="utf-8")))
+    except (OSError, ValueError, AttributeError, ImportError):
+        return None
+    return OCR_UNREAD.get(str(lang or "").lower().split("-")[0])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
@@ -451,8 +466,12 @@ def main():
         check("moving-text", False, "skipped (--skip-moving-text): run the full check before the qa gate")
         checks[-1]["skipped"] = True  # a check that never ran cannot be waived
     off = captions_off(root, cfg.get("source", "source"))
+    unread = None if off else ocr_unread(root)
     if off:
         check("captions-on-screen", True, f"not applicable: {off} (no captions are drawn)")
+    elif unread:
+        check("captions-on-screen", False, f"not read: the OCR model reads Chinese and Latin letters, not {unread}; "
+              "watch the captions against the voice yourself", level="warn")
     elif not a.skip_captions:
         print("  .. captions-on-screen: reading each caption cue off the film", flush=True)
         rows = captions_on_screen(video, tm, qa, duration=p["duration"], fps=p["fps"] or 30.0)

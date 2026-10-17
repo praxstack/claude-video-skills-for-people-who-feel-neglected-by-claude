@@ -1558,16 +1558,27 @@ def test_spoken(tmp):
                        ("x is >0", "x is greater than 0"), ("#include <stdio.h>", "include stdio.h"),
                        ("map<string, int>", "map of string and int"),
                        # Codex on 0bff920: compact formulas, logic operators, leading decimals
-                       ("mid=low-high", "mid equals low minus high"), ("x-axis", "x-axis"), ("a && b", "a and b"),
+                       ("mid=low-high", "mid equals low - high"), ("x-axis", "x-axis"), ("a && b", "a and b"),
                        ("a || b", "a or b"), ("It is .5 seconds", "It is point five seconds"),
                        # round 5: a dash or sign that could be prose, a range or a flag is left for the gate
                        ("So - the range is max - min.", "So — the range is max - min."), ("Ages 18 - 25 only.", "Ages 18 - 25 only."),
                        ("It costs $5 - $10.", "It costs 5 dollars - 10 dollars."), ("Our answer - 42.", "Our answer - 42."),
                        ("f(n - 1)", "f(n minus 1)"), ("dp[i - 1] + dp[i - 2]", "dp of i minus 1 plus dp of i minus 2"),
-                       ("arr[i] - arr[i - 1]", "arr of i minus arr of i minus 1"), ("x = 18 - 25", "x equals 18 minus 25"),
+                       ("arr[i] - arr[i - 1]", "arr of i minus arr of i minus 1"), ("x = 18 - 25", "x equals 18 - 25"),
                        ("The flags are -a and -l.", "The flags are -a and -l."), ("Q1 - Q2", "Q1 - Q2"),
                        ("Accuracy is 90% (up from 85%).", "Accuracy is 90 percent (up from 85 percent)."),
-                       ("$10.5", "10 point five dollars"), ("$1.234", "$1.234"), ("So n! grows fast.", "So n factorial grows fast."),
+                       ("$10.5", "10 point five dollars"), ("$1.234", "$1.234"),
+                       ("The threshold is 1e-3", "The threshold is 1 times ten to the minus 3"),
+                       ("Welcome to part 2!", "Welcome to part 2!"), ("Plan B!", "Plan B!"), ("5! = 120", "5 factorial equals 120"),
+                       ("We train 2 - 3 times a week.", "We train 2 - 3 times a week."), ("age = 18 - 25 here", "age equals 18 - 25 here"),
+                       ("a 2x - 3x speedup", "a 2x - 3x speedup"), ("it takes 5s - 10s", "it takes 5s - 10s"),
+                       ("pass max-depth=3", "pass max - depth equals 3"), ("GPT-4+tools", "GPT - 4 plus tools"),
+                       ("It has n-1 edges.", "It has n minus 1 edges."), ("f(n)-1", "f(n) minus 1"), ("then x -= 1", "then x minus equals 1"),
+                       ("set lr = 0.01 - small enough", "set lr equals zero point zero one - small enough"),
+                       ("the width is b - a for a half-open range", "the width is b minus a for a half-open range"),
+                       ("We raised $2m", "We raised 2 million dollars"), ("I paid $20, not $30.", "I paid 20 dollars, not 30 dollars."),
+                       ("due 3/15", "due 3/15"), ("x is ≥ 0", "x is at least 0"), ("-a shows hidden files", "-a shows hidden files"),
+                       ("2.5E+6 rows", "2 point five times ten to the 6 rows"), ("So n! grows fast.", "So n factorial grows fast."),
                        ("if (x !== y)", "if (x is not equal to y)"), ("char*p", "char*p"), ("x*y + 1", "x times y plus 1"),
                        ("50/50 split", "fifty fifty split"), ("The error is y - ŷ.", "The error is y minus y hat.")):
         got = sp.spoken(text)
@@ -1584,6 +1595,10 @@ def test_spoken(tmp):
     sc_ = load("speechcheck")
     check(bool(sc_.compare("El valor no es mayor que el límite de la tabla", "El valor es mayor que el límite de la tabla", "es")[1]),
           "a dropped 'no' in a Spanish line is a meaning error, not a plain word slip")
+    check(bool(sp.contradiction("La ruta es válida", "La ruta no es válida", "es"))
+          and bool(sp.contradiction("La route est valide", "La route n'est pas valide", "fr-fr"))
+          and sp.contradiction("La ruta no es válida", "No, la ruta no es válida", "es") is None,
+          "a caption that drops the voice's 'not' in Spanish or French contradicts it")
     check(sp.words("It doesn't change.") == sp.words("It does not change.") and sp.words("can't") == sp.words("cannot"),
           "contractions compare as their long form")
 
@@ -1774,10 +1789,12 @@ def test_teaching_gates(tmp):
     check(failed(g, "no symbols the voice would garble") and "l0:" in msg and "minus" in msg and "l1:" not in msg,
           "a dash spoken.py cannot read as minus or pause fails the script gate; a prose dash passes", msg)
     g = script([line(0, "So we step in the direction -g."), line(1, "Declare int *p as a pointer."),
-                line(2, "Step 1 - sort the array."), line(3, "Update the weights: w -η g."), line(4, "It costs $1.234.")])
+                line(2, "Step 1 - sort the array."), line(3, "Update the weights: w -η g."), line(4, "It costs $1.234."), line(5, "Mask it: a&b.")])
     msg = str([m for st, m, _ in g.items if "garble" in m])
-    check(all(f"l{i}:" in msg for i in range(5)) and "-x" in msg and "l1: *" in msg,
-          "a sign or flag after a word, a C pointer and an unplaced dash fail the script gate", msg)
+    g = script([line(0, "Choose n-k of them."), line(1, "Pass max-depth=3 to it."), line(2, "Plan B! Part 2!")])
+    msg2 = str([m for st, m, _ in g.items if "garble" in m])
+    check(all(f"l{i}:" in msg for i in range(6)) and "l0:" in msg2 and "l1:" in msg2 and "l2:" not in msg2 and "-x" in msg and "l1: *" in msg,
+          "a sign or flag after a word, a C pointer, an unplaced dash, a bare & and n-k fail the script gate", msg + msg2)
     sp = load("spoken")
     for cap, say in (("Keep values where x ≥ 5.", "Keep values where x is less than five."), ("x ≤ 5", "x is greater than five"),
                      ("x > 5", "x is at most five"), ("Keep rows with 5 or less.", "Keep rows with 5 or more."),
@@ -1797,6 +1814,8 @@ def test_teaching_gates(tmp):
                      ("It has 105 nodes.", "It has one hundred and five nodes."), ("Train on 1M images", "Train on a million images"),
                      ("Count 1, 2, 3.", "Count one two three."), ("The 80/20 rule", "The eighty twenty rule"),
                      ("9:41", "nine forty one"), ("greater than or equal to 5", "at least five"),
+                     ("high - low", "high minus low"), ("Q3 - Q1", "Q3 minus Q1"), ("x < 0", "x is negative"),
+                     ("1905", "nineteen oh five"), ("101", "one oh one"), ("the 1990s", "the nineties"),
                      ("Take every flight once more: new[v] = min(new[v], old[u] + price).",
                       "Take every flight one more time. The new cost of v is the smaller of what it has, and old of u plus price.")):
         check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
@@ -1866,6 +1885,7 @@ def test_captions_on_screen(tmp):
     q = load("qa")
     share, missing = q.caption_seen("Round 1 reaches city 3 for 700.", "Round 1 reaches clty 3 for 700")
     check(share == 1.0 and not missing, "a caption read with one OCR slip (clty for city) is on screen", str(missing))
+    check(q.caption_seen("Sort the list.", "Sort the Iist.")[0] == 1.0, "an l read as I by the OCR still counts")
     share, _ = q.caption_seen("Cheapest flights within k stops.", "Cheapestflights within k stops")
     check(share == 1.0, "words OCR ran together still count")
     share, missing = q.caption_seen("Each flight is from, to, price. And four cities.", "Each flight is from, to, price.")
@@ -1900,6 +1920,11 @@ def test_captions_on_screen(tmp):
     check(q.captions_off(film) is None, "a film without source/film.json draws captions")
     json.dump({"style": {"captions": False}}, open(os.path.join(film, "source", "film.json"), "w"))
     check(bool(q.captions_off(film)), "style.captions false in source/film.json waives the caption check")
+    json.dump({"meta": {"lang": "ja"}, "lines": [{"id": "a"}]}, open(os.path.join(film, "script.json"), "w"))
+    ja = q.ocr_unread(film)
+    json.dump({"meta": {"lang": "es"}, "lines": [{"id": "a"}]}, open(os.path.join(film, "script.json"), "w"))
+    check(ja == "Japanese" and q.ocr_unread(film) is None,
+          "Japanese captions are flagged for a person to check, not failed for being unreadable to the OCR model")
     vs = load("vstate")
     check("captions-on-screen" in vs.QA_HARD_CHECKS, "the qa gate requires the captions-on-screen check")
     if not have(exe="ffmpeg"):

@@ -43,7 +43,7 @@ NATURAL_ENGINES = {"kokoro", "edge-tts", "piper", "elevenlabs", "openai-tts", "a
 ROBOTIC_ENGINES = {"espeak", "espeak-ng", "say", "sapi", "speechsynthesis", "pyttsx3", "festival", "flite"}
 # characters a TTS engine reads badly or not at all and spoken.py does not spell out; write them out in `say`
 # what the engines garble or drop, checked in the spoken form: "/" is read "slash", "<" and ">" are dropped silently
-TTS_HOSTILE = "→←↑↓⇒≤≥≠∞^[]{}|`_≈×÷√∑∈∉∀∃λ·•…/<>*"
+TTS_HOSTILE = "→←↑↓⇒≤≥≠∞^[]{}|`_≈×÷√∑∈∉∀∃λ·•…/<>*&"
 # a caption is the written form of the sentence the voice says: this share of their words (spoken.words) must agree
 CAP_AGREE = 0.6
 # a caption must not contradict its voice: a dropped "not", "greater" for "less", "at most" for "more than", another
@@ -473,6 +473,8 @@ def gate_script(pr):
                 chars.append("' - ' (write 'minus', or an em dash — for a pause)")
             if re.search(r"(?<![\w-])-[^\W\d_]", sp_):  # "direction -g", "w -η g" or "ls -l": a sign or a flag
                 chars.append("'-x' (write 'minus x', or a flag as 'dash l')")
+            if re.search(r"(?<![\w-])[a-z]-[a-z](?![\w-])", sp_):  # "n-k": the voice drops the hyphen
+                chars.append("'n-k' (write 'n minus k', or 'n to k')")
             if re.search(r"[$£€]\d", sp_):  # a price spoken.py could not read ("$1.234")
                 chars.append("'$' (write the amount in words)")
             if chars:
