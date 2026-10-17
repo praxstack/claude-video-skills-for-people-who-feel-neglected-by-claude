@@ -62,7 +62,7 @@ int findCheapestPrice(int n, vector<vector<int>>& flights, int src, int dst, int
 - Reference videos for the quality bar are the ones named in your prompt. Sample frames from them; don't copy them. Motion principles: the motion grammar reference named in your prompt.
 
 ## Environment notes
-- Chromium: executablePath /opt/pw-browsers/chromium. Never run "playwright install".
+- Chromium: executablePath /opt/pw-browsers/chromium (the path in the original sandbox; use your own Chromium's path). Never run "playwright install".
 - npm and pip work through a proxy. Google Fonts and gstatic fail TLS, so bundle fonts from npm (`@fontsource/*`) or use system fonts.
 - Manim CE 0.21 is already installed in a venv (path in your prompt). LaTeX is not installed, so use Text, not MathTex.
 - ffmpeg is installed.

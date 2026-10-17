@@ -165,8 +165,10 @@ function speak(t){try{if(!voice||!window.speechSynthesis)return;speechSynthesis.
 function dur(){return Math.max(4500,S[cur].cap.length*55);}
 // with Voice on, a scene also waits for its line to finish: the caption timing alone is faster than speech
 function tick(){if(voice&&!said){held=true;return;}held=false;if(cur>=S.length-1)return stop();show(cur+1);timer=setTimeout(tick,dur());}
-function stop(){clearTimeout(timer);timer=null;held=false;$('play').textContent='Play';}
-$('play').onclick=()=>{if(timer)return stop();if(cur>=S.length-1)show(0);$('play').textContent='Pause';timer=setTimeout(tick,dur());};
+// stopping also silences the line being spoken (held is cleared first, so its cancelled onend does not advance)
+function stop(){clearTimeout(timer);timer=null;held=false;try{speechSynthesis.cancel()}catch(e){}$('play').textContent='Play';}
+// resuming says the current line again, since stop() cut it off
+$('play').onclick=()=>{if(timer)return stop();if(cur>=S.length-1)show(0);else speak(S[cur].cap);$('play').textContent='Pause';timer=setTimeout(tick,dur());};
 $('next').onclick=()=>{stop();show(cur+1);};
 $('prev').onclick=()=>{stop();show(cur-1);};
 $('prog').onclick=e=>{const d=e.target.dataset.i;if(d!==undefined){stop();show(+d);}};

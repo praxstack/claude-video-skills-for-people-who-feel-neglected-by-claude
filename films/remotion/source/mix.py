@@ -3,7 +3,7 @@ import json, numpy as np, soundfile as sf
 SR = 48000
 tl = json.load(open("out/timeline.json"))
 total = tl[-1]["start"] + tl[-1]["dur"]
-N = int(total * SR) + SR
+N = int(round(total * SR))   # exactly the composition's length, so the muxed MP4 has no silent tail
 voice = np.zeros(N)
 for e in tl:
     s, sr = sf.read(f"public/vo/{e['key']}.wav")

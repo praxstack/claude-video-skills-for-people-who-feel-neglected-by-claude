@@ -4,8 +4,12 @@ import json, os, re, sys
 script = {l["id"]: l for l in json.load(open("script.json"))}
 voice = json.load(open("voice/durations.json"))   # each line's measured voice length
 seen = {}
-for m in re.finditer(r"TL\|(\w+)\|([\d.]+)\|([\d.]+)", open(sys.argv[1]).read()):
+# an id is whatever lib.ts logs between the first two bars (script.json ids may hold hyphens)
+for m in re.finditer(r"TL\|([^|\s]+)\|([\d.]+)\|([\d.]+)", open(sys.argv[1]).read()):
     seen.setdefault(m[1], (float(m[2]), float(m[3])))
+missing = [i for i in script if i not in seen]
+if missing:
+    sys.exit(f"timeline.py: no TL| line in {sys.argv[1]} for {', '.join(missing)}; the timeline and captions would leave them out")
 names = ["Intro", "The problem", "Brute force", "Intuition", "Approaches", "C++ + dry run"]
 tl = [{"id": i, "start": round(s, 3), "dur": d, "voice": voice[i], "chapter": script[i]["ch"], "chapter_name": names[script[i]["ch"]],
        "text": script[i]["say"], "caption": script[i].get("cap", script[i]["say"])}
