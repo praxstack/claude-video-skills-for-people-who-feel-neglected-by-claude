@@ -1,6 +1,6 @@
 // The director: given a time t, sets every actor's state. All beats are tied to scene/narration times.
 import * as THREE from 'three';
-import { st, en, as, av, p, ease, easeOut, backOut, clamp, lerp, win } from './util.js';
+import { st, en, as, av, p, ease, easeOut, backOut, clamp, lerp, win, TOTAL } from './util.js';
 import { CITY_POS, CITY_COL, LOOK, buildCities, buildEdge, buildPlane, buildTrail, buildFlag, waveFlag, buildTree, buildRings, buildMemo, buildHeap, setSprite, setCity } from './actors.js';
 
 export function createDirector(scene) {
@@ -79,17 +79,33 @@ export function createDirector(scene) {
   ]);
   const ghostVis = [t => win(t, av('s13', 0.2), en('s15'), 0.3, 0.6), t => win(t, av('s13', 0.52), en('s15'), 0.3, 0.6) + win(t, scan('s41', 1) - 0.2, en('s42'), 0.3, 0.6)];
 
-  function poseFlyer(obj, path, t, trailMesh, vis = 1) {
+  // A flyer faces along its motion; parked, along its last 0.3 s of motion, level; parked longer, the way it faced
+  // the frame before. That frame-before heading comes from a table of every 30 fps frame from 0, built once per path,
+  // not from state the previous frame left on the object, so a render worker whose chunk starts mid-park (or a still)
+  // poses a flyer exactly as a one-worker render does, instead of facing +X.
+  const HFPS = 30, headings = new Map();
+  function heading(path, t, prev) {
     const now = path(t), ahead = path(t + 0.04);
-    const bob = now.moving ? 0 : Math.sin(t * 2.2) * 0.08;
-    obj.position.copy(now.pos).add(new THREE.Vector3(0, bob, 0));
     let dir = ahead.pos.clone().sub(now.pos);
     if (dir.lengthSq() < 1e-6) { // parked: face along the last motion, level
       const back = path(t - 0.3); dir = now.pos.clone().sub(back.pos);
-      if (dir.lengthSq() < 1e-6) dir = obj.userData.dir || new THREE.Vector3(1, 0, 0);
+      if (dir.lengthSq() < 1e-6) { const h = prev(); dir = h ? h.clone() : new THREE.Vector3(1, 0, 0); }
       dir.y = 0;
     }
-    dir.normalize(); obj.userData.dir = dir.clone();
+    return dir.normalize();
+  }
+  function headingBefore(path, t) { // the heading of the last 30 fps frame before t
+    let H = headings.get(path);
+    if (!H) { H = []; for (let f = 0; f <= Math.ceil(TOTAL * HFPS); f++) H.push(heading(path, f / HFPS, () => H[f - 1])); headings.set(path, H); }
+    const k = Math.min(H.length - 1, Math.ceil(t * HFPS - 1e-6) - 1);
+    return k >= 0 ? H[k] : null;
+  }
+
+  function poseFlyer(obj, path, t, trailMesh, vis = 1) {
+    const now = path(t);
+    const bob = now.moving ? 0 : Math.sin(t * 2.2) * 0.08;
+    obj.position.copy(now.pos).add(new THREE.Vector3(0, bob, 0));
+    const dir = heading(path, t, () => headingBefore(path, t));
     obj.lookAt(obj.position.clone().add(dir));
     obj.visible = vis > 0.02;
     obj.traverse(o => { if (o.material && o.material.transparent && o !== obj) o.material.opacity = 0.55 * vis; });

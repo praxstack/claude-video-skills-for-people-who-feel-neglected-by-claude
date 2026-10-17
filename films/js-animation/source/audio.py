@@ -20,9 +20,17 @@ N = int(TOTAL * SR) + SR
 def t_(d): return np.arange(int(d * SR)) / SR
 def env_exp(d, tau): return np.exp(-t_(d) / tau)
 def midi(m): return 440.0 * 2 ** ((m - 69) / 12)
-from scipy.signal import lfilter
-def onepole(x, a):  # simple low-pass, a in (0,1): smaller = darker
-    return lfilter([a], [1, a - 1], x)
+def onepole(x, a, B=128):  # simple low-pass, a in (0,1): smaller = darker
+    """y[n] = a*x[n] + (1-a)*y[n-1] (SciPy's lfilter([a], [1, a - 1], x)) in numpy alone: each block of B samples is
+    solved with a cumulative sum, then the blocks are chained by their last value."""
+    x = np.asarray(x, dtype=np.float64); n = len(x); r = 1 - a; m = -(-n // B)
+    xb = np.zeros(m * B); xb[:n] = x; xb = xb.reshape(m, B)
+    rp = r ** np.arange(B)                               # r^i; 1/r^(B-1) stays finite for any a below 0.99
+    y = a * rp * np.cumsum(xb / rp, axis=1)              # each block's response from rest
+    carry, rB = np.zeros(m), r ** B
+    for b in range(1, m): carry[b] = y[b - 1, -1] + rB * carry[b - 1]   # the output just before each block
+    y += np.outer(carry, r * rp)                         # plus that earlier output decaying into the block
+    return y.ravel()[:n]
 def bandnoise(d, f0, f1, q=6.0):  # resonant band-pass sweeping f0->f1
     n = int(d * SR); x = rng.standard_normal(n); y = np.zeros(n); y1 = y2 = 0.0
     f = np.linspace(f0, f1, n)

@@ -7,7 +7,7 @@ SR = 48000
 tl = json.load(open(sys.argv[1]))
 vdir, out = sys.argv[2], sys.argv[3]
 LEAD = 0.25
-total = tl[-1]["start"] + tl[-1]["dur"] + 0.6
+total = tl[-1]["start"] + tl[-1]["dur"] + 0.4   # the film ends 0.4 s after the last beat (the closing HUD fade in main.tsx)
 N = int(total * SR)
 
 def box(x, k):
