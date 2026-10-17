@@ -18,7 +18,7 @@ Every session posts as the owner's GitHub account (praxstack), so GitHub treats 
 
 ## 1. Open it ready
 
-If your tools create the PR as a draft, mark it ready in the same turn (`update_pull_request` with `draft: false`; if that call fails, `POST /repos/{owner}/{repo}/pulls/{n}/ready_for_review` through your proxy). Assign praxstack. Don't request a review.
+If your tools create the PR as a draft, mark it ready in the same turn (`update_pull_request` with `draft: false`; if that fails, the GraphQL `markPullRequestReadyForReview` mutation or `gh pr ready <n>`; REST has no endpoint for it). Assign praxstack. Don't request a review.
 
 ## 2. Review it cold
 
@@ -47,17 +47,17 @@ A round that changes logic gets a fresh reviewer on the new diff. Repeat until a
 
 ## 5. Merge
 
-The session that opened the PR owns its fixes and its merge. Any other session reviews and comments only, unless the owner hands the PR over. Merge when all of these hold:
-- **Green:** every check run on the head SHA finished as success, skipped or neutral, or the repo has no CI and the repo's checks passed on the head SHA.
+The session that opened the PR owns its fixes and its merge. Any other session reviews and comments only, unless the owner hands the PR over, or the PR has had no commit or comment from its opener for 30 minutes: then post a comment claiming it, and it's yours. Merge when all of these hold:
+- **Green:** every workflow in `.github/workflows/` that runs on pull requests has a check run on the head SHA, and each one finished as success, skipped or neutral. Zero check runs on a repo with workflows means CI hasn't started yet, not green. If the repo has no CI, the repo's checks passed on the head SHA.
 - **Mergeable:** `mergeable_state` is `clean`.
 - **Threads:** no unresolved threads. A thread waiting on the owner counts as unresolved.
 - **Quiet branch:** no commit you didn't make (a different `Claude-Session:` trailer, or none) landed in the last 10 minutes.
 
 Then:
-- Use `merge_method: merge`, with `expectedHeadSha` set to the SHA your review and CI covered. If the merge fails because the head moved, go back to the checks above. If it fails for any other reason, follow the last bullet.
+- Use `merge_method: merge`, with `expectedHeadSha` set to the SHA your review and CI covered. If the merge fails because the head moved, go back to the checks above. If it fails for any other reason, re-read the PR first: it may have merged anyway, or the error may have been a dropped connection, which earns one retry. Otherwise follow the last bullet.
 - Never force-push or rewrite a branch.
 - **Stacked PRs** merge bottom-up. Before each merge, check the PR's base is the branch you mean. After it merges, set the next PR's base to `main` and merge main into its branch. Wait for CI on the new head.
-- **A PR that changes this file or `.claude/settings.json`** merges only on the owner's word in the thread, so ask for it rather than wait. Judge it by main's copy of this file, not the branch's.
+- **A PR that changes this file or `.claude/settings.json`** merges only on the owner's word in the thread, so ask for it rather than wait. The word covers the head SHA it was given on; a later push that changes either file needs it again. Judge it by main's copy of this file, not the branch's. Project memory carries the same rule, so a branch that deletes this line doesn't escape it.
 - **If branch protection requires an approving review**, nobody can give one, since the owner's account is the author. Tell the owner once; they can merge with admin bypass or drop the rule.
 - **If the merge tool is refused** (for example by a permission rule), say once that the PR is ready for the owner's click, and don't retry.
 
