@@ -41,14 +41,55 @@ PHASES = ["brief", "script", "voice", "visuals", "render", "mix", "qa", "deliver
 STATE = ".video-state.json"
 NATURAL_ENGINES = {"kokoro", "edge-tts", "piper", "elevenlabs", "openai-tts", "azure-tts", "google-tts", "recorded"}
 ROBOTIC_ENGINES = {"espeak", "espeak-ng", "say", "sapi", "speechsynthesis", "pyttsx3", "festival", "flite"}
-# characters a TTS engine reads badly or not at all; write them out in `say`
+# characters a TTS engine reads badly or not at all and spoken.py does not spell out; write them out in `say`
 TTS_HOSTILE = "→←↑↓⇒≤≥≠∞^[]{}|`_≈×÷√∑∈∉∀∃λ·•…"
+# a caption is the written form of the sentence the voice says: this share of their words (spoken.words) must agree
+CAP_AGREE = 0.6
+
+# A film cannot be clicked. Narration written for an interactive page ("Try it with the slider") was reused in a film,
+# so the viewer was told to do something they cannot. These match the wording only where it is addressed to the
+# viewer: an imperative at the start of a sentence, "you can/could/will ..." with the verb, or the slider itself.
+# "Drag slows the ball", "drag and lift", "the lock clicks shut", "if you drag a box across the floor", "press the
+# dough flat" and "let's try it" pass: the screen-only verbs (click, hover, scroll, swipe) need no object, the ones
+# that also mean something off screen (tap, drag, press) need a thing on a screen to act on. "Move the pointer",
+# "push the node" and "slide the window" are how an algorithm is narrated, so only a slider is caught with those.
+_SCREEN_ONLY = r"(?:click|hover|scroll|swipe)"
+_ANY_OBJ = (r"(?:the|this|that|these|those|it|them|a|an|each|every|any|your|one|left|right|up|down|across|over|"
+            r"through|around|here|there|on|anywhere|back|along|and|to)\b")
+_THING = (r"(?:slider|button|node|dot|point|cell|bar|handle|knob|toggle|switch|key|card|icon|link|tab|marker|"
+          r"checkbox|dropdown|menu|vertex|tile|chip|cursor|mouse|screen|page|value|number)s?")
+_DET = r"(?:the|this|that|these|those|a|an|any|each|every|your|one\s+of\s+the)\s+(?:[\w-]+\s+){0,2}"
+_OFF_SCREEN = r"(?:tap|drag|press)"
+_ACT = (rf"(?:{_SCREEN_ONLY}\s+{_ANY_OBJ}|{_OFF_SCREEN}\s+(?:here|on\s+it|anywhere|play|pause|enter|space|"
+        rf"any\s+key|{_DET}{_THING}\b)"
+        r"|try\s+(?:it|this|that|them|one|yourself|for\s+yourself|out|again|another)\b"
+        r"(?![^.!?]*\b(?:in\s+your\s+head|on\s+paper)\b)"
+        r"|try\s+(?:moving|dragging|clicking|tapping|sliding|adjusting|changing|toggling|scrolling|pressing|typing|"
+        r"hovering|playing\s+with|setting)\b"
+        r"|type\s+(?:in|into|a|an|the|your|any|some|something)\b)")
+_LEAD = r"(?:(?:now|so|okay|ok|go\s+ahead\s+and|just|please|first|then|next|and|here|again|also|simply)[,\s]+)*"
+_SENT = r"(?:^|(?<=[.!?;:\u2014\u2013(\"\u201c])\s*|\n\s*)"
+_MODAL = r"(?:can|could|should|will|may|might|must|need\s+to|have\s+to|get\s+to|now|just|then|also)"
+VIEWER_CLICKS = re.compile(
+    rf"{_SENT}{_LEAD}{_ACT}"                                                # Click the node. Now try it.
+    rf"|\byou(?:'ll|'d|\s+{_MODAL})(?:\s+(?:also|just|then|now|simply))?\s+{_ACT}"  # you can drag the point
+    rf"|\b(?:as|when|if|once|while)\s+you\s+{_ACT}"                       # as you drag the slider
+    r"|\b(?:use|move|drag|slide|grab|adjust|with|using|turn|push|pull|set|change)\s+(?:the|this|that|a|each|your)\s+"
+    r"(?:[\w-]+\s+)?slider\b",                                             # with the slider
+    re.I)
+
+
+def viewer_clicks(text):
+    """The phrase in `text` that asks the viewer to interact (click, drag, use the slider ...), or None."""
+    m = VIEWER_CLICKS.search(str(text or ""))
+    return m.group(0).strip(" \n\"“(") if m else None
 
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))  # hints print runnable paths
 _HINTS = {
-    "brief": "Write brief.md (sections: Topic, Audience, Format, Persistent subject, Style, Facts, Output). "
-             "For code topics, compile and run the solution and paste the real outputs under Facts.",
-    "script": "Write script.json (see references/script-format.md). `cap` is what is shown, `say` is what is spoken. "
+    "brief": "Write brief.md (sections: Topic, Audience, One idea, Picture first, Format, Persistent subject, Style, "
+             "Facts, Output). For code topics, compile and run the solution and paste the real outputs under Facts.",
+    "script": "Write script.json (see references/script-format.md). `cap` is what is shown, `say` is what is spoken "
+              "(the same sentence), `show` is what moves. "
               "For DSA: five chapters, think pauses on every intuition question.",
     "voice": "python3 {S}/voice.py --project . --emit <timing file your source reads>  then  "
              "python3 {S}/speechcheck.py --project .   (Kokoro by default; never ship silent, never fall back to a "
@@ -126,7 +167,8 @@ def video_facts(path):
     }
 
 
-QA_HARD_CHECKS = ("format", "duration", "loudness", "voice-sync", "black", "flicker", "moving-text")
+QA_HARD_CHECKS = ("format", "duration", "loudness", "voice-sync", "black", "flicker", "moving-text",
+                  "captions-on-screen")
 
 
 class Gate:
@@ -225,12 +267,22 @@ def gate_brief(pr):
     secs = md_sections(text)
     heads = {h.strip().lower(): i for i, (h, _) in enumerate(secs)}
     sections = [body for _, body in secs]
-    need = ["topic", "audience", "format", "persistent subject", "style", "facts", "output"]
+    need = ["topic", "audience", "one idea", "picture first", "format", "persistent subject", "style", "facts", "output"]
+    what = {"one idea": "the single sentence the film teaches", "picture first": "the everyday picture, analogy or "
+            "concrete example shown before any technical term, and the terms it introduces after"}
     for n in need:
         hit = next((h for h in heads if h.startswith(n)), None)
-        if g.ok(hit is not None, f"brief has a '{n.title()}' section", f"add a '## {n.title()}' heading"):
+        if g.ok(hit is not None, f"brief has a '{n.title()}' section",
+                f"add a '## {n[0].upper() + n[1:]}' heading" + (f": {what[n]}" if n in what else "")):
             body = sections[heads[hit]].strip() if heads[hit] < len(sections) else ""
-            g.ok(len(body) >= 12, f"'{n.title()}' section is filled in", "write real content under it")
+            if g.ok(len(body) >= 12, f"'{n.title()}' section is filled in", "write real content under it"
+                    + (f" ({what[n]})" if n in what else "")) and n == "one idea":
+                listed = re.search(r"^\s*(?:[-*+]|\d+[.)])\s", body, re.M)
+                said = [x for x in re.split(r"(?<=[.!?])\s+", " ".join(body.split())) if x.strip()]
+                g.ok(not listed and len(said) <= 2, "'One idea' is one idea (one or two sentences, not a list)"
+                     + (f" ({len(said)} sentences)" if not listed and len(said) > 2 else " (a list)" if listed else ""),
+                     "a film teaches one thing: write it as the one sentence a viewer should be able to repeat after "
+                     "watching; the rest belongs in Facts or in another film")
     tid = pr.cfg("theme") or "original"
     if tid != "original":
         try:
@@ -282,6 +334,62 @@ def estimate_seconds(sc):
     return est
 
 
+def teaching_lines(g, lines):
+    """The script gate's checks of what a viewer reads, hears and sees on each line (course films, Oct 2026):
+    the caption is the written form of what is said, nothing asks the viewer to click, and each line names the visible
+    event its animation performs, never the same one twice in a row or all film long."""
+    import difflib
+    sys.path.insert(0, SCRIPTS)
+    from spoken import words  # noqa: E402  (ships next to this file; stdlib only)
+    text = lambda ln, k: ln.get(k) if isinstance(ln.get(k), str) else ""  # noqa: E731
+    off = []
+    for ln in lines:
+        cap, say = text(ln, "cap"), text(ln, "say")
+        if not cap.strip() or not say.strip() or str(ln.get("cap_ok") or "").strip():
+            continue
+        r = difflib.SequenceMatcher(a=words(cap), b=words(say), autojunk=False).ratio()
+        if r < CAP_AGREE:
+            off.append(f"{ln.get('id')} ({r:.2f}): \"{cap[:48]}\" vs \"{say[:48]}\"")
+    g.ok(not off, "every caption is the written form of what the voice says" + (f" ({' | '.join(off[:4])})" if off else ""),
+         f"make `cap` the written form of the same sentence (symbols welcome, no extra or missing ideas: a formula on "
+         f"screen the voice does not say fails), or `say` the spoken form of the caption; at least {CAP_AGREE:g} of their "
+         "words must agree. Only for a line where they rightly differ: \"cap_ok\": \"<why>\"")
+    clicks = []
+    for ln in lines:
+        if str(ln.get("ui_ok") or "").strip():
+            continue
+        for k in ("say", "cap"):
+            hit = viewer_clicks(text(ln, k))
+            if hit:
+                clicks.append(f"{ln.get('id')}.{k}: \"{hit}\"")
+    g.ok(not clicks, "nothing asks the viewer to click, drag, scroll or use a slider" + (f" ({', '.join(clicks[:5])})" if clicks else ""),
+         "a film cannot be clicked: say what the film itself does instead (\"watch the curve as k grows\", not \"try it "
+         "with the slider\"). Only for a walkthrough where the viewer does the steps in their own app: \"ui_ok\": \"<why>\"")
+    norm = lambda s: " ".join(words(s)) if isinstance(s, str) else ""  # noqa: E731
+    shows = [norm(ln.get("show")) for ln in lines]
+    blank = [str(ln.get("id")) for ln, s in zip(lines, shows) if not s]
+    g.ok(not blank, "every line says what moves (`show`)" + (f" (missing: {', '.join(blank[:6])})" if blank else ""),
+         "give each line \"show\": one short phrase naming the visible event its animation performs, matching what is "
+         "said, e.g. \"a cursor walks cells 1 to 6 while a counter ticks to 6\" or \"pair boxes rise out of the array, "
+         "each showing its sum\"")
+    twice = [f"{a.get('id')}/{b.get('id')}" for a, b, s, t in zip(lines, lines[1:], shows, shows[1:]) if s and s == t]
+    g.ok(not twice, "no two lines in a row show the same motion" + (f" ({', '.join(twice[:5])})" if twice else ""),
+         "each line's `show` is what is new on screen in that line: the same motion repeated reads as a loop and stops "
+         "telling the viewer what changed")
+    if len(lines) >= 6:
+        counts = {}
+        for s in shows:
+            if s:
+                counts[s] = counts.get(s, 0) + 1
+        over = [f"\"{s[:40]}\" x{n}" for s, n in counts.items() if n > len(lines) / 3]
+        g.ok(not over, "no one motion fills more than a third of the film" + (f" ({', '.join(over[:3])})" if over else ""),
+             "the same motion repeated all film reads as a loop and stops telling the viewer what changed: give each "
+             "event its own movement (counting ticks, combining merges, splitting splits, comparing sits side by side)")
+    long_ = [str(ln.get("id")) for ln in lines if isinstance(ln.get("show"), str) and len(ln["show"].split()) > 30]
+    g.warn(not long_, f"`show` is one short phrase (over 30 words: {', '.join(long_[:5])})",
+           "name the one visible event; the scene code holds the details")
+
+
 def gate_script(pr):
     g = Gate("script")
     path = pr.p("script.json")
@@ -309,6 +417,8 @@ def gate_script(pr):
     g.ok(not odd, "every chapter name is text" + (f" (not: {', '.join(repr(c) for c in odd[:4])})" if odd else ""),
          'name each chapter with a short text, e.g. "The trap"')
     g.ok(len(lines) >= 3, f"script has lines ({len(lines)})")
+    sys.path.insert(0, SCRIPTS)
+    from spoken import spoken as _spoken  # noqa: E402  (ships next to this file; stdlib only)
     ids, bad_ids, missing, hostile = set(), [], [], []
     for ln in lines:
         if not isinstance(ln, dict):
@@ -329,7 +439,8 @@ def gate_script(pr):
             if ln.get(k) not in ("", None) and (not isinstance(ln[k], str) or not ln[k].strip()):
                 missing.append(f"{i}.{k} must be text, not {ln[k]!r}")
         if not ln.get("say_ok"):
-            chars = sorted({c for c in str(ln.get("say", "")) if c in TTS_HOSTILE})
+            # what the voice is given: spoken.py spells out a[i], 0.5, >, ->, ^2 and the like, so only what it leaves
+            chars = sorted({c for c in _spoken(str(ln.get("say", ""))) if c in TTS_HOSTILE})
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
         ch = ln.get("chapter")
@@ -341,6 +452,7 @@ def gate_script(pr):
     g.ok(not missing, "every line has chapter, cap and say" + (f" (missing: {missing[:6]})" if missing else ""))
     g.ok(not hostile, "`say` text has no symbols the voice would garble" + (f" ({hostile[:6]})" if hostile else ""),
          "spell symbols out in `say` (→ 'to', ≤ 'at most', ∞ 'infinity', [0,1,100] 'zero, one, one hundred')")
+    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)])
     # effect cues are placed by music.py, after the render: a misspelt kind or a text offset would stop it there
     def secs(v):  # what music.py's float() takes, and a finite time
         try:

@@ -15,6 +15,11 @@ Hard checks (fail the qa gate):
               A film with recorded footage (window.FOOTAGE) gets footage-map.json in the project folder first
               (node capture.mjs --page source/index.html --footage-map footage-map.json): the recording's own text is
               then listed apart, and everything the film draws, notes on the footage included, is held to the rule
+  captions-on-screen  every caption cue (captions.py's cues: a long caption is split into cues of up to 84
+              characters) is on screen while it is due: the frame 0.15 s before the cue ends (and, if it is not there,
+              the cue's middle) is read with OCR, and at least 60% of the cue's words must be in it. A caption clipped to
+              two lines, never drawn, or drawn from other text than the script's is caught; qa/captions-on-screen.json
+              lists each cue with what was read
   inputs-unchanged  the final, timing.json and timeline.json end the run as they started it (a mix or re-voice
               finishing meanwhile would leave the report vouching for a file the checks never saw)
 Soft checks (warnings in the report):
@@ -28,6 +33,7 @@ plus the longest beats; QA fails if ffmpeg cannot write one). Look at them: the 
 
 Usage:
   python3 qa.py --project . [--video out/<slug>.mp4] [--waive flicker="frames 1203-1205 are an intended flash cut"]
+  (a film the brief says has no captions: --waive captions-on-screen="<why>")
 """
 import argparse
 import datetime as _dt
@@ -229,6 +235,71 @@ def moving_text(video, duration, fmap=None):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+CAPTION_SHARE = 0.6   # share of a cue's words (spoken.words) that must be read on screen
+CAPTION_FUZZ = 0.75   # a word OCR slipped on still counts when it reads this alike (difflib ratio; city/clty is 0.75)
+CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
+
+
+def caption_seen(cue, seen):
+    """(share of the cue's words found in the OCR text `seen`, the words not found). Words are compared in
+    spoken.words form (numbers as words, punctuation gone), each allowed an OCR slip (a ratio of CAPTION_FUZZ),
+    and a word of 3 letters or more also counts when OCR ran it into its neighbours ("cheapestflights")."""
+    import difflib
+    from spoken import words
+    want, got = words(cue), words(seen)
+    have, joined = set(got), "".join(got)
+    missing = []
+    for w in want:
+        if w in have or (len(w) >= 3 and (w in joined or any(
+                difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ for h in have))):
+            continue
+        missing.append(w)
+    return (1.0 - len(missing) / len(want)) if want else 1.0, missing
+
+
+def captions_on_screen(video, tm, qa_dir=None, width=1280):
+    """One row per caption cue: {start, end, at, text, share, missing, read, ok}. One OCR per cue (a second, at the
+    cue's middle, only when the first frame lacks it); frames wider than `width` are scaled down to it first."""
+    import shutil
+    import tempfile
+    import captions
+    legibility = os.path.join(os.path.dirname(os.path.abspath(__file__)), "legibility.py")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("legibility", legibility)
+    L = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L)
+    L.need("rapidocr_onnxruntime", "rapidocr-onnxruntime==1.2.3")
+    from rapidocr_onnxruntime import RapidOCR
+    eng = RapidOCR()
+    tmp = tempfile.mkdtemp(prefix="qa-captions-")
+
+    def read(t, k):
+        f = os.path.join(tmp, f"c{k}.png")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0.0, t):.3f}", "-i", video, "-frames:v", "1",
+                        "-vf", f"scale='min({width},iw)':-2", f], check=True)
+        res, _ = eng(f)
+        return " ".join(str(txt) for _, txt, conf in (res or []) if float(conf) >= 0.5)
+    rows = []
+    try:
+        for k, (a, b, text) in enumerate(captions.cues(tm)):
+            at = max(a, b - CAPTION_LEAD)
+            seen = read(at, k)
+            share, missing = caption_seen(text, seen)
+            if share < CAPTION_SHARE and b - a > 0.6:  # a fade or a late swap at the end: look once more, mid-cue
+                mid = (a + b) / 2
+                seen2 = read(mid, f"{k}m")
+                share2, missing2 = caption_seen(text, seen2)
+                if share2 > share:
+                    at, seen, share, missing = mid, seen2, share2, missing2
+            rows.append({"start": round(a, 3), "end": round(b, 3), "at": round(at, 3), "text": text,
+                         "share": round(share, 2), "missing": missing, "read": seen[:400], "ok": share >= CAPTION_SHARE})
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if qa_dir:
+        json.dump(rows, open(os.path.join(qa_dir, "captions-on-screen.json"), "w"), indent=1, ensure_ascii=False)
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
@@ -236,6 +307,7 @@ def main():
     ap.add_argument("--waive", action="append", default=[], help='name="reason" (recorded in the report)')
     ap.add_argument("--skip-flicker", action="store_true", help="only for quick re-checks; the gate still wants a full run")
     ap.add_argument("--skip-moving-text", action="store_true", help="only for quick re-checks; the gate still wants a full run")
+    ap.add_argument("--skip-captions", action="store_true", help="only for quick re-checks; the gate still wants a full run")
     a = ap.parse_args()
     root = os.path.abspath(a.project)
     st = json.load(open(os.path.join(root, ".video-state.json")))
@@ -303,6 +375,19 @@ def main():
                                   for r in long_[:5]) if long_ else ""))
     else:
         check("moving-text", False, "skipped (--skip-moving-text): run the full check before the qa gate")
+        checks[-1]["skipped"] = True  # a check that never ran cannot be waived
+    if not a.skip_captions:
+        print("  .. captions-on-screen: reading each caption cue off the film", flush=True)
+        rows = captions_on_screen(video, tm, qa)
+        gone = [r for r in rows if not r["ok"]]
+        check("captions-on-screen", rows and not gone,
+              (f"{len(rows) - len(gone)}/{len(rows)} caption cues are on screen while they are due"
+               f" (>= {CAPTION_SHARE:.0%} of their words read; qa/captions-on-screen.json)" if rows else
+               "timing.json has no captions to show")
+              + ("; missing: " + "; ".join(f"{r['at']:.1f}s \"{r['text'][:40]}\" ({r['share']:.0%})" for r in gone[:6])
+                 if gone else ""))
+    else:
+        check("captions-on-screen", False, "skipped (--skip-captions): run the full check before the qa gate")
         checks[-1]["skipped"] = True  # a check that never ran cannot be waived
     ce = chapter_entry(video, tm)
     late = [c for c in ce if c[2] < 0.6]

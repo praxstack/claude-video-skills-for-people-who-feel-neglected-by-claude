@@ -13,6 +13,12 @@ A robotic engine (espeak-ng) is used only with --allow-robotic, which you may pa
 natural engines failed and you recorded that with `vstate.py limit`. Never ship a silent video and never
 tell the user a natural voice is impossible before this ladder has been tried.
 
+Every engine reads spoken.py's form of `say`, not `say` itself: numbers, signs and symbols are spelt out the way a
+teacher says them ("y > 0.5" is read "y is greater than zero point five", a[i] "a of i", log2(8) "log base two of 8"),
+because the engines read "0.5." as "zero. five" and drop ">" without a sound. Then listen: speechcheck.py
+transcribes every clip and fails a line the voice said differently, and the voice gate needs its report:
+  python3 speechcheck.py --project .
+
 Usage:
   python3 voice.py --project . [--engine auto|kokoro|edge-tts|piper] [--voice af_heart] [--speed 1.0]
                    [--chapter-lead 1.0] [--sentence-pause 0.3]

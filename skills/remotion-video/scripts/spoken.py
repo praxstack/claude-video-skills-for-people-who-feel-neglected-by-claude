@@ -76,7 +76,7 @@ def spoken(text):
     t = str(text)
     t = re.sub(r"\blog2\s*\(", "log base two of (", t)
     t = re.sub(r"\blog2\b", "log base two", t)
-    t = re.sub(r"\bO\(([^()]*)\)", lambda m: "order " + m.group(1), t)          # O(log n) -> order log n
+    t = re.sub(r"\bO\(((?:[^()]|\([^()]*\))*)\)", lambda m: "order " + m.group(1), t)  # O(log n), O(n^(k+1))
     t = re.sub(r"(\b[A-Za-z]\w*)\[([^\[\]]+)\]", r"\1 of \2", t)              # a[i] -> a of i
     t = re.sub(r"(?<=[\w)])\s*\.\.(?=\s*[\w(-])(?!\.)", " to ", t)              # 0..7 -> 0 to 7 (an ellipsis stays)
     t = DECIMAL.sub(decimal_words, t)
@@ -107,6 +107,7 @@ HOMOPHONE = {"to": "two", "too": "two", "for": "four", "won": "one", "ate": "eig
 def words(text):
     """Comparison form: spoken, lower case, every number as words, punctuation gone, homophones of digits folded."""
     t = spoken(text).lower()
+    t = re.sub(r"(?<=\d)\s*[-\u2013]\s*(?=\d)", " to ", t)                         # whisper writes "2 to 7" as 2-7
     t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)                                   # 1,000,000
     t = re.sub(r"\d+", lambda m: " " + (number_words(int(m.group())) if len(m.group()) <= 15
                                         else " ".join(DIGIT[int(c)] for c in m.group())) + " ", t)

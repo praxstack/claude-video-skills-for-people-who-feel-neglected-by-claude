@@ -7,6 +7,14 @@ answered, then the one idea behind the answer (k stops = k + 1 flights, so k + 1
 ## Audience
 Someone scrolling Shorts who knows what a graph is. They get three seconds of countdown to answer first.
 
+## One idea
+k stops means k + 1 flights, so the cheapest legal route is found in k + 1 rounds that each read last round's prices.
+
+## Picture first
+A traveller's map of four cities and priced one-way arrows, with a ticket that allows one layover: the viewer
+guesses the cheapest trip, sees the tempting 400 route fly and break the layover rule, then the 700 route fly.
+Only after the picture: "stop", "round", then Bellman-Ford by name.
+
 ## Format
 general, 9:16 (1080x1920), about 50 s. Chapters: Question, Think, Answer, Why. Captions burned in, karaoke.
 Everything sits above the bottom 430 px and left of the right 120 px (the platform draws its buttons there).

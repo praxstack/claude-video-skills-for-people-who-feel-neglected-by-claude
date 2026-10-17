@@ -7,6 +7,13 @@ every number comes from two CSV files, so a revised measurement changes the bars
 ## Audience
 Someone choosing a kit for their first film.
 
+## One idea
+Every kit shares one checked pipeline, and only the drawing, and so the render speed, differs between them.
+
+## Picture first
+A row of bars, one per kit, racing to their frames-per-second values before any kit or term is named; then the
+counters for gates, themes and contrast count up. Terms after the picture: render worker, gate, contrast ratio.
+
 ## Format
 general, 16:9 (1920x1080), about 50 s. Chapters: The kits, Speed, Checks. The narration is written in
 script.template.json and filled from the data by motion_fill.py.

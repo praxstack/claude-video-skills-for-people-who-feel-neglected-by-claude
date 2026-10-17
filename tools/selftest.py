@@ -39,8 +39,18 @@
   review round 32  a mix record that does not name its picture is refused; a clip named with a surrogate pair, or in
                    other case where the disk ignores case, is found
 
+  spoken form      0.5, y > 0.5, -0.5, a[1], log2(8), 1/3, O(n^(k+1)) are spelt out; v1.0.0 and and/or are left;
+                   2-7 compares as 2 to 7 (spoken.py)
+  speech check     "zero five" for "zero point five" is a number error; the voice gate needs a speech check of the
+                   current clips and words (speechcheck.py, vstate.py)
+  teaching gates   captions agree with the voice, nothing asks the viewer to click, every line names what moves and
+                   no motion repeats in a row or fills a third of the film; the brief states one idea and a picture
+                   first (course films, Oct 2026; vstate.py)
+  captions on screen  every caption cue is read off the film by OCR: none on a captionless film, all once burned in
+                   (qa.py; the OCR half needs RapidOCR, which CI does not install)
+
 numpy, ffmpeg and node are needed for some tests; outside CI a missing one skips them with a notice, in CI
-(CI=true) it fails.
+(CI=true) it fails, except for faster-whisper and RapidOCR, which CI leaves out on purpose.
 
 Usage: python3 tools/selftest.py      exit 1 on any failure
 """
@@ -71,11 +81,12 @@ def have(mod=None, exe=None):
     return ok
 
 
-def skip(what):
-    if REQUIRE:
+def skip(what, optional=False):
+    """optional: a package CI does not install on purpose (faster-whisper, RapidOCR): skipped there too."""
+    if REQUIRE and not optional:
         check(False, f"{what} (dependency missing in CI)")
     else:
-        print(f"  skip {what} (dependency missing)")
+        print(f"  skip {what} (dependency missing{'; not installed in CI' if optional else ''})")
 
 
 def check(cond, what, why=""):
@@ -929,7 +940,7 @@ def test_qa_holes(tmp):
         shutil.copyfile(swap, final)
         return r
     q.loudness = loudness_then_swap
-    argv, sys.argv = sys.argv, ["qa.py", "--project", pr.root, "--skip-flicker", "--skip-moving-text"]
+    argv, sys.argv = sys.argv, ["qa.py", "--project", pr.root, "--skip-flicker", "--skip-moving-text", "--skip-captions"]
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             q.main()
@@ -1502,6 +1513,218 @@ def test_data_refill(tmp):
           "running those commands writes timing.js beside the page and the narration where the page plays it")
 
 
+def test_spoken(tmp):
+    print("spoken form")
+    sp = load("spoken")
+    for text, want in (("0.5", "zero point five"), ("y > 0.5", "y is greater than zero point five"),
+                       ("-0.5", "minus zero point five"), ("b = -0.5.", "b = minus zero point five."), ("a[1]", "a of 1"),
+                       ("log2(8)", "log base two of (8)"), ("1/3", "1 over 3"), ("v1.0.0", "v1.0.0"), ("and/or", "and/or"),
+                       ("O(n^(k+1))", "order n to the power k plus 1"), ("O(log n)", "order log n")):
+        got = sp.spoken(text)
+        check(got == want, f"spoken({text!r}) is {want!r}", f"got {got!r}")
+    check(sp.words("0.5") == sp.words("zero point five") == sp.words("Zero point five.") == ["zero", "point", "five"],
+          "0.5, zero point five and Zero point five. compare as the same three words")
+    check(sp.words("items 2-7") == sp.words("items 2 to 7"), "a dash between numbers compares as 'to' (whisper writes 2-7)",
+          str(sp.words("items 2-7")))
+    check(sp.words("log2(8)") == ["log", "base", "two", "of", "eight"] and sp.words("a[i]") == ["a", "of", "i"],
+          "words() gives the comparison form of what the voice reads")
+
+
+def speech_report(pr, ok=True, skip_ids=()):
+    """voice/speech-check.json as speechcheck.py writes it, for the current clips: each row names its clip's hash and
+    the spoken form of its line (the voice gate checks both)."""
+    sc_ = load("speechcheck")
+    sp = load("spoken")
+    rows = []
+    for ln in json.load(open(pr.p("script.json")))["lines"]:
+        if ln["id"] in skip_ids:
+            continue
+        clip = pr.p("voice", "lines", f"{ln['id']}.wav")
+        rows.append({"id": ln["id"], "clip": sc_.sha_file(clip), "expected": sp.spoken(ln["say"]),
+                     "heard": sp.spoken(ln["say"]) if ok else "zero five", "wer": 0.0 if ok else 0.5,
+                     "number_errors": [] if ok else ["'zero point five' heard as 'zero five'"], "diff": [], "ok": ok})
+    json.dump({"model": "base.en", "ok": ok, "lines": rows}, open(pr.p("voice", "speech-check.json"), "w"))
+
+
+def voiced_project(tmp, name, says):
+    """A project the voice gate passes on, but for its ears: script, timing, one Kokoro clip per line, narration."""
+    v, pr = make_project(tmp, name)
+    lines = [{"id": f"l{i}", "chapter": 0, "cap": s, "say": s, "show": f"step {i}"} for i, s in enumerate(says)]
+    json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+    os.makedirs(pr.p("voice", "lines"))
+    for i, ln in enumerate(lines):
+        write_wav(pr.p("voice", "lines", f"{ln['id']}.wav"), [0.1 * ((k + i) % 7 - 3) / 3 for k in range(8000)])
+        json.dump({"engine": "kokoro", "voice": "af_heart", "speed": 1.0, "lang": None, "say": ln["say"]},
+                  open(pr.p("voice", "lines", f"{ln['id']}.wav.key"), "w"))
+    write_wav(pr.p("voice", "narration.wav"), [0.0] * 16000)
+    json.dump({"script_hash": v.sha(pr.p("script.json")), "engine": "kokoro", "total": 9.0,
+               "lines": [{"id": ln["id"], "voiceDur": 1.0} for ln in lines]}, open(pr.p("timing.json"), "w"))
+    return v, pr
+
+
+def test_speechcheck(tmp):
+    print("speech check")
+    sc_ = load("speechcheck")
+    wer, nums, diff = sc_.compare("The bias is zero point five.", "The bias is zero five.")
+    check(nums and wer > 0, "'zero five' heard for 'zero point five' is a number error", str((wer, nums, diff)))
+    wer, nums, diff = sc_.compare("y > 0.5", "Y is greater than 0.5.")
+    check(not nums and wer == 0, "a transcript with the digits 0.5 and the words 'greater than' matches 'y > 0.5'",
+          str((wer, nums, diff)))
+    wer, nums, _ = sc_.compare("s > 0", "s zero")
+    check(bool(nums), "a dropped 'greater than' is a number error")
+    v, pr = voiced_project(tmp, "speech-gate", ["The bias is -0.5.", "y > 0.5 means yes.", "Items 2 to 7."])
+    g = v.gate_voice(pr)
+    check(failed(g, "every line was listened to"), "the voice gate fails without voice/speech-check.json")
+    speech_report(pr)
+    g = v.gate_voice(pr)
+    check(g.passed, "the voice gate passes with a speech check that covers every current clip",
+          "\n".join(f"{st} {m}" for st, m, _ in g.items if st != "PASS"))
+    speech_report(pr, skip_ids=("l2",))
+    check(failed(v.gate_voice(pr), "every current clip was listened to"), "a line missing from the speech check fails the voice gate")
+    speech_report(pr)
+    write_wav(pr.p("voice", "lines", "l1.wav"), [0.2] * 8000)  # re-voiced after the check
+    check(failed(v.gate_voice(pr), "every current clip was listened to"), "a clip changed after the speech check fails the voice gate")
+    speech_report(pr, ok=False)
+    check(failed(v.gate_voice(pr), "every line says what the script says"), "a line the voice misread fails the voice gate")
+    speech_report(pr)
+    sc = json.load(open(pr.p("script.json")))
+    sc["lines"][0]["say"] = "The bias is -0.25."  # the words changed: the clip's check is for other words
+    json.dump(sc, open(pr.p("script.json"), "w"))
+    check(failed(v.gate_voice(pr), "every current clip was listened to"), "a speech check of other words than the line's fails")
+
+
+def test_teaching_gates(tmp):
+    print("teaching gates")
+    v, pr = make_project(tmp, "teach")
+
+    def script(lines):
+        json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+        return v.gate_script(pr)
+
+    def line(i, cap, say=None, **kw):
+        return {"id": f"l{i}", "chapter": 0, "cap": cap, "say": cap if say is None else say, "show": f"event number {i}", **kw}
+    agree = [line(0, "Brute force tries every route: O(n^(k+1)) time.", "Brute force tries every route. Exponential time."),
+             line(1, "Round 0: only 0 → 1 fires.", "Round zero. Only the flight from zero to one fires."),
+             line(2, "The bias is -0.5.", "The bias is minus zero point five.")]
+    g = script(agree)
+    check(failed(g, "written form of what the voice says") and "l0 (" in str(g.items),
+          "a caption with a formula the voice does not say (O(n^(k+1)) vs exponential) fails, naming the line")
+    check(not any("l1 (" in m or "l2 (" in m for _, m, _ in g.items),
+          "a caption that is the written form of the same sentence (0 → 1, -0.5) passes")
+    agree[0]["cap"] = "Brute force tries every route: exponential time."
+    check(not failed(script(agree), "written form of what the voice says"), "the caption rewritten to what is said passes")
+    agree[0]["cap"] = "Brute force tries every route: O(n^(k+1)) time."
+    agree[0]["cap_ok"] = "the bound is shown as a formula on purpose; the voice gives the intuition"
+    check(not failed(script(agree), "written form of what the voice says"), "cap_ok with a reason excuses one line")
+    clicks = [line(0, "Try it with the slider.", "Try it with the slider."), line(1, "Watch the curve bend."),
+              line(2, "Drag slows the ball down.")]
+    g = script(clicks)
+    check(failed(g, "nothing asks the viewer to click") and "l0.say" in str(g.items) and "l2." not in str(g.items),
+          "'Try it with the slider' fails the script gate; drag as a force does not")
+    clicks[0] = line(0, "Watch the curve as k grows.")
+    check(not failed(script(clicks), "nothing asks the viewer to click"), "the film saying what it does itself passes")
+    for text in ("Click the button to run it.", "Now drag the point to the right.", "You can scroll down to see more.",
+                 "Hover over a node to see its cost.", "Press play.", "Type in your own numbers.", "Tap any cell to see its sum.",
+                 "As you drag the slider, the curve bends.", "Use the slider below.", "Go ahead and click on any city."):
+        check(v.viewer_clicks(text), f"{text!r} is caught as an instruction to click")
+    for text in ("Drag slows the ball down.", "Air drag grows with speed.", "If you drag a box across the floor, friction pushes back.",
+                 "The drone hovers above the field.", "The lock clicks shut.", "Brute force would try every route.",
+                 "Let's try it on example one.", "Each key press adds one.", "Drag and lift both depend on speed.",
+                 "Press the dough flat.", "Move the left pointer one cell right.", "Push the node onto the stack.",
+                 "Slide the window one step.", "A sliding window keeps the sum.", "Try to guess before the answer appears.",
+                 "The printing press changed everything.", "You can see the pointer move."):
+        check(not v.viewer_clicks(text), f"{text!r} is not an instruction to click", str(v.viewer_clicks(text)))
+    walk = [line(0, "Click Settings, then Deploy.", ui_ok="a walkthrough of the viewer's own dashboard"), line(1, "Done."), line(2, "Next.")]
+    check(not failed(script(walk), "nothing asks the viewer to click"), "ui_ok with a reason excuses a walkthrough line")
+    base = [line(i, f"Line {i} says something new.") for i in range(6)]
+    g = script(base)
+    check(not failed(g, "what moves") and not failed(g, "in a row") and not failed(g, "a third of the film"),
+          "six lines, each with its own show, pass", "\n".join(m for st, m, _ in g.items if st == "FAIL"))
+    nos = [dict(ln) for ln in base]
+    nos[3].pop("show")
+    nos[4]["show"] = "  "
+    g = script(nos)
+    check(failed(g, "every line says what moves") and "l3" in str(g.items) and "l4" in str(g.items),
+          "lines with no show (or a blank one) fail, named")
+    rep = [dict(ln) for ln in base]
+    rep[2]["show"], rep[3]["show"] = "The red ellipse re-draws.", "the red ellipse re-draws"
+    check(failed(script(rep), "no two lines in a row show the same motion"),
+          "two lines in a row with the same show (case and punctuation aside) fail")
+    loop = [dict(ln) for ln in base]
+    for i in (0, 2, 4):
+        loop[i]["show"] = "a stroke underlines the key word"
+    g = script(loop)
+    check(failed(g, "a third of the film") and not failed(g, "in a row"),
+          "one show on 3 of 6 lines (more than a third, never twice in a row) fails")
+    loop[4]["show"] = "two boxes merge into one"
+    check(not failed(script(loop), "a third of the film"), "the same show on 2 of 6 lines passes")
+    few = [dict(ln) for ln in base[:4]]
+    for i in (0, 2):
+        few[i]["show"] = "a cursor ticks"
+    check(not failed(script(few), "a third of the film"), "a film under 6 lines is not held to the third rule")
+    secs = ["Topic", "Audience", "Format", "Persistent subject", "Style", "Facts", "Output"]
+    body = "{} with enough words to count as written."
+
+    def brief(extra):
+        pathlib.Path(pr.p("brief.md")).write_text("".join(f"## {s}\n{body.format(s)}\n\n" for s in secs) + extra)
+        return v.gate_brief(pr)
+    g = brief("")
+    check(failed(g, "brief has a 'One Idea' section") and failed(g, "brief has a 'Picture First' section"),
+          "a brief without One idea and Picture first fails")
+    pic = "## Picture first\nA queue at a bakery before the word FIFO; then the terms enqueue and dequeue.\n"
+    g = brief("## One idea\nA queue serves people in the order they came.\n\n" + pic)
+    check(g.passed, "a brief with one idea in one sentence and a picture first passes",
+          "\n".join(m for st, m, _ in g.items if st == "FAIL"))
+    g = brief("## One idea\n- queues\n- stacks\n- heaps and their uses\n\n" + pic)
+    check(failed(g, "'One idea' is one idea"), "a list under One idea fails")
+    g = brief("## One idea\nQueues are fair. Stacks are not. Heaps pick the smallest. Tries share prefixes.\n\n" + pic)
+    check(failed(g, "'One idea' is one idea"), "four sentences under One idea fail")
+    g = brief("## One idea\nA queue serves people in the order they came.\n\n## Picture first\n\n")
+    check(failed(g, "'Picture First' section is filled in"), "an empty Picture first fails")
+
+
+def test_captions_on_screen(tmp):
+    print("captions on screen")
+    if not have("numpy"):
+        return skip("qa.py needs numpy")
+    q = load("qa")
+    share, missing = q.caption_seen("Round 1 reaches city 3 for 700.", "Round 1 reaches clty 3 for 700")
+    check(share == 1.0 and not missing, "a caption read with one OCR slip (clty for city) is on screen", str(missing))
+    share, _ = q.caption_seen("Cheapest flights within k stops.", "Cheapestflights within k stops")
+    check(share == 1.0, "words OCR ran together still count")
+    share, missing = q.caption_seen("Each flight is from, to, price. And four cities.", "Each flight is from, to, price.")
+    check(0.6 <= share < 1.0 and "cities" in missing, "a caption clipped to its first line is partly read, the rest listed")
+    share, _ = q.caption_seen("Round 1 reaches city 3 for 700.", "LeetCode 787 · C++")
+    check(share < 0.6, "other text on screen is not the caption")
+    vs = load("vstate")
+    check("captions-on-screen" in vs.QA_HARD_CHECKS, "the qa gate requires the captions-on-screen check")
+    if not have(exe="ffmpeg"):
+        return skip("the caption films need ffmpeg")
+    if "ass" not in subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True).stdout.split():
+        return skip("captions.py --burn needs ffmpeg with libass", optional=True)
+    if not have("rapidocr_onnxruntime") or not have("cv2"):
+        return skip("reading the captions needs RapidOCR (rapidocr-onnxruntime) and OpenCV", optional=True)
+    proj = os.path.join(tmp, "cap-film")
+    os.makedirs(os.path.join(proj, "build"))
+    caps = ["Round 0 reaches city 1 for 100.", "Round 1 reaches city 3 for 700, the cheapest legal route with one stop on the way there."]
+    tm = {"width": 1280, "height": 720, "total": 6.0, "lines": [
+        {"id": "a", "cap": caps[0], "voiceAt": 0.3, "voiceDur": 2.0, "end": 2.6},
+        {"id": "b", "cap": caps[1], "voiceAt": 2.9, "voiceDur": 2.6, "end": 6.0}]}
+    json.dump(tm, open(os.path.join(proj, "timing.json"), "w"))
+    bare = os.path.join(proj, "build", "silent.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=6:r=30",
+                    "-pix_fmt", "yuv420p", bare], check=True)
+    rows = q.captions_on_screen(bare, tm)
+    check(len(rows) == 3 and not any(r["ok"] for r in rows), "a film with no captions drawn fails every cue (the long one is two cues)",
+          json.dumps(rows)[:300])
+    r = subprocess.run([sys.executable, os.path.join(S, "captions.py"), "--project", proj, "--burn", "build/silent.mp4"],
+                       capture_output=True, text=True)
+    burned = os.path.join(proj, "build", "silent-captioned.mp4")
+    rows = q.captions_on_screen(burned, tm, proj) if r.returncode == 0 else []
+    check(len(rows) == 3 and all(r["ok"] for r in rows) and os.path.isfile(os.path.join(proj, "captions-on-screen.json")),
+          "the same film with captions burned by captions.py --burn passes every cue", json.dumps(rows)[:400] + r.stderr[-200:])
+
+
 def test_footage(tmp):
     print("footage")
     L = load("legibility")
@@ -1528,7 +1751,8 @@ def main():
                   test_captions, test_voice_cache, test_packaging, test_deliver_folder, test_voice_swap,
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
-                  test_edge_swap, test_data_refill, test_footage):
+                  test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_teaching_gates,
+                  test_captions_on_screen):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)

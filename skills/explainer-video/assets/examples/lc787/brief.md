@@ -7,6 +7,16 @@ LeetCode 787, Cheapest Flights Within K Stops (medium, graphs / shortest path wi
 An experienced engineer refreshing DSA recall before interviews. Knows Dijkstra and BFS by name,
 is rusty on details, and often needs the problem statement itself decoded before any approach.
 
+## One idea
+A limit on stops is a limit on flights, so k + 1 rounds that each add one flight, always reading last round's costs,
+find the cheapest route that obeys the limit.
+
+## Picture first
+A traveller with a ticket that allows only so many layovers, looking at four cities joined by priced one-way arrows:
+the viewer watches routes being flown on the map and stops being counted before any term appears. After the picture:
+"stop" (a city landed in on the way), then "round" (one more flight for every route), then Bellman-Ford and its
+read-old, write-new rows.
+
 ## Format
 dsa-5part: 0 intro, 1 Problem (decode every input, the output, each example), 2 Brute force (short),
 3 Intuition (questions with a pause to think, each answered on screen), 4 Every approach with time/space and how
