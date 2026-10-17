@@ -62,11 +62,11 @@ _UI = (r"(?:slider|button|handle|knob|toggle|switch|checkbox|check\s+box|dropdow
        r"scrollbar|text\s*box|input\s+field|cursor|mouse|screen)s?")
 _DET = r"(?:the|this|that|these|those|a|an|any|each|every|your|one\s+of\s+the)\s+(?:[\w-]+\s+){0,2}"
 _AT = r"(?:on\s+|over\s+)?(?:the|this|that|these|those|it|them|a|an|each|every|any|here|anywhere|there)\b"
-_ACT = (rf"(?:(?:(?:double|right|left)-?)?(?:click|tap)\s+{_AT}|(?:hover|mouse)\s+(?:over|on)\b"
+_ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)\s+{_AT}|(?:hover|mouse)\s+(?:over|on)\b"
         rf"|(?:drag|press|hit|select|toggle|tick|untick|check|uncheck|grab)\s+(?:on\s+)?{_DET}{_UI}\b"
         r"|press\s+(?:play|pause|enter|return|space(?:bar)?|escape)\b|press\s+any\s+key\s+to\b"
         r"|press\s+(?:ctrl|cmd|command|alt|option|shift)\b"
-        r"|(?:(?:double|right|left)-?)?(?:click|tap)(?=\s*(?:[.!?]|$|to\b|and\b|here\b))|scroll\s+(?:down|up|back\s+up)\b"
+        r"|(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)(?=\s*(?:[.!?]|$|to\b|and\b|here\b))|scroll\s+(?:down|up|back\s+up)\b"
         r"|try\s+(?:clicking|tapping|dragging|scrolling|hovering|toggling|sliding|pressing)\b"
         r"|type\s+(?:in|into)\b)")
 # what the viewer is told they can do: here any object counts ("you can drag the point")
@@ -471,8 +471,10 @@ def gate_script(pr):
             chars = sorted({c for c in sp_ if c in TTS_HOSTILE})
             if re.search(r"\S\s+[-−]\s+\S", sp_):  # spoken.py could not tell minus from a dash ("high - low")
                 chars.append("' - ' (write 'minus', or an em dash — for a pause)")
-            if re.search(r"(?<![\w-])-[A-Za-z]", sp_):  # "direction -g" or "ls -l": a sign or a flag
+            if re.search(r"(?<![\w-])-[^\W\d_]", sp_):  # "direction -g", "w -η g" or "ls -l": a sign or a flag
                 chars.append("'-x' (write 'minus x', or a flag as 'dash l')")
+            if re.search(r"[$£€]\d", sp_):  # a price spoken.py could not read ("$1.234")
+                chars.append("'$' (write the amount in words)")
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
         ch = ln.get("chapter")

@@ -250,8 +250,15 @@ def caption_seen(cue, seen):
     want, got = words(cue), words(seen)
 
     def match(w, h):
-        return w == h or (len(w) >= 4 and (w in h or difflib.SequenceMatcher(None, w, h, autojunk=False).ratio()
-                                           >= CAPTION_FUZZ))
+        if w == h:
+            return True
+        if len(w) < 4:
+            return False
+        if w in h:  # run together ("cheapestflights"), but "invalid" is not "valid" and "unsorted" is not "sorted"
+            k = h.find(w)
+            return not re.search(r"(?:un|in|im|il|ir|non|dis|mis|anti)$", h[:k])
+        # one OCR slip keeps the first letter ("clty" for "city"); "decrease" for "increase" is another word
+        return w[0] == h[:1] and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ
     missing, at = [], 0
     for w in want:
         j = next((j for j in range(at, len(got)) if match(w, got[j])), None)

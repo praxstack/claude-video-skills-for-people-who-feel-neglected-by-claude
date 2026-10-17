@@ -1530,12 +1530,12 @@ def test_spoken(tmp):
                        ("wait.. what", "wait.. what"), ("0..7", "0 to 7"), ("is 0.5.", "is zero point five."),
                        ("-16 LUFS", "minus 16 LUFS"), ("x-axis", "x-axis"),
                        # a dash between operands is minus, in prose a pause; a flag stays a flag (round 3)
-                       ("len - 1", "len minus 1"), ("mid = low - high", "mid equals low minus high"),
+                       ("len - 1", "len - 1"), ("mid = low - high", "mid equals low minus high"),
                        ("right - left + 1", "right minus left plus 1"), ("t2 - t1", "t2 minus t1"),
                        ("x² - 2x + 1", "x squared minus 2x plus 1"), ("Run ls -l to list.", "Run ls -l to list."),
                        ("2.5%", "2 point five percent"), ("std::vector<int>", "std::vector of int"),
                        ("x => x * 2", "x gives x times 2"), ("p is < 0.05", "p is less than zero point zero five"),
-                       ("I - and only I - can", "I — and only I — can"),
+                       ("I - and only I - can", "I — and only I - can"),
                        # Codex on 887b01b: modulo, degrees with a unit, unary not
                        ("if i % 2 == 0", "if i modulo 2 equals 0"), ("i % width", "i modulo width"),
                        ("about 50 % of people", "about 50 percent of people"), ("10°C today", "10 degrees C today"),
@@ -1546,17 +1546,30 @@ def test_spoken(tmp):
                        # word or to close one; anything else is left for the script gate
                        ("Step 1 - sort the array.", "Step 1 - sort the array."),
                        ("The pointer p - which holds an address - is used.", "The pointer p — which holds an address — is used."),
-                       ("There are 3 - not 4 - steps.", "There are 3 — not 4 — steps."),
-                       ("Quicksort - usually fast - can degrade to O(n²).", "Quicksort — usually fast — can degrade to order n squared."),
+                       ("There are 3 - not 4 - steps.", "There are 3 — not 4 - steps."),
+                       ("Quicksort - usually fast - can degrade to O(n²).", "Quicksort — usually fast - can degrade to order n squared."),
                        ("Then a - ab is what remains.", "Then a - ab is what remains."), ("dp[i] - dp[j]", "dp of i minus dp of j"),
-                       ("(x2 - x1)^2", "(x2 minus x1) squared"), ("count - 2", "count minus 2"),
-                       ("The reflection of x is -x.", "The reflection of x is minus x."),
+                       ("(x2 - x1)^2", "(x2 minus x1) squared"), ("count - 2", "count - 2"),
+                       ("The reflection of x is -x.", "The reflection of x is -x."), ("y = 2 * -x", "y equals 2 times minus x"),
                        ("So we step in the direction -g.", "So we step in the direction -g."),
                        ("$1,000 a month", "1,000 dollars a month"), ("$5.5 million", "5 point five million dollars"),
                        ("$1,299.99", "1299 dollars and 99 cents"), ("$1.00", "1 dollar"),
                        ("Declare int *p as a pointer.", "Declare int *p as a pointer."), ("a * b", "a times b"),
                        ("x is >0", "x is greater than 0"), ("#include <stdio.h>", "include stdio.h"),
-                       ("map<string, int>", "map of string and int")):
+                       ("map<string, int>", "map of string and int"),
+                       # Codex on 0bff920: compact formulas, logic operators, leading decimals
+                       ("mid=low-high", "mid equals low minus high"), ("x-axis", "x-axis"), ("a && b", "a and b"),
+                       ("a || b", "a or b"), ("It is .5 seconds", "It is point five seconds"),
+                       # round 5: a dash or sign that could be prose, a range or a flag is left for the gate
+                       ("So - the range is max - min.", "So — the range is max - min."), ("Ages 18 - 25 only.", "Ages 18 - 25 only."),
+                       ("It costs $5 - $10.", "It costs 5 dollars - 10 dollars."), ("Our answer - 42.", "Our answer - 42."),
+                       ("f(n - 1)", "f(n minus 1)"), ("dp[i - 1] + dp[i - 2]", "dp of i minus 1 plus dp of i minus 2"),
+                       ("arr[i] - arr[i - 1]", "arr of i minus arr of i minus 1"), ("x = 18 - 25", "x equals 18 minus 25"),
+                       ("The flags are -a and -l.", "The flags are -a and -l."), ("Q1 - Q2", "Q1 - Q2"),
+                       ("Accuracy is 90% (up from 85%).", "Accuracy is 90 percent (up from 85 percent)."),
+                       ("$10.5", "10 point five dollars"), ("$1.234", "$1.234"), ("So n! grows fast.", "So n factorial grows fast."),
+                       ("if (x !== y)", "if (x is not equal to y)"), ("char*p", "char*p"), ("x*y + 1", "x times y plus 1"),
+                       ("50/50 split", "fifty fifty split"), ("The error is y - ŷ.", "The error is y minus y hat.")):
         got = sp.spoken(text)
         check(got == want, f"spoken({text!r}) is {want!r}", f"got {got!r}")
     check(sp.words("0.5") == sp.words("zero point five") == sp.words("Zero point five.") == ["zero", "point", "five"],
@@ -1568,6 +1581,9 @@ def test_spoken(tmp):
     check(sp.words("The 1st element") == sp.words("The first element") and sp.words("a million") == sp.words("1 million")
           and sp.words("2.5 times") == ["two", "point", "five", "times"], "ordinals, 'a million' and written decimals compare as said")
     check(sp.spoken("La media es 0.5", "es") == "La media es 0.5", "a line in another language reaches its engine as written")
+    sc_ = load("speechcheck")
+    check(bool(sc_.compare("El valor no es mayor que el límite de la tabla", "El valor es mayor que el límite de la tabla", "es")[1]),
+          "a dropped 'no' in a Spanish line is a meaning error, not a plain word slip")
     check(sp.words("It doesn't change.") == sp.words("It does not change.") and sp.words("can't") == sp.words("cannot"),
           "contractions compare as their long form")
 
@@ -1617,7 +1633,9 @@ def test_speechcheck(tmp):
     for said, heard in (("x ≤ 5", "x is at least 5"), ("It is not sorted.", "It is sorted."), ("It takes 0.5s", "It takes 0 5s"),
                         ("(a + b)/2", "A plus B slash 2."), ("x over y is the slope", "x of y is the slope"),
                         ("It doesn't change.", "It does change."), ("The route has one stop.", "The route has stop."),
-                        ("n % 2 is the remainder", "n percent 2 is the remainder")):
+                        ("n % 2 is the remainder", "n percent 2 is the remainder"),
+                        ("Take the first element of the long sorted array here", "Take the element of the long sorted array here"),
+                        ("It is .5", "It is five")):
         check(bool(sc_.compare(said, heard)[1]), f"{heard!r} for {said!r} is a number error")
     for said, heard in (("I want to see it", "I wanna see it"), ("Each one of these", "Each of these"), ("the key point", "the key thing"),
                         ("move over", "move"), ("a million", "1 million"), ("The 1st element", "The first element"),
@@ -1756,9 +1774,9 @@ def test_teaching_gates(tmp):
     check(failed(g, "no symbols the voice would garble") and "l0:" in msg and "minus" in msg and "l1:" not in msg,
           "a dash spoken.py cannot read as minus or pause fails the script gate; a prose dash passes", msg)
     g = script([line(0, "So we step in the direction -g."), line(1, "Declare int *p as a pointer."),
-                line(2, "Step 1 - sort the array.")])
+                line(2, "Step 1 - sort the array."), line(3, "Update the weights: w -η g."), line(4, "It costs $1.234.")])
     msg = str([m for st, m, _ in g.items if "garble" in m])
-    check(all(f"l{i}:" in msg for i in range(3)) and "-x" in msg and "l1: *" in msg,
+    check(all(f"l{i}:" in msg for i in range(5)) and "-x" in msg and "l1: *" in msg,
           "a sign or flag after a word, a C pointer and an unplaced dash fail the script gate", msg)
     sp = load("spoken")
     for cap, say in (("Keep values where x ≥ 5.", "Keep values where x is less than five."), ("x ≤ 5", "x is greater than five"),
@@ -1766,13 +1784,19 @@ def test_teaching_gates(tmp):
                      ("It is less stable.", "It is more stable."), ("Take the max.", "Take the min."),
                      ("Values under 10", "Values over 10"), ("x is non-negative", "x is negative"), ("20 rows", "25 rows"),
                      ("1 million rows", "2 million rows"), ("100 rows", "1000 rows"), ("1,000 rows", "1,000,000 rows"),
-                     ("Wait 1 second.", "Wait 2 seconds."), ("the 2nd element", "the third element")):
+                     ("Wait 1 second.", "Wait 2 seconds."), ("the 2nd element", "the third element"),
+                     ("left = 2i + 1", "left is two i plus two"), ("Return -1", "Return one"), ("y = -x", "y equals x"),
+                     ("Over 10 rows", "Under ten rows"), ("None of them change.", "All of them change.")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
-                     ("None of them change.", "Zero of them change."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
+                     ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
                      ("It came out in 2010.", "It came out in twenty ten."), ("LeetCode 787", "LeetCode seven eighty seven"),
                      ("So [0, 1, 100] means a flight.", "So zero, one, one hundred means a flight."),
                      ("The 1990s", "The nineteen nineties"), ("Each one of these", "Each of these"),
+                     ("25 rows", "twenty-five rows"), ("the 21st century", "the twenty-first century"),
+                     ("It has 105 nodes.", "It has one hundred and five nodes."), ("Train on 1M images", "Train on a million images"),
+                     ("Count 1, 2, 3.", "Count one two three."), ("The 80/20 rule", "The eighty twenty rule"),
+                     ("9:41", "nine forty one"), ("greater than or equal to 5", "at least five"),
                      ("Take every flight once more: new[v] = min(new[v], old[u] + price).",
                       "Take every flight one more time. The new cost of v is the smaller of what it has, and old of u plus price.")):
         check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
@@ -1852,6 +1876,9 @@ def test_captions_on_screen(tmp):
     check(all(q.best_caption_read(c, labels)[0] < 0.6 for c in ("Round 1 reaches city 3 for 700.", "Then the price to city 2 drops to 200.",
                                                                 "The answer is 700 with one stop.")),
           "a frame of scene labels that share a few words with the caption does not count as the caption")
+    check(q.caption_seen("The route is valid.", "The route is invalid")[0] < 1.0
+          and q.caption_seen("Prices increase.", "Prices decrease")[0] < 1.0,
+          "an on-screen 'invalid' or 'decrease' is not the caption's 'valid' or 'increase'")
     share, _ = q.caption_seen("The node moves from the left node to the right node", "The node moves")
     check(share < 0.6, "one on-screen word does not stand in for every time the caption repeats it")
     pill = ["Each step", "halves", "the range left to search."]
