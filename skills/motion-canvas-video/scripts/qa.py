@@ -258,10 +258,9 @@ def caption_numbers(text, ocr=False):
     """The numbers a caption shows, as digit strings ("700", "0.5", "9:41"). OCR's slips for 1 and 0 next to a
     digit are read back the same way on both sides ("1O" is 10, "70O" 700, "l2" 12, "5O%" 50, and "GPT-4o" or
     "H2O" fold alike in the cue and on screen); on screen a lone l or | is 1 ("Step l")."""
-    out = []
-    for run in re.findall(r"[\d.,:]+", fold_digits(text, ocr)):
-        out += re.findall(r"\d+(?:[.:]\d+)*", re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", run))  # 1,000 is 1000
-    return out
+    text = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", fold_digits(text, ocr).replace("−", "-").replace("–", "-"))  # 1,000
+    # a sign is part of the number ("-5" is not 5); a hyphen after a word or number is not ("GPT-4", "10-20")
+    return re.findall(r"(?:(?<![\w)\].,:-])-)?\d+(?:[.:]\d+)*", text)
 
 
 def cue_ok(share, missing, cue=None):

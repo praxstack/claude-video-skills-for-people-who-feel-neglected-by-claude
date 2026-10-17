@@ -1579,6 +1579,8 @@ def test_spoken(tmp):
                        ("Part 2 - a quick recap.", "Part 2 — a quick recap."), ("There are 3! ways.", "There are 3! ways."),
                        ("Wrap it in an <a> tag.", "Wrap it in an a tag."), ("the vector<int>s", "the vector of ints"), ("pair<int,int>", "pair of int and int"), ("x=n-1", "x equals n minus 1"),
                        ("It is 5 - 3 = 2.", "It is 5 minus 3 equals 2."), ("Keep values where 0<x>y", "Keep values where 0 is less than x is greater than y"),
+                       ("Keep 0 <mid> y", "Keep 0 is less than mid is greater than y"), ("WHERE a <> b", "WHERE a is not equal to b"),
+                       ("Set flag=!visited", "Set flag equals not visited"), ("then return!ok", "then return not ok"),
                        ("We raised $2m", "We raised 2 million dollars"), ("I paid $20, not $30.", "I paid 20 dollars, not 30 dollars."),
                        ("due 3/15", "due 3/15"), ("x is ≥ 0", "x is at least 0"), ("-a shows hidden files", "-a shows hidden files"),
                        ("2.5E+6 rows", "2 point five times ten to the 6 rows"), ("So n! grows fast.", "So n factorial grows fast."),
@@ -1599,6 +1601,9 @@ def test_spoken(tmp):
     sc_ = load("speechcheck")
     check(bool(sc_.compare("El valor no es mayor que el límite de la tabla", "El valor es mayor que el límite de la tabla", "es")[1]),
           "a dropped 'no' in a Spanish line is a meaning error, not a plain word slip")
+    check(not sc_.compare("Hay 2 rutas", "Hay dos rutas", "es")[1] and sc_.compare("Hay 2 rutas", "Hay tres rutas", "es")[1]
+          and not sc_.compare("Il y a 3 chemins", "Il y a trois chemins", "fr")[1],
+          "a digit in a Spanish or French line heard as its word ('dos') is the same number; another number is not")
     check(bool(sp.contradiction("La ruta es válida", "La ruta no es válida", "es"))
           and bool(sp.contradiction("La route est valide", "La route n'est pas valide", "fr-fr"))
           and sp.contradiction("La ruta no es válida", "No, la ruta no es válida", "es") is None
@@ -1817,7 +1822,9 @@ def test_teaching_gates(tmp):
                      ("Wait 1 second.", "Wait 2 seconds."), ("the 2nd element", "the third element"),
                      ("left = 2i + 1", "left is two i plus two"), ("Return -1", "Return one"), ("y = -x", "y equals x"),
                      ("Over 10 rows", "Under ten rows"), ("None of them change.", "All of them change."),
-                     ("The gradient is positive.", "The gradient is negative.")):
+                     ("The gradient is positive.", "The gradient is negative."),
+                     ("The value increases after every update", "The value decreases after every update"),
+                     ("It returns true", "It returns false")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
@@ -1909,7 +1916,7 @@ def test_captions_on_screen(tmp):
              ("Take 12 steps", "Take l2 steps")]
     slips += [("H2O boils at 100", "H2O boils at 100"), ("Use GPT-4o today", "Use GPT-4o today"), ("the l1 norm", "the l1 norm"),
               ("Length l", "Length l")]
-    slips += [("Save 50% now", "Save 5O% now"), ("Is it 10?", "Is it 1O?"), ("from 10-20", "from 1O-2O"), ("Use H2O", "Use H20")]
+    slips += [("Save 50% now", "Save 5O% now"), ("Is it 10?", "Is it 1O?"), ("from 10-20", "from 1O-2O"), ("x is −3", "x is -3"), ("Use H2O", "Use H20")]
     slips += [("the 1st pass", "the lst pass"), ("At 9:41 am", "At 9: 41 am"), ("It has seven nodes", "It has seyen nodes"),
               ("A hundred nodes", "A hundrcd nodes"), ("Each one points to the next node", "Each points to the next node")]
     bad = [c for c, s in slips if not ok_(c, s)]
@@ -1917,7 +1924,8 @@ def test_captions_on_screen(tmp):
              ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps"),
              ("It costs eight hundred", "It costs eighteen hundred"),
              ("Round 2 reaches city 1 for 400.", "Round 1 reaches city 2 for 400."),
-             ("The window grows from 2 to 4 items", "The window grows from 4 to 2 items")]
+             ("The window grows from 2 to 4 items", "The window grows from 4 to 2 items"),
+             ("The balance is -5 after the final update", "The balance is 5 after the final update")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))

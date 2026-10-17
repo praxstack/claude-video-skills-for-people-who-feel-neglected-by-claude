@@ -205,7 +205,9 @@ def spoken(text, lang=None):
     # map<string, int>, vector<int>: a type name before it and nothing straight after ("0<x>y" is two comparisons)
     t = re.sub(r"\b([A-Za-z_]\w*)<([A-Za-z_]\w*(?:,\s*[A-Za-z_]\w*)*)>(s\b)?(?!\w)",       # vector<int>s
                lambda m: m.group(1) + " of " + re.sub(r",\s*", " and ", m.group(2)) + (m.group(3) or ""), t)
-    t = re.sub(r"(?<!\w)<(/?)([A-Za-z][\w-]*)\s*/?>", r"\2", t)                # an HTML tag <a>, <video> is its name
+    t = re.sub(r"(?<=[\w)'\"])\s*<>\s*(?=[\w('\"])", " is not equal to ", t)         # SQL's a <> b
+    # an HTML tag <a>, <video> is its name; after a number it is two comparisons ("0 <mid> y")
+    t = re.sub(r"(?<!\w)(?<!\d\s)<(/?)([A-Za-z][\w-]*)\s*/?>", r"\2", t)
     t = t.replace("<<", " shifted left by ").replace(">>", " shifted right by ")
     t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
     t = re.sub(r"\bis\s*(?:>=|≥)", "is at least", t)
@@ -256,6 +258,9 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<![\w/])(\d+)\s*/\s*(?=\d(?![\d/])|\()", r"\1 over ", t)        # 1/3, 1/(1 + x); "3/15" is left
     t = re.sub(r"(?<![\w/])([A-Za-z])\s*/\s*(?=\d|[A-Za-z]\b|\()", r"\1 over ", t)
     t = re.sub(r"\)\s*/\s*(?=[\w(])", ") over ", t)
+    # !visited, flag=!visited, return!ok ("!=" is gone by now)
+    t = re.sub(r"(?:(?<=^)|(?<=[\s(]))!(?=[A-Za-z_(])", "not ", t)
+    t = re.sub(r"(?:(?<=[=,&|])|(?<=\breturn))!(?=[A-Za-z_(])", " not ", t)
     t = re.sub(r"(?<=[\w)\]])\s*=\s*(?=[\w(−-])", " equals ", t)
     t = re.sub(r"(?<=[\w)])\s*\+\s*(?=[\w(−-])", " plus ", t)
     # a * b and 2*3 are times; "int *p" and "*p = 5" are C pointers, left for the script gate to ask about
@@ -267,7 +272,6 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<=\w)\s*%", " percent", t)
     t = re.sub(r"(?<=\d)\s*°\s*([CFK])\b", r" degrees \1", t)                    # 10°C
     t = re.sub(r"(?<=\d)\s*°", " degrees", t)
-    t = re.sub(r"(?:(?<=^)|(?<=[\s(]))!(?=[A-Za-z_(])", "not ", t)                  # !visited ("!=" is gone by now)
     t = re.sub(r"\s+", " ", t).strip()
     return re.sub(r"\s+([.,;:!?])", r"\1", t)
 
@@ -295,6 +299,14 @@ KEY_WORDS = {"es": {"no", "nunca", "ni", "jamás", "nada", "más", "menos", "may
              "fr": {"ne", "pas", "non", "jamais", "rien", "plus", "moins", "supérieur", "inférieur"},
              "it": {"non", "mai", "né", "niente", "più", "meno", "maggiore", "minore"},
              "pt": {"não", "nunca", "nem", "nada", "mais", "menos", "maior", "menor"}}
+# small numbers as other languages say them, so "2" written and "dos" heard compare alike ("un", "una", "um" are
+# also "a", so 1 is left out: write it as a word)
+SMALL_NUMBER = {code: {w: str(n) for n, w in enumerate(names.split()) if w != "-"} for code, names in (
+    ("es", "cero - dos tres cuatro cinco seis siete ocho nueve diez"),
+    ("fr", "zéro - deux trois quatre cinq six sept huit neuf dix"),
+    ("it", "zero - due tre quattro cinque sei sette otto nove dieci"),
+    ("pt", "zero - dois três quatro cinco seis sete oito nove dez"))}
+SMALL_NUMBER["pt"]["duas"] = "2"
 MARK = "ŉ"  # a letter no English text has, tagging words made from digits (they are numbers, whatever they spell)
 
 
@@ -339,7 +351,10 @@ def tokens(text, lang=None):
                 w = HOMOPHONE.get(w, w)
             num = num or w in NUMBER_WORDS and raw[k] == w  # a folded homophone ("to") is not a number
         else:
-            num = num or w in KEY_WORDS.get(str(lang).lower().split("-")[0], ())
+            code = str(lang).lower().split("-")[0]
+            if w in SMALL_NUMBER.get(code, {}):  # "dos" heard for a written 2 is the same number
+                w, num = SMALL_NUMBER[code][w], True
+            num = num or w in KEY_WORDS.get(code, ())
         out.append([w, num])
     if eng:  # "point", "over", "one" are numbers when a number stands next to them
         for k, (w, num) in enumerate(out):
@@ -372,8 +387,11 @@ GT_WORDS = {"greater", "above", "more", "bigger", "larger", "higher"}
 MAX_WORDS = {"max", "maximum", "largest", "biggest", "highest", "most"}
 MIN_WORDS = {"min", "minimum", "smallest", "lowest", "least"}
 # opposite ends: "x > 5" against "x is at most 5" or "less than 5"; max-heap against min-heap; minus against plus;
-# positive against negative
-OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min"), ("minus", "plus"), ("pos", "neg"))
+# positive against negative; increases against decreases; true against false
+OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min"), ("minus", "plus"), ("pos", "neg"),
+            ("inc", "dec"), ("true", "false"))
+INC_WORDS = {"increase", "increases", "increased", "increasing"}
+DEC_WORDS = {"decrease", "decreases", "decreased", "decreasing"}
 MORE_IDIOM = {"once", "one", "any", "learn", "read", "see"}  # "once more", "one more time", "learn more"
 
 
@@ -438,6 +456,10 @@ def meaning(text, lang=None):
             out.add("plus")
         elif w in ("positive", "negative"):  # their own pair: "x is negative" is not a minus sign ("x < 0" agrees)
             out.add("pos" if w == "positive" else "neg")
+        elif w in INC_WORDS | DEC_WORDS:
+            out.add("inc" if w in INC_WORDS else "dec")                      # grows against shrinks is left to the ratio
+        elif w in ("true", "false"):
+            out.add(w)
         i += 1
     return out
 
