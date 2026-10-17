@@ -1,0 +1,23 @@
+{
+  "name": "lc787-threejs-explainer",
+  "version": "1.0.0",
+  "description": "LeetCode 787 explainer film: Three.js scene, Theatre.js camera, rendered frame by frame in headless Chromium",
+  "scripts": {
+    "build": "sh tools/bundle.sh",
+    "still": "node tools/still.mjs",
+    "render": "sh tools/render-all.sh",
+    "mix": "python3 tools/mix.py",
+    "tts": "python3 tools/tts.py"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.0",
+    "@theatre/core": "^0.7.2",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.63.0",
+    "three": "^0.186.1"
+  },
+  "private": true
+}

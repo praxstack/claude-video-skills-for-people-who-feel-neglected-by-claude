@@ -1,0 +1,22 @@
+{
+ "scene": "Intro",
+ "chapter": 0,
+ "beats": [
+  {
+   "key": "i1",
+   "start": 0.0,
+   "dur": 4.6,
+   "voice": 4.139,
+   "text": "Cheapest Flights Within K Stops. LeetCode 787.",
+   "spoken": "Cheapest Flights Within K Stops. LeetCode 7 87."
+  },
+  {
+   "key": "i2",
+   "start": 4.6,
+   "dur": 7.867,
+   "voice": 7.04,
+   "text": "Five parts: the problem, brute force, the intuition, every approach, and the C++ with a dry run.",
+   "spoken": "Five parts: the problem, brute force, the intuition, every approach, and the C plus plus with a dry run."
+  }
+ ]
+}

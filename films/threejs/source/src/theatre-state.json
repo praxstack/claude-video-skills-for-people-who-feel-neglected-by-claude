@@ -1,0 +1,3897 @@
+{
+ "sheetsById": {
+  "Film": {
+   "staticOverrides": {
+    "byObject": {}
+   },
+   "sequence": {
+    "subUnitsPerUnit": 30,
+    "length": 326.951,
+    "type": "PositionalSequence",
+    "tracksByObject": {
+     "Camera": {
+      "trackData": {
+       "track_pos_x": {
+        "type": "BasicKeyframedTrack",
+        "__debugName": "Camera:[\"pos\",\"x\"]",
+        "keyframes": [
+         {
+          "id": "kf0",
+          "position": 0,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 6
+         },
+         {
+          "id": "kf1",
+          "position": 4.6,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 17
+         },
+         {
+          "id": "kf2",
+          "position": 12.437,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -9
+         },
+         {
+          "id": "kf3",
+          "position": 14.037,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.5
+         },
+         {
+          "id": "kf4",
+          "position": 19.89,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 4.5
+         },
+         {
+          "id": "kf5",
+          "position": 34.01,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 5.5
+         },
+         {
+          "id": "kf6",
+          "position": 35.11,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -12
+         },
+         {
+          "id": "kf7",
+          "position": 38.11,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -10.5
+         },
+         {
+          "id": "kf8",
+          "position": 39.61,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 13
+         },
+         {
+          "id": "kf9",
+          "position": 40.71,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 3.5
+         },
+         {
+          "id": "kf10",
+          "position": 47.879,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -1
+         },
+         {
+          "id": "kf11",
+          "position": 61.791,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.5
+         },
+         {
+          "id": "kf12",
+          "position": 62.991,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 11.5
+         },
+         {
+          "id": "kf13",
+          "position": 70.347,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 4
+         },
+         {
+          "id": "kf14",
+          "position": 80.591,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -1.5
+         },
+         {
+          "id": "kf15",
+          "position": 96.278,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -2.5
+         },
+         {
+          "id": "kf16",
+          "position": 97.978,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf17",
+          "position": 113.258,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 2
+         },
+         {
+          "id": "kf18",
+          "position": 115.758,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf19",
+          "position": 123.511,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -1.5
+         },
+         {
+          "id": "kf20",
+          "position": 126.311,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -14
+         },
+         {
+          "id": "kf21",
+          "position": 132.897,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -10.5
+         },
+         {
+          "id": "kf22",
+          "position": 134.197,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -1
+         },
+         {
+          "id": "kf23",
+          "position": 140.694,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -3
+         },
+         {
+          "id": "kf24",
+          "position": 161.276,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1
+         },
+         {
+          "id": "kf25",
+          "position": 162.776,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -9
+         },
+         {
+          "id": "kf26",
+          "position": 177.468,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf27",
+          "position": 178.968,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 2.5
+         },
+         {
+          "id": "kf28",
+          "position": 185.505,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 12
+         },
+         {
+          "id": "kf29",
+          "position": 190.381,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.5
+         },
+         {
+          "id": "kf30",
+          "position": 204.851,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -3.5
+         },
+         {
+          "id": "kf31",
+          "position": 206.551,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -3
+         },
+         {
+          "id": "kf32",
+          "position": 215.944,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -4
+         },
+         {
+          "id": "kf33",
+          "position": 233.024,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -1.5
+         },
+         {
+          "id": "kf34",
+          "position": 252.759,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -3
+         },
+         {
+          "id": "kf35",
+          "position": 254.459,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -3
+         },
+         {
+          "id": "kf36",
+          "position": 283.956,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -4.5
+         },
+         {
+          "id": "kf37",
+          "position": 285.256,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -3
+         },
+         {
+          "id": "kf38",
+          "position": 310.499,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -1.5
+         },
+         {
+          "id": "kf39",
+          "position": 312.399,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.5
+         },
+         {
+          "id": "kf40",
+          "position": 320.464,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -13
+         },
+         {
+          "id": "kf41",
+          "position": 326.941,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -15.5
+         }
+        ]
+       },
+       "track_pos_y": {
+        "type": "BasicKeyframedTrack",
+        "__debugName": "Camera:[\"pos\",\"y\"]",
+        "keyframes": [
+         {
+          "id": "kf42",
+          "position": 0,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 46
+         },
+         {
+          "id": "kf43",
+          "position": 4.6,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 8.5
+         },
+         {
+          "id": "kf44",
+          "position": 12.437,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 9
+         },
+         {
+          "id": "kf45",
+          "position": 14.037,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 16
+         },
+         {
+          "id": "kf46",
+          "position": 19.89,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 15.5
+         },
+         {
+          "id": "kf47",
+          "position": 34.01,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 14.5
+         },
+         {
+          "id": "kf48",
+          "position": 35.11,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 5.5
+         },
+         {
+          "id": "kf49",
+          "position": 38.11,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 5.2
+         },
+         {
+          "id": "kf50",
+          "position": 39.61,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 5.6
+         },
+         {
+          "id": "kf51",
+          "position": 40.71,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 15
+         },
+         {
+          "id": "kf52",
+          "position": 47.879,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 13.5
+         },
+         {
+          "id": "kf53",
+          "position": 61.791,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 13.5
+         },
+         {
+          "id": "kf54",
+          "position": 62.991,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 6.2
+         },
+         {
+          "id": "kf55",
+          "position": 70.347,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 16.5
+         },
+         {
+          "id": "kf56",
+          "position": 80.591,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 13
+         },
+         {
+          "id": "kf57",
+          "position": 96.278,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 12.5
+         },
+         {
+          "id": "kf58",
+          "position": 97.978,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 12
+         },
+         {
+          "id": "kf59",
+          "position": 113.258,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 12
+         },
+         {
+          "id": "kf60",
+          "position": 115.758,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 10
+         },
+         {
+          "id": "kf61",
+          "position": 123.511,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 10.5
+         },
+         {
+          "id": "kf62",
+          "position": 126.311,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 7.5
+         },
+         {
+          "id": "kf63",
+          "position": 132.897,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 4.8
+         },
+         {
+          "id": "kf64",
+          "position": 134.197,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 10.5
+         },
+         {
+          "id": "kf65",
+          "position": 140.694,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 14.5
+         },
+         {
+          "id": "kf66",
+          "position": 161.276,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 15
+         },
+         {
+          "id": "kf67",
+          "position": 162.776,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 8.5
+         },
+         {
+          "id": "kf68",
+          "position": 177.468,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 10.5
+         },
+         {
+          "id": "kf69",
+          "position": 178.968,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 15.5
+         },
+         {
+          "id": "kf70",
+          "position": 185.505,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 6.5
+         },
+         {
+          "id": "kf71",
+          "position": 190.381,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 10.5
+         },
+         {
+          "id": "kf72",
+          "position": 204.851,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 9.5
+         },
+         {
+          "id": "kf73",
+          "position": 206.551,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 14
+         },
+         {
+          "id": "kf74",
+          "position": 215.944,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 13.5
+         },
+         {
+          "id": "kf75",
+          "position": 233.024,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 13.5
+         },
+         {
+          "id": "kf76",
+          "position": 252.759,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 14.5
+         },
+         {
+          "id": "kf77",
+          "position": 254.459,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 26
+         },
+         {
+          "id": "kf78",
+          "position": 283.956,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 26
+         },
+         {
+          "id": "kf79",
+          "position": 285.256,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 26.5
+         },
+         {
+          "id": "kf80",
+          "position": 310.499,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 26.5
+         },
+         {
+          "id": "kf81",
+          "position": 312.399,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 22
+         },
+         {
+          "id": "kf82",
+          "position": 320.464,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 6.5
+         },
+         {
+          "id": "kf83",
+          "position": 326.941,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 7.5
+         }
+        ]
+       },
+       "track_pos_z": {
+        "type": "BasicKeyframedTrack",
+        "__debugName": "Camera:[\"pos\",\"z\"]",
+        "keyframes": [
+         {
+          "id": "kf84",
+          "position": 0,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 70
+         },
+         {
+          "id": "kf85",
+          "position": 4.6,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 24
+         },
+         {
+          "id": "kf86",
+          "position": 12.437,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 22
+         },
+         {
+          "id": "kf87",
+          "position": 14.037,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 17.5
+         },
+         {
+          "id": "kf88",
+          "position": 19.89,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 17
+         },
+         {
+          "id": "kf89",
+          "position": 34.01,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 17.5
+         },
+         {
+          "id": "kf90",
+          "position": 35.11,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 10
+         },
+         {
+          "id": "kf91",
+          "position": 38.11,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 10.5
+         },
+         {
+          "id": "kf92",
+          "position": 39.61,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 9.5
+         },
+         {
+          "id": "kf93",
+          "position": 40.71,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 17
+         },
+         {
+          "id": "kf94",
+          "position": 47.879,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 16.5
+         },
+         {
+          "id": "kf95",
+          "position": 61.791,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 16.5
+         },
+         {
+          "id": "kf96",
+          "position": 62.991,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 10
+         },
+         {
+          "id": "kf97",
+          "position": 70.347,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 17
+         },
+         {
+          "id": "kf98",
+          "position": 80.591,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 15
+         },
+         {
+          "id": "kf99",
+          "position": 96.278,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 15
+         },
+         {
+          "id": "kf100",
+          "position": 97.978,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 23
+         },
+         {
+          "id": "kf101",
+          "position": 113.258,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 22.5
+         },
+         {
+          "id": "kf102",
+          "position": 115.758,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 30
+         },
+         {
+          "id": "kf103",
+          "position": 123.511,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 31.5
+         },
+         {
+          "id": "kf104",
+          "position": 126.311,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 13
+         },
+         {
+          "id": "kf105",
+          "position": 132.897,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 9.5
+         },
+         {
+          "id": "kf106",
+          "position": 134.197,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 16
+         },
+         {
+          "id": "kf107",
+          "position": 140.694,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 15.5
+         },
+         {
+          "id": "kf108",
+          "position": 161.276,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 16
+         },
+         {
+          "id": "kf109",
+          "position": 162.776,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 13.5
+         },
+         {
+          "id": "kf110",
+          "position": 177.468,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 15.5
+         },
+         {
+          "id": "kf111",
+          "position": 178.968,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 16
+         },
+         {
+          "id": "kf112",
+          "position": 185.505,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 12
+         },
+         {
+          "id": "kf113",
+          "position": 190.381,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 15.5
+         },
+         {
+          "id": "kf114",
+          "position": 204.851,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 14.5
+         },
+         {
+          "id": "kf115",
+          "position": 206.551,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 15
+         },
+         {
+          "id": "kf116",
+          "position": 215.944,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 15.5
+         },
+         {
+          "id": "kf117",
+          "position": 233.024,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 16
+         },
+         {
+          "id": "kf118",
+          "position": 252.759,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 15.5
+         },
+         {
+          "id": "kf119",
+          "position": 254.459,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 19
+         },
+         {
+          "id": "kf120",
+          "position": 283.956,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 19
+         },
+         {
+          "id": "kf121",
+          "position": 285.256,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 18
+         },
+         {
+          "id": "kf122",
+          "position": 310.499,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 18
+         },
+         {
+          "id": "kf123",
+          "position": 312.399,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 15.5
+         },
+         {
+          "id": "kf124",
+          "position": 320.464,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 19
+         },
+         {
+          "id": "kf125",
+          "position": 326.941,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 22
+         }
+        ]
+       },
+       "track_target_x": {
+        "type": "BasicKeyframedTrack",
+        "__debugName": "Camera:[\"target\",\"x\"]",
+        "keyframes": [
+         {
+          "id": "kf126",
+          "position": 0,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf127",
+          "position": 4.6,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf128",
+          "position": 12.437,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf129",
+          "position": 14.037,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.3
+         },
+         {
+          "id": "kf130",
+          "position": 19.89,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 2.9
+         },
+         {
+          "id": "kf131",
+          "position": 34.01,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 2.9
+         },
+         {
+          "id": "kf132",
+          "position": 35.11,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -6
+         },
+         {
+          "id": "kf133",
+          "position": 38.11,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -5.5
+         },
+         {
+          "id": "kf134",
+          "position": 39.61,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 6
+         },
+         {
+          "id": "kf135",
+          "position": 40.71,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 2.2
+         },
+         {
+          "id": "kf136",
+          "position": 47.879,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 1
+         },
+         {
+          "id": "kf137",
+          "position": 61.791,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1
+         },
+         {
+          "id": "kf138",
+          "position": 62.991,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 6
+         },
+         {
+          "id": "kf139",
+          "position": 70.347,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 2.4
+         },
+         {
+          "id": "kf140",
+          "position": 80.591,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.9
+         },
+         {
+          "id": "kf141",
+          "position": 96.278,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.9
+         },
+         {
+          "id": "kf142",
+          "position": 97.978,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf143",
+          "position": 113.258,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf144",
+          "position": 115.758,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf145",
+          "position": 123.511,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf146",
+          "position": 126.311,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -1
+         },
+         {
+          "id": "kf147",
+          "position": 132.897,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -5.8
+         },
+         {
+          "id": "kf148",
+          "position": 134.197,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.6
+         },
+         {
+          "id": "kf149",
+          "position": 140.694,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 2.4
+         },
+         {
+          "id": "kf150",
+          "position": 161.276,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 2.4
+         },
+         {
+          "id": "kf151",
+          "position": 162.776,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -1.5
+         },
+         {
+          "id": "kf152",
+          "position": 177.468,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.3
+         },
+         {
+          "id": "kf153",
+          "position": 178.968,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 3.2
+         },
+         {
+          "id": "kf154",
+          "position": 185.505,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.5
+         },
+         {
+          "id": "kf155",
+          "position": 190.381,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.3
+         },
+         {
+          "id": "kf156",
+          "position": 204.851,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.3
+         },
+         {
+          "id": "kf157",
+          "position": 206.551,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 4.8
+         },
+         {
+          "id": "kf158",
+          "position": 215.944,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 4.8
+         },
+         {
+          "id": "kf159",
+          "position": 233.024,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 4.8
+         },
+         {
+          "id": "kf160",
+          "position": 252.759,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 4.8
+         },
+         {
+          "id": "kf161",
+          "position": 254.459,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 8.2
+         },
+         {
+          "id": "kf162",
+          "position": 283.956,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 8.2
+         },
+         {
+          "id": "kf163",
+          "position": 285.256,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 8.2
+         },
+         {
+          "id": "kf164",
+          "position": 310.499,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 8.2
+         },
+         {
+          "id": "kf165",
+          "position": 312.399,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 8.6
+         },
+         {
+          "id": "kf166",
+          "position": 320.464,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 9
+         },
+         {
+          "id": "kf167",
+          "position": 326.941,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 9
+         }
+        ]
+       },
+       "track_target_y": {
+        "type": "BasicKeyframedTrack",
+        "__debugName": "Camera:[\"target\",\"y\"]",
+        "keyframes": [
+         {
+          "id": "kf168",
+          "position": 0,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 6
+         },
+         {
+          "id": "kf169",
+          "position": 4.6,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.2
+         },
+         {
+          "id": "kf170",
+          "position": 12.437,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1
+         },
+         {
+          "id": "kf171",
+          "position": 14.037,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.4
+         },
+         {
+          "id": "kf172",
+          "position": 19.89,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.8
+         },
+         {
+          "id": "kf173",
+          "position": 34.01,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.8
+         },
+         {
+          "id": "kf174",
+          "position": 35.11,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.6
+         },
+         {
+          "id": "kf175",
+          "position": 38.11,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.6
+         },
+         {
+          "id": "kf176",
+          "position": 39.61,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.6
+         },
+         {
+          "id": "kf177",
+          "position": 40.71,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.8
+         },
+         {
+          "id": "kf178",
+          "position": 47.879,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.2
+         },
+         {
+          "id": "kf179",
+          "position": 61.791,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.2
+         },
+         {
+          "id": "kf180",
+          "position": 62.991,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 2.2
+         },
+         {
+          "id": "kf181",
+          "position": 70.347,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.6
+         },
+         {
+          "id": "kf182",
+          "position": 80.591,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.6
+         },
+         {
+          "id": "kf183",
+          "position": 96.278,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.6
+         },
+         {
+          "id": "kf184",
+          "position": 97.978,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 10.2
+         },
+         {
+          "id": "kf185",
+          "position": 113.258,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 10
+         },
+         {
+          "id": "kf186",
+          "position": 115.758,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 8.2
+         },
+         {
+          "id": "kf187",
+          "position": 123.511,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 8
+         },
+         {
+          "id": "kf188",
+          "position": 126.311,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1
+         },
+         {
+          "id": "kf189",
+          "position": 132.897,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.8
+         },
+         {
+          "id": "kf190",
+          "position": 134.197,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.6
+         },
+         {
+          "id": "kf191",
+          "position": 140.694,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.4
+         },
+         {
+          "id": "kf192",
+          "position": 161.276,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.4
+         },
+         {
+          "id": "kf193",
+          "position": 162.776,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.8
+         },
+         {
+          "id": "kf194",
+          "position": 177.468,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.8
+         },
+         {
+          "id": "kf195",
+          "position": 178.968,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1
+         },
+         {
+          "id": "kf196",
+          "position": 185.505,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.8
+         },
+         {
+          "id": "kf197",
+          "position": 190.381,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.8
+         },
+         {
+          "id": "kf198",
+          "position": 204.851,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1.8
+         },
+         {
+          "id": "kf199",
+          "position": 206.551,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.8
+         },
+         {
+          "id": "kf200",
+          "position": 215.944,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.8
+         },
+         {
+          "id": "kf201",
+          "position": 233.024,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.8
+         },
+         {
+          "id": "kf202",
+          "position": 252.759,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.8
+         },
+         {
+          "id": "kf203",
+          "position": 254.459,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -6
+         },
+         {
+          "id": "kf204",
+          "position": 283.956,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -6
+         },
+         {
+          "id": "kf205",
+          "position": 285.256,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -6.8
+         },
+         {
+          "id": "kf206",
+          "position": 310.499,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -6.8
+         },
+         {
+          "id": "kf207",
+          "position": 312.399,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -4.6
+         },
+         {
+          "id": "kf208",
+          "position": 320.464,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 4.5
+         },
+         {
+          "id": "kf209",
+          "position": 326.941,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 5
+         }
+        ]
+       },
+       "track_target_z": {
+        "type": "BasicKeyframedTrack",
+        "__debugName": "Camera:[\"target\",\"z\"]",
+        "keyframes": [
+         {
+          "id": "kf210",
+          "position": 0,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf211",
+          "position": 4.6,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf212",
+          "position": 12.437,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf213",
+          "position": 14.037,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.3
+         },
+         {
+          "id": "kf214",
+          "position": 19.89,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.2
+         },
+         {
+          "id": "kf215",
+          "position": 34.01,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.2
+         },
+         {
+          "id": "kf216",
+          "position": 35.11,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 1
+         },
+         {
+          "id": "kf217",
+          "position": 38.11,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.9
+         },
+         {
+          "id": "kf218",
+          "position": 39.61,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -0.2
+         },
+         {
+          "id": "kf219",
+          "position": 40.71,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.2
+         },
+         {
+          "id": "kf220",
+          "position": 47.879,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -0.3
+         },
+         {
+          "id": "kf221",
+          "position": 61.791,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -0.3
+         },
+         {
+          "id": "kf222",
+          "position": 62.991,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -0.2
+         },
+         {
+          "id": "kf223",
+          "position": 70.347,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.2
+         },
+         {
+          "id": "kf224",
+          "position": 80.591,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.6
+         },
+         {
+          "id": "kf225",
+          "position": 96.278,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.6
+         },
+         {
+          "id": "kf226",
+          "position": 97.978,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -2
+         },
+         {
+          "id": "kf227",
+          "position": 113.258,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -2
+         },
+         {
+          "id": "kf228",
+          "position": 115.758,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -2
+         },
+         {
+          "id": "kf229",
+          "position": 123.511,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -2
+         },
+         {
+          "id": "kf230",
+          "position": 126.311,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf231",
+          "position": 132.897,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 1
+         },
+         {
+          "id": "kf232",
+          "position": 134.197,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -0.6
+         },
+         {
+          "id": "kf233",
+          "position": 140.694,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.2
+         },
+         {
+          "id": "kf234",
+          "position": 161.276,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.2
+         },
+         {
+          "id": "kf235",
+          "position": 162.776,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.4
+         },
+         {
+          "id": "kf236",
+          "position": 177.468,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf237",
+          "position": 178.968,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.2
+         },
+         {
+          "id": "kf238",
+          "position": 185.505,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf239",
+          "position": 190.381,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf240",
+          "position": 204.851,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0
+         },
+         {
+          "id": "kf241",
+          "position": 206.551,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.6
+         },
+         {
+          "id": "kf242",
+          "position": 215.944,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.6
+         },
+         {
+          "id": "kf243",
+          "position": 233.024,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.6
+         },
+         {
+          "id": "kf244",
+          "position": 252.759,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 0.6
+         },
+         {
+          "id": "kf245",
+          "position": 254.459,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 6.2
+         },
+         {
+          "id": "kf246",
+          "position": 283.956,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 6.2
+         },
+         {
+          "id": "kf247",
+          "position": 285.256,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 6.6
+         },
+         {
+          "id": "kf248",
+          "position": 310.499,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 6.6
+         },
+         {
+          "id": "kf249",
+          "position": 312.399,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 4.4
+         },
+         {
+          "id": "kf250",
+          "position": 320.464,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": -14
+         },
+         {
+          "id": "kf251",
+          "position": 326.941,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": -14
+         }
+        ]
+       },
+       "track_fov": {
+        "type": "BasicKeyframedTrack",
+        "__debugName": "Camera:[\"fov\"]",
+        "keyframes": [
+         {
+          "id": "kf252",
+          "position": 0,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 34
+         },
+         {
+          "id": "kf253",
+          "position": 4.6,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 36
+         },
+         {
+          "id": "kf254",
+          "position": 12.437,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 37
+         },
+         {
+          "id": "kf255",
+          "position": 14.037,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf256",
+          "position": 19.89,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf257",
+          "position": 34.01,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf258",
+          "position": 35.11,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 36
+         },
+         {
+          "id": "kf259",
+          "position": 38.11,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 36
+         },
+         {
+          "id": "kf260",
+          "position": 39.61,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 36
+         },
+         {
+          "id": "kf261",
+          "position": 40.71,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf262",
+          "position": 47.879,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf263",
+          "position": 61.791,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf264",
+          "position": 62.991,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 36
+         },
+         {
+          "id": "kf265",
+          "position": 70.347,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf266",
+          "position": 80.591,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf267",
+          "position": 96.278,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf268",
+          "position": 97.978,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 42
+         },
+         {
+          "id": "kf269",
+          "position": 113.258,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 42
+         },
+         {
+          "id": "kf270",
+          "position": 115.758,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 44
+         },
+         {
+          "id": "kf271",
+          "position": 123.511,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 44
+         },
+         {
+          "id": "kf272",
+          "position": 126.311,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf273",
+          "position": 132.897,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 36
+         },
+         {
+          "id": "kf274",
+          "position": 134.197,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf275",
+          "position": 140.694,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf276",
+          "position": 161.276,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf277",
+          "position": 162.776,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf278",
+          "position": 177.468,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf279",
+          "position": 178.968,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf280",
+          "position": 185.505,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf281",
+          "position": 190.381,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf282",
+          "position": 204.851,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf283",
+          "position": 206.551,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 40
+         },
+         {
+          "id": "kf284",
+          "position": 215.944,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 40
+         },
+         {
+          "id": "kf285",
+          "position": 233.024,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 40
+         },
+         {
+          "id": "kf286",
+          "position": 252.759,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 40
+         },
+         {
+          "id": "kf287",
+          "position": 254.459,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 40
+         },
+         {
+          "id": "kf288",
+          "position": 283.956,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 40
+         },
+         {
+          "id": "kf289",
+          "position": 285.256,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 40
+         },
+         {
+          "id": "kf290",
+          "position": 310.499,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 40
+         },
+         {
+          "id": "kf291",
+          "position": 312.399,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 38
+         },
+         {
+          "id": "kf292",
+          "position": 320.464,
+          "connectedRight": true,
+          "handles": [
+           0.35,
+           1,
+           0.45,
+           0
+          ],
+          "type": "bezier",
+          "value": 40
+         },
+         {
+          "id": "kf293",
+          "position": 326.941,
+          "connectedRight": true,
+          "handles": [
+           0.6,
+           1,
+           0.65,
+           0
+          ],
+          "type": "bezier",
+          "value": 40
+         }
+        ]
+       }
+      },
+      "trackIdByPropPath": {
+       "[\"pos\",\"x\"]": "track_pos_x",
+       "[\"pos\",\"y\"]": "track_pos_y",
+       "[\"pos\",\"z\"]": "track_pos_z",
+       "[\"target\",\"x\"]": "track_target_x",
+       "[\"target\",\"y\"]": "track_target_y",
+       "[\"target\",\"z\"]": "track_target_z",
+       "[\"fov\"]": "track_fov"
+      }
+     }
+    }
+   }
+  }
+ },
+ "definitionVersion": "0.4.0",
+ "revisionHistory": [
+  "lc787-generated"
+ ]
+}

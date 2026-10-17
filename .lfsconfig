@@ -1,0 +1,3 @@
+[lfs]
+	# Installing the skills should not download 1.5 GB of sample films; fetch them on demand.
+	fetchexclude = films/**

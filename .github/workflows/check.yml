@@ -35,6 +35,8 @@ jobs:
           python3 -m py_compile shared/scripts/*.py tools/*.py audit/*.py
           python3.10 -m py_compile shared/scripts/*.py tools/*.py audit/*.py
           for f in shared/scripts/*.mjs skills/*/scripts/*.mjs; do node --check "$f"; done
+          python3 -m py_compile $(git ls-files 'films/*.py')
+          for f in $(git ls-files 'films/*.mjs'); do node --check "$f"; done
       - name: Regression tests (every fix the audit claims; see tools/selftest.py)
         run: python3 tools/selftest.py
       - name: Skills validate and package

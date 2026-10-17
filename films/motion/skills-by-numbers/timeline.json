@@ -1,0 +1,82 @@
+[
+ {
+  "id": "d1",
+  "start": 0.65,
+  "dur": 2.498,
+  "chapter": "The kits",
+  "text": "One pipeline, 10 drawing kits.",
+  "say": "One pipeline. Ten drawing kits."
+ },
+ {
+  "id": "d2",
+  "start": 3.398,
+  "dur": 5.363,
+  "chapter": "The kits",
+  "text": "Same voice, music, captions and checks. Only the drawing differs.",
+  "say": "Each one gets the same voice, music, captions and checks. Only the drawing differs."
+ },
+ {
+  "id": "d3",
+  "start": 9.812,
+  "dur": 5.561,
+  "chapter": "Speed",
+  "text": "Render speed: frames per second, per worker, 1080p on a CPU.",
+  "say": "Here is how fast each kit renders, per worker, at ten eighty p, without a graphics card."
+ },
+ {
+  "id": "d4",
+  "start": 15.623,
+  "dur": 4.333,
+  "chapter": "Speed",
+  "text": "Top of the chart: Motion Canvas, about 10 frames a second.",
+  "say": "Top of the chart is Motion Canvas, at about ten frames a second."
+ },
+ {
+  "id": "d5",
+  "start": 20.206,
+  "dur": 7.048,
+  "chapter": "Speed",
+  "text": "Slowest: Three.js at 0.6, but a GPU makes it 20 to 50x faster.",
+  "say": "The slowest is Three J S, at zero point six. A graphics card makes it twenty to fifty times faster."
+ },
+ {
+  "id": "d6",
+  "start": 27.504,
+  "dur": 3.136,
+  "chapter": "Speed",
+  "text": "A 6-minute film is 10,800 frames.",
+  "say": "A six minute film is ten thousand eight hundred frames."
+ },
+ {
+  "id": "d7",
+  "start": 31.69,
+  "dur": 3.708,
+  "chapter": "Checks",
+  "text": "8 gates from brief to delivery. Nothing ships unchecked.",
+  "say": "Eight gates, from brief to delivery. Nothing ships unchecked."
+ },
+ {
+  "id": "d8",
+  "start": 35.648,
+  "dur": 4.97,
+  "chapter": "Checks",
+  "text": "30 colour themes, every text at 4.5:1 contrast or more.",
+  "say": "Thirty colour themes, with every text at four point five to one contrast or more."
+ },
+ {
+  "id": "d9",
+  "start": 40.868,
+  "dur": 4.937,
+  "chapter": "Checks",
+  "text": "Edit the CSV: the bars, the counters and these words all change.",
+  "say": "Edit the data file, and the bars, the counters, and these very words all change."
+ },
+ {
+  "id": "e1",
+  "start": 46.055,
+  "dur": 2.94,
+  "chapter": "Checks",
+  "text": "Pick a kit. Ship a film.",
+  "say": "Pick a kit. Ship a film."
+ }
+]

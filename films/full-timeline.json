@@ -1,0 +1,122 @@
+[
+ {
+  "start": 0,
+  "dur": 12.42,
+  "chapter": 1,
+  "text": "LeetCode 787, Cheapest Flights Within K Stops. In five short chapters: the problem, brute force, the key intuition, every approach, and the final C++ with a dry run."
+ },
+ {
+  "start": 12.42,
+  "dur": 4,
+  "chapter": 1,
+  "text": "Chapter one, the problem."
+ },
+ {
+  "start": 16.42,
+  "dur": 13.71,
+  "chapter": 1,
+  "text": "n is the number of cities, here 4, named zero to three. Each entry in flights is one one-way flight: from, to, price. So zero, one, one hundred means fly from city 0 to city 1 for 100."
+ },
+ {
+  "start": 30.13,
+  "dur": 23.03,
+  "chapter": 1,
+  "text": "src is the start, city 0. dst is the goal, city 3. k is the most stops allowed. A stop is a city you land in between. Route zero, one, three costs 700 with one stop. Route zero, one, two, three is cheaper at 400 but has two stops, so with k equal to one it is not allowed. Output: 700. If no route fits, return minus one."
+ },
+ {
+  "start": 53.16,
+  "dur": 4,
+  "chapter": 2,
+  "text": "Chapter two, brute force."
+ },
+ {
+  "start": 57.16,
+  "dur": 15.48,
+  "chapter": 2,
+  "text": "Start at the source and try every flight, then every flight from there, like a tree. Stop a branch once it uses more than k plus one flights. Every time a branch reaches the destination, keep the cheapest cost."
+ },
+ {
+  "start": 72.64,
+  "dur": 17.79,
+  "chapter": 2,
+  "text": "Cost: from each city you may branch to n others, for up to k plus one levels. That is up to n to the power k plus one routes. Exponential time, with only order k stack space. Worse, the same city at the same depth gets explored again and again."
+ },
+ {
+  "start": 90.43,
+  "dur": 4,
+  "chapter": 3,
+  "text": "Chapter three, building the intuition."
+ },
+ {
+  "start": 94.43,
+  "dur": 15.34,
+  "chapter": 3,
+  "text": "Pause and think. k stops means at most k plus one flights. So instead of tracking whole routes, ask a smaller question: what is the cheapest cost to reach each city using at most one flight? Then at most two?"
+ },
+ {
+  "start": 109.78,
+  "dur": 17.25,
+  "chapter": 3,
+  "text": "Here is the key. To fill row i plus one, you never need the old routes. Take each city's best cost from row i and add one more flight. Cheapest to city 3 with two flights equals cheapest to city 1 with one flight, plus 600. That is 700."
+ },
+ {
+  "start": 127.02,
+  "dur": 16.09,
+  "chapter": 3,
+  "text": "Trap. If you update the same array while scanning flights, one round can chain several flights. Here round one already says 400 for city 3, using three flights. Fix: read from last round's copy and write into a new one."
+ },
+ {
+  "start": 143.12,
+  "dur": 4.26,
+  "chapter": 4,
+  "text": "Chapter four, every approach and how each one improves on the last."
+ },
+ {
+  "start": 147.37,
+  "dur": 17.59,
+  "chapter": 4,
+  "text": "Brute force is exponential. Add memo on city and flights used, and each state is solved once. That memo table is exactly the rows we drew. Since row i plus one only needs row i, keep just one row: that is Bellman-Ford with k plus one rounds."
+ },
+ {
+  "start": 164.96,
+  "dur": 20.51,
+  "chapter": 4,
+  "text": "Why not plain Dijkstra? It always expands the cheapest city first. It reaches city 2 for 200 using two flights and marks it done, then reaches city 3 for 400 using three flights, which breaks the limit, and it never revisits. Add stops to the state, or use BFS levels or Bellman-Ford."
+ },
+ {
+  "start": 185.47,
+  "dur": 14.87,
+  "chapter": 4,
+  "text": "Pick Bellman-Ford for the interview. Time order k times E, space order n, about ten lines, and no priority queue. Mention Dijkstra with stops as the alternative when k is large and the graph is sparse."
+ },
+ {
+  "start": 200.34,
+  "dur": 4,
+  "chapter": 5,
+  "text": "Chapter five, the C++ code and a dry run."
+ },
+ {
+  "start": 204.34,
+  "dur": 19.42,
+  "chapter": 5,
+  "text": "Fill dist with infinity, and set the source to zero. Run k plus one rounds. Each round, copy dist into next. For every flight u to v, if u is reachable and going through it is cheaper, update next of v. Then dist becomes next. Finally return dist of dst, or minus one."
+ },
+ {
+  "start": 223.76,
+  "dur": 17.86,
+  "chapter": 5,
+  "text": "Round zero. Old dist is zero, infinity, infinity, infinity. Flight zero to one: zero plus 100 beats infinity, so next of 1 becomes 100. Every other flight starts from an unreachable city, so skip. After round zero: zero, 100, infinity, infinity."
+ },
+ {
+  "start": 241.62,
+  "dur": 20.17,
+  "chapter": 5,
+  "text": "Round one. Flight zero to one gives 100, no better. One to two: 100 plus 100 is 200, update. Two to zero: city 2 was unreachable in the old row, skip. One to three: 100 plus 600 is 700, update. Two to three: old dist of 2 is still infinity, skip. That is why 400 never sneaks in."
+ },
+ {
+  "start": 261.8,
+  "dur": 16.43,
+  "chapter": 5,
+  "text": "k equals one, so we stop after two rounds. dist of 3 is 700, the answer. Recap: k stops means k plus one rounds, copy before updating, order k times E time and order n space. Now close this and write it yourself from memory."
+ }
+]

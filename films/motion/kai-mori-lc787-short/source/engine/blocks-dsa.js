@@ -1,0 +1,410 @@
+// engine/blocks-dsa.js: blocks for coding questions. question (options, a think countdown, the reveal),
+// graph (nodes, weighted edges, routes a token travels), code (a panel with a focus bar), array (cells, pointers).
+(function () {
+  const M = window.M;
+  if (!M || !M.tl) return;
+  const TY = LOOK.TYPE;
+  const toneOf = (P, t) => { const h = M.hue(t || 'accent'); return { fill: P[h], ink: P[h + 'Ink'], on: P['on' + h[0].toUpperCase() + h.slice(1)] }; };
+
+  // ------------------------------------------------------------------ question
+  M.block('question', {
+    fields: {
+      prompt: { type: 'text', required: true, help: 'the question; *word* marks a highlight' },
+      options: { type: 'list', required: true, help: '2 to 4 answers' },
+      answer: { type: 'number', required: true, help: 'index of the right option (0 = first)' },
+      trap: { type: 'number', help: 'index of the tempting wrong option (marked ✗ on reveal)' },
+      notes: { type: 'list', help: 'one short note per option, shown on reveal (e.g. "2 stops")' },
+      letters: { type: 'bool', help: 'A B C D badges (default true)' },
+    },
+    cues: ['think', 'reveal', 'pick'],
+    weight: { row: 1.2, column: 1.25 },
+    build(c) {
+      const { el, box, props: p, u, P, shot } = c;
+      const n = p.options.length;
+      if (n < 2 || n > 4) throw new Error('options: give 2 to 4');
+      if (!(p.answer >= 0 && p.answer < n)) throw new Error(`answer ${p.answer} is not an option index (0 to ${n - 1})`);
+      const inn = M.el('div', 'in', el);
+      const timerR = 50 * u;
+      const prompt = M.el('div', 'prompt', inn, { paddingRight: timerR * 2 + 20 * u + 'px' });
+      const { words, marks } = M.rich(p.prompt, prompt);
+      // two columns on a wide frame, or anywhere the answers are short ("700", "No route")
+      const short = p.options.every((o) => String(o).replace(/[*`]/g, '').length <= 14);
+      const cols = n > 2 && (short || (M.shape === 'wide' && box.w > 1200 * u)) ? 2 : 1;
+      const opts = M.el('div', 'opts', inn, { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` });
+      const rowsN = Math.ceil(n / cols);
+      const optH = M.clamp((box.h * 0.58) / rowsN - 18 * u, 78 * u, 118 * u);
+      const ofs = M.clamp(optH * 0.4, TY.min * u, 42 * u);
+      const items = p.options.map((o, i) => {
+        const it = M.el('div', 'opt', opts, { minHeight: optH + 'px', fontSize: ofs + 'px' });
+        const lt = p.letters === false ? null : M.el('span', 'lt', it, null, 'ABCD'[i]);
+        const ot = M.el('span', 'ot num', it);
+        M.rich(String(o), ot);
+        return { it, lt, ot, badge: null };
+      });
+      const psize = M.fit(prompt, box.w, box.h - (optH + 18 * u) * rowsN - 40 * u, (M.shape === 'tall' ? 66 : 64) * u, 40 * u, `${c.where} prompt`);
+      // the think timer: a ring that drains while the viewer thinks, with the seconds left
+      const tsvg = M.svg('svg', { class: 'timer', width: timerR * 2, height: timerR * 2, viewBox: `${-timerR} ${-timerR} ${timerR * 2} ${timerR * 2}` }, el);
+      M.svg('circle', { r: timerR - 6 * u, fill: P.panel, stroke: P.line, 'stroke-width': 8 * u }, tsvg);
+      const tarc = M.svg('circle', { r: timerR - 6 * u, fill: 'none', stroke: P.accent, 'stroke-width': 8 * u, 'stroke-linecap': 'round', transform: 'rotate(-90)' }, tsvg);
+      const tnum = M.svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 36 * u, 'font-weight': 760, fill: P.text, 'font-family': 'Inter' }, tsvg);
+      M.init(tsvg, { autoAlpha: 0 });
+      M.init(items.map((x) => x.it), { autoAlpha: 0 });
+      let landed = 0, thinkDone = false;
+      const think = (t1, secs) => {
+        if (thinkDone || !(secs > 0.4)) return;
+        thinkDone = true;
+        const o = { s: secs };
+        tnum.textContent = String(Math.ceil(secs));
+        M.fromTo(tsvg, { autoAlpha: 0, scale: 0.6, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.35, ease: 'back.out(2.4)' }, t1);
+        M.fromTo(tarc, { drawSVG: '0% 100%' }, { drawSVG: '0% 0%', duration: secs, ease: 'none' }, t1);
+        M.fromTo(o, { s: secs }, { s: 0, duration: secs, ease: 'none', onUpdate: () => { tnum.textContent = String(Math.max(1, Math.ceil(o.s - 1e-6))); } }, t1);
+        M.to(tsvg, { autoAlpha: 0, scale: 0.8, duration: 0.25 }, t1 + secs);
+        M.event(t1, 'think');
+      };
+      // a badge per call (a pick, then the reveal), so each keeps its own text; the previous one leaves at t
+      const badge = (k, text, tone, t1) => {
+        const tc = toneOf(P, tone);
+        const b = M.el('span', 'badge', items[k].it, { background: tc.fill, color: tc.on }, text);
+        M.init(b, { autoAlpha: 0, display: 'none' });   // takes no room until it shows
+        M.set(b, { display: 'inline-block' }, t1);
+        if (items[k].badge) { M.to(items[k].badge, { autoAlpha: 0, duration: 0.15 }, t1 - 0.15); M.set(items[k].badge, { display: 'none' }, t1); }
+        items[k].badge = b;
+        return b;
+      };
+      return {
+        enter(t0) {
+          M.set(el, { autoAlpha: 1 }, t0);
+          landed = M.rise(words, t0 + 0.05, psize, 0.62);
+          M.sweep(marks, Math.max(landed, c.spoken(marks[0] ? marks[0].textContent : '', landed)));
+          const tOpts = Math.max(landed - 0.2, t0 + 0.4);
+          M.fromTo(items.map((x) => x.it), { autoAlpha: 0, y: 26 * u }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.12, ease: 'lift' }, tOpts);
+          landed = tOpts + 0.12 * (n - 1) + 0.5;
+          // the countdown runs in the first think pause of this shot, unless a "think" cue places it
+          if (!c.cues.some((x) => x.do === 'think')) {
+            const l = M.lines.find((x) => x.start >= shot.t0 - 0.01 && x.start < shot.t1 - 0.01 && x.think > 0.4);
+            if (l) think(Math.max(l.vEnd, landed), l.end - Math.max(l.vEnd, landed) - 0.1);
+          }
+        },
+        cues: {
+          think: (cue, t1) => { const l = M.lineAt(t1 + 0.01); think(Math.max(t1, landed), +cue.secs || (l ? l.end - t1 - 0.1 : 2.5)); },
+          pick: (cue, t1) => {
+            const k = +cue.n;
+            M.to(items[k].it, { borderColor: P.accent, duration: 0.3 }, t1);
+            if (cue.note) M.fromTo(badge(k, cue.note, 'accent', t1 + 0.1), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(2.4)' }, t1 + 0.1);
+          },
+          reveal: (cue, t1) => {
+            t1 = Math.max(t1, landed);
+            const notes = p.notes || [];
+            items.forEach((x, k) => {
+              if (k === p.answer) {
+                M.to(x.it, { borderColor: P.good, backgroundColor: M.tint(P.good, P.panel, P.text, 0.16), duration: 0.4, overlapOk: true }, t1);
+                if (x.lt) M.to(x.lt, { backgroundColor: P.good, borderColor: P.good, color: P.onGood, duration: 0.3 }, t1);
+                M.fromTo(x.it, { scale: 1 }, { scale: 1.035, duration: 0.22, yoyo: true, repeat: 1, ease: 'power2.out' }, t1 + 0.05);
+                M.fromTo(badge(k, '✓ ' + (notes[k] || 'right'), 'good', t1 + 0.15), { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', overlapOk: true }, t1 + 0.15);
+              } else if (k === p.trap) {
+                M.to(x.it, { borderColor: P.bad, duration: 0.4, overlapOk: true }, t1 - 0.2);
+                if (x.lt) M.to(x.lt, { backgroundColor: P.bad, borderColor: P.bad, color: P.onBad, duration: 0.3 }, t1 - 0.2);
+                M.fromTo(badge(k, '✗ ' + (notes[k] || 'trap'), 'bad', t1 - 0.1), { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)', overlapOk: true }, t1 - 0.1);
+              }
+            });
+          },
+        },
+      };
+    },
+  });
+
+  // ------------------------------------------------------------------ graph
+  M.block('graph', {
+    fields: {
+      nodes: { type: 'json', required: true, help: '[{"id": 0, "x": 0.1, "y": 0.5}, ...] x and y from 0 to 1 inside the block; "label" optional' },
+      edges: { type: 'json', required: true, help: '[[0, 1, 100], ...] from, to, weight (or {"from", "to", "w"})' },
+      directed: { type: 'bool', help: 'arrowheads (default true)' },
+      src: { type: 'text', help: 'node id flagged FROM' }, dst: { type: 'text', help: 'node id flagged TO' },
+    },
+    cues: ['route', 'clear', 'focus'],
+    weight: { row: 1.3, column: 1.5 },
+    build(c) {
+      const { el, box, props: p, u, P } = c;
+      const routes = c.cues.filter((x) => x.do === 'route');
+      const strip = routes.length ? 92 * u : 0;
+      const R = M.clamp(Math.min(box.w, box.h - strip) * 0.1, 36 * u, 54 * u);
+      const pad = R + 40 * u;
+      const gw = box.w - pad * 2, gh = box.h - strip - pad * 2;
+      const svg = M.svg('svg', { width: box.w, height: box.h, viewBox: `0 0 ${box.w} ${box.h}` }, el);
+      const nodes = {};
+      p.nodes.forEach((nd) => { nodes[String(nd.id)] = { ...nd, cx: pad + nd.x * gw, cy: pad + nd.y * gh }; });
+      const edges = p.edges.map((e) => (Array.isArray(e) ? { from: String(e[0]), to: String(e[1]), w: e[2] } : { from: String(e.from), to: String(e.to), w: e.w }));
+      const directed = p.directed !== false;
+      const gE = M.svg('g', {}, svg), gN = M.svg('g', {}, svg), gP = M.svg('g', {}, svg);
+      const ew = 6 * u, ahL = 22 * u;
+      edges.forEach((e) => {
+        const a = nodes[e.from], b = nodes[e.to];
+        if (!a || !b) throw new Error(`edge ${e.from} -> ${e.to} names a node that is not in nodes`);
+        const twin = edges.some((f) => f.from === e.to && f.to === e.from);
+        const dx = b.cx - a.cx, dy = b.cy - a.cy, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+        const bend = twin ? 0.16 * L : 0;
+        const ctl = { x: (a.cx + b.cx) / 2 + nx * bend, y: (a.cy + b.cy) / 2 + ny * bend };
+        const trim = (from, to, d) => { const vx = to.x - from.cx, vy = to.y - from.cy, l = Math.hypot(vx, vy); return { x: from.cx + (vx / l) * d, y: from.cy + (vy / l) * d }; };
+        const s = trim(a, ctl, R + 6 * u), t = trim(b, ctl, R + 6 * u + (directed ? ahL * 0.6 : 0));
+        e.d = `M${s.x.toFixed(1)},${s.y.toFixed(1)} Q${ctl.x.toFixed(1)},${ctl.y.toFixed(1)} ${t.x.toFixed(1)},${t.y.toFixed(1)}`;
+        const g = M.svg('g', { class: 'eg' }, gE);
+        e.ln = M.svg('path', { class: 'ln', d: e.d, 'stroke-width': ew }, g);
+        if (directed) {
+          const ang = Math.atan2(t.y - ctl.y, t.x - ctl.x) * 180 / Math.PI;
+          const tip = trim(b, ctl, R + 6 * u);
+          e.ah = M.svg('path', { d: `M0,0 L${-ahL},${-ahL * 0.5} L${-ahL * 0.78},0 L${-ahL},${ahL * 0.5} Z`, fill: P.line2, transform: `translate(${tip.x.toFixed(1)},${tip.y.toFixed(1)}) rotate(${ang.toFixed(1)})` }, g);
+        }
+        if (e.w !== undefined && e.w !== null && e.w !== '') {
+          const mx = 0.25 * s.x + 0.5 * ctl.x + 0.25 * t.x, my = 0.25 * s.y + 0.5 * ctl.y + 0.25 * t.y;
+          const fs = 32 * u, txt = M.fmtNum(+e.w), pw = M.textW(txt, `700 ${fs}px Inter`) + 30 * u, ph = 50 * u;
+          e.pill = M.svg('g', { class: 'pill', transform: `translate(${mx.toFixed(1)},${my.toFixed(1)})` }, gP);
+          M.svg('rect', { x: -pw / 2, y: -ph / 2, width: pw, height: ph, rx: ph / 2, 'stroke-width': 3 * u }, e.pill);
+          const tx = M.svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': fs }, e.pill);
+          tx.textContent = txt;
+          e.pillRect = e.pill.firstChild;
+          e.pillText = tx;
+        }
+      });
+      Object.values(nodes).forEach((nd) => {
+        const g = M.svg('g', { class: 'nd', transform: `translate(${nd.cx.toFixed(1)},${nd.cy.toFixed(1)})` }, gN);
+        nd.halo = M.svg('circle', { r: R + 12 * u, fill: 'none', stroke: P.accent, 'stroke-width': 6 * u, opacity: 0 }, g);
+        nd.body = M.svg('circle', { class: 'body', r: R, 'stroke-width': 4 * u }, g);
+        const tx = M.svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': M.clamp(R * (String(nd.label ?? nd.id).length > 2 ? 0.52 : 0.8), TY.min * u, 44 * u) }, g);
+        tx.textContent = String(nd.label ?? nd.id);
+        nd.g = g;
+      });
+      const flags = [];
+      [[p.src, 'FROM', 'accent'], [p.dst, 'TO', 'good']].forEach(([id, word, tone]) => {
+        if (id === undefined || id === null || !nodes[String(id)]) return;
+        const nd = nodes[String(id)], tc = toneOf(P, tone);
+        const below = nd.cy + R + 44 * u < box.h - strip;
+        // the outer group places the flag; the inner one is what moves (a tween's y would replace the translate)
+        const at = M.svg('g', { transform: `translate(${nd.cx.toFixed(1)},${(below ? nd.cy + R + 34 * u : nd.cy - R - 34 * u).toFixed(1)})` }, svg);
+        const g = M.svg('g', { class: 'flag' }, at);
+        const tx = M.svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 28 * u, fill: tc.ink }, g);
+        tx.textContent = word;
+        flags.push(g);
+      });
+      // route chips along the bottom: "0 → 1 → 3 = 700"
+      const chipsBox = M.el('div', 'routes', el, { position: 'absolute', left: 0, right: 0, bottom: 0, height: strip + 'px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20 * u + 'px' });
+      const token = M.svg('circle', { r: 15 * u, fill: P.accent, stroke: P.panel, 'stroke-width': 5 * u }, svg);
+      M.init(token, { autoAlpha: 0 });
+      const edgeOf = (a, b) => {
+        const e = edges.find((x) => x.from === String(a) && x.to === String(b)) || (!directed && edges.find((x) => x.from === String(b) && x.to === String(a)));
+        if (!e) throw new Error(`route: there is no edge ${a} -> ${b}`);
+        return e;
+      };
+      let landed = 0, colored = new Set(), chipN = 0;
+      const neutral = (t1) => {
+        colored.forEach((e) => {
+          M.to(e.ln, { stroke: P.line2, strokeWidth: ew, duration: 0.35 }, t1);
+          if (e.ah) M.to(e.ah, { fill: P.line2, duration: 0.35 }, t1);
+        });
+        colored = new Set();
+        Object.values(nodes).forEach((nd) => { if (nd.lit) { M.to(nd.body, { stroke: P.line2, duration: 0.35 }, t1); nd.lit = false; } });
+      };
+      return {
+        enter(t0) {
+          M.set(el, { autoAlpha: 1 }, t0);
+          const ns = Object.values(nodes);
+          M.fromTo(ns.map((x) => x.g), { autoAlpha: 0, scale: 0.3, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.55, stagger: 0.09, ease: 'back.out(2.2)' }, t0);
+          const te = t0 + 0.3 + 0.09 * ns.length;
+          const st = Math.min(0.16, 1.2 / edges.length);
+          edges.forEach((e, i) => {
+            M.fromTo(e.ln, { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.55, ease: 'power2.inOut' }, te + i * st);
+            if (e.ah) M.fromTo(e.ah, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.15 }, te + i * st + 0.45);
+            if (e.pill) M.fromTo(e.pill, { autoAlpha: 0, scale: 0.4, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(2.4)' }, te + i * st + 0.35);
+          });
+          landed = te + (edges.length - 1) * st + 0.8;
+          if (flags.length) M.fromTo(flags, { autoAlpha: 0, y: 10 * u }, { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.12 }, landed - 0.3);
+        },
+        cues: {
+          route: (cue, t1) => {
+            t1 = Math.max(t1, landed);
+            const path = (cue.path || []).map(String);
+            if (path.length < 2) throw new Error('route needs "path": [from, ..., to]');
+            const tc = toneOf(P, cue.tone);
+            neutral(t1 - 0.45);   // the last route fades out before this one starts colouring
+            const hop = M.clamp(+cue.hop || 0.5, 0.25, 1.2);
+            let total = 0;
+            M.set(token, { fill: tc.fill }, t1);
+            M.fromTo(token, { autoAlpha: 0, scale: 0.4, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.25 }, t1);
+            path.slice(1).forEach((b, i) => {
+              const e = edgeOf(path[i], b);
+              total += +e.w || 0;
+              const ti = t1 + 0.1 + i * hop;
+              M.to(e.ln, { stroke: tc.fill, strokeWidth: ew * 1.9, duration: 0.3 }, ti);
+              if (e.ah) M.to(e.ah, { fill: tc.fill, duration: 0.3 }, ti);
+              colored.add(e);
+              M.to(token, { motionPath: { path: e.ln, align: e.ln, alignOrigin: [0.5, 0.5] }, duration: hop * 0.94, ease: 'power1.inOut' }, ti);
+              const nd = nodes[b];
+              M.to(nd.body, { stroke: tc.fill, duration: 0.25 }, ti + hop * 0.85);
+              nd.lit = true;
+              if (e.pill) M.fromTo(e.pill, { scale: 1 }, { scale: 1.18, duration: 0.18, yoyo: true, repeat: 1 }, ti + hop * 0.4);
+            });
+            const a0 = nodes[path[0]];
+            M.to(a0.body, { stroke: tc.fill, duration: 0.25 }, t1);
+            a0.lit = true;
+            const tEnd = t1 + 0.1 + (path.length - 1) * hop;
+            M.to(token, { autoAlpha: 0, scale: 0.4, duration: 0.3 }, tEnd + 0.35);
+            if (cue.chip !== false) {
+              const ch = M.el('div', 'chip num', chipsBox, { fontSize: 32 * u + 'px', borderColor: tc.fill, color: tc.ink });
+              ch.textContent = `${path.join(' → ')} = ${cue.total ?? M.fmtNum(total)}${cue.note ? '  ' + cue.note : ''}`;
+              M.init(ch, { autoAlpha: 0 });
+              M.fromTo(ch, { autoAlpha: 0, y: 20 * u, scale: 0.8 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(2)' }, tEnd);
+              chipN++;
+            }
+            M.event(t1, 'route');
+          },
+          clear: (cue, t1) => neutral(t1),
+          focus: (cue, t1) => {
+            const tc = toneOf(P, cue.tone);
+            (cue.nodes || []).map(String).forEach((id, i) => {
+              const nd = nodes[id];
+              if (!nd) throw new Error(`focus: no node ${id}`);
+              M.set(nd.halo, { attr: { stroke: tc.fill } }, t1);
+              M.fromTo(nd.halo, { opacity: 0, scale: 0.7, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(2)' }, t1 + i * 0.1);
+              M.to(nd.halo, { opacity: 0, duration: 0.4 }, t1 + (+cue.hold || 2) + i * 0.1);
+            });
+          },
+        },
+      };
+    },
+  });
+
+  // ------------------------------------------------------------------ code
+  const KW = new Set(('auto break case catch class const continue default delete do else enum explicit for friend if inline namespace new ' +
+    'operator private protected public return sizeof static struct switch template this throw try typedef typename using virtual while ' +
+    'def elif except finally from import in is lambda not or and pass raise with yield let var function of extends implements interface package super').split(' '));
+  const TYPES = new Set('int long short char bool float double void string vector map set unordered_map unordered_set pair queue deque stack priority_queue size_t array list dict tuple String Integer boolean true false nullptr None True False null'.split(' '));
+  M.block('code', {
+    fields: {
+      code: { type: 'code', required: true, help: 'the code, as one string with \\n or a list of lines' },
+      title: { type: 'text', help: 'the file name in the header, e.g. "solution.cpp"' },
+    },
+    cues: ['focus'],
+    weight: { row: 1.4, column: 1.5 },
+    build(c) {
+      const { el, box, props: p, u, P } = c;
+      const src = Array.isArray(p.code) ? p.code : String(p.code).split('\n');
+      const panel = M.el('div', 'panel card', el);
+      const head = M.el('div', 'head', panel);
+      M.el('i', '', head); M.el('i', '', head); M.el('i', '', head);
+      M.el('span', '', head, null, p.title || 'solution.cpp');
+      const body = M.el('div', 'lines', panel);
+      const ink = { kw: P.violetInk, ty: P.coolInk, nu: P.warmInk, cm: P.dim, st: P.goodInk };
+      el.style.setProperty('--codebar', M.tint(P.accent, P.panel, P.violetInk, 0.14));
+      const bar = M.el('div', 'bar', body);
+      const lns = src.map((line, i) => {
+        const d = M.el('div', 'ln', body);
+        M.el('span', 'no', d, null, String(i + 1));
+        const re = /(\/\/.*$|#.*$|"[^"]*"|'[^']*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b|\s+|.)/g;
+        let m;
+        while ((m = re.exec(line)) !== null) {
+          const tok = m[1];
+          const kind = /^(\/\/|#)/.test(tok) ? 'cm' : /^["']/.test(tok) ? 'st' : /^\d/.test(tok) ? 'nu' : KW.has(tok) ? 'kw' : TYPES.has(tok) ? 'ty' : null;
+          const s = M.el('span', '', d, kind ? { color: ink[kind] } : null);
+          s.textContent = tok;
+        }
+        return d;
+      });
+      // size: the code font that fits every line in the panel (never under the floor)
+      const availH = box.h - 76 * u - 40 * u, availW = box.w - 60 * u;
+      const longest = src.reduce((a, b) => (b.length > a.length ? b : a), '');
+      let fs = Math.min(TY.code * u * 1.1, availH / (src.length * 1.42));
+      while (fs > TY.min * u && M.textW('000 ' + longest, `400 ${fs}px "JetBrains Mono"`) + 2.2 * fs > availW) fs -= 1;
+      if (fs < TY.min * u) { fs = TY.min * u; M.warnings.push(`${c.where}: the code needs more room than the block has; it is drawn at the ${TY.min} px floor`); }
+      body.style.fontSize = fs + 'px';
+      body.style.lineHeight = '1.42';
+      const lh = fs * 1.42;
+      Object.assign(bar.style, { top: 18 * u + 'px', height: lh + 'px' });
+      M.init(bar, { autoAlpha: 0 });
+      M.init(lns, { autoAlpha: 0 });
+      let landed = 0, barOn = false;
+      return {
+        enter(t0) {
+          M.fromTo(el, { autoAlpha: 0, y: 30 * u }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'lift' }, t0);
+          const st = Math.min(0.07, 1.0 / lns.length);
+          M.fromTo(lns, { autoAlpha: 0, x: -14 * u }, { autoAlpha: 1, x: 0, duration: 0.35, stagger: st, ease: 'power2.out' }, t0 + 0.25);
+          landed = t0 + 0.25 + st * lns.length + 0.3;
+        },
+        cues: {
+          focus: (cue, t1) => {
+            t1 = Math.max(t1, landed);
+            const ls = (cue.lines || [cue.line || 1]).map(Number);
+            const a = Math.min(...ls) - 1, b = Math.max(...ls);
+            const top = 18 * u + a * lh, h = (b - a) * lh;
+            if (!barOn) { M.set(bar, { top, height: h }, t1); M.fromTo(bar, { autoAlpha: 0, scaleX: 0.3, transformOrigin: '0 50%' }, { autoAlpha: 1, scaleX: 1, duration: 0.35 }, t1); barOn = true; }
+            else M.to(bar, { top, height: h, duration: 0.45, ease: 'power3.inOut' }, t1);
+          },
+        },
+      };
+    },
+  });
+
+  // ------------------------------------------------------------------ array
+  M.block('array', {
+    fields: {
+      values: { type: 'list', required: true, help: 'the cells, e.g. [2, 7, 11, 15]' },
+      name: { type: 'text', help: 'shown before the cells, e.g. "nums"' },
+      index: { type: 'bool', help: 'index numbers under the cells (default true)' },
+    },
+    cues: ['point', 'range', 'set', 'clear'],
+    weight: { row: 1, column: 0.9 },
+    build(c) {
+      const { el, box, props: p, u, P } = c;
+      const n = p.values.length;
+      const nameW = p.name ? M.textW(p.name + ' =', `700 ${40 * u}px Inter`) + 24 * u : 0;
+      const cw = Math.min(150 * u, (box.w - nameW) / n);
+      const fs = M.clamp(cw * 0.4, TY.min * u, 54 * u);
+      const top = box.h / 2 - cw / 2;
+      if (p.name) M.el('div', '', el, { position: 'absolute', left: 0, top: top + cw / 2 - 26 * u + 'px', fontSize: 40 * u + 'px', fontWeight: 700, color: P.muted }, p.name + ' =');
+      const row = M.el('div', 'cells', el, { left: nameW + (box.w - nameW - cw * n) / 2 + 'px', top: top + 'px' });
+      const cells = p.values.map((v, i) => {
+        const ce = M.el('div', 'cell', row, { width: cw + 'px', height: cw + 'px', fontSize: fs + 'px' });
+        const tv = M.el('span', '', ce, null, String(v));
+        if (p.index !== false) M.el('span', 'ix', ce, { fontSize: Math.max(TY.min * u, fs * 0.6) + 'px' }, String(i));
+        return { ce, tv };
+      });
+      const x0 = nameW + (box.w - nameW - cw * n) / 2;
+      const ptrs = {};
+      const ptr = (name, tone) => {
+        if (ptrs[name]) return ptrs[name];
+        const tc = toneOf(P, tone);
+        const d = M.el('div', 'ptr', el, { top: top - 100 * u + 'px', width: cw + 'px', color: tc.ink, fontSize: 36 * u + 'px' });
+        d.innerHTML = `<span>${M.esc(name)}</span><span style="font-size:${28 * u}px">▼</span>`;
+        M.init(d, { autoAlpha: 0 });
+        return (ptrs[name] = { d, at: null });
+      };
+      M.init(cells.map((x) => x.ce), { autoAlpha: 0 });
+      let landed = 0;
+      return {
+        enter(t0) {
+          M.set(el, { autoAlpha: 1 }, t0);
+          M.fromTo(cells.map((x) => x.ce), { autoAlpha: 0, y: 30 * u }, { autoAlpha: 1, y: 0, duration: 0.45, stagger: Math.min(0.08, 0.8 / n), ease: 'back.out(1.8)' }, t0 + 0.1);
+          landed = t0 + 0.6 + Math.min(0.08, 0.8 / n) * n;
+        },
+        cues: {
+          point: (cue, t1) => {
+            t1 = Math.max(t1, landed);
+            const pt = ptr(cue.name || 'i', cue.tone);
+            const x = x0 + (+cue.index) * cw;
+            if (pt.at === null) { M.set(pt.d, { left: x }, t1); M.fromTo(pt.d, { autoAlpha: 0, y: -20 * u }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'back.out(2)' }, t1); }
+            else M.to(pt.d, { left: x, duration: 0.45, ease: 'power3.inOut' }, t1);
+            pt.at = +cue.index;
+          },
+          range: (cue, t1) => {
+            const tc = toneOf(P, cue.tone);
+            for (let i = +cue.from; i <= +cue.to; i++) M.to(cells[i].ce, { backgroundColor: M.tint(tc.fill, P.panel, P.text, 0.3), borderColor: tc.fill, duration: 0.3 }, Math.max(t1, landed) + (i - cue.from) * 0.05);
+          },
+          set: (cue, t1) => {
+            const ce = cells[+cue.index];
+            M.set(ce.tv, { textContent: String(cue.value) }, Math.max(t1, landed));
+            M.fromTo(ce.ce, { scale: 1.2 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' }, Math.max(t1, landed));
+          },
+          clear: (cue, t1) => cells.forEach((x) => M.to(x.ce, { backgroundColor: P.panel, borderColor: P.line2, duration: 0.3 }, t1)),
+        },
+      };
+    },
+  });
+})();

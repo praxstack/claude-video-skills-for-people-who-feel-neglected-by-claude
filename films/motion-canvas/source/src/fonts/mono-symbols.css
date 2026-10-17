@@ -1,0 +1,19 @@
+/* DejaVu Sans Mono's arrows, math symbols, check marks and star (DejaVu Sans Mono 2.37, see FALLBACK-LICENSES.txt).
+   Fontsource's JetBrains Mono leaves these out, and the film was rendered with DejaVu Sans Mono drawing them, so
+   these subsets keep a machine without DejaVu drawing the same glyphs. Named in theme.ts's mono stack. */
+@font-face {
+  font-family: 'Mono Symbols';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('./fallback-dejavu-mono.woff2') format('woff2');
+  unicode-range: U+2192, U+21D2, U+221E, U+2248, U+2264, U+2605, U+2713, U+2717;
+}
+@font-face {
+  font-family: 'Mono Symbols';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url('./fallback-dejavu-mono-bold.woff2') format('woff2');
+  unicode-range: U+2192, U+21D2, U+221E, U+2248, U+2264, U+2605, U+2713, U+2717;
+}

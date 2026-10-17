@@ -1,0 +1,432 @@
+[
+ {
+  "id": "i1",
+  "start": 0.0,
+  "dur": 5.432,
+  "voice": 4.032,
+  "chapter": 0,
+  "chapter_name": "Intro",
+  "text": "Cheapest Flights Within K Stops. LeetCode 787.",
+  "caption": "Cheapest Flights Within K Stops. LeetCode 787."
+ },
+ {
+  "id": "i2",
+  "start": 5.432,
+  "dur": 7.984,
+  "voice": 6.784,
+  "chapter": 0,
+  "chapter_name": "Intro",
+  "text": "Five parts: the problem, brute force, the intuition, every approach, and the final C++ with a dry run.",
+  "caption": "Five parts: the problem, brute force, the intuition, every approach, and the final C++ with a dry run."
+ },
+ {
+  "id": "p1",
+  "start": 13.416,
+  "dur": 3.129,
+  "voice": 1.429,
+  "chapter": 1,
+  "chapter_name": "The problem",
+  "text": "Part one. The problem.",
+  "caption": "Part one. The problem."
+ },
+ {
+  "id": "p2",
+  "start": 16.545,
+  "dur": 3.864,
+  "voice": 3.264,
+  "chapter": 1,
+  "chapter_name": "The problem",
+  "text": "There are n cities. Here n is 4, numbered zero to three.",
+  "caption": "There are n cities. Here n = 4, numbered 0 to 3."
+ },
+ {
+  "id": "p3",
+  "start": 20.409,
+  "dur": 9.091,
+  "voice": 8.491,
+  "chapter": 1,
+  "chapter_name": "The problem",
+  "text": "Each flight is three numbers: from, to, and price. Zero, one, one hundred means: fly from city 0 to city 1, for 100.",
+  "caption": "Each flight is [from, to, price]. [0, 1, 100] means: fly from city 0 to city 1, for 100."
+ },
+ {
+  "id": "p4",
+  "start": 29.5,
+  "dur": 3.821,
+  "voice": 3.221,
+  "chapter": 1,
+  "chapter_name": "The problem",
+  "text": "These five flights make the map. Every flight is one way.",
+  "caption": "These five flights make the map. Every flight is one way."
+ },
+ {
+  "id": "p5",
+  "start": 33.321,
+  "dur": 5.016,
+  "voice": 4.416,
+  "chapter": 1,
+  "chapter_name": "The problem",
+  "text": "You start at the source, city 0, and you want to reach the destination, city 3.",
+  "caption": "You start at src = 0, and you want to reach dst = 3."
+ },
+ {
+  "id": "p6",
+  "start": 38.337,
+  "dur": 6.232,
+  "voice": 5.632,
+  "chapter": 1,
+  "chapter_name": "The problem",
+  "text": "k is the most stops you may make. A stop is a city you land in, between the start and the goal.",
+  "caption": "k is the most stops you may make. A stop is a city you land in, between the start and the goal."
+ },
+ {
+  "id": "p7",
+  "start": 44.569,
+  "dur": 8.344,
+  "voice": 7.744,
+  "chapter": 1,
+  "chapter_name": "The problem",
+  "text": "Zero, one, three lands once, in city 1. That's one stop. It costs 100 plus 600, which is 700.",
+  "caption": "0 → 1 → 3 lands once, in city 1. That's one stop. It costs 100 + 600 = 700."
+ },
+ {
+  "id": "p8",
+  "start": 52.913,
+  "dur": 9.304,
+  "voice": 8.704,
+  "chapter": 1,
+  "chapter_name": "The problem",
+  "text": "Zero, one, two, three is cheaper, at 400. But it lands in city 1 and city 2. That's two stops, and k is 1, so it's not allowed.",
+  "caption": "0 → 1 → 2 → 3 is cheaper, at 400. But it lands in city 1 and city 2. That's two stops, and k = 1, so it's not allowed."
+ },
+ {
+  "id": "p9",
+  "start": 62.217,
+  "dur": 6.248,
+  "voice": 5.248,
+  "chapter": 1,
+  "chapter_name": "The problem",
+  "text": "So the answer is 700. If no route fits within k stops, return minus 1.",
+  "caption": "So the answer is 700. If no route fits within k stops, return -1."
+ },
+ {
+  "id": "p10",
+  "start": 68.465,
+  "dur": 10.328,
+  "voice": 9.728,
+  "chapter": 1,
+  "chapter_name": "The problem",
+  "text": "Change k, and the answer changes. k equals 2 allows the 400 route. k equals 0 needs a direct flight. There isn't one, so it's minus 1.",
+  "caption": "Change k, and the answer changes. k = 2 allows the 400 route. k = 0 needs a direct flight. There isn't one, so it's -1."
+ },
+ {
+  "id": "b1",
+  "start": 78.793,
+  "dur": 3.172,
+  "voice": 1.472,
+  "chapter": 2,
+  "chapter_name": "Brute force",
+  "text": "Part two. Brute force.",
+  "caption": "Part two. Brute force."
+ },
+ {
+  "id": "b2",
+  "start": 81.965,
+  "dur": 8.557,
+  "voice": 7.957,
+  "chapter": 2,
+  "chapter_name": "Brute force",
+  "text": "Start at the source and try every flight out. From each city you land in, try every flight again. Stop after k plus 1 flights.",
+  "caption": "Start at src and try every flight out. From each city you land in, try every flight again. Stop after k + 1 flights."
+ },
+ {
+  "id": "b3",
+  "start": 90.522,
+  "dur": 5.464,
+  "voice": 4.864,
+  "chapter": 2,
+  "chapter_name": "Brute force",
+  "text": "Whenever a path lands on the destination, keep the cheapest. Here, that's 700.",
+  "caption": "Whenever a path lands on the destination, keep the cheapest. Here, that's 700."
+ },
+ {
+  "id": "b4",
+  "start": 95.986,
+  "dur": 8.375,
+  "voice": 7.275,
+  "chapter": 2,
+  "chapter_name": "Brute force",
+  "text": "But every level can branch up to n ways. That's O of n to the k plus 1 time, and O of k space for the recursion.",
+  "caption": "But every level can branch up to n ways. That's O(n^(k+1)) time, and O(k) space for the recursion."
+ },
+ {
+  "id": "b5",
+  "start": 104.361,
+  "dur": 5.037,
+  "voice": 4.437,
+  "chapter": 2,
+  "chapter_name": "Brute force",
+  "text": "And the same cities get explored again and again. That repeated work is the clue.",
+  "caption": "And the same cities get explored again and again. That repeated work is the clue."
+ },
+ {
+  "id": "q1",
+  "start": 109.398,
+  "dur": 4.196,
+  "voice": 2.496,
+  "chapter": 3,
+  "chapter_name": "Intuition",
+  "text": "Part three. Intuition, in three questions.",
+  "caption": "Part three. Intuition, in three questions."
+ },
+ {
+  "id": "q2",
+  "start": 113.594,
+  "dur": 5.029,
+  "voice": 3.029,
+  "chapter": 3,
+  "chapter_name": "Intuition",
+  "text": "Question one. What does at most k stops really limit?",
+  "caption": "Question 1. What does \"at most k stops\" really limit?"
+ },
+ {
+  "id": "q3",
+  "start": 118.623,
+  "dur": 9.816,
+  "voice": 9.216,
+  "chapter": 3,
+  "chapter_name": "Intuition",
+  "text": "Look at a route. Stops are the cities in the middle. Flights are the edges. One stop means two flights. So k stops means at most k plus 1 flights.",
+  "caption": "Look at a route. Stops are the cities in the middle. Flights are the edges. One stop means two flights. So k stops means at most k + 1 flights."
+ },
+ {
+  "id": "q4",
+  "start": 128.439,
+  "dur": 9.253,
+  "voice": 7.253,
+  "chapter": 3,
+  "chapter_name": "Intuition",
+  "text": "Question two. Suppose you know the cheapest price to every city, using at most i flights. How do you get it for i plus 1?",
+  "caption": "Question 2. Suppose you know the cheapest price to every city, using at most i flights. How do you get it for i + 1?"
+ },
+ {
+  "id": "q5",
+  "start": 137.692,
+  "dur": 6.573,
+  "voice": 5.973,
+  "chapter": 3,
+  "chapter_name": "Intuition",
+  "text": "Try every flight, u to v, one more time. The price to u, plus the ticket, might beat what v has.",
+  "caption": "Try every flight, u to v, one more time. The price to u, plus the ticket, might beat what v has."
+ },
+ {
+  "id": "q6",
+  "start": 144.265,
+  "dur": 11.309,
+  "voice": 10.709,
+  "chapter": 3,
+  "chapter_name": "Intuition",
+  "text": "So build it row by row. Row zero: only the source, at zero. Row one: 100 to city 1. Row two: 200 to city 2, and 700 to city 3.",
+  "caption": "So build it row by row. Row 0: only src, at 0. Row 1: 100 to city 1. Row 2: 200 to city 2, and 700 to city 3."
+ },
+ {
+  "id": "q7",
+  "start": 155.574,
+  "dur": 5.755,
+  "voice": 3.755,
+  "chapter": 3,
+  "chapter_name": "Intuition",
+  "text": "Question three. Why not update one array in place, and save memory?",
+  "caption": "Question 3. Why not update one array in place, and save memory?"
+ },
+ {
+  "id": "q8",
+  "start": 161.329,
+  "dur": 10.456,
+  "voice": 9.856,
+  "chapter": 3,
+  "chapter_name": "Intuition",
+  "text": "Watch one round. 0 to 1 writes 100. Then 1 to 2 reads that fresh 100, and writes 200. Then 2 to 3 writes 400.",
+  "caption": "Watch one round. 0 → 1 writes 100. Then 1 → 2 reads that fresh 100, and writes 200. Then 2 → 3 writes 400."
+ },
+ {
+  "id": "q9",
+  "start": 171.785,
+  "dur": 4.691,
+  "voice": 3.691,
+  "chapter": 3,
+  "chapter_name": "Intuition",
+  "text": "One round just chained three flights. 400 breaks the limit.",
+  "caption": "One round just chained three flights. 400 breaks the limit."
+ },
+ {
+  "id": "q10",
+  "start": 176.476,
+  "dur": 6.68,
+  "voice": 6.08,
+  "chapter": 3,
+  "chapter_name": "Intuition",
+  "text": "The fix: read from the old row, and write into a copy. Then each round adds exactly one flight.",
+  "caption": "The fix: read from the old row, and write into a copy. Then each round adds exactly one flight."
+ },
+ {
+  "id": "a1",
+  "start": 183.156,
+  "dur": 4.217,
+  "voice": 2.517,
+  "chapter": 4,
+  "chapter_name": "Approaches",
+  "text": "Part four. Every approach, side by side.",
+  "caption": "Part four. Every approach, side by side."
+ },
+ {
+  "id": "a2",
+  "start": 187.373,
+  "dur": 6.467,
+  "voice": 5.867,
+  "chapter": 4,
+  "chapter_name": "Approaches",
+  "text": "Brute force D F S. O of n to the k plus 1 time, O of k space. Exponential.",
+  "caption": "Brute-force DFS. O(n^(k+1)) time, O(k) space. Exponential."
+ },
+ {
+  "id": "a3",
+  "start": 193.84,
+  "dur": 8.237,
+  "voice": 7.637,
+  "chapter": 4,
+  "chapter_name": "Approaches",
+  "text": "Add a memo on city and flights used, so each state is solved once. O of k times E time, O of n times k space.",
+  "caption": "Add a memo on (city, flights used), so each state is solved once. O(k·E) time, O(n·k) space."
+ },
+ {
+  "id": "a4",
+  "start": 202.077,
+  "dur": 8.387,
+  "voice": 7.787,
+  "chapter": 4,
+  "chapter_name": "Approaches",
+  "text": "B F S, one level per flight, stopping after k plus 1 levels. O of k times E time, O of n plus E space.",
+  "caption": "BFS, one level per flight, stopping after k + 1 levels. O(k·E) time, O(n + E) space."
+ },
+ {
+  "id": "a5",
+  "start": 210.464,
+  "dur": 8.344,
+  "voice": 7.744,
+  "chapter": 4,
+  "chapter_name": "Approaches",
+  "text": "Dijkstra, with the stop count inside the state. It works, but it's heavier: E k log E k time, and n times k space.",
+  "caption": "Dijkstra, with the stop count inside the state. It works, but it's heavier: O(E·k·log(E·k)) time, O(n·k) space."
+ },
+ {
+  "id": "a6",
+  "start": 218.808,
+  "dur": 8.067,
+  "voice": 7.467,
+  "chapter": 4,
+  "chapter_name": "Approaches",
+  "text": "Plain Dijkstra, tracking only price, fails. It finds 400 for city 3, but that uses three flights. k is 1.",
+  "caption": "Plain Dijkstra, tracking only price, fails. It finds 400 for city 3, but that uses three flights. k = 1."
+ },
+ {
+  "id": "a7",
+  "start": 226.875,
+  "dur": 10.403,
+  "voice": 9.003,
+  "chapter": 4,
+  "chapter_name": "Approaches",
+  "text": "Bellman-Ford, with k plus 1 rounds. O of k times E time, and just O of n space. Simple, safe, and the one to write in an interview.",
+  "caption": "Bellman-Ford, with k + 1 rounds. O(k·E) time, and just O(n) space. Simple, safe, and the one to write in an interview."
+ },
+ {
+  "id": "c1",
+  "start": 237.278,
+  "dur": 4.879,
+  "voice": 3.179,
+  "chapter": 5,
+  "chapter_name": "C++ + dry run",
+  "text": "Part five. The C++ solution, and a dry run.",
+  "caption": "Part five. The C++ solution, and a dry run."
+ },
+ {
+  "id": "c2",
+  "start": 242.157,
+  "dur": 6.957,
+  "voice": 6.357,
+  "chapter": 5,
+  "chapter_name": "C++ + dry run",
+  "text": "dist holds the cheapest price to each city. Everything starts at infinity, except the source, which is zero.",
+  "caption": "dist holds the cheapest price to each city. Everything starts at INF, except src, which is 0."
+ },
+ {
+  "id": "c3",
+  "start": 249.114,
+  "dur": 4.397,
+  "voice": 3.797,
+  "chapter": 5,
+  "chapter_name": "C++ + dry run",
+  "text": "Run k plus 1 rounds. Here k is 1, so that's two rounds.",
+  "caption": "Run k + 1 rounds. Here k = 1, so that's two rounds."
+ },
+ {
+  "id": "c4",
+  "start": 253.511,
+  "dur": 4.867,
+  "voice": 4.267,
+  "chapter": 5,
+  "chapter_name": "C++ + dry run",
+  "text": "Each round copies dist into next. Read from dist, write into next.",
+  "caption": "Each round copies dist into next. Read from dist, write into next."
+ },
+ {
+  "id": "c5",
+  "start": 258.378,
+  "dur": 8.045,
+  "voice": 7.445,
+  "chapter": 5,
+  "chapter_name": "C++ + dry run",
+  "text": "For every flight u to v, with price w: if u is reachable, and dist of u plus w beats next of v, update it.",
+  "caption": "For every flight u → v with price w: if u is reachable, and dist[u] + w beats next[v], update it."
+ },
+ {
+  "id": "c6",
+  "start": 266.423,
+  "dur": 6.829,
+  "voice": 6.229,
+  "chapter": 5,
+  "chapter_name": "C++ + dry run",
+  "text": "Round zero. Only 0 to 1 fires. next becomes 0, 100, infinity, infinity.",
+  "caption": "Round 0. Only 0 → 1 fires. next becomes [0, 100, INF, INF]."
+ },
+ {
+  "id": "c7",
+  "start": 273.252,
+  "dur": 9.667,
+  "voice": 9.067,
+  "chapter": 5,
+  "chapter_name": "C++ + dry run",
+  "text": "Round one. 1 to 2 gives 200. 1 to 3 gives 700. 2 to 3 is skipped, because the old price of city 2 was still infinity.",
+  "caption": "Round 1. 1 → 2 gives 200. 1 → 3 gives 700. 2 → 3 is skipped, because the old dist[2] was still INF."
+ },
+ {
+  "id": "c8",
+  "start": 282.919,
+  "dur": 6.832,
+  "voice": 5.632,
+  "chapter": 5,
+  "chapter_name": "C++ + dry run",
+  "text": "After two rounds, city 3 costs 700. It's not infinity, so return 700.",
+  "caption": "After two rounds, dist[3] = 700. It's not INF, so return 700."
+ },
+ {
+  "id": "c9",
+  "start": 289.751,
+  "dur": 7.413,
+  "voice": 5.013,
+  "chapter": 5,
+  "chapter_name": "C++ + dry run",
+  "text": "Remember two things. k stops means k plus 1 flights. And read old, write new.",
+  "caption": "Remember two things. k stops = k + 1 flights. And read old, write new."
+ }
+]

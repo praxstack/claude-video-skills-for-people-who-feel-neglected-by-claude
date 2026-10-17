@@ -1,0 +1,398 @@
+[
+ {
+  "id": "s00",
+  "ch": 0,
+  "start": 0,
+  "dur": 6.569,
+  "voiceAt": 0.6,
+  "audio": 3.819,
+  "text": "Cheapest Flights Within K Stops. LeetCode 787."
+ },
+ {
+  "id": "s01",
+  "ch": 0,
+  "start": 6.569,
+  "dur": 6.268,
+  "voiceAt": 6.719,
+  "audio": 5.568,
+  "text": "First we decode the problem. Then brute force. Then the questions that lead to the real solution."
+ },
+ {
+  "id": "s02",
+  "ch": 1,
+  "start": 12.837,
+  "dur": 6.253,
+  "voiceAt": 14.337,
+  "audio": 4.203,
+  "text": "You're given n cities, numbered 0 to n − 1. Here n = 4."
+ },
+ {
+  "id": "s03",
+  "ch": 1,
+  "start": 19.09,
+  "dur": 5.009,
+  "voiceAt": 19.24,
+  "audio": 4.309,
+  "text": "flights is a list of one-way tickets. Each ticket is [from, to, price]."
+ },
+ {
+  "id": "s04",
+  "ch": 1,
+  "start": 24.099,
+  "dur": 10.111,
+  "voiceAt": 24.249,
+  "audio": 8.811,
+  "text": "0 → 1 costs 100. 1 → 2 costs 100. 2 → 0 costs 100. 1 → 3 costs 600. 2 → 3 costs 200."
+ },
+ {
+  "id": "s05",
+  "ch": 1,
+  "start": 34.21,
+  "dur": 5.5,
+  "voiceAt": 34.36,
+  "audio": 4.8,
+  "text": "src is where you start: city 0. dst is where you must end: city 3."
+ },
+ {
+  "id": "s06",
+  "ch": 1,
+  "start": 39.71,
+  "dur": 7.569,
+  "voiceAt": 39.86,
+  "audio": 6.869,
+  "text": "k = 1 is the most stops you may make. A stop is a city you land in between src and dst."
+ },
+ {
+  "id": "s07",
+  "ch": 1,
+  "start": 47.279,
+  "dur": 7.569,
+  "voiceAt": 47.429,
+  "audio": 6.869,
+  "text": "Route 0 → 1 → 3 lands once, in city 1. One stop. 100 + 600 = 700. Allowed."
+ },
+ {
+  "id": "s08",
+  "ch": 1,
+  "start": 54.848,
+  "dur": 7.143,
+  "voiceAt": 54.998,
+  "audio": 6.443,
+  "text": "Route 0 → 1 → 2 → 3 costs only 400. But it lands in cities 1 and 2. Two stops. Too many."
+ },
+ {
+  "id": "s09",
+  "ch": 1,
+  "start": 61.991,
+  "dur": 7.356,
+  "voiceAt": 62.141,
+  "audio": 6.656,
+  "text": "So the answer is 700: the cheapest price with at most k stops. If no route fits, return −1."
+ },
+ {
+  "id": "s10",
+  "ch": 1,
+  "start": 69.347,
+  "dur": 10.044,
+  "voiceAt": 69.497,
+  "audio": 9.344,
+  "text": "Change k and the answer changes. k = 2 allows the 400 route. k = 0 needs a direct flight, and there isn't one: −1."
+ },
+ {
+  "id": "s11",
+  "ch": 1,
+  "start": 79.391,
+  "dur": 10.215,
+  "voiceAt": 79.541,
+  "audio": 9.515,
+  "text": "Example 2 is a triangle: 0 → 1 → 2 for 200, or direct 0 → 2 for 500. With k = 1, the answer is 200."
+ },
+ {
+  "id": "s12",
+  "ch": 1,
+  "start": 89.606,
+  "dur": 6.972,
+  "voiceAt": 89.756,
+  "audio": 6.272,
+  "text": "Example 3: same map, k = 0. Only the direct flight fits, so the answer is 500."
+ },
+ {
+  "id": "s13",
+  "ch": 2,
+  "start": 96.578,
+  "dur": 9.581,
+  "voiceAt": 98.078,
+  "audio": 7.531,
+  "text": "Brute force: from src, try every flight. From wherever you land, try every flight again. Stop after k + 1 flights."
+ },
+ {
+  "id": "s14",
+  "ch": 2,
+  "start": 106.159,
+  "dur": 7.399,
+  "voiceAt": 106.309,
+  "audio": 6.699,
+  "text": "Every route that ends at dst is a candidate. Keep the cheapest: 0 → 1 → 3 for 700."
+ },
+ {
+  "id": "s15",
+  "ch": 2,
+  "start": 113.558,
+  "dur": 10.153,
+  "voiceAt": 113.708,
+  "audio": 8.853,
+  "text": "But each level can branch n ways. Time O(n^(k+1)), space O(k) for the recursion. Big k, and it explodes."
+ },
+ {
+  "id": "s16",
+  "ch": 3,
+  "start": 123.711,
+  "dur": 4.725,
+  "voiceAt": 125.211,
+  "audio": 2.475,
+  "text": "Let's find the real idea with four questions."
+ },
+ {
+  "id": "s17",
+  "ch": 3,
+  "start": 128.436,
+  "dur": 4.761,
+  "voiceAt": 128.586,
+  "audio": 2.261,
+  "text": "Question 1: what does k really limit?"
+ },
+ {
+  "id": "s18",
+  "ch": 3,
+  "start": 133.197,
+  "dur": 6.097,
+  "voiceAt": 133.347,
+  "audio": 5.397,
+  "text": "A route with k stops uses k + 1 flights. So stop counting stops. Count flights."
+ },
+ {
+  "id": "s19",
+  "ch": 3,
+  "start": 139.294,
+  "dur": 9.148,
+  "voiceAt": 139.444,
+  "audio": 6.848,
+  "text": "Question 2: if you knew the cheapest cost to every city using at most 1 flight, could you get the cheapest using at most 2?"
+ },
+ {
+  "id": "s20",
+  "ch": 3,
+  "start": 148.442,
+  "dur": 6.631,
+  "voiceAt": 148.592,
+  "audio": 5.931,
+  "text": "Yes. Take every known cost, add one more flight, keep the minimum. One round = one more flight."
+ },
+ {
+  "id": "s21",
+  "ch": 3,
+  "start": 155.073,
+  "dur": 6.503,
+  "voiceAt": 155.223,
+  "audio": 5.803,
+  "text": "Repeat it k + 1 times and you're done. That's Bellman-Ford, stopped after k + 1 rounds."
+ },
+ {
+  "id": "s22",
+  "ch": 3,
+  "start": 161.576,
+  "dur": 6.34,
+  "voiceAt": 161.726,
+  "audio": 3.84,
+  "text": "Question 3: what breaks if you update the same array during a round?"
+ },
+ {
+  "id": "s23",
+  "ch": 3,
+  "start": 167.916,
+  "dur": 9.852,
+  "voiceAt": 168.066,
+  "audio": 9.152,
+  "text": "City 1 becomes 100. In the same round, 1 → 2 reads it: 200. Then 2 → 3 reads that: 400. Three flights in one round."
+ },
+ {
+  "id": "s24",
+  "ch": 3,
+  "start": 177.768,
+  "dur": 6.737,
+  "voiceAt": 177.918,
+  "audio": 6.037,
+  "text": "The fix: read from the old array, write into a copy. Now each round adds exactly one flight."
+ },
+ {
+  "id": "s25",
+  "ch": 3,
+  "start": 184.505,
+  "dur": 4.676,
+  "voiceAt": 184.655,
+  "audio": 2.176,
+  "text": "Question 4: why not plain Dijkstra?"
+ },
+ {
+  "id": "s26",
+  "ch": 3,
+  "start": 189.181,
+  "dur": 11.601,
+  "voiceAt": 189.331,
+  "audio": 10.901,
+  "text": "Dijkstra keeps only the cheapest cost per city. City 2 is cheapest at 200, but that already took 2 flights. From there it reaches 3 for 400, ignoring the limit."
+ },
+ {
+  "id": "s27",
+  "ch": 3,
+  "start": 200.782,
+  "dur": 4.369,
+  "voiceAt": 200.932,
+  "audio": 3.669,
+  "text": "Cheapest isn't enough. The state needs (city, flights used)."
+ },
+ {
+  "id": "s28",
+  "ch": 4,
+  "start": 205.151,
+  "dur": 4.354,
+  "voiceAt": 206.651,
+  "audio": 2.304,
+  "text": "Now every approach, from slowest to best."
+ },
+ {
+  "id": "s29",
+  "ch": 4,
+  "start": 209.505,
+  "dur": 6.439,
+  "voiceAt": 209.655,
+  "audio": 5.739,
+  "text": "Brute-force DFS tries every route. O(n^(k+1)) time, O(k) space."
+ },
+ {
+  "id": "s30",
+  "ch": 4,
+  "start": 215.944,
+  "dur": 8.38,
+  "voiceAt": 216.094,
+  "audio": 7.68,
+  "text": "DFS + memo solves each (city, flights left) pair once. O(k·E) time, O(n·k) space."
+ },
+ {
+  "id": "s31",
+  "ch": 4,
+  "start": 224.324,
+  "dur": 8.7,
+  "voiceAt": 224.474,
+  "audio": 8,
+  "text": "BFS by levels: one level per flight, dropping routes that aren't cheaper. O(k·E) time, O(n + E) space."
+ },
+ {
+  "id": "s32",
+  "ch": 4,
+  "start": 233.024,
+  "dur": 8.871,
+  "voiceAt": 233.174,
+  "audio": 8.171,
+  "text": "Dijkstra with stops in the state pops (cost, city, stops) from a heap. O(E·k·log(E·k)) time, O(n·k) space."
+ },
+ {
+  "id": "s33",
+  "ch": 4,
+  "start": 241.895,
+  "dur": 11.164,
+  "voiceAt": 242.045,
+  "audio": 9.664,
+  "text": "Bellman-Ford with k + 1 rounds: O(k·E) time, just O(n) space. Short, safe, easy to explain. The interview pick."
+ },
+ {
+  "id": "s34",
+  "ch": 5,
+  "start": 253.059,
+  "dur": 6.85,
+  "voiceAt": 254.559,
+  "audio": 4.8,
+  "text": "Here's the C++. dist starts at infinity everywhere, and 0 at src."
+ },
+ {
+  "id": "s35",
+  "ch": 5,
+  "start": 259.909,
+  "dur": 4.839,
+  "voiceAt": 260.059,
+  "audio": 4.139,
+  "text": "Loop k + 1 rounds, because k stops means k + 1 flights."
+ },
+ {
+  "id": "s36",
+  "ch": 5,
+  "start": 264.748,
+  "dur": 4.924,
+  "voiceAt": 264.898,
+  "audio": 4.224,
+  "text": "Each round copies dist into next. Read the old costs, write the new ones."
+ },
+ {
+  "id": "s37",
+  "ch": 5,
+  "start": 269.672,
+  "dur": 8.871,
+  "voiceAt": 269.822,
+  "audio": 8.171,
+  "text": "For each flight u → v with price w: if dist[u] is reachable and dist[u] + w beats next[v], update next[v]."
+ },
+ {
+  "id": "s38",
+  "ch": 5,
+  "start": 278.543,
+  "dur": 5.713,
+  "voiceAt": 278.693,
+  "audio": 5.013,
+  "text": "After the rounds, return dist[dst], or −1 if it's still infinity."
+ },
+ {
+  "id": "s39",
+  "ch": 5,
+  "start": 284.256,
+  "dur": 5.543,
+  "voiceAt": 284.406,
+  "audio": 4.843,
+  "text": "Dry run on Example 1. Start: [0, ∞, ∞, ∞]."
+ },
+ {
+  "id": "s40",
+  "ch": 5,
+  "start": 289.799,
+  "dur": 10,
+  "voiceAt": 289.949,
+  "audio": 7.68,
+  "text": "Round 0 scans all five flights. Only 0 → 1 fires: city 1 becomes 100. The rest start from ∞."
+ },
+ {
+  "id": "s41",
+  "ch": 5,
+  "start": 299.799,
+  "dur": 11,
+  "voiceAt": 299.949,
+  "audio": 8.235,
+  "text": "Round 1: 1 → 2 gives 200. 1 → 3 gives 700. 2 → 3 is skipped: the old dist[2] is still ∞."
+ },
+ {
+  "id": "s42",
+  "ch": 5,
+  "start": 310.799,
+  "dur": 7.665,
+  "voiceAt": 310.949,
+  "audio": 6.165,
+  "text": "dist is now [0, 100, 200, 700]. dist[3] = 700. That's the answer."
+ },
+ {
+  "id": "s43",
+  "ch": 5,
+  "start": 318.464,
+  "dur": 8.487,
+  "voiceAt": 318.614,
+  "audio": 4.587,
+  "text": "O(k·E) time, O(n) space. Think in flights. Read old, write new."
+ }
+]

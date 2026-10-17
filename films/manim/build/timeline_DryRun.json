@@ -1,0 +1,62 @@
+{
+ "scene": "DryRun",
+ "chapter": 5,
+ "beats": [
+  {
+   "key": "d1",
+   "start": 3.6,
+   "dur": 6.1,
+   "voice": 5.739,
+   "text": "Here is the C++. dist starts at infinity everywhere, except 0 at src.",
+   "spoken": "Here is the C plus plus. dist starts at infinity everywhere, except 0 at source."
+  },
+  {
+   "key": "d2",
+   "start": 9.7,
+   "dur": 7.407,
+   "voice": 7.061,
+   "text": "We run k + 1 rounds. Each round copies dist into next, reads from dist, and writes into next.",
+   "spoken": "We run k plus 1 rounds. Each round copies dist into next, reads from dist, and writes into next."
+  },
+  {
+   "key": "d3",
+   "start": 17.107,
+   "dur": 11.473,
+   "voice": 11.136,
+   "text": "Round 0. Flight 0 \u2192 1: 0 + 100 beats infinity, so next[1] = 100. Every other flight starts at infinity, so it is skipped.",
+   "spoken": "Round 0. Flight 0 to 1: 0 plus 100 beats infinity, so next of 1 equals 100. Every other flight starts at infinity, so it is skipped."
+  },
+  {
+   "key": "d4",
+   "start": 28.58,
+   "dur": 3.807,
+   "voice": 3.456,
+   "text": "dist becomes 0, 100, \u221e, \u221e.",
+   "spoken": "dist becomes 0, 100, infinity, infinity."
+  },
+  {
+   "key": "d5",
+   "start": 32.387,
+   "dur": 12.733,
+   "voice": 12.373,
+   "text": "Round 1. 1 \u2192 2 gives 200. 1 \u2192 3 gives 700. 2 \u2192 3 reads the old dist[2], still infinity, so it is skipped. That skip is the copy doing its job.",
+   "spoken": "Round 1. 1 to 2 gives 200. 1 to 3 gives 700. 2 to 3 reads the old dist of 2, still infinity, so it is skipped. That skip is the copy doing its job."
+  },
+  {
+   "key": "d6",
+   "start": 45.12,
+   "dur": 7.467,
+   "voice": 7.104,
+   "text": "dist is now 0, 100, 200, 700. Return dist[dst]: 700.",
+   "spoken": "dist is now 0, 100, 200, 700. Return dist of destination: 700."
+  },
+  {
+   "key": "d7",
+   "start": 52.587,
+   "dur": 8.933,
+   "voice": 8.0,
+   "text": "O(k\u00b7E) time, O(n) space. Remember: k stops means k + 1 flights. Read old, write new.",
+   "spoken": "O of k times E time, O of n space. Remember: k stops means k plus 1 flights. Read old, write new."
+  }
+ ]
+}

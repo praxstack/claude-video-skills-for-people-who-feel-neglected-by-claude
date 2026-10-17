@@ -1,0 +1,15 @@
+/* Fontsource's Inter, Instrument Serif and JetBrains Mono lack these symbols. These faces draw them as the delivered film did
+   (DejaVu, Liberation-derived and Inter subsets; licenses in FALLBACK-LICENSES.txt). */
+@font-face { font-family: "Instrument Serif"; font-weight: 400; font-style: italic; src: url(./fallback-serif-italic.woff2) format("woff2"); unicode-range: U+00B2,U+00B3,U+2190,U+2192,U+221E,U+2264,U+2500; }
+@font-face { font-family: "Instrument Serif"; font-weight: 400; font-style: normal; src: url(./fallback-serif.woff2) format("woff2"); unicode-range: U+00B2,U+00B3,U+2190,U+2192,U+221E,U+2264,U+2500; }
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; src: url(./fallback-sans.woff2) format("woff2"); unicode-range: U+2190,U+2192,U+221E,U+2264,U+2500; }
+@font-face { font-family: "Inter"; font-weight: 500; font-style: normal; src: url(./fallback-sans.woff2) format("woff2"); unicode-range: U+2190,U+2192,U+221E,U+2264,U+2500; }
+@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; src: url(./fallback-sans-bold.woff2) format("woff2"); unicode-range: U+2190,U+2192,U+221E,U+2264,U+2500; }
+@font-face { font-family: "Inter"; font-weight: 700; font-style: normal; src: url(./fallback-sans-bold.woff2) format("woff2"); unicode-range: U+2190,U+2192,U+221E,U+2264,U+2500; }
+@font-face { font-family: "Inter"; font-weight: 800; font-style: normal; src: url(./fallback-sans-bold.woff2) format("woff2"); unicode-range: U+2190,U+2192,U+221E,U+2264,U+2500; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; src: url(./fallback-dejavu-mono.woff2) format("woff2"); unicode-range: U+2190,U+2192,U+21D2,U+221E,U+2264,U+2500,U+2605,U+2713,U+2715,U+2717; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; src: url(./fallback-dejavu-mono-bold.woff2) format("woff2"); unicode-range: U+2190,U+2192,U+21D2,U+221E,U+2264,U+2500,U+2605,U+2713,U+2715,U+2717; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 800; font-style: normal; src: url(./fallback-dejavu-mono-bold.woff2) format("woff2"); unicode-range: U+2190,U+2192,U+21D2,U+221E,U+2264,U+2500,U+2605,U+2713,U+2715,U+2717; }
+/* drawn by the host's last-resort font in the delivered film (regular face, bolded or slanted by the browser): lib.ts puts this family before the generic one */
+@font-face { font-family: "LC787 symbols"; font-weight: 400; font-style: normal; src: url(./fallback-dejavu-sans.woff2) format("woff2"); unicode-range: U+2715; }
+@font-face { font-family: "LC787 symbols"; font-weight: 400; font-style: normal; src: url(./fallback-inter-400.woff2) format("woff2"); unicode-range: U+21D2,U+2605,U+2713,U+2717; }

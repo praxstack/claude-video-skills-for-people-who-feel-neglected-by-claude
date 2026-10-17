@@ -8,3 +8,46 @@ build/
 .DS_Store
 *.mp4
 *.mov
+
+# films/ is committed on purpose: its media goes through Git LFS (.gitattributes)
+!films/**/*.mp4
+# Manim's per-scene timelines are kept; everything else a rebuild writes stays out of git
+!films/manim/build/
+films/manim/build/*
+!films/manim/build/timeline_*.json
+films/**/out/
+films/**/stills/
+films/**/.segments/
+films/**/edge/
+films/**/edge_vo/
+films/**/*.mp3
+films/gsap/video-silent.mp4
+films/hyperframes/source/silent.mp4
+# narration, music and mixes a rebuild regenerates: the films carry the voice and each NOTES.md says how to remake them
+films/**/*.wav
+films/**/audio/lines/
+films/**/voice/lines/
+films/**/output/
+films/revideo/source/draft.mp4
+films/revideo/source/render.log
+films/motion/*/source/.video-state.json
+# sidecars a rebuild writes in source/ before they are copied next to the film
+films/hyperframes/source/captions.srt
+films/revideo/source/timeline.json
+films/revideo/source/captions.srt
+films/motion-canvas/source/src/timeline.json
+films/motion-canvas/source/src/captions.srt
+films/motion/*/source/timeline.json
+# render caches tools write inside a project (the folders the skills' vstate.py treats as caches), e.g. Manim's media/
+films/**/media/
+films/**/renders/
+films/**/segments/
+films/**/snapshots/
+films/**/.vite/
+films/**/.parcel-cache/
+films/**/.hyperframes/
+films/**/.cache/
+# voice models a rebuild downloads (Kokoro is ~330 MB)
+films/**/kokoro/
+films/**/*.onnx
+films/**/voices*.bin

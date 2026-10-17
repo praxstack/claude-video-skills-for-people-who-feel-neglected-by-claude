@@ -1,0 +1,181 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Cheapest Flights Within K Stops — GSAP</title>
+<style>
+@font-face { font-family: Fraunces; font-weight: 500; src: url(fonts/fraunces-latin-500-normal.woff2); }
+@font-face { font-family: Fraunces; font-weight: 600; src: url(fonts/fraunces-latin-600-normal.woff2); }
+@font-face { font-family: Fraunces; font-weight: 700; src: url(fonts/fraunces-latin-700-normal.woff2); }
+@font-face { font-family: Fraunces; font-weight: 500; font-style: italic; src: url(fonts/fraunces-latin-500-italic.woff2); }
+@font-face { font-family: Fraunces; font-weight: 600; font-style: italic; src: url(fonts/fraunces-latin-600-italic.woff2); }
+@font-face { font-family: Inter; font-weight: 400; src: url(fonts/inter-latin-400-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 500; src: url(fonts/inter-latin-500-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 600; src: url(fonts/inter-latin-600-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 700; src: url(fonts/inter-latin-700-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 800; src: url(fonts/inter-latin-800-normal.woff2); }
+@font-face { font-family: JBM; font-weight: 400; src: url(fonts/jetbrains-mono-latin-400-normal.woff2); }
+@font-face { font-family: JBM; font-weight: 600; src: url(fonts/jetbrains-mono-latin-600-normal.woff2); }
+@font-face { font-family: JBM; font-weight: 700; src: url(fonts/jetbrains-mono-latin-700-normal.woff2); }
+/* the symbols these fonts lack, drawn as in the delivered film (DejaVu, Liberation-derived and Inter subsets; licenses in fonts/FALLBACK-LICENSES.txt) */
+@font-face { font-family: "Fraunces"; font-weight: 500; font-style: italic; src: url(fonts/fallback-serif-italic.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Fraunces"; font-weight: 500; font-style: normal; src: url(fonts/fallback-serif.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Fraunces"; font-weight: 600; font-style: italic; src: url(fonts/fallback-serif-bolditalic.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Fraunces"; font-weight: 600; font-style: normal; src: url(fonts/fallback-serif-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Fraunces"; font-weight: 700; font-style: normal; src: url(fonts/fallback-serif-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; src: url(fonts/fallback-sans.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Inter"; font-weight: 500; font-style: normal; src: url(fonts/fallback-sans.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; src: url(fonts/fallback-sans-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Inter"; font-weight: 700; font-style: normal; src: url(fonts/fallback-sans-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "Inter"; font-weight: 800; font-style: normal; src: url(fonts/fallback-sans-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264; }
+@font-face { font-family: "JBM"; font-weight: 400; font-style: normal; src: url(fonts/fallback-dejavu-mono.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264,U+2713; }
+@font-face { font-family: "JBM"; font-weight: 600; font-style: normal; src: url(fonts/fallback-dejavu-mono-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264,U+2713; }
+@font-face { font-family: "JBM"; font-weight: 700; font-style: normal; src: url(fonts/fallback-dejavu-mono-bold.woff2) format("woff2"); unicode-range: U+2192,U+221E,U+2264,U+2713; }
+/* drawn by the host's last-resort font in the delivered film (regular face, bolded by the browser at heavy weights): the SVG stamps and chips name this family */
+@font-face { font-family: "GSAP symbols"; font-weight: 400; font-style: normal; src: url(fonts/fallback-dejavu-sans.woff2) format("woff2"); unicode-range: U+2708; }
+@font-face { font-family: "GSAP symbols"; font-weight: 400; font-style: normal; src: url(fonts/fallback-inter-400.woff2) format("woff2"); unicode-range: U+2713; }
+
+:root {
+  --paper: #F4ECDC; --card: #FBF6EC; --ink: #1F2A44; --ink2: #3A4766; --coral: #E4572E; --coralD: #B8401F;
+  --teal: #1F8A84; --mustard: #F2B134; --sea: #BCD9D5; --red: #C8341F; --grey: #8E97A8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--sea); }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--sea); font-family: Inter, sans-serif; color: var(--ink); }
+#svg { position: absolute; inset: 0; }
+#ui { position: absolute; inset: 0; }
+#grain { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .55; }
+.abs { position: absolute; left: 0; top: 0; }
+
+/* cards */
+.card { position: absolute; background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 7px 7px 0 var(--ink); }
+.mono { font-family: JBM, monospace; }
+.mono, #code, .chip, .cell, #input { font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0; }
+.serif { font-family: Fraunces, serif; }
+.caps { text-transform: uppercase; letter-spacing: .14em; font-weight: 700; font-size: 15px; }
+
+/* input card */
+#input { left: 70px; top: 150px; width: 560px; height: 660px; padding: 30px 34px; }
+#input .ttl { color: var(--coral); margin-bottom: 18px; }
+#input .ln { font-family: JBM, monospace; font-size: 29px; line-height: 47px; white-space: pre; border-radius: 8px; padding: 0 8px; margin: 0 -8px; position: relative; }
+#input .ln .h { position: absolute; inset: 2px 0; background: var(--mustard); border-radius: 8px; z-index: -1; opacity: 0; }
+#input .num { color: var(--coralD); font-weight: 600; }
+#input .rule { height: 2px; background: var(--ink); opacity: .2; margin: 12px 0; }
+#input .page { position: absolute; left: 34px; top: 74px; right: 34px; }
+
+/* boarding pass */
+#pass { position: absolute; left: 330px; top: 300px; width: 1260px; height: 400px; }
+#pass .main, #pass .stub { position: absolute; top: 0; height: 400px; background: var(--card); border: 3px solid var(--ink); box-shadow: 7px 7px 0 var(--ink); }
+#pass .main { left: 0; width: 930px; border-radius: 22px 0 0 22px; border-right: 3px dashed var(--ink); padding: 40px 54px; overflow: hidden; }
+#pass .stub { left: 930px; width: 330px; border-radius: 0 22px 22px 0; border-left: none; padding: 40px 36px; }
+#pass .band { position: absolute; left: 0; right: 0; top: 0; height: 18px; background: var(--coral); }
+#pass .k1 { color: var(--coral); margin-top: 6px; }
+#pass .leg { white-space: nowrap; font-family: Fraunces, serif; font-weight: 700; font-size: 100px; line-height: 1.05; margin-top: 18px; letter-spacing: -.02em; }
+#pass .fields { display: flex; gap: 56px; margin-top: 26px; }
+#pass .f .caps { color: var(--grey); font-size: 13px; }
+#pass .f .v { font-family: JBM, monospace; font-weight: 700; font-size: 30px; margin-top: 4px; }
+#pass .stub .bign { font-family: Fraunces, serif; font-weight: 700; font-size: 150px; line-height: 1; color: var(--coral); margin-top: 14px; }
+#pass .bars { display: flex; gap: 4px; height: 70px; margin-top: 22px; }
+#pass .bars i { display: block; background: var(--ink); }
+#pass .notch { position: absolute; width: 44px; height: 44px; border-radius: 50%; background: var(--sea); left: 908px; border: 3px solid var(--ink); }
+
+/* title board */
+#board { position: absolute; left: 330px; top: 250px; width: 1260px; height: 470px; background: var(--ink); border-radius: 26px; box-shadow: 9px 9px 0 rgba(31,42,68,.35); padding: 44px 64px; }
+#board .lbl { color: var(--mustard); display: flex; justify-content: space-between; }
+#board .row { display: flex; gap: 8px; margin-top: 26px; justify-content: center; perspective: 900px; }
+.tile { width: 64px; height: 92px; background: #2B3858; border-radius: 9px; color: var(--card); font-family: Inter, sans-serif; font-weight: 800; font-size: 60px; display: flex; align-items: center; justify-content: center; position: relative; }
+.tile::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: rgba(0,0,0,.45); }
+.tile.gap { background: transparent; }
+#board .sub { color: #C9D2E3; font-size: 25px; font-weight: 500; text-align: center; margin-top: 34px; letter-spacing: .02em; }
+#board .sub b { color: var(--mustard); font-weight: 700; }
+
+/* HUD */
+#hud { position: absolute; left: 520px; top: 34px; width: 880px; height: 60px; }
+#hud .track { position: absolute; left: 0; right: 0; top: 14px; height: 3px; background: rgba(31,42,68,.18); border-radius: 2px; }
+#hud .fill { position: absolute; left: 0; top: 14px; height: 3px; background: var(--ink); border-radius: 2px; width: 0; }
+#hud .lab { position: absolute; top: 30px; transform: translateX(-50%); font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(31,42,68,.45); white-space: nowrap; }
+#hud .lab.on { color: var(--ink); }
+#hud.night .lab { color: rgba(251,246,236,.4); } #hud.night .lab.on { color: var(--card); } #hud.night .track { background: rgba(251,246,236,.2); } #hud.night .fill { background: var(--card); } #hud.night .dot { background: var(--ink); border-color: rgba(251,246,236,.4); } #hud.night .dot.on { background: var(--card); border-color: var(--card); }
+#hud .dot { position: absolute; top: 9px; width: 13px; height: 13px; border-radius: 50%; background: var(--sea); border: 3px solid rgba(31,42,68,.35); transform: translateX(-50%); }
+#hud .dot.on { background: var(--ink); border-color: var(--ink); }
+#hudPlane { position: absolute; top: 2px; left: 0; width: 34px; height: 28px; transform: translateX(-50%); }
+
+/* captions */
+#cap { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); max-width: 1560px; background: rgba(31,42,68,.93); color: var(--card); font-size: 31px; font-weight: 500; line-height: 1.32; padding: 13px 30px 15px; border-radius: 14px; text-align: center; white-space: normal; width: max-content; }
+
+/* question overlay */
+#qov { position: absolute; inset: 0; background: rgba(31,42,68,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#qov .qn { color: var(--mustard); font-size: 20px; }
+#qov .qt { font-family: Fraunces, serif; font-style: italic; font-weight: 500; font-size: 70px; line-height: 1.18; color: var(--card); max-width: 1400px; text-align: center; margin-top: 26px; }
+#qov .qt span { display: inline-block; white-space: pre; }
+#qov svg { margin-top: 44px; }
+
+/* price board (intuition) */
+.pb { position: absolute; }
+.pb .hdr { display: flex; gap: 12px; margin-left: 210px; }
+.pb .hdr div { width: 112px; text-align: center; font-weight: 700; font-size: 16px; letter-spacing: .12em; color: var(--ink2); }
+.prow { display: flex; align-items: center; gap: 12px; margin-top: 14px; perspective: 700px; position: relative; }
+.prow .rl { width: 198px; font-weight: 700; font-size: 21px; color: var(--ink); text-align: right; padding-right: 10px; }
+.prow .rl small { display: block; font-weight: 600; font-size: 14px; letter-spacing: .1em; color: var(--grey); text-transform: uppercase; }
+.cell { width: 112px; height: 84px; border-radius: 12px; background: var(--ink); color: var(--mustard); font-family: JBM, monospace; font-weight: 700; font-size: 38px; display: flex; align-items: center; justify-content: center; position: relative; box-shadow: 4px 4px 0 rgba(31,42,68,.3); }
+.cell.inf { color: rgba(251,246,236,.45); }
+.cell::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: rgba(0,0,0,.4); }
+.ring { position: absolute; border: 5px solid var(--coral); border-radius: 16px; pointer-events: none; }
+.pill { position: absolute; background: var(--card); border: 3px solid var(--ink); border-radius: 999px; padding: 10px 24px; font-weight: 700; font-size: 26px; white-space: nowrap; box-shadow: 4px 4px 0 var(--ink); }
+.pill.dark { background: var(--ink); color: var(--card); }
+.pill.teal { background: var(--teal); color: #fff; border-color: var(--ink); }
+.pill.coral { background: var(--coral); color: #fff; }
+.pill.mono { font-family: JBM, monospace; font-weight: 600; }
+.stamp { position: absolute; border: 6px solid var(--red); color: var(--red); font-weight: 800; font-size: 40px; letter-spacing: .06em; padding: 8px 22px; border-radius: 12px; text-transform: uppercase; white-space: nowrap; background: rgba(251,246,236,.85); }
+.stamp.ok { border-color: var(--teal); color: var(--teal); }
+
+/* statement card */
+.big { font-family: Fraunces, serif; font-weight: 600; font-size: 64px; line-height: 1.15; letter-spacing: -.01em; }
+.big em { font-style: normal; color: var(--coral); }
+
+/* heap */
+.chip { position: absolute; height: 58px; padding: 0 20px; border-radius: 12px; background: var(--card); border: 3px solid var(--ink); font-family: JBM, monospace; font-weight: 700; font-size: 25px; display: flex; align-items: center; white-space: nowrap; }
+
+/* approaches board */
+#ab { position: absolute; left: 90px; top: 130px; width: 1740px; }
+#ab .h { display: grid; grid-template-columns: 90px 520px 360px 230px 1fr; color: var(--mustard); padding: 0 22px 12px; }
+.arow { display: grid; grid-template-columns: 90px 520px 360px 230px 1fr; align-items: center; height: 118px; margin-top: 12px; background: #263252; border-radius: 16px; padding: 0 22px; color: var(--card); position: relative; }
+.arow .n { font-family: JBM, monospace; font-size: 26px; color: var(--grey); font-weight: 700; }
+.arow .nm { font-weight: 700; font-size: 36px; }
+.arow .cx { font-family: JBM, monospace; font-weight: 700; font-size: 32px; color: var(--mustard); }
+.arow .cx sup { font-size: 20px; }
+.arow .idea { font-size: 26px; font-weight: 500; color: #C9D2E3; }
+.arow.win { background: var(--coral); }
+.arow.win .cx { color: #fff; }
+.arow.win .idea, .arow.win .n { color: #FFE9DE; }
+
+/* code */
+#code { left: 60px; top: 130px; width: 990px; height: 740px; background: var(--ink); border-color: var(--ink); padding: 26px 0; }
+#code .bar { position: absolute; left: 0; right: 0; height: 42px; background: rgba(242,177,52,.2); border-left: 6px solid var(--mustard); }
+#code .cl { font-family: JBM, monospace; font-size: 24.5px; line-height: 42px; height: 42px; white-space: pre; color: #E8E1D2; padding-left: 74px; position: relative; }
+#code .cl .no { position: absolute; left: 14px; width: 40px; text-align: right; color: #5F6B88; }
+.kw { color: #FF8A65; } .ty { color: #7FD1C7; } .nu { color: var(--mustard); } .cm { color: #8C96AD; font-style: italic; } .fn { color: #F7D794; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="svg" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+  <div id="ui"></div>
+  <canvas id="grain" width="1920" height="1080"></canvas>
+</div>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/DrawSVGPlugin.min.js"></script>
+<script src="vendor/MorphSVGPlugin.min.js"></script>
+<script src="vendor/MotionPathPlugin.min.js"></script>
+<script src="vendor/ScrambleTextPlugin.min.js"></script>
+<script src="vendor/TextPlugin.min.js"></script>
+<script src="vendor/CustomEase.min.js"></script>
+<script src="script.js"></script>
+<script src="audio.js"></script>
+<script>
+// build only after every declared face is in (each weight and style, and the symbol faces), so the positions
+// film.js measures are the same on every machine and match the render
+Promise.all([...document.fonts].map(f => f.load().catch(() => {}))).then(() => { const s = document.createElement('script'); s.src = 'film.js'; document.body.appendChild(s); });
+</script>
+</body>
+</html>

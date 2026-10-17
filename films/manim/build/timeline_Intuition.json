@@ -1,0 +1,78 @@
+{
+ "scene": "Intuition",
+ "chapter": 3,
+ "beats": [
+  {
+   "key": "q1",
+   "start": 2.5,
+   "dur": 8.667,
+   "voice": 4.715,
+   "text": "Question 1. The limit counts stops. Is there something simpler to count?",
+   "spoken": "Question 1. The limit counts stops. Is there something simpler to count?"
+  },
+  {
+   "key": "a1",
+   "start": 11.167,
+   "dur": 9.567,
+   "voice": 8.619,
+   "text": "Count flights instead. A route with s stops takes s + 1 flights. So at most k stops means at most k + 1 flights.",
+   "spoken": "Count flights instead. A route with s stops takes s plus 1 flights. So at most k stops means at most k plus 1 flights."
+  },
+  {
+   "key": "q2",
+   "start": 20.733,
+   "dur": 12.2,
+   "voice": 7.829,
+   "text": "Question 2. You know the cheapest cost to every city using at most 1 flight. How do you get the cheapest using at most 2?",
+   "spoken": "Question 2. You know the cheapest cost to every city using at most 1 flight. How do you get the cheapest using at most 2?"
+  },
+  {
+   "key": "a2",
+   "start": 32.933,
+   "dur": 5.9,
+   "voice": 5.568,
+   "text": "Try every flight once more. If cost[u] + price beats cost[v], improve v.",
+   "spoken": "Try every flight once more. If cost of u plus price beats cost of v, improve v."
+  },
+  {
+   "key": "a3",
+   "start": 38.833,
+   "dur": 10.0,
+   "voice": 9.664,
+   "text": "Start with 0 flights: only src is reachable, at cost 0. One pass over every flight gives row 1. Another pass gives row 2.",
+   "spoken": "Start with 0 flights: only source is reachable, at cost 0. One pass over every flight gives row 1. Another pass gives row 2."
+  },
+  {
+   "key": "a4",
+   "start": 48.833,
+   "dur": 8.7,
+   "voice": 8.341,
+   "text": "Row i holds the cheapest cost using at most i flights. The answer is row k + 1 at dst: 700.",
+   "spoken": "Row i holds the cheapest cost using at most i flights. The answer is row k plus 1 at destination: 700."
+  },
+  {
+   "key": "q3",
+   "start": 57.533,
+   "dur": 8.4,
+   "voice": 4.331,
+   "text": "Question 3. Why keep two rows? Why not update one row in place?",
+   "spoken": "Question 3. Why keep two rows? Why not update one row in place?"
+  },
+  {
+   "key": "a5",
+   "start": 65.933,
+   "dur": 11.433,
+   "voice": 11.072,
+   "text": "Watch. 0 \u2192 1 sets 100. Then 1 \u2192 2 reads that fresh 100 and sets 200. Then 2 \u2192 3 sets 400. All in one pass.",
+   "spoken": "Watch. 0 to 1 sets 100. Then 1 to 2 reads that fresh 100 and sets 200. Then 2 to 3 sets 400. All in one pass."
+  },
+  {
+   "key": "a6",
+   "start": 77.367,
+   "dur": 7.767,
+   "voice": 5.931,
+   "text": "One pass chained three flights and broke the limit. The fix: read the old row, write a new one.",
+   "spoken": "One pass chained three flights and broke the limit. The fix: read the old row, write a new one."
+  }
+ ]
+}
