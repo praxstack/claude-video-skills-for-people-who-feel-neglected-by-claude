@@ -8,15 +8,18 @@ The bed thins out under think pauses, swells on chapter changes, and fades in an
 the voice happens later in mix.py.
 
 Every effect lands on an on-screen event, never on a timer: the chapter whoosh peaks on the chapter cut,
-and each per-line cue lands where the scene code puts that line's change. A recording's "hit" (its onset,
-or the loudest point of a whoosh) is what lands on the event.
+and each per-line cue lands where the scene code puts that line's change. A sound's "hit" (its loudest 10 ms:
+a few ms in for a pop, the swell of a whoosh, the top of a rise) is what lands on the event. So a cue's time is
+where the hit lands, not where the sound starts: a rise "at" X builds up before X and peaks on it.
 
 Usage:
   python3 music.py --project . [--mood calm|piano|pulse|none] [--seed 787] [--no-whoosh] [--chime] [--synth-sfx]
 Reads timing.json (and per-line "sfx" cues from script.json). Writes:
   audio/music.wav      48 kHz stereo bed
   audio/sfx.wav        48 kHz stereo effects (whoosh on chapter changes, plus any per-line cues)
-  audio/sfx_cues.json  every effect placed: its event time, kind and the event it is tied to
+  audio/sfx_cues.json  every effect placed: hit_at (where its hit lands), event_at (the event), kind, the event
+                       it is tied to, and sound (recorded or code-built). They differ only for a chapter whoosh
+                       moved earlier to clear the first word.
 
 Per-line cues in script.json: "sfx": [{"kind": "pop", "at": 1.2}]. The event is at seconds after the line's
 voiceAt (the same moment the scene code animates at), "at": "end" is the end of the line's voice (where results
@@ -93,7 +96,11 @@ def piano_note(f, dur, vel, rng):
 
 MOODS = ("calm", "piano", "pulse", "none")
 SFX_KINDS = ("whoosh", "pop", "chime", "tick", "click", "thud", "rise")  # assets/sfx/ has each; sfx_kind() builds each
-SFX_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "sfx")
+HERE = os.path.dirname(os.path.abspath(__file__))
+# in a skill the recordings sit in assets/sfx/ beside scripts/; in a delivered project package.py puts them in
+# pipeline/sfx/, next to the scripts, so a re-render there uses the same sounds as the delivered film
+SFX_DIR = next((d for d in (os.path.join(HERE, "..", "assets", "sfx"), os.path.join(HERE, "sfx"))
+                if os.path.isfile(os.path.join(d, "sounds.json"))), os.path.join(HERE, "..", "assets", "sfx"))
 
 
 def mood_calm(T, rng):
@@ -197,9 +204,10 @@ def whoosh_start(first_word_at, cut_at=None, length=WHOOSH_LEN, hit=None):
 
 
 def hit_of(y):
-    """Seconds from the start of a sound to its loudest 10 ms: the moment that should land on the event."""
+    """Seconds from the start of a sound to the centre of its loudest 10 ms: the moment that lands on the event.
+    tools/build_sfx.py stores this same measure as each recording's "hit" in sounds.json."""
     w = int(0.01 * SR)
-    e = smooth((np.asarray(y) ** 2).mean(1), w)
+    e = np.convolve((np.asarray(y, dtype=float) ** 2).mean(1), np.ones(w) / w, "same")  # zero-padded: no edge bias
     return float(np.argmax(e) / SR)
 
 
@@ -245,7 +253,8 @@ def cue_time(cue, line):
         phrase = cue["on"]
         k = say.lower().find(phrase.lower()) if isinstance(phrase, str) and phrase.strip() else -1
         if k < 0:
-            raise ValueError(f"the phrase {phrase!r} is not in the line's say text")
+            raise ValueError(f"the phrase {phrase!r} is not in the line's say text as voiced; "
+                             "if you edited say, re-run voice.py")
         base = line["voiceAt"] + line["voiceDur"] * k / max(1, len(say))
     elif at == "end":
         return line["voiceAt"] + line["voiceDur"]
@@ -316,14 +325,22 @@ def main():
     by_id = {ln["id"]: ln for ln in tm["lines"]}
     for ln in sc["lines"]:  # the effect cues too: a misspelt kind would otherwise stop this step after the music
         sfx = ln.get("sfx")
+        if sfx and ln.get("id") not in by_id:
+            sys.exit(f"script.json line {ln.get('id')} has sfx cues but is not in timing.json; re-run voice.py")
         for cue in [] if sfx is None else sfx if isinstance(sfx, list) else [sfx]:
             why = ""
             try:
                 ok = isinstance(sfx, list) and cue["kind"] in SFX_KINDS
                 if ok:
-                    cue_time(cue, {"say": ln.get("say"), **by_id.get(ln["id"], {"voiceAt": 0.0, "voiceDur": 1.0})})
-            except (TypeError, ValueError, KeyError, AttributeError) as e:
-                ok, why = False, f" ({e})" if isinstance(e, ValueError) else ""
+                    cue_time(cue, {"say": ln.get("say"), **by_id[ln["id"]]})
+            except ValueError as e:
+                ok, why = False, f" ({e})"
+            except KeyError as e:  # the cue has no kind, or its timing.json line lacks voiceAt / voiceDur
+                if isinstance(cue, dict) and "kind" in cue:
+                    sys.exit(f"timing.json line {ln.get('id')} has no {e}; re-run voice.py")
+                ok, why = False, " (it has no kind)"
+            except (TypeError, AttributeError) as e:
+                ok, why = False, f" ({type(e).__name__}: {e})"
             if not ok:
                 sys.exit(f"script.json line {ln.get('id')}: the sfx cue {cue!r} is not one music.py makes{why}; write "
                          f'{{"kind": "pop", "at": 0.5}} with kind one of {", ".join(SFX_KINDS)} and at in seconds, '
@@ -362,15 +379,15 @@ def main():
         s, hit, made = sound or effect(kind, rng, a.synth_sfx)
         st = event - hit if start is None else start
         lands = st + hit
-        if st >= T:  # it would start after the film ends, so none of it could be heard
-            print(f"skipped the {kind} at {event:.2f} s: the film ends at {T:.2f} s")
+        if not 0 <= lands <= T or st >= T:  # its hit would fall outside the film (or all of it after the end)
+            print(f"skipped the {kind} for {why}: its hit would land at {lands:.2f} s, outside the film (0 to {T:.2f} s)")
             return
         if st < 0:  # the film starts mid-sound: drop the part before 0, keep the hit on its event
             s = s[int(-st * SR):]
             st = 0.0
         i = int(round(st * SR))
         fx[i:i + len(s)] += s[: len(fx) - i]
-        cues.append({"at": round(lands, 3), "event_at": round(event, 3), "kind": kind, "event": why, "sound": made})
+        cues.append({"hit_at": round(lands, 3), "event_at": round(event, 3), "kind": kind, "event": why, "sound": made})
     first_voice = {}
     for ln in tm["lines"]:
         first_voice.setdefault(ln["chapter"], ln["voiceAt"])
@@ -384,15 +401,15 @@ def main():
     for ln in sc["lines"]:
         for cue in ln.get("sfx") or []:
             t0 = cue_time(cue, {"say": ln.get("say"), **by_id[ln["id"]]})
-            how = f"\"{cue['on']}\"" if "on" in cue else "voice end" if cue.get("at") == "end" else f"+{float(cue.get('at', 0)):g} s"
+            how = f"\"{cue['on']}\"" if "on" in cue else "voice end" if cue.get("at") == "end" else f"{float(cue.get('at', 0)):+g} s"
             place(cue["kind"], t0, f"line {ln['id']} {how}")
     sf.write(os.path.join(root, "audio", "sfx.wav"), fx[:n].astype(np.float32), SR)
-    cues.sort(key=lambda c: c["at"])
+    cues.sort(key=lambda c: c["hit_at"])
     json.dump(cues, open(os.path.join(root, "audio", "sfx_cues.json"), "w"), indent=1)
     made = sorted({c["sound"] for c in cues})
     print(f"music ({mood}) and sfx written: {T:.1f}s, {len(cues)} effects ({', '.join(made) or 'none'})")
     for c in cues[:12]:
-        print(f"  {c['at']:7.2f} s  {c['kind']:6s} {c['event']}")
+        print(f"  {c['hit_at']:7.2f} s  {c['kind']:6s} {c['event']}")
 
 
 if __name__ == "__main__":

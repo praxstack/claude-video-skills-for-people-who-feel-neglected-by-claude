@@ -14,4 +14,5 @@ Built by `tools/build_sfx.py` from the pinned downloads it lists; `sounds.json` 
 | rise | `rise.ogg` | Air whoosh | pyranostudios | [source](https://opengameart.org/content/air-whoosh) | that pass reversed, cut at its loudest point and slowed to 1.4 s |
 
 All were trimmed, faded (4 ms in, 30 ms out, less on the shortest), resampled to 48 kHz and matched in loudness to the
-code-built effect they replace (by their loudest 50 ms). `hit` in sounds.json is where in the file the event lands.
+code-built effect they replace (by their loudest 50 ms). `hit` in sounds.json is where in the file the event lands
+(the centre of its loudest 10 ms).

@@ -94,8 +94,9 @@ time, so it runs offline and re-renders identically:
 - Effects are CC0 recordings in `assets/sfx/` (whoosh, pop, chime, tick, click, thud, rise; sources and credits in
   `assets/sfx/SOUNDS.md`; CC0 needs no credit line in the film). If a file is missing or the machine's libsndfile
   can't read Ogg, music.py says so and uses its code-built stand-in for that one. `--synth-sfx` forces the stand-ins.
-- Every effect is tied to an on-screen event, never spread on a timer. Each recording has a `hit` (its onset, or
-  the loudest point of a whoosh, or the top of a rise) and music.py puts the hit on the event: the chapter whoosh
+- Every effect is tied to an on-screen event, never spread on a timer. Each recording has a `hit` (the centre of
+  its loudest 10 ms: a few ms in for a pop, the swell of a whoosh, the top of a rise) and music.py puts the hit on
+  the event: the chapter whoosh
   peaks on the chapter cut (moving earlier only if it would run into the first word), and a per-line cue lands where
   the scene animates.
 - Per-line effects from `script.json`, keyed the same way the scene code keys its animation:
@@ -103,7 +104,12 @@ time, so it runs offline and re-renders identically:
   where results land), `{"kind": "tick", "on": "round one"}` (when the voice reaches that phrase, by the same
   character-position estimate the scenes use). Use them on visible events: a node appearing (pop), a counter
   ticking (tick), the answer landing (chime), a rejection (thud).
-- `audio/sfx_cues.json` lists every effect placed, with the time its hit lands and the event it belongs to. Check
+- A cue's time is where its hit lands, not where the sound starts. Before the recorded effects, `"at"` was the
+  start: a `rise` at X now builds up before X and peaks on it (it used to start at X and peak about 1.3 s later),
+  and a per-line whoosh starts about 0.5 s earlier than before. Re-check old cues by ear. A cue whose hit would
+  land before 0 or after the film ends is skipped, and the run says so.
+- `audio/sfx_cues.json` lists every effect placed: `hit_at` (where its hit lands), `event_at` (the event; it differs
+  only for a chapter whoosh moved earlier), `kind`, `event` and `sound` (recorded or code-built). Check
   a few of those times in the final MP4 with headphones, and compare frames either side of the cue.
 - New or different recordings: `tools/build_sfx.py` in the repo pins each source by SHA-256 and rebuilds the files
   and `sounds.json`. Keep them CC0.

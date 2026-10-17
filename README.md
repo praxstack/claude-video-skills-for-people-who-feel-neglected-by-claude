@@ -153,4 +153,6 @@ films/                the sample films' sources and notes (the films go in Git L
 
 MIT for this repository. The animation tools keep their own licenses. Remotion is free for individuals, non-profits and
 companies of up to 3 employees; larger for-profit companies need a company license (checked 2026-10-07 in
-Remotion's LICENSE.md). GSAP is free under its own standard license. Kokoro-82M is Apache-2.0.
+Remotion's LICENSE.md). GSAP is free under its own standard license. Kokoro-82M is Apache-2.0. The recorded sound
+effects in every skill's `assets/sfx/` are CC0 1.0 (OpenGameArt and Kenney; sources in `shared/assets/sfx/SOUNDS.md`),
+so films need no credit line for them.

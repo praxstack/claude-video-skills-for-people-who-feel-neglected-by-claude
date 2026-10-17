@@ -217,6 +217,8 @@ def main():
             if os.path.isdir(os.path.join(src, f))]
     if os.path.lexists(os.path.join(src, "pipeline")) and not os.path.isdir(os.path.join(src, "pipeline")):
         over.append("pipeline (a file where the pipeline/ folder goes)")
+    if os.path.lexists(os.path.join(src, "pipeline", "sfx")):  # package.py puts the recorded effects there
+        over.append(os.path.join("pipeline", "sfx"))
     if over:
         sys.exit(f"the scene source has {', '.join(over)} in the way of what package.py adds to source/; rename or move them first")
     keep = vstate.scene_videos(src, SKIP)  # read now: nothing after the first write should be able to stop packaging
@@ -263,6 +265,9 @@ def main():
     kit = os.path.join(os.path.dirname(HERE), "tool.json")  # the kit's settings, which captions.py reads (rich_captions)
     if os.path.isfile(kit):
         shutil.copy2(kit, os.path.join(vs, "tool.json"))
+    sfx = os.path.join(os.path.dirname(HERE), "assets", "sfx")  # the recorded effects music.py places
+    if os.path.isdir(sfx):  # so pipeline/music.py re-renders with the same sounds as the delivered film
+        shutil.copytree(sfx, os.path.join(vs, "sfx"))
     if os.path.islink(vd):  # a link here would send the copy outside the deliver folder: remove the link itself
         os.unlink(vd)
     os.makedirs(vd, exist_ok=True)

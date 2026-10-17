@@ -5,7 +5,8 @@ Voices examples/mini (Kokoro), gives it effect cues on visible events, then mixe
 mix.py: once with main's music.py (code-built effects, whoosh ending before the first word) and once with this
 checkout's (recorded CC0 effects, each hit on its event). It cuts the same 26 s from both and writes, in --out:
   before-after.m4a    the two excerpts back to back (before first)
-  before-after.mp4    the same with a label and the name of each event as it happens (for headphones + eyes)
+  before-after.mp4    the same with a label and the name of each event as it happens (for headphones + eyes;
+                      not committed, since the repo ignores *.mp4)
   sfx-vs-events.png   both effects tracks against the event times
 
 Usage: python3 audit/sfx_demo.py [--out audit/sfx-demo] [--voiced DIR] [--base origin/main]

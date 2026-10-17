@@ -5,8 +5,9 @@ Run it only to change or re-pick a sound; the built files are committed, so rend
 Each source is downloaded once, checked against its pinned SHA-256, cut, faded, resampled to 48 kHz and matched
 in level to the code-built effect it replaces (so mix.py's --sfx-db balance still holds). It writes one .ogg per
 effect kind plus sounds.json, which music.py reads: the file, its "hit" (seconds from the file's start to the
-moment that lands on the on-screen event: the onset of a pop, the loudest point of a whoosh, the top of a rise)
-and its credit. SOUNDS.md is the human-readable copy of the credits.
+moment that lands on the on-screen event: the centre of its loudest 10 ms, a few ms in for a pop, the swell of a
+whoosh, the top of a rise; measured on the encoded file by music.hit_of, the same measure music.py uses) and its
+credit. SOUNDS.md is the human-readable copy of the credits.
 
 Every pick is CC0, so films need no credit line. Freesound (via Openverse) has more choice, but freesound.org
 refused cloud sandboxes when these were picked (HTTP 403), so the picks come from OpenGameArt and Kenney, which
@@ -132,7 +133,6 @@ def main():
         y *= loudness(music.sfx_kind(kind, rng)) / loudness(y)
         if np.abs(y).max() > 0.95:
             y *= 0.95 / np.abs(y).max()
-        hit = float(env(y).argmax() / SR)
         out = os.path.join(OUT, f"{kind}.ogg")
         wav = io.BytesIO()
         import soundfile as sf
@@ -140,6 +140,7 @@ def main():
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "wav", "-i", "pipe:0", "-map_metadata", "-1",
                         "-c:a", "libvorbis", "-q:a", "6", "-fflags", "+bitexact", "-flags:a", "+bitexact", out],
                        input=wav.getvalue(), check=True)
+        hit = music.hit_of(decode(open(out, "rb").read()))  # on what music.py will play: encoding can move a broad peak
         src = SOURCES[name]
         manifest[kind] = {"file": f"{kind}.ogg", "hit": round(hit, 3), "seconds": round(len(y) / SR, 3),
                           "source": src["page"], "download": src["url"] + (f" ({inner})" if inner else ""),
@@ -156,7 +157,8 @@ def main():
         "Built by `tools/build_sfx.py` from the pinned downloads it lists; `sounds.json` is what music.py reads.\n\n"
         "| Kind | File | Recording | Author | Where | Shaping |\n|---|---|---|---|---|---|\n" + rows +
         "\nAll were trimmed, faded (4 ms in, 30 ms out, less on the shortest), resampled to 48 kHz and matched in loudness to the\n"
-        "code-built effect they replace (by their loudest 50 ms). `hit` in sounds.json is where in the file the event lands.\n")
+        "code-built effect they replace (by their loudest 50 ms). `hit` in sounds.json is where in the file the event lands\n"
+        "(the centre of its loudest 10 ms).\n")
 
 
 if __name__ == "__main__":

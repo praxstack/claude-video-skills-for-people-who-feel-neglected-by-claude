@@ -292,6 +292,8 @@ def test_recorded_sfx(tmp):
         return skip("music.py needs numpy and soundfile")
     import numpy as np
     import soundfile as sf
+    if "OGG" not in sf.available_formats():  # music.py falls back to code-built effects there, and says so
+        return skip("this libsndfile cannot read Ogg")
     m = load("music")
     meta = json.load(open(os.path.join(ROOT, "shared", "assets", "sfx", "sounds.json"), encoding="utf-8"))
     for kind in m.SFX_KINDS:
@@ -310,7 +312,8 @@ def test_recorded_sfx(tmp):
     os.makedirs(pr)
     say = "Round zero reaches city one, then round one reaches city three."
     json.dump({"meta": {"title": "t", "chapters": ["A", "B"], "music": "none"},
-               "lines": [{"id": "a", "chapter": 0, "cap": "a", "say": "First line here."},
+               "lines": [{"id": "a", "chapter": 0, "cap": "a", "say": "First line here.",
+                          "sfx": [{"kind": "rise", "at": 1.5}, {"kind": "click", "at": -1}]},
                          {"id": "b", "chapter": 1, "cap": "b", "say": say,
                           "sfx": [{"kind": "pop", "at": 0.5}, {"kind": "tick", "on": "ROUND ONE"},
                                   {"kind": "thud", "at": "end"}]}]}, open(os.path.join(pr, "script.json"), "w"))
@@ -323,18 +326,20 @@ def test_recorded_sfx(tmp):
     if r.returncode != 0:
         return
     cues = json.load(open(os.path.join(pr, "audio", "sfx_cues.json")))
-    want = {"whoosh": 4.8, "pop": 6.3, "tick": 5.8 + 4.0 * say.lower().find("round one") / len(say), "thud": 9.8}
+    # "at" is where the hit lands: the rise builds up before 1.75 s and peaks on it; the click would land before 0
+    want = {"rise": 1.75, "whoosh": 4.8, "pop": 6.3, "tick": 5.8 + 4.0 * say.lower().find("round one") / len(say), "thud": 9.8}
     got = {c["kind"]: c for c in cues}
-    check(sorted(got) == sorted(want) and all(abs(got[k]["at"] - t) < 1e-3 for k, t in want.items())
+    check(sorted(got) == sorted(want) and all(abs(got[k]["hit_at"] - t) < 1e-3 for k, t in want.items())
           and all(c["sound"] == "recorded" for c in cues),
-          "each recorded effect's hit is placed on its event (chapter cut, +0.5 s, the phrase, the voice end)",
+          "each recorded effect's hit is placed on its event (a rise's top, chapter cut, +0.5 s, the phrase, the voice end), "
+          "and one that would land before the film starts is skipped",
           json.dumps(cues))
     y, sr = sf.read(os.path.join(pr, "audio", "sfx.wav"))
     w = int(0.01 * sr)
     env = np.sqrt(np.convolve((y ** 2).mean(1), np.ones(w) / w, "same"))
     off = {k: (int(t * sr) - int(0.3 * sr) + int(np.argmax(env[int(t * sr) - int(0.3 * sr): int(t * sr) + int(0.3 * sr)]))) / sr - t
            for k, t in want.items()}
-    check(all(abs(v) < (0.06 if k == "whoosh" else 0.015) for k, v in off.items()),
+    check(all(abs(v) < 0.015 for v in off.values()),
           "in the rendered effects track each sound peaks on its event", json.dumps(off))
     r = subprocess.run([sys.executable, os.path.join(S, "music.py"), "--project", pr, "--synth-sfx"], capture_output=True, text=True)
     check(r.returncode == 0 and all(c["sound"] == "code-built" for c in json.load(open(os.path.join(pr, "audio", "sfx_cues.json")))),
@@ -683,6 +688,11 @@ def test_deliver_folder(tmp):
     r2 = package(pr, "--to", fresh)
     check(r1.returncode == 0 and r2.returncode == 0 and os.path.exists(os.path.join(fresh, "source", "scene.js")),
           "a new folder is delivered to, and delivering to it again replaces only what package.py wrote")
+    pipe = os.path.join(fresh, "source", "pipeline")
+    found = os.path.isfile(os.path.join(pipe, "sfx", "sounds.json"))
+    if found and have("numpy"):  # a re-render in the delivered project uses the recordings the film was made with
+        found = os.path.samefile(load("music", pipe).SFX_DIR, os.path.join(pipe, "sfx"))
+    check(found, "the delivered pipeline/ carries the recorded effects, and its music.py finds them there")
     archive = pr.p("archive")
     os.makedirs(os.path.join(archive, "source"))
     pathlib.Path(archive, "source", "keep.txt").write_text("not the pipeline's")
