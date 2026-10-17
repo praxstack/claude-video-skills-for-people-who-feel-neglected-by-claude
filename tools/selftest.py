@@ -1581,6 +1581,7 @@ def test_spoken(tmp):
                        ("It is 5 - 3 = 2.", "It is 5 minus 3 equals 2."), ("Keep values where 0<x>y", "Keep values where 0 is less than x is greater than y"),
                        ("Keep 0 <mid> y", "Keep 0 is less than mid is greater than y"), ("WHERE a <> b", "WHERE a is not equal to b"),
                        ("Set flag=!visited", "Set flag equals not visited"), ("Print it with cout << answer", "Print it with cout << answer"),
+                       ("Wrap it in 2 <div> tags", "Wrap it in 2 div tags"), ("new ArrayList<>()", "new ArrayList<>()"),
                        ("x << 2", "x shifted left by 2"), ("then return!ok", "then return not ok"),
                        ("We raised $2m", "We raised 2 million dollars"), ("I paid $20, not $30.", "I paid 20 dollars, not 30 dollars."),
                        ("due 3/15", "due 3/15"), ("x is ≥ 0", "x is at least 0"), ("-a shows hidden files", "-a shows hidden files"),
@@ -1605,6 +1606,7 @@ def test_spoken(tmp):
     check(not sc_.compare("Hay 2 rutas", "Hay dos rutas", "es")[1] and sc_.compare("Hay 2 rutas", "Hay tres rutas", "es")[1]
           and not sc_.compare("Il y a 3 chemins", "Il y a trois chemins", "fr")[1],
           "a digit in a Spanish or French line heard as its word ('dos') is the same number; another number is not")
+    check(not sc_.compare("Tu sei bravo", "Tu sai bravo", "it")[1], "an Italian 'sei' (you are) misheard is a word slip, not a number error")
     check(bool(sp.contradiction("La ruta es válida", "La ruta no es válida", "es"))
           and bool(sp.contradiction("La route est valide", "La route n'est pas valide", "fr-fr"))
           and sp.contradiction("La ruta no es válida", "No, la ruta no es válida", "es") is None
@@ -1791,7 +1793,8 @@ def test_teaching_gates(tmp):
                  "You can move the pointer one step right.", "You can select the first k items.",
                  "You can grab the max in O(1).", "Hit Points drop to zero.", "Tap Root is a plant.",
                  "Then Press Release shipped.", "Hit Points and Mana both drop.", "Next, select Kruskal and compare.",
-                 "The keys click.", "Each tap counts."):
+                 "The keys click.", "Each tap counts.",
+                 "Next, press on.", "Then press harder.", "Just press firmly.", "Then tap lightly.", "Tap dance.", "Click bait."):
         check(not v.viewer_clicks(text), f"{text!r} is not an instruction to click", str(v.viewer_clicks(text)))
     walk = [line(0, "Click Settings, then Deploy."), line(1, "Done."), line(2, "Next.")]
     check(failed(script(walk), "nothing asks the viewer to click"), "'Click Settings' (a named button) is caught")
@@ -1838,7 +1841,9 @@ def test_teaching_gates(tmp):
                      ("25 rows", "twenty-five rows"), ("the 21st century", "the twenty-first century"),
                      ("It has 105 nodes.", "It has one hundred and five nodes."), ("Train on 1M images", "Train on a million images"),
                      ("Count 1, 2, 3.", "Count one two three."), ("The 80/20 rule", "The eighty twenty rule"),
-                     ("9:41", "nine forty one"), ("greater than or equal to 5", "at least five"),
+                     ("9:41", "nine forty one"), ("At 9:41 and 10:15", "At nine forty one and ten fifteen"),
+                     ("Increase k when the loss decreases", "When the loss falls, increase k"),
+                     ("Returns true or false", "It returns true when found"), ("greater than or equal to 5", "at least five"),
                      ("high - low", "high minus low"), ("Q3 - Q1", "Q3 minus Q1"), ("x < 0", "x is negative"),
                      ("1905", "nineteen oh five"), ("101", "one oh one"), ("the 1990s", "the nineties"),
                      ("Take every flight once more: new[v] = min(new[v], old[u] + price).",
@@ -1920,7 +1925,8 @@ def test_captions_on_screen(tmp):
              ("Take 12 steps", "Take l2 steps")]
     slips += [("H2O boils at 100", "H2O boils at 100"), ("Use GPT-4o today", "Use GPT-4o today"), ("the l1 norm", "the l1 norm"),
               ("Length l", "Length l")]
-    slips += [("Save 50% now", "Save 5O% now"), ("Is it 10?", "Is it 1O?"), ("from 10-20", "from 1O-2O"), ("x is −3", "x is -3"), ("Use H2O", "Use H20")]
+    slips += [("Save 50% now", "Save 5O% now"), ("Is it 10?", "Is it 1O?"), ("from 10-20", "from 1O-2O"), ("x is −3", "x is -3"), ("Set the offset to -10 seconds.", "Set the offset to-10 seconds"),
+              ("The array is [-3,-2,4] now", "The array is [-3, -2, 4] now"), ("Step 1: 20 items", "Step 1: 20 items"), ("Use H2O", "Use H20")]
     slips += [("the 1st pass", "the lst pass"), ("At 9:41 am", "At 9: 41 am"), ("It has seven nodes", "It has seyen nodes"),
               ("A hundred nodes", "A hundrcd nodes"), ("Each one points to the next node", "Each points to the next node")]
     bad = [c for c, s in slips if not ok_(c, s)]
@@ -1929,7 +1935,8 @@ def test_captions_on_screen(tmp):
              ("It costs eight hundred", "It costs eighteen hundred"),
              ("Round 2 reaches city 1 for 400.", "Round 1 reaches city 2 for 400."),
              ("The window grows from 2 to 4 items", "The window grows from 4 to 2 items"),
-             ("The balance is -5 after the final update", "The balance is 5 after the final update")]
+             ("The balance is -5 after the final update", "The balance is 5 after the final update"),
+             ("Take four steps now", "Take fourth steps now")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))
@@ -1941,6 +1948,9 @@ def test_captions_on_screen(tmp):
     check(share < 0.6, "other text on screen is not the caption")
     check(q.cue_ok(*q.best_caption_read("Wait 7 days", ["Wait days", "7"])[:2]),
           "of two reads as alike, the one that holds the caption's number is taken")
+    check(not q.cue_ok(*q.best_caption_read("It costs 700 now", ["It costs 900 now", "700"])[:2])
+          and not q.cue_ok(*q.best_caption_read("It costs 700 now", ["700", "It costs 900 now"])[:2]),
+          "a label with the right number next to a wrong caption does not make it the caption")
     labels = ["Round 1", "city 0..3", "100", "200", "700", "stops", "k = 1", "LeetCode 787"]
     check(all(q.best_caption_read(c, labels)[0] < 0.6 for c in ("Round 1 reaches city 3 for 700.", "Then the price to city 2 drops to 200.",
                                                                 "The answer is 700 with one stop.")),

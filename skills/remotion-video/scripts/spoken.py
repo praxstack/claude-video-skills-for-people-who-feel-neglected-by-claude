@@ -205,10 +205,11 @@ def spoken(text, lang=None):
     # map<string, int>, vector<int>: a type name before it and nothing straight after ("0<x>y" is two comparisons)
     t = re.sub(r"\b([A-Za-z_]\w*)<([A-Za-z_]\w*(?:,\s*[A-Za-z_]\w*)*)>(s\b)?(?!\w)",       # vector<int>s
                lambda m: m.group(1) + " of " + re.sub(r",\s*", " and ", m.group(2)) + (m.group(3) or ""), t)
-    t = re.sub(r"(?<=[\w)'\"])\s*<>\s*(?=[\w('\"])", " is not equal to ", t)         # SQL's a <> b
+    t = re.sub(r"(?<=[\w)'\"])\s*<>(?!\s*[();])\s*(?=[\w('\"])", " is not equal to ", t)  # SQL a <> b; not List<>()
     # an HTML tag <a>, <video> is its name; after a number it is two comparisons ("0 <mid> y")
-    t = re.sub(r"(?<!\w)(?<!\d\s)<(/?)([A-Za-z][\w-]*)\s*/?>", r"\2", t)
-    if not re.search(r"\b(?:cout|cin|cerr|clog|std|\w*stream)\b", t):  # "cout << x" is a stream, left for the gate
+    t = re.sub(r"(?<!\w)<(/?)([A-Za-z][\w-]*)\s*/?>", lambda m: m.group(2) if not re.search(r"\d\s$", t[:m.start()])
+               or m.group(2).lower() in HTML_TAGS else m.group(), t)
+    if not re.search(r"\b(?:cout|cin|cerr|clog|\w+stream)\s*(?:<<|>>)", t):  # "cout << x" is a stream, left for the gate
         t = t.replace("<<", " shifted left by ").replace(">>", " shifted right by ")
     t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
     t = re.sub(r"\bis\s*(?:>=|≥)", "is at least", t)
@@ -308,6 +309,9 @@ SMALL_NUMBER = {code: {w: str(n) for n, w in enumerate(names.split()) if w != "-
     ("it", "zero - due tre quattro cinque sei sette otto nove dieci"),
     ("pt", "zero - dois três quatro cinco seis sete oito nove dez"))}
 SMALL_NUMBER["pt"]["duas"] = "2"
+HTML_TAGS = set("a abbr article aside audio b body br button canvas code div em footer form h1 h2 h3 h4 h5 h6 head "
+                "header hr html i iframe img input label li link main meta nav ol option p pre script section select "
+                "small span strong style sub sup svg table tbody td template textarea th thead title tr u ul video".split())
 MARK = "ŉ"  # a letter no English text has, tagging words made from digits (they are numbers, whatever they spell)
 
 
@@ -354,7 +358,7 @@ def tokens(text, lang=None):
         else:
             code = str(lang).lower().split("-")[0]
             if w in SMALL_NUMBER.get(code, {}):  # "dos" heard for a written 2 is the same number
-                w, num = SMALL_NUMBER[code][w], True
+                w = SMALL_NUMBER[code][w]  # a number only when the other side wrote the digit (it is marked)
             num = num or w in KEY_WORDS.get(code, ())
         out.append([w, num])
     if eng:  # "point", "over", "one" are numbers when a number stands next to them
@@ -578,13 +582,21 @@ def _lone(xs, ys):
 def _joined(xs, ys):
     """Whether numbers written apart on one side ("9:41", "80/20") are the other side's numbers read together."""
     import itertools
-    # one side is a single number in pieces on the other: "1 red and 23 blue" against "12 red and 3 blue" is not
-    if not xs or not ys or len(xs) > 4 or len(ys) > 4 or min(len(xs), len(ys)) != 1:
+    if not xs or not ys or len(xs) > 4 or len(ys) > 4 or len(xs) == len(ys):
         return False
+    a, b = (xs, ys) if len(xs) > len(ys) else (ys, xs)
     digits = lambda v: {str(int(x)) for x in v if x == int(x)}  # noqa: E731
-    left = {"".join(p) for p in itertools.product(*[digits(v) for v in xs])}
-    right = {"".join(p) for p in itertools.product(*[digits(v) for v in ys])}
-    return bool(left & right)
+
+    # the side with more pieces splits, in order, into runs that each read as the other side's next number: 9|41
+    # and 10|15 for "nine forty one and ten fifteen"; "1 red and 23 blue" has no such split against "12 and 3"
+    def fit(i, k):
+        if k == len(b):
+            return i == len(a)
+        for j in range(i + 1, len(a) - (len(b) - k - 1) + 1):
+            if {"".join(p) for p in itertools.product(*[digits(v) for v in a[i:j]])} & digits(b[k]) and fit(j, k + 1):
+                return True
+        return False
+    return fit(0, 0)
 
 
 def contradiction(cap, say, lang=None):
@@ -600,7 +612,7 @@ def contradiction(cap, say, lang=None):
         if (one in a) != (one in b):
             (mine if one in a else theirs).add(one)
     for x, y in OPPOSITE:
-        if (x in a and y in b and x not in b) or (y in a and x in b and y not in b):
+        if ((x in a and y in b) or (y in a and x in b)) and not (a & b & {x, y}):  # "true or false" holds both
             mine |= a & {x, y}
             theirs |= b & {x, y}
     na, nb = numbers(cap, lang), numbers(say, lang)

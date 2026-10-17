@@ -249,7 +249,7 @@ def fold_digits(text, ocr=False):
     if ocr:
         text = re.sub(r"(?<![^\W\d_])[l|](?![^\W\d_])", "1", text)
         text = re.sub(r"(?<![^\W\d_])[lI|](?=st\b)", "1", text)  # "lst" or "Ist" is 1st
-        text = re.sub(r"(?<=\d):\s+(?=\d\d\b)", ":", text)  # "9: 41" is 9:41
+    text = re.sub(r"(?<=\d):\s+(?=\d\d\b)", ":", text)  # "9: 41" is 9:41, on both sides alike
     return re.sub(r"[\dlI|Oo.,:]+", lambda m: m.group().translate(LOOK_ALIKE) if re.search(r"\d", m.group())
                   else m.group(), text)
 
@@ -259,8 +259,19 @@ def caption_numbers(text, ocr=False):
     digit are read back the same way on both sides ("1O" is 10, "70O" 700, "l2" 12, "5O%" 50, and "GPT-4o" or
     "H2O" fold alike in the cue and on screen); on screen a lone l or | is 1 ("Step l")."""
     text = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", fold_digits(text, ocr).replace("−", "-").replace("–", "-"))  # 1,000
-    # a sign is part of the number ("-5" is not 5); a hyphen after a word or number is not ("GPT-4", "10-20")
-    return re.findall(r"(?:(?<![\w)\].,:-])-)?\d+(?:[.:]\d+)*", text)
+    # a sign is part of the number ("-5" is not 5); a hyphen after a word or number is not ("GPT-4", "10-20"). On
+    # screen OCR runs words together ("to-10", "is-5"), so a minus stuck to a letter or comma there may be either:
+    # "~5" stands for 5 or -5
+    out = []
+    for m in re.finditer(r"(-?)(\d+(?:[.:]\d+)*)", text):
+        before = text[:m.start()][-1:]
+        if not m.group(1) or re.match(r"[\d.:)\]]", before):
+            out.append(m.group(2))                          # no sign, or a hyphen after a number ("10-20")
+        elif re.match(r"[^\W\d_]", before) or (ocr and before == ","):
+            out.append(("~" if ocr else "") + m.group(2))   # after a word ("GPT-4"); on screen "to-10" may be -10
+        else:
+            out.append("-" + m.group(2))
+    return out
 
 
 def cue_ok(share, missing, cue=None):
@@ -277,7 +288,7 @@ def caption_seen(cue, seen):
     Separately, every number the cue shows must be on screen as that number (caption_numbers): 700 for 900, 10 for
     1 or 2024 for 2 is the wrong caption, listed as "#900"."""
     import difflib
-    from spoken import SCALE_VALUE, UNIT_VALUE, words
+    from spoken import ORDINAL_VALUE, SCALE_VALUE, UNIT_VALUE, words
     # a number the cue spells out ("eight hundred") must be read as that number: "eighteen hundred" is not it, though
     # an OCR slip ("seyen") still is. "one" counts as a number only next to another number ("one hundred", "one 1"),
     # not in "each one"
@@ -289,7 +300,7 @@ def caption_seen(cue, seen):
     def match(w, h):
         if w == h:
             return True
-        if len(w) < 4 or (w in spelt and num(h)):
+        if len(w) < 4 or (w in spelt and (num(h) or h in ORDINAL_VALUE or re.fullmatch(r"\w+(?:th|teen|ty)", h))):
             return False
         if w in h:  # run together ("cheapestflights"), but "invalid" is not "valid" and "unsorted" is not "sorted"
             k = h.find(w)
@@ -315,7 +326,7 @@ def caption_seen(cue, seen):
     # 2" is the wrong caption
     shown, at, lost = caption_numbers(seen, ocr=True), 0, []
     for n in caption_numbers(cue):
-        j = next((j for j in range(at, len(shown)) if shown[j] == n), None)
+        j = next((j for j in range(at, len(shown)) if shown[j] == n or shown[j] == "~" + n.lstrip("-")), None)
         if j is None:
             lost.append(n)
         else:
@@ -327,18 +338,23 @@ def best_caption_read(cue, boxes):
     """(share, missing, text) for the run of up to four neighbouring OCR lines, top to bottom, that reads most like
     the cue. A caption is one or two lines, which OCR may split at a highlighted word or around a small label;
     judging it against a short run keeps the scene's labels elsewhere from adding up to it."""
-    best, rank = (0.0, words_of(cue), ""), (False, -1.0)
+    best, rank = (0.0, words_of(cue), ""), (-1.0, False)
     for n in (1, 2, 3, 4):
         for k in range(0, max(0, len(boxes) - n + 1)):
             text = " ".join(boxes[k:k + n])
             share, missing = caption_seen(cue, text)
+            if n > 1:  # a neighbouring label adds no number the cue lacks: "It costs 900 now" + "700" is not "700"
+                extra = ({x.lstrip("~-") for x in caption_numbers(text, ocr=True)}
+                         - {x.lstrip("-") for x in caption_numbers(cue)})
+                missing = missing + ["#+" + x for x in sorted(extra)]
             # a run of three or four pieces counts only when it is mostly the caption (a split caption, perhaps
             # with one small label inside), not a row of labels that happen to share some words with it
             if n > 2 and (len(words_of(cue)) - len(missing)) < 0.7 * len(words_of(text)):
                 continue
-            # a read that passes beats one that does not (the full window has the number), then the higher share wins
-            if (cue_ok(share, missing), share) > rank:
-                best, rank = (share, missing, text), (cue_ok(share, missing), share)
+            # the higher share wins; on a tie a read that passes (the window that holds the number) does. A label
+            # next to a wrong caption does not lift it ("It costs 900 now" + "700" shares no more than the caption)
+            if (share, cue_ok(share, missing)) > rank:
+                best, rank = (share, missing, text), (share, cue_ok(share, missing))
     return best
 
 

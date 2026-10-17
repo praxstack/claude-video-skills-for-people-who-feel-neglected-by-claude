@@ -90,7 +90,8 @@ NAMED_BUTTON = re.compile(
     _LEAD_CAP + r"(?:[Cc]lick|[Tt]ap)\s+(?:on\s+)?[A-Z][\w-]*(?=\s*(?:[.!?,;:]|$|\s+(?:button|then|and|to|again|now|or)\b))"
     r"|" + _LEAD_CAP + r"(?:[Pp]ress|[Hh]it|[Ss]elect)\s+(?:on\s+)?[A-Z][\w-]*(?=\s*(?:[.!?;:]|$|\s+button\b))"
     # one lower-case word that ends the sentence is a control too: "Click submit.", "Tap next.", "Press enter."
-    r"|" + _LEAD_CAP + r"(?:[Cc]lick|[Tt]ap|[Pp]ress)\s+(?:on\s+)?[a-z][\w-]*(?=\s*(?:[.!?]|$))")
+    r"|" + _LEAD_CAP + r"(?:[Cc]lick|[Tt]ap|[Pp]ress)\s+(?:on\s+)?(?:enter|submit|next|play|pause|start|stop|send|save|run|"
+    r"go|ok|okay|continue|back|reset|space|escape|delete|done|apply|share|subscribe|here|it|once|twice)(?=\s*(?:[.!?]|$))")
 
 
 def viewer_clicks(text):
