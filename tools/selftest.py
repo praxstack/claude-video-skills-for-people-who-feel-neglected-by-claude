@@ -1578,7 +1578,7 @@ def test_spoken(tmp):
                        ("the width is b - a for a half-open range", "the width is b - a for a half-open range"),
                        ("Part 2 - a quick recap.", "Part 2 — a quick recap."), ("There are 3! ways.", "There are 3 factorial ways."),
                        ("That's 5!, or 120.", "That's 5 factorial, or 120."), ("x=n-1", "x equals n minus 1"),
-                       ("It is 5 - 3 = 2.", "It is 5 minus 3 equals 2."), ("Keep values where 0<x>y", "Keep values where 0xy"),
+                       ("It is 5 - 3 = 2.", "It is 5 minus 3 equals 2."), ("Keep values where 0<x>y", "Keep values where 0 is less than x is greater than y"),
                        ("We raised $2m", "We raised 2 million dollars"), ("I paid $20, not $30.", "I paid 20 dollars, not 30 dollars."),
                        ("due 3/15", "due 3/15"), ("x is ≥ 0", "x is at least 0"), ("-a shows hidden files", "-a shows hidden files"),
                        ("2.5E+6 rows", "2 point five times ten to the 6 rows"), ("So n! grows fast.", "So n factorial grows fast."),

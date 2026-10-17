@@ -205,7 +205,7 @@ def spoken(text, lang=None):
     # map<string, int>, vector<int>: a type name before it and nothing straight after ("0<x>y" is two comparisons)
     t = re.sub(r"\b([A-Za-z_]\w*)<([A-Za-z_]\w*(?:,\s*[A-Za-z_]\w*)*)>(?!\w)",
                lambda m: m.group(1) + " of " + m.group(2).replace(",", " and"), t)
-    t = re.sub(r"<(/?)([A-Za-z][\w-]*)\s*/?>", r"\2", t)                        # an HTML tag <video> is its name
+    t = re.sub(r"(?<!\w)<(/?)([A-Za-z][\w-]+)\s*/?>", r"\2", t)                # an HTML tag <video> is its name
     t = t.replace("<<", " shifted left by ").replace(">>", " shifted right by ")
     t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
     t = re.sub(r"\bis\s*(?:>=|≥)", "is at least", t)
