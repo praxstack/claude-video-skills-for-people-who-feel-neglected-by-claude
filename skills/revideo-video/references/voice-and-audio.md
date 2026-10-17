@@ -52,11 +52,14 @@ s". Two steps now stand between `say` and the viewer:
 - **spoken.py** (run by voice.py on every line, before any engine) spells out what the engines garble: decimals
   and signs ("-0.5" -> "minus zero point five"), comparisons (`>`, `<=`, `≠`), `a[i]` -> "a of i",
   `log2(8)` -> "log base two of 8", `x/y` and `(a + b)/2` -> "over", `->` -> "to", `=` -> "equals", powers,
-  `O(...)` -> "order ...", `$3.50` -> "3 dollars and 50 cents". A spaced dash after an operand (`len - 1`,
-  `t2 - t1`, `x² - 2x`) or in a line with maths in it (`mid = low - high`) is "minus"; before a word like "and"
-  or "is" it is a pause (an em dash). A flag (`ls -l`), I/O, A/B, 24/7 and versions keep their own reading. A
-  line in another language (`meta.lang`) reaches its engine as written. A `/`, `<` or `>` still left after it,
-  or a dash it could not place ("high - low": write "minus", or an em dash), fails the script gate.
+  `O(...)` -> "order ...", `n % 2` -> "n modulo 2", `!visited` -> "not visited", `$3.50` -> "3 dollars and 50
+  cents", `$5M` -> "5 million dollars". It guesses only where it is sure, because a wrong guess is spoken wrong and
+  then heard as said. A spaced dash between two operands (`t2 - t1`, `len - 1`, `dp[i] - dp[j]`) or in a chain of
+  operators (`mid = low - high`) is "minus"; before a word like "and", "which" or "not", or closing such a pause, it
+  is an em dash. `-x` is "minus x" after `=`, `(`, "is", "of" and the like. A line in another language (`meta.lang`)
+  reaches its engine as written. Whatever is still uncertain fails the script gate and asks for words: a `/`, `<`,
+  `>` or `*` left over (`int *p`), a dash it could not place ("Step 1 - sort", "high - low"), a `-g` or `-l` after
+  a word (a sign or a flag).
   `python3 spoken.py "a line"` prints the spoken form and the comparison words.
 - **speechcheck.py** listens: it transcribes every clip in `voice/lines/` with faster-whisper (offline, CPU,
   installed on first use) and compares it word by word with the spoken form, numbers as words, so "0.5" and "zero

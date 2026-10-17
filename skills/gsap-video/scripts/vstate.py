@@ -43,26 +43,11 @@ NATURAL_ENGINES = {"kokoro", "edge-tts", "piper", "elevenlabs", "openai-tts", "a
 ROBOTIC_ENGINES = {"espeak", "espeak-ng", "say", "sapi", "speechsynthesis", "pyttsx3", "festival", "flite"}
 # characters a TTS engine reads badly or not at all and spoken.py does not spell out; write them out in `say`
 # what the engines garble or drop, checked in the spoken form: "/" is read "slash", "<" and ">" are dropped silently
-TTS_HOSTILE = "→←↑↓⇒≤≥≠∞^[]{}|`_≈×÷√∑∈∉∀∃λ·•…/<>"
+TTS_HOSTILE = "→←↑↓⇒≤≥≠∞^[]{}|`_≈×÷√∑∈∉∀∃λ·•…/<>*"
 # a caption is the written form of the sentence the voice says: this share of their words (spoken.words) must agree
 CAP_AGREE = 0.6
-# words that flip a line's meaning: a caption that drops or swaps one ("not valid" for "valid", "greater" for "less")
-# says the opposite of the voice however similar the rest is. Numbers are left to CAP_AGREE: a caption writes 787
-# where the voice says "seven eighty seven", and both are right
-# Words are compared by what they mean: "never" and "do not" are both a negation, "below" and "less" both less.
-FLIP_CLASS = {**{w: "not" for w in ("not", "no", "never", "none", "nothing", "nobody", "neither", "nor")},
-              **{w: "less" for w in ("less", "below", "fewer", "under", "smaller", "lower")},
-              **{w: "greater" for w in ("greater", "above", "more", "bigger", "larger", "higher")},
-              "least": "least", "most": "most", "minus": "minus", "negative": "minus", "plus": "plus", "positive": "plus"}
-# a caption contradicts its voice when one side has a 'not' the other lacks, or the two sides take opposite ends of
-# a pair ("greater" against "less"); a caption that leaves a comparison out ("min" for "the smaller of") is an
-# omission the agreement ratio judges, not a contradiction
-FLIP_PAIRS = (("less", "greater"), ("least", "most"), ("minus", "plus"))
-# the digits a caption and its voice write ("700" vs "900"): a number swapped on both sides is a contradiction, while
-# one side spelling a number out its own way ("787" vs "seven eighty seven", "1080p" vs "ten eighty") is not
-DIGIT_WORDS = {"zero", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
-               "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty",
-               "forty", "fifty", "sixty", "seventy", "eighty", "ninety"}
+# a caption must not contradict its voice: a dropped "not", "greater" for "less", "at most" for "more than", another
+# number (spoken.contradiction). Numbers are compared by value, so 787 and "seven eighty seven" agree
 
 # A film cannot be clicked. Narration written for an interactive page ("Try it with the slider") was reused in a film,
 # so the viewer was told to do something they cannot. These match the wording only where it is addressed to the
@@ -77,14 +62,15 @@ _UI = (r"(?:slider|button|handle|knob|toggle|switch|checkbox|check\s+box|dropdow
        r"scrollbar|text\s*box|input\s+field|cursor|mouse|screen)s?")
 _DET = r"(?:the|this|that|these|those|a|an|any|each|every|your|one\s+of\s+the)\s+(?:[\w-]+\s+){0,2}"
 _AT = r"(?:on\s+|over\s+)?(?:the|this|that|these|those|it|them|a|an|each|every|any|here|anywhere|there)\b"
-_ACT = (rf"(?:(?:click|tap|double-click)\s+{_AT}|(?:hover|mouse)\s+(?:over|on)\b"
+_ACT = (rf"(?:(?:(?:double|right|left)-?)?(?:click|tap)\s+{_AT}|(?:hover|mouse)\s+(?:over|on)\b"
         rf"|(?:drag|press|hit|select|toggle|tick|untick|check|uncheck|grab)\s+(?:on\s+)?{_DET}{_UI}\b"
         r"|press\s+(?:play|pause|enter|return|space(?:bar)?|escape)\b|press\s+any\s+key\s+to\b"
-        r"|(?:click|tap)(?=\s*(?:[.!?]|$|to\b|and\b|here\b))|scroll\s+(?:down|up|back\s+up)\b"
+        r"|press\s+(?:ctrl|cmd|command|alt|option|shift)\b"
+        r"|(?:(?:double|right|left)-?)?(?:click|tap)(?=\s*(?:[.!?]|$|to\b|and\b|here\b))|scroll\s+(?:down|up|back\s+up)\b"
         r"|try\s+(?:clicking|tapping|dragging|scrolling|hovering|toggling|sliding|pressing)\b"
         r"|type\s+(?:in|into)\b)")
 # what the viewer is told they can do: here any object counts ("you can drag the point")
-_YOUR_ACT = rf"(?:{_ACT}|(?:drag|press|tap)\s+{_DET}[\w-]+)"
+_YOUR_ACT = rf"(?:{_ACT}|drag\s+{_DET}[\w-]+)"
 _LEAD = (r"(?:(?:now|so|okay|ok|go\s+ahead\s+and|feel\s+free\s+to|just|please|first|then|next|and|here|again|also|"
          r"simply)[,\s]+)*")
 _SENT = r"(?:^|(?<=[.!?;:,—–(\"“])\s*|\n\s*)"
@@ -97,9 +83,12 @@ VIEWER_CLICKS = re.compile(
     r"(?:[\w-]+\s+)?slider\b",                                             # with the slider
     re.I)
 # a named button, which only a capital letter tells from narration: "Click Run.", "Tap Next", "Press Enter"
-NAMED_BUTTON = re.compile(r"(?:^|[.!?;:,]\s+|\n\s*)(?:(?:[Nn]ow|[Tt]hen|[Ss]o|[Jj]ust|[Nn]ext)\s+)?"
-                          r"(?:[Cc]lick|[Tt]ap|[Pp]ress|[Hh]it|[Ss]elect)\s+(?:on\s+)?[A-Z][\w-]*"
-                          r"(?=\s*(?:[.!?,;:]|$|\s+(?:button|then|and|to|again|now|or)\b))")
+# Click and Tap name a button before "and", "to", "then"...; Press, Hit and Select also start prose ("Hit Points and
+# Mana drop", "select Kruskal and compare"), so for them only punctuation, the line's end or "button" may follow
+_LEAD_CAP = r"(?:^|[.!?;:,]\s+|\n\s*)(?:(?:[Nn]ow|[Tt]hen|[Ss]o|[Jj]ust|[Nn]ext)\s+)?"
+NAMED_BUTTON = re.compile(
+    _LEAD_CAP + r"(?:[Cc]lick|[Tt]ap)\s+(?:on\s+)?[A-Z][\w-]*(?=\s*(?:[.!?,;:]|$|\s+(?:button|then|and|to|again|now|or)\b))"
+    r"|" + _LEAD_CAP + r"(?:[Pp]ress|[Hh]it|[Ss]elect)\s+(?:on\s+)?[A-Z][\w-]*(?=\s*(?:[.!?;:]|$|\s+button\b))")
 
 
 def viewer_clicks(text):
@@ -371,19 +360,9 @@ def teaching_lines(g, lines, lang=None):
     event its animation performs, never the same one twice in a row or all film long."""
     import difflib
     sys.path.insert(0, SCRIPTS)
-    from spoken import tokens  # noqa: E402  (ships next to this file; stdlib only)
+    from spoken import tokens, contradiction  # noqa: E402  (ships next to this file; stdlib only)
     words = lambda s: [w for w, _ in tokens(s, lang)]  # noqa: E731
-    def key(s):  # "more"/"less"/"fewer" compare only before "than": "once more" and "one more time" are no comparison
-        ws = words(s)
-        return {FLIP_CLASS[w] for i, w in enumerate(ws) if w in FLIP_CLASS
-                and (w not in ("more", "less", "fewer") or ws[i + 1:i + 2] == ["than"])}
-    nums = lambda s: {w for w, n in tokens(s, lang) if n and w in DIGIT_WORDS}  # noqa: E731
     text = lambda ln, k: ln.get(k) if isinstance(ln.get(k), str) else ""  # noqa: E731
-
-    def flipped(a, b):
-        if ("not" in a) != ("not" in b):
-            return True
-        return any(a & set(pr) and b & set(pr) and a & set(pr) != b & set(pr) for pr in FLIP_PAIRS)
     off, flip = [], []
     for ln in lines:
         cap, say = text(ln, "cap"), text(ln, "say")
@@ -392,11 +371,9 @@ def teaching_lines(g, lines, lang=None):
         r = difflib.SequenceMatcher(a=words(cap), b=words(say), autojunk=False).ratio()
         if r < CAP_AGREE:
             off.append(f"{ln.get('id')} ({r:.2f}): \"{cap[:48]}\" vs \"{say[:48]}\"")
-        elif flipped(key(cap), key(say)) or (nums(cap) - nums(say) and nums(say) - nums(cap)):
-            a_ = (key(cap) - key(say)) | (nums(cap) - nums(say))
-            b_ = (key(say) - key(cap)) | (nums(say) - nums(cap))
-            flip.append(f"{ln.get('id')}: caption has {' '.join(sorted(a_)) or 'nothing'} where the voice says "
-                        f"{' '.join(sorted(b_)) or 'nothing'}")
+        elif (c := contradiction(cap, say, lang)):
+            flip.append(f"{ln.get('id')}: caption has {' '.join(c[0]) or 'nothing'} where the voice says "
+                        f"{' '.join(c[1]) or 'nothing'}")
     g.ok(not off, "every caption is the written form of what the voice says" + (f" ({' | '.join(off[:4])})" if off else ""),
          f"make `cap` the written form of the same sentence (symbols welcome, no extra or missing ideas: a formula on "
          f"screen the voice does not say fails), or `say` the spoken form of the caption; at least {CAP_AGREE:g} of their "
@@ -492,8 +469,10 @@ def gate_script(pr):
             # what the voice is given: spoken.py spells out a[i], 0.5, >, ->, ^2 and the like, so only what it leaves
             sp_ = _spoken(str(ln.get("say", "")), meta.get("lang"))
             chars = sorted({c for c in sp_ if c in TTS_HOSTILE})
-            if re.search(r"\w\s+[-−]\s+\w", sp_):  # spoken.py could not tell minus from a dash ("high - low")
+            if re.search(r"\S\s+[-−]\s+\S", sp_):  # spoken.py could not tell minus from a dash ("high - low")
                 chars.append("' - ' (write 'minus', or an em dash — for a pause)")
+            if re.search(r"(?<![\w-])-[A-Za-z]", sp_):  # "direction -g" or "ls -l": a sign or a flag
+                chars.append("'-x' (write 'minus x', or a flag as 'dash l')")
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
         ch = ln.get("chapter")

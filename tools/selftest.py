@@ -1535,7 +1535,28 @@ def test_spoken(tmp):
                        ("x² - 2x + 1", "x squared minus 2x plus 1"), ("Run ls -l to list.", "Run ls -l to list."),
                        ("2.5%", "2 point five percent"), ("std::vector<int>", "std::vector of int"),
                        ("x => x * 2", "x gives x times 2"), ("p is < 0.05", "p is less than zero point zero five"),
-                       ("I - and only I - can", "I — and only I — can")):
+                       ("I - and only I - can", "I — and only I — can"),
+                       # Codex on 887b01b: modulo, degrees with a unit, unary not
+                       ("if i % 2 == 0", "if i modulo 2 equals 0"), ("i % width", "i modulo width"),
+                       ("about 50 % of people", "about 50 percent of people"), ("10°C today", "10 degrees C today"),
+                       ("If !visited, enqueue it", "If not visited, enqueue it"), ("while (!done)", "while (not done)"),
+                       ("Wow! Great", "Wow! Great"), ("$1", "1 dollar"), ("$0.99", "99 cents"), ("€5", "5 euros"),
+                       ("£2.50", "2 pounds and 50 pence"), ("$1,000", "1,000 dollars"), ("$5M", "5 million dollars"),
+                       # round 4: a dash is minus only between operands or in a chain, a pause before a function
+                       # word or to close one; anything else is left for the script gate
+                       ("Step 1 - sort the array.", "Step 1 - sort the array."),
+                       ("The pointer p - which holds an address - is used.", "The pointer p — which holds an address — is used."),
+                       ("There are 3 - not 4 - steps.", "There are 3 — not 4 — steps."),
+                       ("Quicksort - usually fast - can degrade to O(n²).", "Quicksort — usually fast — can degrade to order n squared."),
+                       ("Then a - ab is what remains.", "Then a - ab is what remains."), ("dp[i] - dp[j]", "dp of i minus dp of j"),
+                       ("(x2 - x1)^2", "(x2 minus x1) squared"), ("count - 2", "count minus 2"),
+                       ("The reflection of x is -x.", "The reflection of x is minus x."),
+                       ("So we step in the direction -g.", "So we step in the direction -g."),
+                       ("$1,000 a month", "1,000 dollars a month"), ("$5.5 million", "5 point five million dollars"),
+                       ("$1,299.99", "1299 dollars and 99 cents"), ("$1.00", "1 dollar"),
+                       ("Declare int *p as a pointer.", "Declare int *p as a pointer."), ("a * b", "a times b"),
+                       ("x is >0", "x is greater than 0"), ("#include <stdio.h>", "include stdio.h"),
+                       ("map<string, int>", "map of string and int")):
         got = sp.spoken(text)
         check(got == want, f"spoken({text!r}) is {want!r}", f"got {got!r}")
     check(sp.words("0.5") == sp.words("zero point five") == sp.words("Zero point five.") == ["zero", "point", "five"],
@@ -1595,7 +1616,8 @@ def test_speechcheck(tmp):
     check(bool(nums), "a dropped 'greater than' is a number error")
     for said, heard in (("x ≤ 5", "x is at least 5"), ("It is not sorted.", "It is sorted."), ("It takes 0.5s", "It takes 0 5s"),
                         ("(a + b)/2", "A plus B slash 2."), ("x over y is the slope", "x of y is the slope"),
-                        ("It doesn't change.", "It does change.")):
+                        ("It doesn't change.", "It does change."), ("The route has one stop.", "The route has stop."),
+                        ("n % 2 is the remainder", "n percent 2 is the remainder")):
         check(bool(sc_.compare(said, heard)[1]), f"{heard!r} for {said!r} is a number error")
     for said, heard in (("I want to see it", "I wanna see it"), ("Each one of these", "Each of these"), ("the key point", "the key thing"),
                         ("move over", "move"), ("a million", "1 million"), ("The 1st element", "The first element"),
@@ -1700,7 +1722,8 @@ def test_teaching_gates(tmp):
                  "Tap any cell to see its sum.", "As you drag the slider, the curve bends.", "Use the slider below.",
                  "Go ahead and click on any city.", "Hit the button.", "Toggle the checkbox.", "Feel free to drag the slider.",
                  "Mouse over a cell.", "To see more, click the node.", "Click Run.", "Tap Next.",
-                 "Click to reveal the answer.", "Click and drag the box.", "Press any key to continue.", "Click."):
+                 "Click to reveal the answer.", "Click and drag the box.", "Press any key to continue.", "Click.",
+                 "Double-click to open.", "Right-click the file.", "Press Ctrl+C to stop."):
         check(v.viewer_clicks(text), f"{text!r} is caught as an instruction to click")
     for text in ("Drag slows the ball down.", "Air drag grows with speed.", "If you drag a box across the floor, friction pushes back.",
                  "The drone hovers above the field.", "The lock clicks shut.", "Brute force would try every route.",
@@ -1715,7 +1738,7 @@ def test_teaching_gates(tmp):
                  "Tap water is safe to drink.", "So, select the smallest edge.",
                  "You can move the pointer one step right.", "You can select the first k items.",
                  "You can grab the max in O(1).", "Hit Points drop to zero.", "Tap Root is a plant.",
-                 "Then Press Release shipped."):
+                 "Then Press Release shipped.", "Hit Points and Mana both drop.", "Next, select Kruskal and compare."):
         check(not v.viewer_clicks(text), f"{text!r} is not an instruction to click", str(v.viewer_clicks(text)))
     walk = [line(0, "Click Settings, then Deploy."), line(1, "Done."), line(2, "Next.")]
     check(failed(script(walk), "nothing asks the viewer to click"), "'Click Settings' (a named button) is caught")
@@ -1732,6 +1755,27 @@ def test_teaching_gates(tmp):
     msg = str([m for st, m, _ in g.items if "garble" in m])
     check(failed(g, "no symbols the voice would garble") and "l0:" in msg and "minus" in msg and "l1:" not in msg,
           "a dash spoken.py cannot read as minus or pause fails the script gate; a prose dash passes", msg)
+    g = script([line(0, "So we step in the direction -g."), line(1, "Declare int *p as a pointer."),
+                line(2, "Step 1 - sort the array.")])
+    msg = str([m for st, m, _ in g.items if "garble" in m])
+    check(all(f"l{i}:" in msg for i in range(3)) and "-x" in msg and "l1: *" in msg,
+          "a sign or flag after a word, a C pointer and an unplaced dash fail the script gate", msg)
+    sp = load("spoken")
+    for cap, say in (("Keep values where x ≥ 5.", "Keep values where x is less than five."), ("x ≤ 5", "x is greater than five"),
+                     ("x > 5", "x is at most five"), ("Keep rows with 5 or less.", "Keep rows with 5 or more."),
+                     ("It is less stable.", "It is more stable."), ("Take the max.", "Take the min."),
+                     ("Values under 10", "Values over 10"), ("x is non-negative", "x is negative"), ("20 rows", "25 rows"),
+                     ("1 million rows", "2 million rows"), ("100 rows", "1000 rows"), ("1,000 rows", "1,000,000 rows"),
+                     ("Wait 1 second.", "Wait 2 seconds."), ("the 2nd element", "the third element")):
+        check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
+    for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
+                     ("None of them change.", "Zero of them change."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
+                     ("It came out in 2010.", "It came out in twenty ten."), ("LeetCode 787", "LeetCode seven eighty seven"),
+                     ("So [0, 1, 100] means a flight.", "So zero, one, one hundred means a flight."),
+                     ("The 1990s", "The nineteen nineties"), ("Each one of these", "Each of these"),
+                     ("Take every flight once more: new[v] = min(new[v], old[u] + price).",
+                      "Take every flight one more time. The new cost of v is the smaller of what it has, and old of u plus price.")):
+        check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
             line(3, "new[v] = min(new[v], old[u] + price)", "new of v is the smaller of new of v and old of u plus price")]
@@ -1820,6 +1864,10 @@ def test_captions_on_screen(tmp):
     got = [(box(400, 600), "second line"), (box(10, 10), "Step 3"), (box(300, 570), "first"), (box(420, 571), "line")]
     check(q.reading_order(got) == ["Step 3", "first", "line", "second line"], "OCR boxes are read top to bottom, left to right",
           str(q.reading_order(got)))
+    alt = os.path.join(tmp, "no-caps-app")
+    os.makedirs(os.path.join(alt, "app"))
+    json.dump({"style": {"captions": False}}, open(os.path.join(alt, "app", "film.json"), "w"))
+    check(bool(q.captions_off(alt, "app")) and not q.captions_off(alt), "the waiver is read from the configured source folder")
     film = os.path.join(tmp, "no-caps")
     os.makedirs(os.path.join(film, "source"))
     check(q.captions_off(film) is None, "a film without source/film.json draws captions")

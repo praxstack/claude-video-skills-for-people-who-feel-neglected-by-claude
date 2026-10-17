@@ -356,14 +356,15 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
     return rows
 
 
-def captions_off(root):
-    """Why this film draws no captions, when it says so itself (motion-video's style.captions: false), else None."""
+def captions_off(root, source="source"):
+    """Why this film draws no captions, when it says so itself (motion-video's style.captions: false in the
+    project's source folder, `source` by default or as `vstate.py set source=..` names it), else None."""
     try:
-        film = json.load(open(os.path.join(root, "source", "film.json"), encoding="utf-8"))
+        film = json.load(open(os.path.join(root, source or "source", "film.json"), encoding="utf-8"))
     except (OSError, ValueError):
         return None
     style = film.get("style") if isinstance(film, dict) else None
-    return "source/film.json sets style.captions to false" if isinstance(style, dict) and style.get("captions") is False else None
+    return f"{source or 'source'}/film.json sets style.captions to false" if isinstance(style, dict) and style.get("captions") is False else None
 
 
 def main():
@@ -442,7 +443,7 @@ def main():
     else:
         check("moving-text", False, "skipped (--skip-moving-text): run the full check before the qa gate")
         checks[-1]["skipped"] = True  # a check that never ran cannot be waived
-    off = captions_off(root)
+    off = captions_off(root, cfg.get("source", "source"))
     if off:
         check("captions-on-screen", True, f"not applicable: {off} (no captions are drawn)")
     elif not a.skip_captions:
