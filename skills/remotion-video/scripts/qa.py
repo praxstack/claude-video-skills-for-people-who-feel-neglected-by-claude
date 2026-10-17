@@ -251,7 +251,9 @@ def ocr_digits(seen):
     """OCR's usual digit slips folded back inside a token that holds a digit: l, I and | for 1, O and o for 0
     ("1O" is 10, "70O" is 700, "l2" is 12), and a lone l or | is 1 ("Step l")."""
     seen = re.sub(r"(?<!\S)[l|](?=[\s:.,]|$)", "1", seen)
-    return re.sub(r"\S*\d\S*", lambda m: m.group().translate(str.maketrans("lI|Oo", "11100")), seen)
+    # only a token made of digits and their look-alikes: H2O, GPT-4o, l2 (the norm) and log2 keep their letters
+    return re.sub(r"(?<![^\s(])[\dlI|Oo.,:]*\d[\dlI|Oo.,:]*(?![^\s)])",
+                  lambda m: m.group().translate(str.maketrans("lI|Oo", "11100")), seen)
 
 
 def cue_ok(share, missing, cue=""):
@@ -267,7 +269,7 @@ def caption_seen(cue, seen):
     number word must be read exactly ("three" is not "there")."""
     import difflib
     from spoken import words
-    want, got = words(cue), words(ocr_digits(seen))
+    want, raw, folded = words(cue), words(seen), words(ocr_digits(seen))
     num = digit_words(cue)
 
     def match(w, h):
@@ -281,15 +283,18 @@ def caption_seen(cue, seen):
         # one OCR slip keeps the first letter ("clty" for "city"); "decrease" for "increase" is another word
         same = lambda c: "l" if c in "il" else c  # noqa: E731  ("Iist" for "list": OCR reads an l as I)
         return same(w[0]) == same(h[:1]) and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ
-    missing, at = [], 0
-    for w in want:
-        j = next((j for j in range(at, len(got)) if match(w, got[j])), None)
-        if j is None:
-            missing.append(w)
-            continue
-        # a run-together word may hold the next words too ("cheapestflights" holds cheapest and flights)
-        at = j if (w != got[j] and w in got[j] and not got[j].endswith(w)) else j + 1
-    return (1.0 - len(missing) / len(want)) if want else 1.0, missing
+    def score(got):
+        missing, at = [], 0
+        for w in want:
+            j = next((j for j in range(at, len(got)) if match(w, got[j])), None)
+            if j is None:
+                missing.append(w)
+                continue
+            # a run-together word may hold the next words too ("cheapestflights" holds cheapest and flights)
+            at = j if (w != got[j] and w in got[j] and not got[j].endswith(w)) else j + 1
+        return (1.0 - len(missing) / len(want)) if want else 1.0, missing
+    # the read as OCR gave it, or with its digit slips folded back ("Step l", "70O"): whichever holds the caption
+    return max(score(raw), score(folded), key=lambda r: (not (num & set(r[1])), r[0]))
 
 
 def best_caption_read(cue, boxes):

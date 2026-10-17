@@ -1577,7 +1577,7 @@ def test_spoken(tmp):
                        ("set lr = 0.01 - small enough", "set lr equals zero point zero one - small enough"),
                        ("the width is b - a for a half-open range", "the width is b - a for a half-open range"),
                        ("Part 2 - a quick recap.", "Part 2 — a quick recap."), ("There are 3! ways.", "There are 3! ways."),
-                       ("Wrap it in an <a> tag.", "Wrap it in an a tag."), ("the vector<int>s", "the vector of ints"), ("x=n-1", "x equals n minus 1"),
+                       ("Wrap it in an <a> tag.", "Wrap it in an a tag."), ("the vector<int>s", "the vector of ints"), ("pair<int,int>", "pair of int and int"), ("x=n-1", "x equals n minus 1"),
                        ("It is 5 - 3 = 2.", "It is 5 minus 3 equals 2."), ("Keep values where 0<x>y", "Keep values where 0 is less than x is greater than y"),
                        ("We raised $2m", "We raised 2 million dollars"), ("I paid $20, not $30.", "I paid 20 dollars, not 30 dollars."),
                        ("due 3/15", "due 3/15"), ("x is ≥ 0", "x is at least 0"), ("-a shows hidden files", "-a shows hidden files"),
@@ -1603,6 +1603,9 @@ def test_spoken(tmp):
           and bool(sp.contradiction("La route est valide", "La route n'est pas valide", "fr-fr"))
           and sp.contradiction("La ruta no es válida", "No, la ruta no es válida", "es") is None
           and sp.contradiction("Il y a deux chemins", "Il n'y a que deux chemins", "fr-fr") is None
+          and sp.contradiction("Un seul chemin", "Il n'y a qu'un chemin", "fr-fr") is None
+          and sp.contradiction("Un nœud au hasard", "Prenez n'importe quel nœud", "fr-fr") is None
+          and bool(sp.contradiction("Le chemin est valide", "Le chemin n'est plus valide", "fr-fr"))
           and sp.contradiction("Es fácil", "Es fácil, ¿no?", "es") is None,
           "a caption that drops the voice's 'not' in Spanish or French contradicts it")
     check(sp.words("It doesn't change.") == sp.words("It does not change.") and sp.words("can't") == sp.words("cannot"),
@@ -1901,8 +1904,10 @@ def test_captions_on_screen(tmp):
     slips = [("Step 1: sort the array", "Step l: sort the array"), ("Round 10 ends the search", "Round 1O ends the search"),
              ("It costs 700 in total", "It costs 70O in total"), ("The bias is 0.5 now", "The bias is O.5 now"),
              ("Pick one of the seven paths", "Pick one of the seyen paths"), ("Take 12 steps", "Take l2 steps")]
+    slips += [("H2O boils at 100", "H2O boils at 100"), ("Use GPT-4o today", "Use GPT-4o today"), ("the l1 norm", "the l1 norm"),
+              ("Length l", "Length l")]
     bad = [c for c, s in slips if not ok_(c, s)]
-    check(not bad, "OCR's l-for-1 and O-for-0 slips in a number, and a slip in a spelt-out number, still count", str(bad))
+    check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))
     share, _ = q.caption_seen("Cheapest flights within k stops.", "Cheapestflights within k stops")
     check(share == 1.0, "words OCR ran together still count")
     share, missing = q.caption_seen("Each flight is from, to, price. And four cities.", "Each flight is from, to, price.")
