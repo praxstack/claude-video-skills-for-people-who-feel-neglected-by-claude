@@ -41,6 +41,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+from spoken import spoken  # noqa: E402  (spoken.py ships next to this file; stdlib only)
 
 SR = 24000
 KOKORO_FILES = {
@@ -375,7 +376,9 @@ def build_timing(script, durs, a):
         out.append({"id": ln["id"], "chapter": ch, "scene": ln.get("scene", f"ch{ch}"),
                     "start": round(t, 3), "voiceAt": round(t + lead, 3), "voiceDur": round(vd, 3),
                     "think": think, "end": round(t + slot, 3), "dur": round(slot, 3),
-                    "cap": ln["cap"], "say": ln["say"], **({"tag": ln["tag"]} if "tag" in ln else {})})
+                    "cap": ln["cap"], "say": ln["say"], **({"tag": ln["tag"]} if "tag" in ln else {}),
+                    # what the engine was given, when spoken.py changed it (the hash of an unchanged film stays put)
+                    **({"spoken": spoken(ln["say"])} if spoken(ln["say"]) != ln["say"] else {})})
         t += slot
         prev_ch = ch
     total = round(t + float(meta.get("outro_tail", a.outro_tail)), 3)
@@ -529,12 +532,14 @@ def main():
     durs, clips, made = {}, {}, {}
     for ln in script["lines"]:
         p = os.path.join(cache, f"{ln['id']}.wav")
+        sp = spoken(ln["say"])  # numbers and symbols spelled out the way a teacher says them (spoken.py)
         keyf = p + ".key"
         robotic_ok = True
         k = read_key(keyf) if os.path.exists(p) else None
         if k is not None:
             robotic_ok = a.allow_robotic or k.get("engine") not in ROBOTIC  # a natural run re-voices robotic clips
-            if k.get("say") == ln["say"] and robotic_ok and (a.only_timing or same_request(k, request)):
+            # a clip voiced before spoken.py existed read `say` as written: reuse it only if that is still the text
+            if k.get("say") == ln["say"] and k.get("spoken", ln["say"]) == sp and robotic_ok and (a.only_timing or same_request(k, request)):
                 x, _ = sf.read(p, dtype="float32")
                 clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
                 engine_used, voice_used, speed_used = k["engine"], k["voice"], k.get("speed", speed)
@@ -546,15 +551,15 @@ def main():
         if eng is None:
             eng, tried = pick_engine(engine_name, voice, speed, a.kokoro_dir, a.allow_robotic, lang)
             log(f"voice: {eng.name} {eng.voice_name} speed {speed}")
-        x = say_line(eng, ln["say"], pause)
+        x = say_line(eng, sp, pause)
         if os.path.lexists(keyf):  # the old record goes first, so a clip cut off mid-write is never paired with it
             os.remove(keyf)
         sf.write(p, x, SR)
         write_key(keyf, {"engine": eng.name, "voice": eng.voice_name, "speed": speed, "lang": lang, "say": ln["say"],
-                         "request": request})
+                         "spoken": sp, "request": request})
         clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
         engine_used, voice_used, speed_used = eng.name, eng.voice_name, speed
-        log(f"  {ln['id']:<14} {durs[ln['id']]:6.2f}s  {ln['say'][:60]}")
+        log(f"  {ln['id']:<14} {durs[ln['id']]:6.2f}s  {sp[:60]}")
 
     # --only-timing takes whatever is cached, so clips left by an interrupted change of voice, speed or pause would
     # make a narration that changes voice or pace between lines (the voice gate compares only engines)

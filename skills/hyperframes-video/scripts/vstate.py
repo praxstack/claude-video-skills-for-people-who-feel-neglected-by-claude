@@ -50,8 +50,9 @@ _HINTS = {
              "For code topics, compile and run the solution and paste the real outputs under Facts.",
     "script": "Write script.json (see references/script-format.md). `cap` is what is shown, `say` is what is spoken. "
               "For DSA: five chapters, think pauses on every intuition question.",
-    "voice": "python3 {S}/voice.py --project . --emit <timing file your source reads>   "
-             "(Kokoro by default; never ship silent, never fall back to a robotic voice without a recorded limit)",
+    "voice": "python3 {S}/voice.py --project . --emit <timing file your source reads>  then  "
+             "python3 {S}/speechcheck.py --project .   (Kokoro by default; never ship silent, never fall back to a "
+             "robotic voice without a recorded limit; every line is listened to before the picture is built)",
     "visuals": "Build the scenes in source/ from the template, render stills for every chapter, LOOK at them, fix, "
                "check text size and contrast with python3 {S}/legibility.py --project . (fix every red box), "
                "then: python3 {S}/vstate.py attest visuals \"<what you checked and fixed>\"",
@@ -492,7 +493,39 @@ def gate_voice(pr):
     g.ok(not short, "no empty voice clips" + (f" ({short[:5]})" if short else ""))
     g.ok(os.path.exists(pr.p("voice", "narration.wav")), "voice/narration.wav exists")
     g.ok(float(t.get("total", 0)) > 5, f"total length {float(t.get('total', 0)):.1f} s")
+    speech_heard(pr, g)
     return g
+
+
+def speech_heard(pr, g):
+    """The voice gate's ears: speechcheck.py transcribed every current clip and each says what its line says.
+    Nobody in the pipeline can hear, so without this a misread number ("0.5" as "zero five") reached the viewer."""
+    sys.path.insert(0, SCRIPTS)
+    import speechcheck as _sc  # noqa: E402  (ships next to this file; heavy imports happen only when it runs)
+    from spoken import spoken as _spoken  # noqa: E402
+    hint = f"python3 {SCRIPTS}/speechcheck.py --project .   (fix each FAIL line's `say`, re-voice, check again)"
+    if any(L.get("kind") == "speech" for L in pr.s.get("limits", [])):
+        g.warn(False, "the voice was not listened to (a speech limit is recorded); a misread number can reach the viewer")
+        return
+    path = pr.p("voice", "speech-check.json")
+    try:
+        rep = json.load(open(path, encoding="utf-8"))
+        rows = {r["id"]: r for r in rep.get("lines", [])}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        g.ok(False, "every line was listened to (voice/speech-check.json)", hint)
+        return
+    stale, bad = [], []
+    for ln in load_script(pr).get("lines", []):
+        if not isinstance(ln, dict):
+            continue
+        clip, r = pr.p("voice", "lines", f"{ln.get('id')}.wav"), rows.get(ln.get("id"))
+        if r is None or not os.path.exists(clip) or r.get("clip") != _sc.sha_file(clip) \
+                or r.get("expected") != _spoken(ln.get("say", "")):
+            stale.append(str(ln.get("id")))
+        elif not r.get("ok"):
+            bad.append(f"{ln['id']}: {'; '.join(r.get('number_errors') or r.get('diff') or [])[:90]}")
+    g.ok(not stale, "every current clip was listened to" + (f" (not yet: {', '.join(stale[:5])})" if stale else ""), hint)
+    g.ok(not bad, "every line says what the script says" + (f" ({' | '.join(bad[:3])})" if bad else ""), hint)
 
 
 def timing_hash(pr):
