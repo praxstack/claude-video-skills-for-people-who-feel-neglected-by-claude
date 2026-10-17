@@ -1303,7 +1303,7 @@ def main():
     lm = sub.add_parser("limit")
     lm.add_argument("what")
     lm.add_argument("--tried", action="append")
-    lm.add_argument("--kind", default="other", help="voice | render | font | network | other")
+    lm.add_argument("--kind", default="other", help="voice | speech | render | font | network | other")
     lm.add_argument("--not-env", action="store_true", help="the limit is a choice, not the environment")
     st = sub.add_parser("set")
     st.add_argument("kv", nargs="+")

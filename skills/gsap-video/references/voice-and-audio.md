@@ -3,6 +3,7 @@
 ## Contents
 - The rule this file exists for
 - The engine ladder
+- Reading numbers right, and listening (spoken.py, speechcheck.py)
 - Kokoro voices
 - Edge voices for the person's laptop
 - Music and effects
@@ -41,6 +42,34 @@ person's environment allows it. If the model download fails, try `curl -L` (voic
 person can reach, copied into `KOKORO_DIR`. voice.py checks both files against SHA-256 values pinned in the script
 and refuses any other build; to use one anyway (your own mirror, a newer release), set `KOKORO_ALLOW_UNPINNED=1`,
 and say so in NOTES.md. Each attempt goes into `--tried`.
+
+## Reading numbers right, and listening (spoken.py, speechcheck.py)
+
+Nobody in the pipeline can hear, so a misread went out unnoticed: Kokoro read "0.5." as "zero. five", dropped ">"
+without a sound ("y > 0.5" came out "y zero point five"), and "1 / (1 + e −s)" became "one slash one plus e minus
+s". Two steps now stand between `say` and the viewer:
+
+- **spoken.py** (run by voice.py on every line, before any engine) spells out what the engines garble: decimals
+  and signs ("-0.5" -> "minus zero point five"), comparisons (`>`, `<=`, `≠`), `a[i]` -> "a of i",
+  `log2(8)` -> "log base two of 8", `x/y` -> "x over y", powers, `O(...)` -> "order ...". Whatever it cannot place is
+  left alone. `python3 spoken.py "a line"` prints the spoken form and the comparison words.
+- **speechcheck.py** listens: it transcribes every clip in `voice/lines/` with faster-whisper (offline, CPU,
+  installed on first use) and compares it word by word with the spoken form, numbers as words, so "0.5" and "zero
+  point five" match. A line fails when a number, sign or comparison word differs, or when more than a quarter of its
+  words do. It writes `voice/speech-check.json`, and the voice gate needs that report to cover the current clips and
+  words: re-run it after any re-voice (`--only id1,id2` re-hears just those).
+
+  ```bash
+  python3 $SKILL/scripts/speechcheck.py --project .
+  ```
+
+  Fix a failing line by spelling the number or symbol out in `say` the way it should sound, re-voice, check again.
+  Only when you listened and the clip is right but whisper keeps mishearing it (a name, a single letter), add
+  `"speech_ok": "<why>"` to that line: it is listed, not failed.
+- If faster-whisper truly cannot install here (no wheel for this Python, pip and the mirrors blocked), record it
+  with two attempts, `vstate.py limit "faster-whisper cannot install" --kind speech --tried "..." --tried "..."`,
+  and listen to the clips with a number in them yourself; the voice gate then warns instead of failing, and the
+  limit goes into NOTES.md.
 
 ## Kokoro voices
 

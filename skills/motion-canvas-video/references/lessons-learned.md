@@ -18,6 +18,7 @@ it is short on purpose.
 | Edits to a page did not show up in a resumed render (old segments reused). | Segments are keyed to the page's files; a change restarts the render. | `capture.mjs` stamp |
 | Re-running the voice step re-timed everything and invalidated a finished render. | Unchanged inputs leave files untouched; gates compare hashes. | `voice.py` `write_if_changed` |
 | A long numpy convolution hung the audio step. | Cumulative-sum smoothing for envelopes. | `music.py`, `mix.py`, `qa.py` |
+| Three course films (Oct 2026): the voice was fine, but the script opened on terms instead of a picture and taught several things at once; "0.5" was read "zero five"; captions were missing, clipped to two lines, or showed formulas the voice did not say; one annotation stroke re-drew itself every 3 s all film; a line said "try it with the slider". | Picture or everyday example first, the term after, one idea per film; captions are the written form of what is said; every line names its own visible event (`show`), never one motion all film; a film cannot be clicked; every clip is listened to. | brief gate (One idea, Picture first); script gate (caption agreement, no click wording, `show`); `spoken.py` + `speechcheck.py` and the voice gate; `qa.py` captions-on-screen |
 | The final message said less than what was delivered, or more. | Report from `vstate.py report`: what passed, the voice used, every limit, every warning. | `deliver` gate; `report` |
 
 ## How to talk about mistakes

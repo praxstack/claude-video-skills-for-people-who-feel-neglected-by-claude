@@ -27,6 +27,13 @@ refuse to deliver anything unchecked. `$SKILL` is this skill's folder.
 6. **Coding problems use the five-part format** (`references/dsa-five-part-format.md`): decode the problem and
    every example, brute force, intuition through timed questions, every approach with time and space, final
    C++ with a dry run. Compile and run the code first.
+7. **Picture first, one idea, captions that say what the voice says.** Each film teaches one idea (the brief's
+   `## One idea`) and opens it on an everyday picture or concrete example before any term (`## Picture first`).
+   Every line's caption is the written form of the sentence spoken, and its `show` names the visible event that
+   line performs, never one motion looping all film. A film cannot be clicked: no "try it with the slider".
+   Three course films that skipped this were hard to follow even with a good voice.
+8. **Listen to the voice.** `speechcheck.py` transcribes every clip and fails a line the voice said differently;
+   "0.5" once went out as "zero five" because nobody heard it. The voice gate needs its report.
 
 ## Pick the tool
 

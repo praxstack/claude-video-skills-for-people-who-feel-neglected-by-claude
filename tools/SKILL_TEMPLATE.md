@@ -54,17 +54,20 @@ names. Finished work is never redone unless its inputs changed; the gates detect
 Ask the person only what you cannot reasonably default (topic, and anything that changes the goal). Default
 the rest and say which defaults you picked. Write `brief.md` with these sections, then `vstate.py advance`:
 
-- **Topic**, **Audience**, **Format** (dsa-5part or general; target length), **Persistent subject** (the one
-  thing every chapter acts on), **Style** (a recipe from quality-bar.md with colours and fonts), **Facts**
-  (for code: the solution, the compile command, the program's real output for every example), **Output**
-  (resolution, fps, where to deliver).
+- **Topic**, **Audience**, **One idea** (the one sentence the film teaches), **Picture first** (the everyday
+  picture or example shown before any term, and the terms it introduces after), **Format** (dsa-5part or
+  general; target length), **Persistent subject** (the one thing every chapter acts on), **Style** (a recipe
+  from quality-bar.md with colours and fonts), **Facts** (for code: the solution, the compile command, the
+  program's real output for every example), **Output** (resolution, fps, where to deliver).
 
 `$SKILL/assets/examples/lc787/brief.md` is a complete example.
 
 ## Phase 2: script
 
 Write `script.json` (`references/script-format.md`): chapters, and per line an `id`, `chapter`, `scene`, `cap`
-(on screen, symbols welcome) and `say` (spoken, words only), `think` pauses after questions, optional `sfx`.
+(the written form of what is said; symbols welcome), `say` (spoken; spoken.py reads numbers and
+symbols right), `show` (the visible event the line's animation performs), `think` pauses after questions,
+optional `sfx`. Picture first, term after; the gate checks captions agree with the voice.
 `vstate.py advance` checks it. Example: `$SKILL/assets/examples/lc787/script.json` (40 lines, ~6 min).
 
 ## Phase 3: voice
@@ -72,6 +75,7 @@ Write `script.json` (`references/script-format.md`): chapters, and per line an `
 ```bash
 {{SETUP_SOURCE}}
 python3 $S/voice.py --project . --emit {{EMIT_PATH}}
+python3 $S/speechcheck.py --project .   # listens to every clip; the voice gate needs its report
 python3 $S/vstate.py advance
 ```
 

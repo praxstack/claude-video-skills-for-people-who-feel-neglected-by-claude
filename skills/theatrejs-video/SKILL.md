@@ -76,6 +76,8 @@ the rest and say which defaults you picked. Write `brief.md` with these sections
 
 - **Topic**
 - **Audience**
+- **One idea**: the one sentence the film teaches.
+- **Picture first**: the everyday picture or example shown before any term, and the terms it introduces after.
 - **Format**: dsa-5part or general, and the target length.
 - **Persistent subject**: the one thing every chapter acts on.
 - **Style**: a recipe from quality-bar.md, with colours and fonts.
@@ -89,8 +91,9 @@ the rest and say which defaults you picked. Write `brief.md` with these sections
 Write `script.json` (`references/script-format.md`). It has chapters, and each line has:
 
 - `id`, `chapter` and `scene`
-- `cap`: shown on screen; symbols are welcome
-- `say`: spoken; words only
+- `cap`: shown on screen, the written form of what is said; symbols are welcome
+- `say`: spoken (spoken.py reads numbers and symbols right)
+- `show`: the visible event the line's animation performs
 - `think`: a pause after a question
 - `sfx`: optional
 
@@ -102,6 +105,7 @@ Write `script.json` (`references/script-format.md`). It has chapters, and each l
 test -d source/src || { mkdir -p source && cp -r $SKILL/assets/template/. source/; }   # first time only
 test -d source/node_modules || (cd source && npm ci --no-audit --no-fund)          # ~2 s, 8 packages
 python3 $S/voice.py --project . --emit source/timing.js
+python3 $S/speechcheck.py --project .   # listens to every clip; the voice gate needs its report
 python3 $S/vstate.py advance
 ```
 
