@@ -473,6 +473,8 @@ def gate_script(pr):
                 chars.append("' - ' (write 'minus', or an em dash — for a pause)")
             if re.search(r"(?<![\w-])-[^\W\d_]", sp_):  # "direction -g", "w -η g" or "ls -l": a sign or a flag
                 chars.append("'-x' (write 'minus x', or a flag as 'dash l')")
+            if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
+                chars.append("'3!' (write '3 factorial', or end the sentence)")
             if re.search(r"(?<![\w-])[a-z]-[a-z](?![\w-])", sp_):  # "n-k": the voice drops the hyphen
                 chars.append("'n-k' (write 'n minus k', 'n to k', or a name as words: 'the x y plane')")
             if re.search(r"[$£€]\d", sp_):  # a price spoken.py could not read ("$1.234")

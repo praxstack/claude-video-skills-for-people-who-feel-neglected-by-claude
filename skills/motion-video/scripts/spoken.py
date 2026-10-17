@@ -197,15 +197,15 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<![\w.])(\d+(?:\.\d+)?)[eE]([-+−]?)(\d+)\b",                     # 1e-3, 2.5E+6
                lambda m: f"{m.group(1)} times ten to the {'minus ' if m.group(2) in '-−' and m.group(2) else ''}"
                f"{m.group(3)}", t)
-    # n!, k!, 5! = 120, "3! ways", "5!, or 120"; "part 2!" (the line's end, or a capital next) is an exclamation
+    # n!, k!, 5! = 120, 5! is 120; "part 2!" ending a sentence is an exclamation; "3! ways" could be either ("Count to
+    # 3! then jump"), so it is left and the script gate asks for words
     t = re.sub(r"(?<![\w!])([a-z])!(?![=\w])", r"\1 factorial", t)
-    t = re.sub(r"(?<![\w!.])(\d+)!(?=\s*(?:=(?!=)|[*/×÷]|is\b|equals\b|over\b|times\b|divided\b)|\s+[a-z]|[,.;:)])",
-               r"\1 factorial", t)
+    t = re.sub(r"(?<![\w!.])(\d+)!(?=\s*(?:=(?!=)|[*/×÷]|is\b|equals\b|over\b|times\b|divided\b))", r"\1 factorial", t)
     t = re.sub(r"#include\s*<([\w./]+)>", r"include \1", t)                     # #include <stdio.h>
     # map<string, int>, vector<int>: a type name before it and nothing straight after ("0<x>y" is two comparisons)
-    t = re.sub(r"\b([A-Za-z_]\w*)<([A-Za-z_]\w*(?:,\s*[A-Za-z_]\w*)*)>(?!\w)",
-               lambda m: m.group(1) + " of " + m.group(2).replace(",", " and"), t)
-    t = re.sub(r"(?<!\w)<(/?)([A-Za-z][\w-]+)\s*/?>", r"\2", t)                # an HTML tag <video> is its name
+    t = re.sub(r"\b([A-Za-z_]\w*)<([A-Za-z_]\w*(?:,\s*[A-Za-z_]\w*)*)>(s\b)?(?!\w)",       # vector<int>s
+               lambda m: m.group(1) + " of " + m.group(2).replace(",", " and") + (m.group(3) or ""), t)
+    t = re.sub(r"(?<!\w)<(/?)([A-Za-z][\w-]*)\s*/?>", r"\2", t)                # an HTML tag <a>, <video> is its name
     t = t.replace("<<", " shifted left by ").replace(">>", " shifted right by ")
     t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
     t = re.sub(r"\bis\s*(?:>=|≥)", "is at least", t)
@@ -362,8 +362,8 @@ def words(text, lang=None):
 # ---- what a caption must keep from its voice: meaning words and number values (the script gate, vstate.py)
 NOT_WORDS = {"not", "no", "never", "neither", "nor", "non", "none", "nothing", "nobody"}
 # the same 'not' in the other languages KEY_WORDS protects ("La ruta no es válida" against "La ruta es válida")
-# (French "ne" alone is not: "il n'y a que deux" means "only two"; a Spanish "¿no?" ending a line is a tag question)
-NOT_BY_LANG = {"es": {"no", "nunca", "ni", "jamás"}, "fr": {"pas", "non", "jamais", "rien", "aucun", "aucune"},
+# (French "ne ... que" is not: "il n'y a que deux" means "only two"; a Spanish "¿no?" ending a line is a tag question)
+NOT_BY_LANG = {"es": {"no", "nunca", "ni", "jamás"}, "fr": {"ne", "n", "pas", "non", "jamais", "rien", "aucun", "aucune"},
                "it": {"non", "mai", "né"}, "pt": {"não", "nunca", "nem"}}
 LT_WORDS = {"less", "below", "fewer", "under", "smaller", "lower", "beneath"}
 GT_WORDS = {"greater", "above", "more", "bigger", "larger", "higher"}
@@ -383,6 +383,8 @@ def meaning(text, lang=None):
         nots = NOT_BY_LANG.get(str(lang).lower().split("-")[0], set())
         ws = words(text, lang)
         ws = ws[:-1] if ws[-1:] == ["no"] and len(ws) > 1 else ws
+        if "que" in ws:
+            ws = [w for w in ws if w not in ("ne", "n")]
         return {"not"} if nots & set(ws) else set()
     ws = words(text, lang)
     out, i = set(), 0

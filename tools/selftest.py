@@ -1576,8 +1576,8 @@ def test_spoken(tmp):
                        ("It has n-1 edges.", "It has n minus 1 edges."), ("f(n)-1", "f(n) minus 1"), ("then x -= 1", "then x minus equals 1"),
                        ("set lr = 0.01 - small enough", "set lr equals zero point zero one - small enough"),
                        ("the width is b - a for a half-open range", "the width is b - a for a half-open range"),
-                       ("Part 2 - a quick recap.", "Part 2 — a quick recap."), ("There are 3! ways.", "There are 3 factorial ways."),
-                       ("That's 5!, or 120.", "That's 5 factorial, or 120."), ("x=n-1", "x equals n minus 1"),
+                       ("Part 2 - a quick recap.", "Part 2 — a quick recap."), ("There are 3! ways.", "There are 3! ways."),
+                       ("Wrap it in an <a> tag.", "Wrap it in an a tag."), ("the vector<int>s", "the vector of ints"), ("x=n-1", "x equals n minus 1"),
                        ("It is 5 - 3 = 2.", "It is 5 minus 3 equals 2."), ("Keep values where 0<x>y", "Keep values where 0 is less than x is greater than y"),
                        ("We raised $2m", "We raised 2 million dollars"), ("I paid $20, not $30.", "I paid 20 dollars, not 30 dollars."),
                        ("due 3/15", "due 3/15"), ("x is ≥ 0", "x is at least 0"), ("-a shows hidden files", "-a shows hidden files"),
@@ -1797,9 +1797,10 @@ def test_teaching_gates(tmp):
     g = script([line(0, "So we step in the direction -g."), line(1, "Declare int *p as a pointer."),
                 line(2, "Step 1 - sort the array."), line(3, "Update the weights: w -η g."), line(4, "It costs $1.234."), line(5, "Mask it: a&b.")])
     msg = str([m for st, m, _ in g.items if "garble" in m])
-    g = script([line(0, "Choose n-k of them."), line(1, "Pass max-depth=3 to it."), line(2, "Plan B! Part 2!")])
+    g = script([line(0, "Choose n-k of them."), line(1, "Pass max-depth=3 to it."), line(2, "Plan B! Part 2!"),
+                line(3, "Count to 3! then jump.")])
     msg2 = str([m for st, m, _ in g.items if "garble" in m])
-    check(all(f"l{i}:" in msg for i in range(6)) and "l0:" in msg2 and "l1:" in msg2 and "l2:" not in msg2 and "-x" in msg and "l1: *" in msg,
+    check(all(f"l{i}:" in msg for i in range(6)) and all(f"l{i}:" in msg2 for i in (0, 1, 3)) and "l2:" not in msg2 and "-x" in msg and "l1: *" in msg,
           "a sign or flag after a word, a C pointer, an unplaced dash, a bare & and n-k fail the script gate", msg + msg2)
     sp = load("spoken")
     for cap, say in (("Keep values where x ≥ 5.", "Keep values where x is less than five."), ("x ≤ 5", "x is greater than five"),
@@ -1893,11 +1894,15 @@ def test_captions_on_screen(tmp):
     share, missing = q.caption_seen("Round 1 reaches city 3 for 700.", "Round 1 reaches clty 3 for 700")
     check(share == 1.0 and not missing, "a caption read with one OCR slip (clty for city) is on screen", str(missing))
     check(q.caption_seen("Sort the list.", "Sort the Iist.")[0] == 1.0, "an l read as I by the OCR still counts")
-    check(not q.cue_ok(*q.caption_seen("The final cost is 900 after relaxing every edge",
-                                       "The final cost is 700 after relaxing every edge"))
-          and not q.cue_ok(*q.caption_seen("Take three steps along the edge.", "Take there steps along the edge."))
-          and q.cue_ok(*q.caption_seen("Round 1 reaches city 3 for 700.", "Round 1 reaches clty 3 for 700")),
+    ok_ = lambda cue, seen: q.cue_ok(*q.caption_seen(cue, seen), cue)  # noqa: E731
+    check(not ok_("The final cost is 900 after relaxing every edge", "The final cost is 700 after relaxing every edge")
+          and ok_("Round 1 reaches city 3 for 700.", "Round 1 reaches clty 3 for 700"),
           "a caption on screen with a wrong number is not the caption")
+    slips = [("Step 1: sort the array", "Step l: sort the array"), ("Round 10 ends the search", "Round 1O ends the search"),
+             ("It costs 700 in total", "It costs 70O in total"), ("The bias is 0.5 now", "The bias is O.5 now"),
+             ("Pick one of the seven paths", "Pick one of the seyen paths"), ("Take 12 steps", "Take l2 steps")]
+    bad = [c for c, s in slips if not ok_(c, s)]
+    check(not bad, "OCR's l-for-1 and O-for-0 slips in a number, and a slip in a spelt-out number, still count", str(bad))
     share, _ = q.caption_seen("Cheapest flights within k stops.", "Cheapestflights within k stops")
     check(share == 1.0, "words OCR ran together still count")
     share, missing = q.caption_seen("Each flight is from, to, price. And four cities.", "Each flight is from, to, price.")

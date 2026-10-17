@@ -240,16 +240,23 @@ CAPTION_FUZZ = 0.75   # a word OCR slipped on still counts when it reads this al
 CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
 
 
-def number_words():
-    """The words a number is spoken as: on screen each must be read exactly (700 for 900 is the wrong caption)."""
-    from spoken import SCALE_VALUE, UNIT_VALUE
-    return set(UNIT_VALUE) | set(SCALE_VALUE) | {"point"}
+def digit_words(cue):
+    """The words a cue's digits are spoken as ("700" -> seven, hundred): on screen each must be read exactly (700
+    for 900 is the wrong caption). Numbers written as words ("one of them", "key point") are ordinary words."""
+    from spoken import words
+    return set(words(" ".join(re.findall(r"\d[\d.,:]*\d|\d", cue))))
 
 
-def cue_ok(share, missing):
-    """A cue is on screen when CAPTION_SHARE of its words are read and none of its numbers is missing."""
-    num = number_words()
-    return share >= CAPTION_SHARE and not any(w in num for w in missing)
+def ocr_digits(seen):
+    """OCR's usual digit slips folded back inside a token that holds a digit: l, I and | for 1, O and o for 0
+    ("1O" is 10, "70O" is 700, "l2" is 12), and a lone l or | is 1 ("Step l")."""
+    seen = re.sub(r"(?<!\S)[l|](?=[\s:.,]|$)", "1", seen)
+    return re.sub(r"\S*\d\S*", lambda m: m.group().translate(str.maketrans("lI|Oo", "11100")), seen)
+
+
+def cue_ok(share, missing, cue=""):
+    """A cue is on screen when CAPTION_SHARE of its words are read and none of its digits' words is missing."""
+    return share >= CAPTION_SHARE and not (digit_words(cue) & set(missing))
 
 
 def caption_seen(cue, seen):
@@ -260,8 +267,8 @@ def caption_seen(cue, seen):
     number word must be read exactly ("three" is not "there")."""
     import difflib
     from spoken import words
-    want, got = words(cue), words(seen)
-    num = number_words()
+    want, got = words(cue), words(ocr_digits(seen))
+    num = digit_words(cue)
 
     def match(w, h):
         if w == h:
@@ -361,16 +368,16 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
                 at = max(0.0, min(at, last))
             boxes = read(at, k)
             share, missing, seen = best_caption_read(text, boxes)
-            if not cue_ok(share, missing) and b - a > 0.6:  # a fade or a late swap at the end: look once more, mid-cue
+            if not cue_ok(share, missing, text) and b - a > 0.6:  # a fade or a late swap at the end: look once more, mid-cue
                 mid = (a + b) / 2 if last is None else min((a + b) / 2, last)
                 boxes2 = read(mid, f"{k}m")
                 share2, missing2, seen2 = best_caption_read(text, boxes2)
-                if (cue_ok(share2, missing2), share2) > (cue_ok(share, missing), share):
+                if (cue_ok(share2, missing2, text), share2) > (cue_ok(share, missing, text), share):
                     at, boxes, share, missing, seen = mid, boxes2, share2, missing2, seen2
             rows.append({"start": round(a, 3), "end": round(b, 3), "at": round(at, 3), "text": text,
                          "share": round(share, 2), "missing": missing,
                          "read": (" | ".join(boxes) if boxes else "(no frame could be read here)")[:400],
-                         "ok": cue_ok(share, missing)})
+                         "ok": cue_ok(share, missing, text)})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if qa_dir:
