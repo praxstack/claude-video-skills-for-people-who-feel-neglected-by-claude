@@ -1575,7 +1575,10 @@ def test_spoken(tmp):
                        ("pass max-depth=3", "pass max - depth equals 3"), ("GPT-4+tools", "GPT - 4 plus tools"),
                        ("It has n-1 edges.", "It has n minus 1 edges."), ("f(n)-1", "f(n) minus 1"), ("then x -= 1", "then x minus equals 1"),
                        ("set lr = 0.01 - small enough", "set lr equals zero point zero one - small enough"),
-                       ("the width is b - a for a half-open range", "the width is b minus a for a half-open range"),
+                       ("the width is b - a for a half-open range", "the width is b - a for a half-open range"),
+                       ("Part 2 - a quick recap.", "Part 2 — a quick recap."), ("There are 3! ways.", "There are 3 factorial ways."),
+                       ("That's 5!, or 120.", "That's 5 factorial, or 120."), ("x=n-1", "x equals n minus 1"),
+                       ("It is 5 - 3 = 2.", "It is 5 minus 3 equals 2."), ("Keep values where 0<x>y", "Keep values where 0xy"),
                        ("We raised $2m", "We raised 2 million dollars"), ("I paid $20, not $30.", "I paid 20 dollars, not 30 dollars."),
                        ("due 3/15", "due 3/15"), ("x is ≥ 0", "x is at least 0"), ("-a shows hidden files", "-a shows hidden files"),
                        ("2.5E+6 rows", "2 point five times ten to the 6 rows"), ("So n! grows fast.", "So n factorial grows fast."),
@@ -1592,12 +1595,15 @@ def test_spoken(tmp):
     check(sp.words("The 1st element") == sp.words("The first element") and sp.words("a million") == sp.words("1 million")
           and sp.words("2.5 times") == ["two", "point", "five", "times"], "ordinals, 'a million' and written decimals compare as said")
     check(sp.spoken("La media es 0.5", "es") == "La media es 0.5", "a line in another language reaches its engine as written")
+    check(("divided", True) in sp.tokens("take a divided by b"), "a dropped 'divided by' is a number error")
     sc_ = load("speechcheck")
     check(bool(sc_.compare("El valor no es mayor que el límite de la tabla", "El valor es mayor que el límite de la tabla", "es")[1]),
           "a dropped 'no' in a Spanish line is a meaning error, not a plain word slip")
     check(bool(sp.contradiction("La ruta es válida", "La ruta no es válida", "es"))
           and bool(sp.contradiction("La route est valide", "La route n'est pas valide", "fr-fr"))
-          and sp.contradiction("La ruta no es válida", "No, la ruta no es válida", "es") is None,
+          and sp.contradiction("La ruta no es válida", "No, la ruta no es válida", "es") is None
+          and sp.contradiction("Il y a deux chemins", "Il n'y a que deux chemins", "fr-fr") is None
+          and sp.contradiction("Es fácil", "Es fácil, ¿no?", "es") is None,
           "a caption that drops the voice's 'not' in Spanish or French contradicts it")
     check(sp.words("It doesn't change.") == sp.words("It does not change.") and sp.words("can't") == sp.words("cannot"),
           "contractions compare as their long form")
@@ -1803,7 +1809,8 @@ def test_teaching_gates(tmp):
                      ("1 million rows", "2 million rows"), ("100 rows", "1000 rows"), ("1,000 rows", "1,000,000 rows"),
                      ("Wait 1 second.", "Wait 2 seconds."), ("the 2nd element", "the third element"),
                      ("left = 2i + 1", "left is two i plus two"), ("Return -1", "Return one"), ("y = -x", "y equals x"),
-                     ("Over 10 rows", "Under ten rows"), ("None of them change.", "All of them change.")):
+                     ("Over 10 rows", "Under ten rows"), ("None of them change.", "All of them change."),
+                     ("The gradient is positive.", "The gradient is negative.")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
@@ -1886,6 +1893,11 @@ def test_captions_on_screen(tmp):
     share, missing = q.caption_seen("Round 1 reaches city 3 for 700.", "Round 1 reaches clty 3 for 700")
     check(share == 1.0 and not missing, "a caption read with one OCR slip (clty for city) is on screen", str(missing))
     check(q.caption_seen("Sort the list.", "Sort the Iist.")[0] == 1.0, "an l read as I by the OCR still counts")
+    check(not q.cue_ok(*q.caption_seen("The final cost is 900 after relaxing every edge",
+                                       "The final cost is 700 after relaxing every edge"))
+          and not q.cue_ok(*q.caption_seen("Take three steps along the edge.", "Take there steps along the edge."))
+          and q.cue_ok(*q.caption_seen("Round 1 reaches city 3 for 700.", "Round 1 reaches clty 3 for 700")),
+          "a caption on screen with a wrong number is not the caption")
     share, _ = q.caption_seen("Cheapest flights within k stops.", "Cheapestflights within k stops")
     check(share == 1.0, "words OCR ran together still count")
     share, missing = q.caption_seen("Each flight is from, to, price. And four cities.", "Each flight is from, to, price.")

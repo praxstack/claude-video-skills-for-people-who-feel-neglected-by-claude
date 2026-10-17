@@ -240,19 +240,33 @@ CAPTION_FUZZ = 0.75   # a word OCR slipped on still counts when it reads this al
 CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
 
 
+def number_words():
+    """The words a number is spoken as: on screen each must be read exactly (700 for 900 is the wrong caption)."""
+    from spoken import SCALE_VALUE, UNIT_VALUE
+    return set(UNIT_VALUE) | set(SCALE_VALUE) | {"point"}
+
+
+def cue_ok(share, missing):
+    """A cue is on screen when CAPTION_SHARE of its words are read and none of its numbers is missing."""
+    num = number_words()
+    return share >= CAPTION_SHARE and not any(w in num for w in missing)
+
+
 def caption_seen(cue, seen):
     """(share of the cue's words found in the OCR text `seen`, the words not found). Words are compared in
     spoken.words form (numbers as words, punctuation gone) and in order, each on-screen word used once: a label
     elsewhere in the frame that shares a few words with the cue does not stand in for it. A word of 4 letters or more
-    may carry one OCR slip (a ratio of CAPTION_FUZZ) or sit inside a word OCR ran together ("cheapestflights")."""
+    may carry one OCR slip (a ratio of CAPTION_FUZZ) or sit inside a word OCR ran together ("cheapestflights"); a
+    number word must be read exactly ("three" is not "there")."""
     import difflib
     from spoken import words
     want, got = words(cue), words(seen)
+    num = number_words()
 
     def match(w, h):
         if w == h:
             return True
-        if len(w) < 4:
+        if len(w) < 4 or w in num:
             return False
         if w in h:  # run together ("cheapestflights"), but "invalid" is not "valid" and "unsorted" is not "sorted"
             k = h.find(w)
@@ -347,16 +361,16 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
                 at = max(0.0, min(at, last))
             boxes = read(at, k)
             share, missing, seen = best_caption_read(text, boxes)
-            if share < CAPTION_SHARE and b - a > 0.6:  # a fade or a late swap at the end: look once more, mid-cue
+            if not cue_ok(share, missing) and b - a > 0.6:  # a fade or a late swap at the end: look once more, mid-cue
                 mid = (a + b) / 2 if last is None else min((a + b) / 2, last)
                 boxes2 = read(mid, f"{k}m")
                 share2, missing2, seen2 = best_caption_read(text, boxes2)
-                if share2 > share:
+                if (cue_ok(share2, missing2), share2) > (cue_ok(share, missing), share):
                     at, boxes, share, missing, seen = mid, boxes2, share2, missing2, seen2
             rows.append({"start": round(a, 3), "end": round(b, 3), "at": round(at, 3), "text": text,
                          "share": round(share, 2), "missing": missing,
                          "read": (" | ".join(boxes) if boxes else "(no frame could be read here)")[:400],
-                         "ok": share >= CAPTION_SHARE})
+                         "ok": cue_ok(share, missing)})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if qa_dir:

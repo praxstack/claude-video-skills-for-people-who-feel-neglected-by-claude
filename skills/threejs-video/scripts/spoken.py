@@ -138,12 +138,16 @@ def dash(m):
     word = re.sub(r"\W", "", right).lower()
     if word in PROSE_NEXT and len(word) > 1:
         return " — "
+    if word == "a" and nxt and not OPERATOR.match(nxt):  # "Part 2 - a quick recap"; "n - a power of two" is left
+        return m.group(0) if atom(left) else " — "
     term = lambda w: atom(w) or number(w) or bool(re.fullmatch(r"\d+[a-z]", w.rstrip(",.;:)]")))  # noqa: E731
     lead = len(before) > 1 and OPERATOR.match(before[-2])
     if atom(left) and term(right) and not (left == "a" and not lead):
         return " minus "
     if number(left) and atom(right):
         return " minus "
+    if number(left) and number(right) and nxt and OPERATOR.match(nxt) and not lead:
+        return " minus "                                                     # 5 - 3 = 2 ("x = 18 - 25" is left)
     name = lambda w: bool(re.fullmatch(r"\(*[a-z_]\w*[)\]]*[,.;:]?", w))  # noqa: E731
     ends = not nxt or OPERATOR.match(nxt) or bool(re.search(r"[,.;:)\]]$", right))
     if (lead or (nxt and OPERATOR.match(nxt))) and name(left) and (name(right) or number(right)) and ends:
@@ -193,11 +197,14 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<![\w.])(\d+(?:\.\d+)?)[eE]([-+−]?)(\d+)\b",                     # 1e-3, 2.5E+6
                lambda m: f"{m.group(1)} times ten to the {'minus ' if m.group(2) in '-−' and m.group(2) else ''}"
                f"{m.group(3)}", t)
-    # n!, k!, 5! = 120; "part 2!" and "Plan B!" are an exclamation
+    # n!, k!, 5! = 120, "3! ways", "5!, or 120"; "part 2!" (the line's end, or a capital next) is an exclamation
     t = re.sub(r"(?<![\w!])([a-z])!(?![=\w])", r"\1 factorial", t)
-    t = re.sub(r"(?<![\w!.])(\d+)!(?=\s*(?:=(?!=)|[*/×÷]|is\b|equals\b|over\b|times\b|divided\b))", r"\1 factorial", t)
+    t = re.sub(r"(?<![\w!.])(\d+)!(?=\s*(?:=(?!=)|[*/×÷]|is\b|equals\b|over\b|times\b|divided\b)|\s+[a-z]|[,.;:)])",
+               r"\1 factorial", t)
     t = re.sub(r"#include\s*<([\w./]+)>", r"include \1", t)                     # #include <stdio.h>
-    t = re.sub(r"(?<=\w)<(\w+(?:,\s*\w+)*)>", lambda m: " of " + m.group(1).replace(",", " and"), t)  # map<string, int>
+    # map<string, int>, vector<int>: a type name before it and nothing straight after ("0<x>y" is two comparisons)
+    t = re.sub(r"\b([A-Za-z_]\w*)<([A-Za-z_]\w*(?:,\s*[A-Za-z_]\w*)*)>(?!\w)",
+               lambda m: m.group(1) + " of " + m.group(2).replace(",", " and"), t)
     t = re.sub(r"<(/?)([A-Za-z][\w-]*)\s*/?>", r"\2", t)                        # an HTML tag <video> is its name
     t = t.replace("<<", " shifted left by ").replace(">>", " shifted right by ")
     t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
@@ -213,12 +220,13 @@ def spoken(text, lang=None):
     t = re.sub(r"([$£€])(\d{1,3}(?:,\d{3})+(?!\d|,\d)|\d+(?!\d|,\d))(?:\.(\d\d))?(?![\d.,]?\d|[A-Za-z])", money, t)    # $3.50, $1,299.99
     for a, b in ARROWS:
         t = t.replace(a, b)
+    # "n-1", "k-1", "f(n)-1", "x=n-1": a letter or a bracket straight onto a number is a minus (the voice drops the
+    # hyphen)
+    t = re.sub(r"(?<![\w.-])([a-z])-(\d+)(?![\w.-])", r"\1 minus \2", t)
+    t = re.sub(r"(?<=[)\]])-(?=\d)", " minus ", t)
     # a formula written without spaces ("mid=low-high", "max-depth=3", "GPT-4+tools"): its hyphen is a dash to place
     t = re.sub(r"(?<!\S)(?=\S*[=+*/<>])\S+", lambda m: re.sub(r"(?<=[\w)\]])-(?=[\w(])", " - ", m.group()), t)
     t = SPACED_DASH.sub(dash, t)
-    # "n-1", "k-1", "f(n)-1": a letter or a bracket straight onto a number is a minus (the voice drops the hyphen)
-    t = re.sub(r"(?<![\w.-])([a-z])-(\d+)(?![\w.-])", r"\1 minus \2", t)
-    t = re.sub(r"(?<=[)\]])-(?=\d)", " minus ", t)
     t = re.sub(r"\blog2\s*\(([^()]+)\)", r"log base two of \1", t)
     t = re.sub(r"\blog2\s*\(", "log base two of (", t)
     t = re.sub(r"\blog2\b", "log base two", t)
@@ -271,7 +279,7 @@ SCALE_WORDS = {"hundred", "thousand", "million", "billion", "trillion"}
 # words whose loss or change alters the maths: a diff touching one is a number error, whatever the WER
 NUMBER_WORDS = (set(DIGIT[:1] + DIGIT[2:] + TEENS + TENS[2:]) | SCALE_WORDS
                 | {"half", "quarter", "squared", "cubed", "greater", "less", "least", "most", "not", "equal", "equals",
-                   "minus", "plus", "times", "percent", "modulo", "power", "positive", "negative", "infinity"}
+                   "minus", "plus", "times", "divided", "percent", "modulo", "power", "positive", "negative", "infinity"}
                 | {"first", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "last"})
 # words that are maths only next to a number: "zero point five", "1 over 3", "one thousand" (not "key point",
 # "move over")
@@ -354,14 +362,16 @@ def words(text, lang=None):
 # ---- what a caption must keep from its voice: meaning words and number values (the script gate, vstate.py)
 NOT_WORDS = {"not", "no", "never", "neither", "nor", "non", "none", "nothing", "nobody"}
 # the same 'not' in the other languages KEY_WORDS protects ("La ruta no es válida" against "La ruta es válida")
-NOT_BY_LANG = {"es": {"no", "nunca", "ni", "jamás"}, "fr": {"ne", "n", "pas", "non", "jamais"},
+# (French "ne" alone is not: "il n'y a que deux" means "only two"; a Spanish "¿no?" ending a line is a tag question)
+NOT_BY_LANG = {"es": {"no", "nunca", "ni", "jamás"}, "fr": {"pas", "non", "jamais", "rien", "aucun", "aucune"},
                "it": {"non", "mai", "né"}, "pt": {"não", "nunca", "nem"}}
 LT_WORDS = {"less", "below", "fewer", "under", "smaller", "lower", "beneath"}
 GT_WORDS = {"greater", "above", "more", "bigger", "larger", "higher"}
 MAX_WORDS = {"max", "maximum", "largest", "biggest", "highest", "most"}
 MIN_WORDS = {"min", "minimum", "smallest", "lowest", "least"}
-# opposite ends: "x > 5" against "x is at most 5" or "less than 5"; max-heap against min-heap; minus against plus
-OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min"), ("minus", "plus"))
+# opposite ends: "x > 5" against "x is at most 5" or "less than 5"; max-heap against min-heap; minus against plus;
+# positive against negative
+OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min"), ("minus", "plus"), ("pos", "neg"))
 MORE_IDIOM = {"once", "one", "any", "learn", "read", "see"}  # "once more", "one more time", "learn more"
 
 
@@ -371,7 +381,9 @@ def meaning(text, lang=None):
     more than", "less than or equal to" and "5 or less" are all le; "below" is lt."""
     if not english(lang):  # only the 'not' is read in another language
         nots = NOT_BY_LANG.get(str(lang).lower().split("-")[0], set())
-        return {"not"} if nots & set(words(text, lang)) else set()
+        ws = words(text, lang)
+        ws = ws[:-1] if ws[-1:] == ["no"] and len(ws) > 1 else ws
+        return {"not"} if nots & set(ws) else set()
     ws = words(text, lang)
     out, i = set(), 0
     if re.search(r"\S\s+[-−]\s+\S", spoken(text, lang)):
@@ -416,6 +428,8 @@ def meaning(text, lang=None):
             out.add("minus")
         elif w == "plus":
             out.add("plus")
+        elif w in ("positive", "negative"):  # their own pair: "x is negative" is not a minus sign ("x < 0" agrees)
+            out.add("pos" if w == "positive" else "neg")
         i += 1
     return out
 

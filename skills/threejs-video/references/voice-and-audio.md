@@ -57,8 +57,8 @@ s". Two steps now stand between `say` and the viewer:
   then heard as said. A spaced dash between maths atoms (`x - 1`, `t2 - t1`, `dp[i] - dp[j]`, `f(n - 1)`) or
   between names in a formula (`mid = low - high`, `n = len - 1`) is "minus", and so is `n-1` or `k-1` written
   without spaces; before a word like "and", "which" or "not" it is an em dash. `-x` is "minus x" after `=`, `(`,
-  `*` or "equals"/"times"/"plus". `n!` is "n factorial" (a number only before `=` or "is": "part 2!" is an
-  exclamation), `x -= 1` "x minus equals 1", `&&` "and", `1e-3` "1 times ten to the minus 3", `$2m` "2 million
+  `*` or "equals"/"times"/"plus". `n!` is "n factorial" (a number before a word, a comma, `=` or "is": "3! ways";
+  "part 2!" ending a sentence is an exclamation), `x -= 1` "x minus equals 1", `&&` "and", `1e-3` "1 times ten to the minus 3", `$2m` "2 million
   dollars". A line in another language (`meta.lang`) reaches its engine as written. Whatever is still uncertain
   fails the script gate and asks for words: a `/`, `<`, `>` or `*` left over (`int *p`, `3/15`), a dash it could
   not place ("len - 1", "18 - 25", "2 - 3 times", "5s - 10s", "Step 1 - sort", `max-depth=3`: write "minus",
