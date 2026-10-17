@@ -1581,7 +1581,8 @@ def test_spoken(tmp):
                        ("It is 5 - 3 = 2.", "It is 5 minus 3 equals 2."), ("Keep values where 0<x>y", "Keep values where 0 is less than x is greater than y"),
                        ("Keep 0 <mid> y", "Keep 0 is less than mid is greater than y"), ("WHERE a <> b", "WHERE a is not equal to b"),
                        ("Set flag=!visited", "Set flag equals not visited"), ("Print it with cout << answer", "Print it with cout << answer"),
-                       ("Wrap it in 2 <div> tags", "Wrap it in 2 div tags"), ("new ArrayList<>()", "new ArrayList<>()"),
+                       ("Wrap it in 2 <div> tags", "Wrap it in 2 div tags"), ("mask^flag", "mask^flag"), ("a>>>b", "a>>>b"),
+                       ("Take a[1:3]", "Take a[1:3]"), ("a+!b", "a plus not b"), ("new ArrayList<>()", "new ArrayList<>()"),
                        ("x << 2", "x shifted left by 2"), ("then return!ok", "then return not ok"),
                        ("We raised $2m", "We raised 2 million dollars"), ("I paid $20, not $30.", "I paid 20 dollars, not 30 dollars."),
                        ("due 3/15", "due 3/15"), ("x is ≥ 0", "x is at least 0"), ("-a shows hidden files", "-a shows hidden files"),
@@ -1607,6 +1608,9 @@ def test_spoken(tmp):
           and not sc_.compare("Il y a 3 chemins", "Il y a trois chemins", "fr")[1],
           "a digit in a Spanish or French line heard as its word ('dos') is the same number; another number is not")
     check(not sc_.compare("Tu sei bravo", "Tu sai bravo", "it")[1], "an Italian 'sei' (you are) misheard is a word slip, not a number error")
+    check(sc_.compare("दिन", "दीन", "hi")[0] > 0.25, "a Hindi vowel sign is part of the word (दिन is not दीन)")
+    check(bool(sc_.compare("It returns true when found and the loop ends here early",
+                           "It returns false when found and the loop ends here early")[1]), "'true' heard as 'false' is a meaning error")
     check(bool(sp.contradiction("La ruta es válida", "La ruta no es válida", "es"))
           and bool(sp.contradiction("La route est valide", "La route n'est pas valide", "fr-fr"))
           and sp.contradiction("La ruta no es válida", "No, la ruta no es válida", "es") is None
@@ -1843,7 +1847,8 @@ def test_teaching_gates(tmp):
                      ("Count 1, 2, 3.", "Count one two three."), ("The 80/20 rule", "The eighty twenty rule"),
                      ("9:41", "nine forty one"), ("At 9:41 and 10:15", "At nine forty one and ten fifteen"),
                      ("Increase k when the loss decreases", "When the loss falls, increase k"),
-                     ("Returns true or false", "It returns true when found"), ("greater than or equal to 5", "at least five"),
+                     ("Returns true or false", "It returns true when found"), ("Set lo = mid + 1", "Set lo to mid plus one"),
+                     ("a > b, so m = a", "a is greater than b, so m is a"), ("greater than or equal to 5", "at least five"),
                      ("high - low", "high minus low"), ("Q3 - Q1", "Q3 minus Q1"), ("x < 0", "x is negative"),
                      ("1905", "nineteen oh five"), ("101", "one oh one"), ("the 1990s", "the nineties"),
                      ("Take every flight once more: new[v] = min(new[v], old[u] + price).",

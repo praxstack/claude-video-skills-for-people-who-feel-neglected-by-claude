@@ -29,6 +29,7 @@ Usage:
 """
 import re
 import sys
+import unicodedata
 
 DIGIT = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 TEENS = ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
@@ -210,7 +211,8 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<!\w)<(/?)([A-Za-z][\w-]*)\s*/?>", lambda m: m.group(2) if not re.search(r"\d\s$", t[:m.start()])
                or m.group(2).lower() in HTML_TAGS else m.group(), t)
     if not re.search(r"\b(?:cout|cin|cerr|clog|\w+stream)\s*(?:<<|>>)", t):  # "cout << x" is a stream, left for the gate
-        t = t.replace("<<", " shifted left by ").replace(">>", " shifted right by ")
+        t = re.sub(r"(?<![<>])<<(?![<>])", " shifted left by ", t)                 # a>>>b is left for the gate
+        t = re.sub(r"(?<![<>])>>(?![<>])", " shifted right by ", t)
     t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
     t = re.sub(r"\bis\s*(?:>=|≥)", "is at least", t)
     for a, b in (("+=", " plus equals "), ("-=", " minus equals "), ("*=", " times equals "), ("/=", " divided by equals ")):
@@ -236,7 +238,7 @@ def spoken(text, lang=None):
     t = re.sub(r"\blog2\b", "log base two", t)
     t = re.sub(r"\bO\(((?:[^()]|\([^()]*\))*)\)", lambda m: "order " + m.group(1), t)  # O(log n), O(n^(k+1))
     for _ in range(3):                                                          # a[i] -> a of i; dp[i][j] too
-        t = re.sub(r"(\b[A-Za-z]\w*|\))\[([^\[\]]+)\]", r"\1 of \2", t)
+        t = re.sub(r"(\b[A-Za-z]\w*|\))\[([^\[\]:]+)\]", r"\1 of \2", t)  # a slice a[1:3] is left for the gate
     t = re.sub(r"(?<![\w.])(\d+|[A-Za-z])\.\.(?=[-−]?\d|[A-Za-z]\b)", r"\1 to ", t)  # 0..7 -> 0 to 7
     t = DECIMAL.sub(lambda m: decimal_words(m) + " ", t)
     t = LEAD_DECIMAL.sub(lambda m: ("minus " if m.group(1) else "") + "point " + " ".join(DIGIT[int(c)] for c in m.group(2)) + " ", t)
@@ -244,10 +246,12 @@ def spoken(text, lang=None):
     t = NEG_LETTER.sub(neg_letter, t)
     for a, b in SUPER_WORD.items():
         t = t.replace(a, b)
-    t = re.sub(r"\^\(([^()]*)\)", r" to the power \1 ", t)                        # e^(x+1)
-    t = re.sub(r"\^2\b", " squared", t)
-    t = re.sub(r"\^3\b", " cubed", t)
-    t = re.sub(r"\^(\w+)", r" to the power \1", t)
+    # a power after a letter, number or bracket (x^2, 2^n, e^(x+1)); after a name, mask^flag may be XOR: left
+    pw = r"(?<![A-Za-z_][A-Za-z_])\^"
+    t = re.sub(pw + r"\(([^()]*)\)", r" to the power \1 ", t)                        # e^(x+1)
+    t = re.sub(pw + r"2\b", " squared", t)
+    t = re.sub(pw + r"3\b", " cubed", t)
+    t = re.sub(pw + r"(\w+)", r" to the power \1", t)
     t = t.translate(SUB)
     for a, b in SYMBOLS:
         t = t.replace(a, b)
@@ -262,7 +266,7 @@ def spoken(text, lang=None):
     t = re.sub(r"\)\s*/\s*(?=[\w(])", ") over ", t)
     # !visited, flag=!visited, return!ok ("!=" is gone by now)
     t = re.sub(r"(?:(?<=^)|(?<=[\s(]))!(?=[A-Za-z_(])", "not ", t)
-    t = re.sub(r"(?:(?<=[=,&|])|(?<=\breturn))!(?=[A-Za-z_(])", " not ", t)
+    t = re.sub(r"(?:(?<=[=,&|+*/:<>?-])|(?<=\breturn))!(?=[A-Za-z_(])", " not ", t)
     t = re.sub(r"(?<=[\w)\]])\s*=\s*(?=[\w(−-])", " equals ", t)
     t = re.sub(r"(?<=[\w)])\s*\+\s*(?=[\w(−-])", " plus ", t)
     # a * b and 2*3 are times; "int *p" and "*p = 5" are C pointers, left for the script gate to ask about
@@ -285,7 +289,7 @@ SCALE_WORDS = {"hundred", "thousand", "million", "billion", "trillion"}
 # words whose loss or change alters the maths: a diff touching one is a number error, whatever the WER
 NUMBER_WORDS = (set(DIGIT[:1] + DIGIT[2:] + TEENS + TENS[2:]) | SCALE_WORDS
                 | {"half", "quarter", "squared", "cubed", "greater", "less", "least", "most", "not", "equal", "equals",
-                   "minus", "plus", "times", "divided", "percent", "modulo", "power", "positive", "negative", "infinity"}
+                   "minus", "plus", "times", "divided", "percent", "modulo", "power", "positive", "negative", "infinity", "true", "false"}
                 | {"first", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "last"})
 # words that are maths only next to a number: "zero point five", "1 over 3", "one thousand" (not "key point",
 # "move over")
@@ -342,7 +346,8 @@ def tokens(text, lang=None):
     else:
         t = re.sub(r"\d+", lambda m: f" {MARK}{m.group()} ", t)
     t = t.replace("-", " ")
-    t = re.sub(r"[^\w\s]", " ", t)
+    # punctuation goes; a mark that is part of a letter stays (Hindi दिन is not दीन)
+    t = "".join(c if c.isalnum() or c == "_" or c.isspace() or unicodedata.category(c)[0] == "M" else " " for c in t)
     raw = t.split()
     out = []
     for k, w in enumerate(raw):
