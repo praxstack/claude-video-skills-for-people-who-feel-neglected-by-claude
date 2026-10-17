@@ -43,7 +43,7 @@ NATURAL_ENGINES = {"kokoro", "edge-tts", "piper", "elevenlabs", "openai-tts", "a
 ROBOTIC_ENGINES = {"espeak", "espeak-ng", "say", "sapi", "speechsynthesis", "pyttsx3", "festival", "flite"}
 # characters a TTS engine reads badly or not at all and spoken.py does not spell out; write them out in `say`
 # what the engines garble or drop, checked in the spoken form: "/" is read "slash", "<" and ">" are dropped silently
-TTS_HOSTILE = "→←↑↓⇒≤≥≠∞^[]{}|`_≈×÷√∑∈∉∀∃λ·•…/<>*&"
+TTS_HOSTILE = "→←↑↓⇒≤≥≠∞^[]{}|`_≈×÷√∑∈∉∀∃λ·•…/<>*&~"
 # a caption is the written form of the sentence the voice says: this share of their words (spoken.words) must agree
 CAP_AGREE = 0.6
 # a caption must not contradict its voice: a dropped "not", "greater" for "less", "at most" for "more than", another

@@ -1550,7 +1550,7 @@ def test_spoken(tmp):
                        ("Quicksort - usually fast - can degrade to O(n²).", "Quicksort — usually fast - can degrade to order n squared."),
                        ("Then a - ab is what remains.", "Then a - ab is what remains."), ("dp[i] - dp[j]", "dp of i minus dp of j"),
                        ("(x2 - x1)^2", "(x2 minus x1) squared"), ("count - 2", "count - 2"),
-                       ("The reflection of x is -x.", "The reflection of x is -x."), ("y = 2 * -x", "y equals 2 times minus x"),
+                       ("The reflection of x is -x.", "The reflection of x is -x."), ("y = 2 * -x", "y equals 2 times minus x"), ("x−y", "x minus y"),
                        ("So we step in the direction -g.", "So we step in the direction -g."),
                        ("$1,000 a month", "1,000 dollars a month"), ("$5.5 million", "5 point five million dollars"),
                        ("$1,299.99", "1299 dollars and 99 cents"), ("$1.00", "1 dollar"),
@@ -1801,7 +1801,7 @@ def test_teaching_gates(tmp):
     check(failed(g, "no symbols the voice would garble") and "l0:" in msg and "minus" in msg and "l1:" not in msg,
           "a dash spoken.py cannot read as minus or pause fails the script gate; a prose dash passes", msg)
     g = script([line(0, "So we step in the direction -g."), line(1, "Declare int *p as a pointer."),
-                line(2, "Step 1 - sort the array."), line(3, "Update the weights: w -η g."), line(4, "It costs $1.234."), line(5, "Mask it: a&b.")])
+                line(2, "Step 1 - sort the array."), line(3, "Update the weights: w -η g."), line(4, "It costs $1.234."), line(5, "Mask it: a&b ~c.")])
     msg = str([m for st, m, _ in g.items if "garble" in m])
     g = script([line(0, "Choose n-k of them."), line(1, "Pass max-depth=3 to it."), line(2, "Plan B! Part 2!"),
                 line(3, "Count to 3! then jump.")])
@@ -1906,13 +1906,14 @@ def test_captions_on_screen(tmp):
           "a caption on screen with a wrong number is not the caption")
     slips = [("Step 1: sort the array", "Step l: sort the array"), ("Round 10 ends the search", "Round 1O ends the search"),
              ("It costs 700 in total", "It costs 70O in total"), ("The bias is 0.5 now", "The bias is O.5 now"),
-             ("Pick one of the seven paths", "Pick one of the seyen paths"), ("Take 12 steps", "Take l2 steps")]
+             ("Take 12 steps", "Take l2 steps")]
     slips += [("H2O boils at 100", "H2O boils at 100"), ("Use GPT-4o today", "Use GPT-4o today"), ("the l1 norm", "the l1 norm"),
               ("Length l", "Length l")]
     slips += [("Save 50% now", "Save 5O% now"), ("Is it 10?", "Is it 1O?"), ("from 10-20", "from 1O-2O"), ("Use H2O", "Use H20")]
     bad = [c for c, s in slips if not ok_(c, s)]
     wrong = [("Round 1 ends", "Round 1O ends"), ("It costs 70 now", "It costs 70O now"), ("Take 2 steps", "Take l2 steps"),
-             ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps")]
+             ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps"),
+             ("It costs eight hundred", "It costs eighteen hundred")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))

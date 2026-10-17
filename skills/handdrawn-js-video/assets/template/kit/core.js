@@ -75,16 +75,15 @@ const lStart = (id) => L[id].start, lEnd = (id) => L[id].end;        // the line
 // estimated moment a phrase is spoken inside a line (character position; lands within a few hundred ms)
 // The position is measured in the words the voice actually read (`spoken`, when voice.py spelled numbers or symbols
 // out): "8 + 9" is read "8 plus 9", so a phrase late in a line of sums lands later than its place in `say` suggests.
-// Write the phrase as it appears in `spoken` or in `say`; the spoken text is searched first and the first match
-// wins, so "plus" finds the "+" spelled out before a "plus" written later in the line: pass a longer phrase to pin it.
+// Write the phrase as the voice reads it (`spoken`; it is `say` when nothing was spelled out). The first match wins,
+// so "plus" finds the "+" spelled out before a "plus" written later in the line: pass a longer phrase to pin it. A
+// phrase only `say` has ("+" in "0.5 + 0.5") throws: its place in `say` is not its moment in the voice.
 function sayAt(id, phrase, off = 0) {
-  const l = L[id], q = String(phrase).toLowerCase();
-  for (const txt of [l.spoken, l.say]) {
-    if (!txt) continue;
-    const s = txt.toLowerCase(), i = s.indexOf(q);
-    if (i >= 0) return l.voiceAt + l.voiceDur * (i / s.length) + off;
-  }
-  throw new Error(`phrase '${phrase}' is not in line ${id}: "${l.spoken || l.say}"`);
+  const l = L[id], q = String(phrase).toLowerCase(), s = String(l.spoken || l.say || '').toLowerCase(), i = s.indexOf(q);
+  if (i >= 0) return l.voiceAt + l.voiceDur * (i / s.length) + off;
+  const raw = String(l.say || '').toLowerCase().includes(q);
+  throw new Error(`phrase '${phrase}' is not in line ${id} as the voice reads it: "${l.spoken || l.say}"`
+    + (raw ? ' (it is in `say`; write it as spoken)' : ''));
 }
 const inLine = (t, id) => t >= L[id].start && t < L[id].end;
 function lineAt(t) { for (const l of TIMING_.lines) if (t >= l.start && t < l.end) return l; return null; }

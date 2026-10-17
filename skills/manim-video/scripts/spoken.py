@@ -90,7 +90,7 @@ SIGN_AFTER = {"equals", "times", "plus", "minus", "than", "by", "over"}
 
 def neg_letter(m):
     if m.group(0) == "−":
-        return "minus "
+        return " minus "  # spaced on both sides: "x−y" is "x minus y"
     before = m.string[:m.start()]
     if before.strip() and (before.rstrip()[-1] in "(=,[*+/" or before.split()[-1].lower() in SIGN_AFTER):
         return "minus "

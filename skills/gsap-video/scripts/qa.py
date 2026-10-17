@@ -277,12 +277,14 @@ def caption_seen(cue, seen):
     1 or 2024 for 2 is the wrong caption, listed as "#900"."""
     import collections
     import difflib
-    from spoken import words
+    from spoken import SCALE_VALUE, UNIT_VALUE, words
+    # a number the cue spells out ("eight hundred") is read exactly too: "eighteen hundred" is not it
+    spelt = {w for w in re.findall(r"[a-z]+", cue.lower()) if w in UNIT_VALUE or w in SCALE_VALUE}
 
     def match(w, h):
         if w == h:
             return True
-        if len(w) < 4:
+        if len(w) < 4 or w in spelt:
             return False
         if w in h:  # run together ("cheapestflights"), but "invalid" is not "valid" and "unsorted" is not "sorted"
             k = h.find(w)
@@ -305,7 +307,7 @@ def caption_seen(cue, seen):
     share, missing = max(score(words(cue), words(seen)),
                          score(words(fold_digits(cue)), words(fold_digits(seen, ocr=True))), key=lambda r: r[0])
     lost = collections.Counter(caption_numbers(cue)) - collections.Counter(caption_numbers(seen, ocr=True))
-    return share, missing + ["#" + n for n in sorted(lost.elements())]
+    return share, missing + ["#" + n for n in sorted(lost.elements())] + ["#" + w for w in missing if w in spelt]
 
 
 def best_caption_read(cue, boxes):
