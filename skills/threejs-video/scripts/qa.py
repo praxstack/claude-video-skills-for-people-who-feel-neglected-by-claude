@@ -248,6 +248,8 @@ def fold_digits(text, ocr=False):
     and "H2O" fold alike in the cue and on screen); on screen (ocr) a lone l or | is also 1 ("Step l")."""
     if ocr:
         text = re.sub(r"(?<![^\W\d_])[l|](?![^\W\d_])", "1", text)
+        text = re.sub(r"(?<![^\W\d_])[lI|](?=st\b)", "1", text)  # "lst" or "Ist" is 1st
+        text = re.sub(r"(?<=\d):\s+(?=\d\d\b)", ":", text)  # "9: 41" is 9:41
     return re.sub(r"[\dlI|Oo.,:]+", lambda m: m.group().translate(LOOK_ALIKE) if re.search(r"\d", m.group())
                   else m.group(), text)
 
@@ -275,16 +277,20 @@ def caption_seen(cue, seen):
     may carry one OCR slip (a ratio of CAPTION_FUZZ) or sit inside a word OCR ran together ("cheapestflights").
     Separately, every number the cue shows must be on screen as that number (caption_numbers): 700 for 900, 10 for
     1 or 2024 for 2 is the wrong caption, listed as "#900"."""
-    import collections
     import difflib
     from spoken import SCALE_VALUE, UNIT_VALUE, words
-    # a number the cue spells out ("eight hundred") is read exactly too: "eighteen hundred" is not it
-    spelt = {w for w in re.findall(r"[a-z]+", cue.lower()) if w in UNIT_VALUE or w in SCALE_VALUE}
+    # a number the cue spells out ("eight hundred") must be read as that number: "eighteen hundred" is not it, though
+    # an OCR slip ("seyen") still is. "one" counts as a number only next to another number ("one hundred", "one 1"),
+    # not in "each one"
+    num = lambda t: t in UNIT_VALUE or t in SCALE_VALUE  # noqa: E731
+    toks = re.findall(r"[a-z]+|\d+", cue.lower())
+    spelt = {t for k, t in enumerate(toks) if num(t) and (t != "one" or any(
+        num(n) or n.isdigit() for n in toks[max(0, k - 1):k] + toks[k + 1:k + 2]))}
 
     def match(w, h):
         if w == h:
             return True
-        if len(w) < 4 or w in spelt:
+        if len(w) < 4 or (w in spelt and num(h)):
             return False
         if w in h:  # run together ("cheapestflights"), but "invalid" is not "valid" and "unsorted" is not "sorted"
             k = h.find(w)
@@ -306,15 +312,23 @@ def caption_seen(cue, seen):
     # the words as written and as read, or both with digit slips folded ("1O-2O"): the numbers are checked below
     share, missing = max(score(words(cue), words(seen)),
                          score(words(fold_digits(cue)), words(fold_digits(seen, ocr=True))), key=lambda r: r[0])
-    lost = collections.Counter(caption_numbers(cue)) - collections.Counter(caption_numbers(seen, ocr=True))
-    return share, missing + ["#" + n for n in sorted(lost.elements())] + ["#" + w for w in missing if w in spelt]
+    # the cue's numbers must be on screen in the cue's order: "city 2 for 1" swapped with the next cue's "city 1 for
+    # 2" is the wrong caption
+    shown, at, lost = caption_numbers(seen, ocr=True), 0, []
+    for n in caption_numbers(cue):
+        j = next((j for j in range(at, len(shown)) if shown[j] == n), None)
+        if j is None:
+            lost.append(n)
+        else:
+            at = j + 1
+    return share, missing + ["#" + n for n in lost] + ["#" + w for w in missing if w in spelt]
 
 
 def best_caption_read(cue, boxes):
     """(share, missing, text) for the run of up to four neighbouring OCR lines, top to bottom, that reads most like
     the cue. A caption is one or two lines, which OCR may split at a highlighted word or around a small label;
     judging it against a short run keeps the scene's labels elsewhere from adding up to it."""
-    best = (0.0, words_of(cue), "")
+    best, rank = (0.0, words_of(cue), ""), (False, -1.0)
     for n in (1, 2, 3, 4):
         for k in range(0, max(0, len(boxes) - n + 1)):
             text = " ".join(boxes[k:k + n])
@@ -323,8 +337,9 @@ def best_caption_read(cue, boxes):
             # with one small label inside), not a row of labels that happen to share some words with it
             if n > 2 and (len(words_of(cue)) - len(missing)) < 0.7 * len(words_of(text)):
                 continue
-            if share > best[0]:
-                best = (share, missing, text)
+            # a read that passes beats one that does not (the full window has the number), then the higher share wins
+            if (cue_ok(share, missing), share) > rank:
+                best, rank = (share, missing, text), (cue_ok(share, missing), share)
     return best
 
 

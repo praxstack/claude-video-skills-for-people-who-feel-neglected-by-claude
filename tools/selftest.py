@@ -1910,10 +1910,14 @@ def test_captions_on_screen(tmp):
     slips += [("H2O boils at 100", "H2O boils at 100"), ("Use GPT-4o today", "Use GPT-4o today"), ("the l1 norm", "the l1 norm"),
               ("Length l", "Length l")]
     slips += [("Save 50% now", "Save 5O% now"), ("Is it 10?", "Is it 1O?"), ("from 10-20", "from 1O-2O"), ("Use H2O", "Use H20")]
+    slips += [("the 1st pass", "the lst pass"), ("At 9:41 am", "At 9: 41 am"), ("It has seven nodes", "It has seyen nodes"),
+              ("A hundred nodes", "A hundrcd nodes"), ("Each one points to the next node", "Each points to the next node")]
     bad = [c for c, s in slips if not ok_(c, s)]
     wrong = [("Round 1 ends", "Round 1O ends"), ("It costs 70 now", "It costs 70O now"), ("Take 2 steps", "Take l2 steps"),
              ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps"),
-             ("It costs eight hundred", "It costs eighteen hundred")]
+             ("It costs eight hundred", "It costs eighteen hundred"),
+             ("Round 2 reaches city 1 for 400.", "Round 1 reaches city 2 for 400."),
+             ("The window grows from 2 to 4 items", "The window grows from 4 to 2 items")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))
@@ -1923,6 +1927,8 @@ def test_captions_on_screen(tmp):
     check(0.6 <= share < 1.0 and "cities" in missing, "a caption clipped to its first line is partly read, the rest listed")
     share, _ = q.caption_seen("Round 1 reaches city 3 for 700.", "LeetCode 787 · C++")
     check(share < 0.6, "other text on screen is not the caption")
+    check(q.cue_ok(*q.best_caption_read("Wait 7 days", ["Wait days", "7"])[:2]),
+          "of two reads as alike, the one that holds the caption's number is taken")
     labels = ["Round 1", "city 0..3", "100", "200", "700", "stops", "k = 1", "LeetCode 787"]
     check(all(q.best_caption_read(c, labels)[0] < 0.6 for c in ("Round 1 reaches city 3 for 700.", "Then the price to city 2 drops to 200.",
                                                                 "The answer is 700 with one stop.")),
