@@ -1580,7 +1580,8 @@ def test_spoken(tmp):
                        ("Wrap it in an <a> tag.", "Wrap it in an a tag."), ("the vector<int>s", "the vector of ints"), ("pair<int,int>", "pair of int and int"), ("x=n-1", "x equals n minus 1"),
                        ("It is 5 - 3 = 2.", "It is 5 minus 3 equals 2."), ("Keep values where 0<x>y", "Keep values where 0 is less than x is greater than y"),
                        ("Keep 0 <mid> y", "Keep 0 is less than mid is greater than y"), ("WHERE a <> b", "WHERE a is not equal to b"),
-                       ("Set flag=!visited", "Set flag equals not visited"), ("then return!ok", "then return not ok"),
+                       ("Set flag=!visited", "Set flag equals not visited"), ("Print it with cout << answer", "Print it with cout << answer"),
+                       ("x << 2", "x shifted left by 2"), ("then return!ok", "then return not ok"),
                        ("We raised $2m", "We raised 2 million dollars"), ("I paid $20, not $30.", "I paid 20 dollars, not 30 dollars."),
                        ("due 3/15", "due 3/15"), ("x is ≥ 0", "x is at least 0"), ("-a shows hidden files", "-a shows hidden files"),
                        ("2.5E+6 rows", "2 point five times ten to the 6 rows"), ("So n! grows fast.", "So n factorial grows fast."),
@@ -1772,6 +1773,7 @@ def test_teaching_gates(tmp):
                  "Tap any cell to see its sum.", "As you drag the slider, the curve bends.", "Use the slider below.",
                  "Go ahead and click on any city.", "Hit the button.", "Toggle the checkbox.", "Feel free to drag the slider.",
                  "Mouse over a cell.", "To see more, click the node.", "Click Run.", "Tap Next.",
+                 "Click submit.", "Tap next.", "Now press enter.",
                  "Click to reveal the answer.", "Click and drag the box.", "Press any key to continue.", "Click.",
                  "Double-click to open.", "Right-click the file.", "Press Ctrl+C to stop."):
         check(v.viewer_clicks(text), f"{text!r} is caught as an instruction to click")
@@ -1788,7 +1790,8 @@ def test_teaching_gates(tmp):
                  "Tap water is safe to drink.", "So, select the smallest edge.",
                  "You can move the pointer one step right.", "You can select the first k items.",
                  "You can grab the max in O(1).", "Hit Points drop to zero.", "Tap Root is a plant.",
-                 "Then Press Release shipped.", "Hit Points and Mana both drop.", "Next, select Kruskal and compare."):
+                 "Then Press Release shipped.", "Hit Points and Mana both drop.", "Next, select Kruskal and compare.",
+                 "The keys click.", "Each tap counts."):
         check(not v.viewer_clicks(text), f"{text!r} is not an instruction to click", str(v.viewer_clicks(text)))
     walk = [line(0, "Click Settings, then Deploy."), line(1, "Done."), line(2, "Next.")]
     check(failed(script(walk), "nothing asks the viewer to click"), "'Click Settings' (a named button) is caught")
@@ -1824,7 +1827,8 @@ def test_teaching_gates(tmp):
                      ("Over 10 rows", "Under ten rows"), ("None of them change.", "All of them change."),
                      ("The gradient is positive.", "The gradient is negative."),
                      ("The value increases after every update", "The value decreases after every update"),
-                     ("It returns true", "It returns false")):
+                     ("It returns true", "It returns false"),
+                     ("Use 1 red node and 23 blue nodes in the final graph", "Use 12 red nodes and 3 blue nodes in the final graph")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),

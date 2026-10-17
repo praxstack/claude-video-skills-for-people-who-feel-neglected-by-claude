@@ -63,7 +63,7 @@ s". Two steps now stand between `say` and the viewer:
   fails the script gate and asks for words: a `/`, `<`, `>` or `*` left over (`int *p`, `3/15`), a dash it could
   not place ("len - 1", "18 - 25", "2 - 3 times", "5s - 10s", "Step 1 - sort", `max-depth=3`: write "minus",
   "to" or an em dash), `n-k`, a `-g` or `-l` after a word or starting a line (a sign or a flag), a price it could
-  not read (`$1.234`), a bare `&` (`a&b`: write "a and b" or "a bitwise and b").
+  not read (`$1.234`), a bare `&` (`a&b`: write "a and b" or "a bitwise and b"), a C++ stream (`cout << x`: write "print x").
   `python3 spoken.py "a line"` prints the spoken form and the comparison words.
 - **speechcheck.py** listens: it transcribes every clip in `voice/lines/` with faster-whisper (offline, CPU,
   installed on first use) and compares it word by word with the spoken form, numbers as words, so "0.5" and "zero

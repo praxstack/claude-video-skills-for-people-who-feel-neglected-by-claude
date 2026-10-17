@@ -208,7 +208,8 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<=[\w)'\"])\s*<>\s*(?=[\w('\"])", " is not equal to ", t)         # SQL's a <> b
     # an HTML tag <a>, <video> is its name; after a number it is two comparisons ("0 <mid> y")
     t = re.sub(r"(?<!\w)(?<!\d\s)<(/?)([A-Za-z][\w-]*)\s*/?>", r"\2", t)
-    t = t.replace("<<", " shifted left by ").replace(">>", " shifted right by ")
+    if not re.search(r"\b(?:cout|cin|cerr|clog|std|\w*stream)\b", t):  # "cout << x" is a stream, left for the gate
+        t = t.replace("<<", " shifted left by ").replace(">>", " shifted right by ")
     t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
     t = re.sub(r"\bis\s*(?:>=|≥)", "is at least", t)
     for a, b in (("+=", " plus equals "), ("-=", " minus equals "), ("*=", " times equals "), ("/=", " divided by equals ")):
@@ -250,8 +251,8 @@ def spoken(text, lang=None):
     for a, b in SYMBOLS:
         t = t.replace(a, b)
     t = SPACED_DASH.sub(dash, t)  # again, now "y - ŷ" reads "y - y hat"
-    t = re.sub(r"(?<=\S)\s*>\s*(?=\S)", " is greater than ", t)
-    t = re.sub(r"(?<=\S)\s*<\s*(?=\S)", " is less than ", t)
+    t = re.sub(r"(?<=\S)\s*(?<![<>])>(?![<>])\s*(?=\S)", " is greater than ", t)  # a "<<" left above stays
+    t = re.sub(r"(?<=\S)\s*(?<![<>])<(?![<>])\s*(?=\S)", " is less than ", t)
     t = UNIT_PER.sub(r"\1 per \2", t)                                           # m/s -> m per s
     # a slash after a single letter or a bracket is "over" (x/y, n/2, (a + b)/2), and between numbers in a fraction
     # with a one-digit bottom (1/3); words keep theirs, and "3/15" (a date?) is left for the script gate
@@ -577,7 +578,8 @@ def _lone(xs, ys):
 def _joined(xs, ys):
     """Whether numbers written apart on one side ("9:41", "80/20") are the other side's numbers read together."""
     import itertools
-    if not xs or not ys or len(xs) > 4 or len(ys) > 4:
+    # one side is a single number in pieces on the other: "1 red and 23 blue" against "12 red and 3 blue" is not
+    if not xs or not ys or len(xs) > 4 or len(ys) > 4 or min(len(xs), len(ys)) != 1:
         return False
     digits = lambda v: {str(int(x)) for x in v if x == int(x)}  # noqa: E731
     left = {"".join(p) for p in itertools.product(*[digits(v) for v in xs])}
