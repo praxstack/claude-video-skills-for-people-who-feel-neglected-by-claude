@@ -95,7 +95,9 @@ def room(i):
     gap = max((lines[i + 1]["start"] if i + 1 < len(lines) else ln["start"] + ln["dur"]) - ln["start"], 0.0)
     r = gap - min(0.12, gap * 0.25)
     think = float(ln.get("think", 0) or 0)
-    if think > 0:  # an older timeline without voiceDur: at least keep the pause's own length out
+    # Timelines from voice.py before this change carry neither think nor voiceDur, so they swap as before: re-run
+    # voice.py to get the silent pause. A timeline with think but no voiceDur at least keeps the pause's length out.
+    if think > 0:
         r = min(r, float(ln["voiceDur"]) if "voiceDur" in ln else max(gap - think, 0.0))
     return r
 

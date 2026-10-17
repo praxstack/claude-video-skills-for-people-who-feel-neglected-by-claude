@@ -1380,7 +1380,7 @@ def test_edge_swap(tmp):
           "a line that cannot fit a slot shorter than 0.5 s stops the swap instead of running into the next line",
           r.stderr[-300:])
     # a question whose voice took 0.25 s, then 0.25 s of pad and a 0.4 s think pause before the next line: the
-    # countdown starts where that voice ended, so the 0.4 s line has 0.25 s (not the 0.38 s left once the pause is
+    # countdown starts where that voice ended, so the 0.4 s line has 0.25 s (not the 0.5 s left once the pause is
     # taken off the gap, nor 0.78 s to the next line)
     json.dump([{"id": "a", "start": 0.5, "dur": 0.9, "say": "why", "pause": 0, "voiceDur": 0.25, "think": 0.4},
                {"id": "b", "start": 1.4, "dur": 1.0, "say": "two", "pause": 0}],
