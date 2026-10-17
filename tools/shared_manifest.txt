@@ -3,6 +3,15 @@ assets/examples/lc787/brief.md
 assets/examples/lc787/script.json
 assets/examples/mini/brief.md
 assets/examples/mini/script.json
+assets/sfx/SOUNDS.md
+assets/sfx/chime.ogg
+assets/sfx/click.ogg
+assets/sfx/pop.ogg
+assets/sfx/rise.ogg
+assets/sfx/sounds.json
+assets/sfx/thud.ogg
+assets/sfx/tick.ogg
+assets/sfx/whoosh.ogg
 references/dsa-five-part-format.md
 references/environment.md
 references/lessons-learned.md

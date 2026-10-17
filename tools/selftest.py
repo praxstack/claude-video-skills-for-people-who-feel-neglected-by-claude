@@ -10,7 +10,8 @@
                    (pydeps.py; offline, with a local wheel, ignoring pip.conf)
   pip missing      a Python with no pip module (Debian without python3-pip) uses that environment too, and
                    PIP_USER=1 does not break installs there (pydeps.py)
-  whoosh           the chapter whoosh ends before the chapter's first word (music.py)
+  whoosh           the chapter whoosh peaks on the cut and ends before the chapter's first word (music.py)
+  recorded sfx     every effect kind ships as a readable CC0 recording, and each lands on its event (music.py)
   source identity  a scene-source edit voids the stills review and the render (vstate.py)
   qa coverage      a QA report missing a hard check fails the gate; silent lines count as not found (vstate.py, qa.py)
   legibility       4.5:1 at every size, no tolerance, single characters measured; lax rules fail the gate
@@ -278,6 +279,66 @@ def test_whoosh(tmp):
         check(st + m.WHOOSH_LEN <= first - 0.1 + 1e-9, f"the whoosh for a chapter starting to speak at {first} s ends 0.1 s before it")
     n = len(m.sfx_kind("whoosh", np.random.default_rng(1)))
     check(abs(n / m.SR - m.WHOOSH_LEN) < 1e-3, "the whoosh sound is as long as the timing assumes")
+    st = m.whoosh_start(11.0, cut_at=10.0, length=1.04, hit=0.42)
+    check(abs(st + 0.42 - 10.0) < 1e-9, "a whoosh with room before the first word peaks on the chapter cut")
+    st = m.whoosh_start(10.3, cut_at=10.0, length=1.04, hit=0.42)
+    check(st + 1.04 <= 10.3 - 0.1 + 1e-9, "a whoosh that would run into the first word moves earlier instead")
+
+
+def test_recorded_sfx(tmp):
+    """The effects are CC0 recordings that ship with every skill, and each one lands on its on-screen event."""
+    print("recorded sfx")
+    if not (have("numpy") and have("soundfile")):
+        return skip("music.py needs numpy and soundfile")
+    import numpy as np
+    import soundfile as sf
+    m = load("music")
+    meta = json.load(open(os.path.join(ROOT, "shared", "assets", "sfx", "sounds.json"), encoding="utf-8"))
+    for kind in m.SFX_KINDS:
+        e = meta.get(kind) or {}
+        path = os.path.join(ROOT, "shared", "assets", "sfx", e.get("file", "-"))
+        try:
+            y, sr = sf.read(path, always_2d=True)
+        except Exception as ex:  # noqa: BLE001
+            check(False, f"the {kind} recording reads", str(ex))
+            continue
+        check(sr == m.SR and e.get("license") == "CC0-1.0" and 0 <= e.get("hit", -1) < len(y) / sr,
+              f"the {kind} recording is 48 kHz, CC0, and its hit is inside it")
+        check(m.recorded(kind) is not None, f"music.py finds the {kind} recording")
+    # a two-chapter film with a cue of each form: the loudest moment of every effect is its event
+    pr = os.path.join(tmp, "p")
+    os.makedirs(pr)
+    say = "Round zero reaches city one, then round one reaches city three."
+    json.dump({"meta": {"title": "t", "chapters": ["A", "B"], "music": "none"},
+               "lines": [{"id": "a", "chapter": 0, "cap": "a", "say": "First line here."},
+                         {"id": "b", "chapter": 1, "cap": "b", "say": say,
+                          "sfx": [{"kind": "pop", "at": 0.5}, {"kind": "tick", "on": "ROUND ONE"},
+                                  {"kind": "thud", "at": "end"}]}]}, open(os.path.join(pr, "script.json"), "w"))
+    json.dump({"total": 12.0, "chapters": [{"n": 0, "name": "A", "start": 0.0, "end": 4.0},
+                                           {"n": 1, "name": "B", "start": 4.8, "end": 12.0}],
+               "lines": [{"id": "a", "chapter": 0, "voiceAt": 0.25, "voiceDur": 2.0},
+                         {"id": "b", "chapter": 1, "voiceAt": 5.8, "voiceDur": 4.0}]}, open(os.path.join(pr, "timing.json"), "w"))
+    r = subprocess.run([sys.executable, os.path.join(S, "music.py"), "--project", pr], capture_output=True, text=True)
+    check(r.returncode == 0, "music.py places cues given in seconds, as \"end\" and \"on\" a phrase", r.stderr[-400:])
+    if r.returncode != 0:
+        return
+    cues = json.load(open(os.path.join(pr, "audio", "sfx_cues.json")))
+    want = {"whoosh": 4.8, "pop": 6.3, "tick": 5.8 + 4.0 * say.lower().find("round one") / len(say), "thud": 9.8}
+    got = {c["kind"]: c for c in cues}
+    check(sorted(got) == sorted(want) and all(abs(got[k]["at"] - t) < 1e-3 for k, t in want.items())
+          and all(c["sound"] == "recorded" for c in cues),
+          "each recorded effect's hit is placed on its event (chapter cut, +0.5 s, the phrase, the voice end)",
+          json.dumps(cues))
+    y, sr = sf.read(os.path.join(pr, "audio", "sfx.wav"))
+    w = int(0.01 * sr)
+    env = np.sqrt(np.convolve((y ** 2).mean(1), np.ones(w) / w, "same"))
+    off = {k: (int(t * sr) - int(0.3 * sr) + int(np.argmax(env[int(t * sr) - int(0.3 * sr): int(t * sr) + int(0.3 * sr)]))) / sr - t
+           for k, t in want.items()}
+    check(all(abs(v) < (0.06 if k == "whoosh" else 0.015) for k, v in off.items()),
+          "in the rendered effects track each sound peaks on its event", json.dumps(off))
+    r = subprocess.run([sys.executable, os.path.join(S, "music.py"), "--project", pr, "--synth-sfx"], capture_output=True, text=True)
+    check(r.returncode == 0 and all(c["sound"] == "code-built" for c in json.load(open(os.path.join(pr, "audio", "sfx_cues.json")))),
+          "--synth-sfx uses the code-built effects", r.stderr[-300:])
 
 
 def make_project(tmp, name):
@@ -1012,7 +1073,10 @@ def test_text_gates(tmp):
               f"meta {json.dumps(frame)} {'fails' if bad else 'passes'} the script gate")
     pr.s["config"] = {}
     pr.save()
-    for cue, bad in (({"kind": "pop", "at": 0.5}, False), ({"kind": "whoos"}, True), ({"kind": "pop", "at": "soon"}, True)):
+    for cue, bad in (({"kind": "pop", "at": 0.5}, False), ({"kind": "whoos"}, True), ({"kind": "pop", "at": "soon"}, True),
+                     ({"kind": "pop", "at": "end"}, False), ({"kind": "pop", "on": "HI"}, False),
+                     ({"kind": "pop", "on": "hi", "at": 0.2}, False), ({"kind": "pop", "on": "bye"}, True),
+                     ({"kind": "pop", "on": "hi", "at": "end"}, True), ({"kind": "pop", "on": ""}, True)):
         lines[1]["sfx"] = [cue]
         json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(pr.p("script.json"), "w"))
         check(failed(v.gate_script(pr), "sound-effect cues are ones music.py makes") == bad,
@@ -1524,7 +1588,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
         for t in (test_stale_phase, test_download_hash, test_emit, test_fresh_machine, test_managed_python,
-                  test_pip_missing, test_whoosh, test_source_identity, test_qa_coverage, test_legibility,
+                  test_pip_missing, test_whoosh, test_recorded_sfx, test_source_identity, test_qa_coverage, test_legibility,
                   test_captions, test_voice_cache, test_packaging, test_deliver_folder, test_voice_swap,
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
