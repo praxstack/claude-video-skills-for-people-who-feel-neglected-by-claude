@@ -19,7 +19,7 @@ export const MINT = '#7BE3B5';  // valid / answer
 export const ROSE = '#FF4F6E';  // illegal / wrong
 export const DISPLAY = 'Inter Display';
 export const TEXT = 'Inter';
-export const MONO = 'JetBrains Mono';
+export const MONO = "'JetBrains Mono', 'LC787 symbols'";   // LC787 symbols: ✓ and ✕, see fonts/mono-symbols.css
 
 // ---------- timing (driven by the real voice lengths) ----------
 export const LEAD = 0.25;   // voice starts this long after a beat starts
@@ -72,7 +72,7 @@ export function* beat(id: string, ...anims: ThreadGenerator[]) {
 // ---------- text measurement ----------
 const mctx = document.createElement('canvas').getContext('2d')!;
 export function measure(text: string, size: number, font = DISPLAY, weight = 700) {
-  mctx.font = `${weight} ${size}px "${font}"`;
+  mctx.font = `${weight} ${size}px ${font.includes(',') ? font : `"${font}"`}`;   // MONO is already a quoted list
   return mctx.measureText(text).width;
 }
 

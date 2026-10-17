@@ -21,7 +21,7 @@ export const C = {
 export const F = {
   display: '"Space Grotesk", Inter, sans-serif',
   body: 'Inter, sans-serif',
-  mono: '"JetBrains Mono", "DejaVu Sans Mono", monospace',
+  mono: '"JetBrains Mono", "Mono Symbols", "DejaVu Sans Mono", monospace',   // Mono Symbols: fonts/mono-symbols.css
 };
 
 const style = HighlightStyle.define([

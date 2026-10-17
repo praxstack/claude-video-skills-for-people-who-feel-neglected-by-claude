@@ -1,0 +1,12 @@
+/* Fontsource's JetBrains Mono leaves out →, ∞, ≤, ✓ and ✕, which this film draws in mono text. When the film was
+   rendered, Chromium drew them with the machine's fonts: Liberation Serif for → ∞ ≤ (its regular face up to 500,
+   its bold from 600), and ✓ (Inter) and ✕ (DejaVu Sans) in their regular faces, bolded by the browser at 600 and
+   700. These subsets of exactly those fonts (licences in FALLBACK-LICENSES.txt) keep a rebuild the same on any
+   machine. The first three sit in the JetBrains Mono family; ✓ and ✕ are in "LC787 symbols", declared at 400 only so
+   bold text still gets the synthetic bold it had, which lib.ts's MONO names after JetBrains Mono. */
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400; font-display: block; src: url('./fallback-serif.woff2') format('woff2'); unicode-range: U+2192, U+221E, U+2264; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 500; font-display: block; src: url('./fallback-serif.woff2') format('woff2'); unicode-range: U+2192, U+221E, U+2264; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 600; font-display: block; src: url('./fallback-serif-bold.woff2') format('woff2'); unicode-range: U+2192, U+221E, U+2264; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 700; font-display: block; src: url('./fallback-serif-bold.woff2') format('woff2'); unicode-range: U+2192, U+221E, U+2264; }
+@font-face { font-family: 'LC787 symbols'; font-style: normal; font-weight: 400; font-display: block; src: url('./fallback-inter-400.woff2') format('woff2'); unicode-range: U+2713; }
+@font-face { font-family: 'LC787 symbols'; font-style: normal; font-weight: 400; font-display: block; src: url('./fallback-dejavu-sans.woff2') format('woff2'); unicode-range: U+2715; }
