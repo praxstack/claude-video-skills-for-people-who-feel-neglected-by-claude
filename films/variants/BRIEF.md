@@ -1,6 +1,6 @@
 # Brief: LeetCode 787 explainer video, one variant per tool
 
-The learner is preparing for software engineering interviews and asked for explainer videos as polished as the best "Claude made this animation" posts on X.
+The learner asked for explainer videos as polished as the best "Claude made this animation" posts on X.
 
 ## Content (all variants)
 LeetCode 787, Cheapest Flights Within K Stops. Five chapters, each kept short:
@@ -51,7 +51,7 @@ int findCheapestPrice(int n, vector<vector<int>>& flights, int src, int dst, int
 ```
 
 ## Output contract
-- Write everything to /mnt/project-files/explainers/variants/<your-slug>/.
+- Write everything to a folder of your own, `explainers/variants/<your-slug>/`.
   - `<slug>.mp4`: 1920x1080 (or 1280x720 if the renderer can't do 1080), H.264, yuv420p, 2 to 5 minutes.
   - `timeline.json`: an array of {start, dur, chapter, text}, one entry per scene, giving the narration line for each scene. It is used later to add an edge-tts voice.
   - `NOTES.md`: in 5 lines or fewer, the tool, its version, the render command, the style you chose, and anything that failed.
@@ -59,13 +59,13 @@ int findCheapestPrice(int n, vector<vector<int>>& flights, int src, int dst, int
 - Keep source code in that folder so the learner can re-render it. Delete large temporary frame dumps when you finish.
 - Quality bar: this is the whole point. Use smooth eased motion and one persistent visual subject carried across scenes. Every action should visibly produce a result; avoid slideshow cuts. Use a deliberate palette and real typography. Keep text readable and clear of overlaps. Check your render with a contact sheet before finishing:
   `ffmpeg -i x.mp4 -vf "fps=1/8,scale=480:-1,tile=4x6" -frames:v 1 sheet.png`, then look at the sheet.
-- Reference videos for the quality bar are in /mnt/user-data/uploads/hearth/*/*.mp4. Sample frames from them; don't copy them. Motion principles: /tmp/claude-0/-home-claude/7314ab58-7dbb-5a9b-b525-5667404839ff/scratchpad/motion-video-kit/business-motion-film/references/motion-grammar.md
+- Reference videos for the quality bar were supplied with the brief. Sample frames from them; don't copy them. Motion principles: skills/motion-video/references/ in this repo.
 
 ## Environment notes
 - Chromium: executablePath /opt/pw-browsers/chromium. Never run "playwright install".
 - npm and pip work through a proxy. Google Fonts and gstatic fail TLS, so bundle fonts from npm (`@fontsource/*`) or use system fonts.
-- Manim CE 0.21 is already installed in a venv at /tmp/claude-0/-home-claude/7314ab58-7dbb-5a9b-b525-5667404839ff/scratchpad/mvenv. LaTeX is not installed, so use Text, not MathTex.
+- Manim CE 0.21 was preinstalled in a venv. LaTeX is not installed, so use Text, not MathTex.
 - ffmpeg is installed.
-- /mnt/project-files is shared with other agents. Write only inside your own folder.
+- The output folder is shared with other agents. Write only inside your own folder.
 - Install only the packages your tool needs. If a package can't be installed, say so in NOTES.md and fall back as your prompt says. Don't try other download routes.
 - Report honestly. If you render something less than asked, say exactly what and why.

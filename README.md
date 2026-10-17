@@ -142,7 +142,7 @@ skills/<tool>-video/  one skill each: SKILL.md, tool.json, scripts/, references/
 examples/             LC 787 brief + script (full film and a 62-second smoke-test cut), synced into assets/examples/
 tools/                SKILL template, builder brief, sync_shared.py, build_dist.py, selftest.py (CI regression tests)
 audit/                evidence from the 2026-10-07 quality and security audit (findings, report, receipts)
-films/                the sample films' sources and notes (the films themselves are added separately, in Git LFS)
+films/                the sample films' sources and notes (the films go in Git LFS: install git-lfs before adding one)
 ```
 
 `shared/` is the source of truth. Each skill carries a copy so it can be installed on its own; run

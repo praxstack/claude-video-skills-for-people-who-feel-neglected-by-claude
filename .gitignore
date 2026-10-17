@@ -47,3 +47,7 @@ films/**/.vite/
 films/**/.parcel-cache/
 films/**/.hyperframes/
 films/**/.cache/
+# voice models a rebuild downloads (Kokoro is ~330 MB)
+films/**/kokoro/
+films/**/*.onnx
+films/**/voices*.bin
