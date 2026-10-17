@@ -1408,6 +1408,23 @@ def test_edge_swap(tmp):
         think = x[int(1.0 * sr):int(2.4 * sr)]  # from where the question's voice ended to the next line
         check(np.abs(think).max() < 0.05, "the swapped question leaves its think countdown silent")
         os.remove(out)
+    # a two-sentence question ("One? Two?", 0.2 s pause) whose edge sentences each end in 0.3 s of silence: the first
+    # sentence's silence is cut before its pause, so the second starts 0.6 s in (not 0.9 s, squeezed by a speed-up)
+    json.dump([{"id": "a", "start": 0.5, "dur": 1.7, "say": "One? Two?", "pause": 0.2, "voiceDur": 1.05, "think": 0.4},
+               {"id": "b", "start": 2.2, "dur": 1.0, "say": "three", "pause": 0}],
+              open(os.path.join(run, "timeline.json"), "w"))
+    r = subprocess.run([sys.executable, "edge_voice_swap.py", "en-IN-NeerjaNeural"], cwd=run, capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=fake, FAKE_TAIL="0.3"))
+    ok = r.returncode == 0 and os.path.exists(out)
+    if ok:
+        ff("-i", out, "-ac", "1", "-ar", "16000", "a.wav")
+        x, sr = sf.read(os.path.join(run, "a.wav"))
+        loud = np.where(np.abs(x) > 0.05)[0] / sr
+        onsets = [loud[0]] + [b for a, b in zip(loud, loud[1:]) if b - a > 0.12]
+        ok = len(onsets) >= 2 and abs(onsets[1] - 1.1) < 0.05
+        os.remove(out)
+    check(ok, "a question's sentences lose their own trailing silence before the pause between them",
+          r.stderr[-300:] if r.returncode else "")
 
 
 def test_data_refill(tmp):

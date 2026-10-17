@@ -77,8 +77,10 @@ python3 edge_voice_swap.py en-IN-NeerjaNeural          # or en-IN-PrabhatNeural,
 python3 edge_voice_swap.py en-IN-PrabhatNeural film.mp4  # name the MP4 when the folder has several
 ```
 
-It voices each line at its original start time, speeds a line up (at most 1.35x) only if it would overlap the
-next, mixes it over the bed and writes a new MP4 named after the voice. Mention this in the final message.
+It voices each line at its original start time and speeds a line up (at most 1.35x, then re-spoken up to 25%
+faster) only if it would overlap the next line or, for a question, run past where the film's own voice ended, so the
+think countdown stays silent. If a line still cannot fit, it writes nothing and names the line. Otherwise it mixes the
+voice over the bed and writes a new MP4 named after the voice. Mention this in the final message.
 
 ## Music and effects
 

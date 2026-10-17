@@ -70,7 +70,10 @@ async def tts():
         files = [os.path.join(tmp, f"v{i:03d}-{j:02d}.mp3") for j in range(len(parts))]
         for part, f in zip(parts, files):
             await edge_tts.Communicate(part, VOICE).save(f)
-        pads = "".join(f"[{j}:a]aresample=48000,aformat=channel_layouts=mono" + (f",apad=pad_dur={pause}" if j < len(files) - 1 else "")
+        # a question must fit its original voice's length, so there each sentence's own trailing silence is cut
+        # before its pause is added; elsewhere it stays and only lengthens a pause a little
+        cut = ",areverse,silenceremove=start_periods=1:start_threshold=-48dB,areverse" if float(ln.get("think", 0) or 0) > 0 else ""
+        pads = "".join(f"[{j}:a]aresample=48000,aformat=channel_layouts=mono" + (f"{cut},apad=pad_dur={pause}" if j < len(files) - 1 else "")
                        + f"[s{j}];" for j in range(len(files)))
         subprocess.run(["ffmpeg", "-y", "-v", "error", *sum((["-i", f] for f in files), []), "-filter_complex",
                         pads + "".join(f"[s{j}]" for j in range(len(files))) + f"concat=n={len(files)}:v=0:a=1",
