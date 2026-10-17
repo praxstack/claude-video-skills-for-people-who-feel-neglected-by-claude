@@ -1340,11 +1340,14 @@ def test_edge_swap(tmp):
     fake = os.path.join(tmp, "fake")
     os.makedirs(fake)
     open(os.path.join(fake, "edge_tts.py"), "w").write(
-        "import subprocess\n"
+        "import os, subprocess\n"
         "class Communicate:\n"
         "    def __init__(self, text, voice, rate=None):\n        self.text = text\n"
         "    async def save(self, path):\n"
-        "        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=0.4', path], check=True)\n")
+        "        # FAKE_TAIL: seconds of trailing silence, as real edge-tts clips end with up to a second of it\n"
+        "        tail = os.environ.get('FAKE_TAIL', '0')\n"
+        "        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=0.4',\n"
+        "                        '-af', f'apad=pad_dur={tail}', path], check=True)\n")
     run = os.path.join(tmp, "run")
     os.makedirs(run)
     ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True, cwd=run)
@@ -1379,6 +1382,49 @@ def test_edge_swap(tmp):
     check(r.returncode != 0 and "too slowly" in r.stderr and not os.path.exists(out),
           "a line that cannot fit a slot shorter than 0.5 s stops the swap instead of running into the next line",
           r.stderr[-300:])
+    # a question whose voice took 0.25 s, then 0.25 s of pad and a 0.4 s think pause before the next line: the
+    # countdown starts where that voice ended, so the 0.4 s line has 0.25 s (not the 0.5 s left once the pause is
+    # taken off the gap, nor 0.78 s to the next line)
+    json.dump([{"id": "a", "start": 0.5, "dur": 0.9, "say": "why", "pause": 0, "voiceDur": 0.25, "think": 0.4},
+               {"id": "b", "start": 1.4, "dur": 1.0, "say": "two", "pause": 0}],
+              open(os.path.join(run, "timeline.json"), "w"))
+    r = subprocess.run([sys.executable, "edge_voice_swap.py", "en-IN-NeerjaNeural"], cwd=run, capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=fake))
+    check(r.returncode != 0 and "too slowly" in r.stderr and not os.path.exists(out),
+          "a line with a think pause must end where its voice ended, so the countdown stays silent", r.stderr[-300:])
+    # the same 0.4 s question with 0.8 s of trailing silence, as edge-tts writes it, and a 0.5 s original voice:
+    # its speech fits, so the swap goes through and the countdown after it stays silent
+    json.dump([{"id": "a", "start": 0.5, "dur": 2.0, "say": "why", "pause": 0, "voiceDur": 0.5, "think": 1.2},
+               {"id": "b", "start": 2.5, "dur": 1.4, "say": "two", "pause": 0}],
+              open(os.path.join(run, "timeline.json"), "w"))
+    r = subprocess.run([sys.executable, "edge_voice_swap.py", "en-IN-NeerjaNeural"], cwd=run, capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=fake, FAKE_TAIL="0.8"))
+    ok = r.returncode == 0 and os.path.exists(out)
+    check(ok, "a question whose speech fits its voice's length swaps even with edge-tts's trailing silence"
+          + ("" if ok else ": " + r.stderr[-300:]))
+    if ok:
+        ff("-i", out, "-ac", "1", "-ar", "16000", "b.wav")
+        x, sr = sf.read(os.path.join(run, "b.wav"))
+        think = x[int(1.0 * sr):int(2.4 * sr)]  # from where the question's voice ended to the next line
+        check(np.abs(think).max() < 0.05, "the swapped question leaves its think countdown silent")
+        os.remove(out)
+    # a two-sentence question ("One? Two?", 0.2 s pause) whose edge sentences each end in 0.3 s of silence: the first
+    # sentence's silence is cut before its pause, so the second starts 0.6 s in (not 0.9 s, squeezed by a speed-up)
+    json.dump([{"id": "a", "start": 0.5, "dur": 1.7, "say": "One? Two?", "pause": 0.2, "voiceDur": 1.05, "think": 0.4},
+               {"id": "b", "start": 2.2, "dur": 1.0, "say": "three", "pause": 0}],
+              open(os.path.join(run, "timeline.json"), "w"))
+    r = subprocess.run([sys.executable, "edge_voice_swap.py", "en-IN-NeerjaNeural"], cwd=run, capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=fake, FAKE_TAIL="0.3"))
+    ok = r.returncode == 0 and os.path.exists(out)
+    if ok:
+        ff("-i", out, "-ac", "1", "-ar", "16000", "a.wav")
+        x, sr = sf.read(os.path.join(run, "a.wav"))
+        loud = np.where(np.abs(x) > 0.05)[0] / sr
+        onsets = [loud[0]] + [b for a, b in zip(loud, loud[1:]) if b - a > 0.12]
+        ok = len(onsets) >= 2 and abs(onsets[1] - 1.1) < 0.05
+        os.remove(out)
+    check(ok, "a question's sentences lose their own trailing silence before the pause between them",
+          r.stderr[-300:] if r.returncode else "")
 
 
 def test_data_refill(tmp):
