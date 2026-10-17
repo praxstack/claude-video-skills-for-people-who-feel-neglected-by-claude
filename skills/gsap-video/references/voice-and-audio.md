@@ -96,9 +96,8 @@ time, so it runs offline and re-renders identically:
   can't read Ogg, music.py says so and uses its code-built stand-in for that one. `--synth-sfx` forces the stand-ins.
 - Every effect is tied to an on-screen event, never spread on a timer. Each recording has a `hit` (the centre of
   its loudest 10 ms: a few ms in for a pop, the swell of a whoosh, the top of a rise) and music.py puts the hit on
-  the event: the chapter whoosh
-  peaks on the chapter cut (moving earlier only if it would run into the first word), and a per-line cue lands where
-  the scene animates.
+  the event: the chapter whoosh peaks on the chapter cut (moving earlier only if it would run into the first
+  word), and a per-line cue lands where the scene animates.
 - Per-line effects from `script.json`, keyed the same way the scene code keys its animation:
   `{"kind": "pop", "at": 0.4}` (0.4 s after the voice starts), `{"kind": "chime", "at": "end"}` (the voice ends,
   where results land), `{"kind": "tick", "on": "round one"}` (when the voice reaches that phrase, by the same

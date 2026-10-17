@@ -97,9 +97,10 @@ def piano_note(f, dur, vel, rng):
 MOODS = ("calm", "piano", "pulse", "none")
 SFX_KINDS = ("whoosh", "pop", "chime", "tick", "click", "thud", "rise")  # assets/sfx/ has each; sfx_kind() builds each
 HERE = os.path.dirname(os.path.abspath(__file__))
-# in a skill the recordings sit in assets/sfx/ beside scripts/; in a delivered project package.py puts them in
-# pipeline/sfx/, next to the scripts, so a re-render there uses the same sounds as the delivered film
-SFX_DIR = next((d for d in (os.path.join(HERE, "..", "assets", "sfx"), os.path.join(HERE, "sfx"))
+# in a delivered project package.py puts the recordings in pipeline/sfx/, next to the scripts, so a re-render there
+# uses the sounds the film was made with; that folder wins, since the scene's own assets/sfx/ sits at ../assets/sfx
+# there. In a skill (no scripts/sfx/) they are in assets/sfx/ beside scripts/.
+SFX_DIR = next((d for d in (os.path.join(HERE, "sfx"), os.path.join(HERE, "..", "assets", "sfx"))
                 if os.path.isfile(os.path.join(d, "sounds.json"))), os.path.join(HERE, "..", "assets", "sfx"))
 
 
@@ -327,6 +328,10 @@ def main():
         sfx = ln.get("sfx")
         if sfx and ln.get("id") not in by_id:
             sys.exit(f"script.json line {ln.get('id')} has sfx cues but is not in timing.json; re-run voice.py")
+        for k in ("voiceAt", "voiceDur") if sfx else ():  # a bad timing value is timing.json's fault, not the cue's
+            v = by_id[ln["id"]].get(k, 0.0)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                sys.exit(f"timing.json line {ln.get('id')} has {k} {v!r}, not seconds; re-run voice.py")
         for cue in [] if sfx is None else sfx if isinstance(sfx, list) else [sfx]:
             why = ""
             try:
@@ -379,8 +384,8 @@ def main():
         s, hit, made = sound or effect(kind, rng, a.synth_sfx)
         st = event - hit if start is None else start
         lands = st + hit
-        if not 0 <= lands <= T or st >= T:  # its hit would fall outside the film (or all of it after the end)
-            print(f"skipped the {kind} for {why}: its hit would land at {lands:.2f} s, outside the film (0 to {T:.2f} s)")
+        if not 0 <= event <= T or st >= T:  # its event is outside the film (event, not st + hit: float error at T)
+            print(f"skipped the {kind} for {why}: its event at {event:.2f} s is outside the film (0 to {T:.2f} s)")
             return
         if st < 0:  # the film starts mid-sound: drop the part before 0, keep the hit on its event
             s = s[int(-st * SR):]

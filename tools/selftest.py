@@ -689,10 +689,21 @@ def test_deliver_folder(tmp):
     check(r1.returncode == 0 and r2.returncode == 0 and os.path.exists(os.path.join(fresh, "source", "scene.js")),
           "a new folder is delivered to, and delivering to it again replaces only what package.py wrote")
     pipe = os.path.join(fresh, "source", "pipeline")
+    os.makedirs(os.path.join(fresh, "source", "assets", "sfx"), exist_ok=True)  # a scene's own sfx must not win there
+    pathlib.Path(fresh, "source", "assets", "sfx", "sounds.json").write_text("{}")
     found = os.path.isfile(os.path.join(pipe, "sfx", "sounds.json"))
     if found and have("numpy"):  # a re-render in the delivered project uses the recordings the film was made with
         found = os.path.samefile(load("music", pipe).SFX_DIR, os.path.join(pipe, "sfx"))
     check(found, "the delivered pipeline/ carries the recorded effects, and its music.py finds them there")
+    old = package_project(tmp, "dlv-again")  # a scene source that is itself an earlier delivery: it has pipeline/sfx/
+    os.makedirs(old.p("source", "pipeline", "sfx"))
+    pathlib.Path(old.p("source", "pipeline", "sfx", "stale.txt")).write_text("from the earlier delivery")
+    pathlib.Path(old.p("out", "t.mp4")).write_bytes(b"film")  # the final stays the newest file, as after a re-render
+    again = os.path.join(share, "film2")
+    r = package(old, "--to", again)
+    check(r.returncode == 0 and os.path.isfile(os.path.join(again, "source", "pipeline", "sfx", "sounds.json"))
+          and not os.path.exists(os.path.join(again, "source", "pipeline", "sfx", "stale.txt")),
+          "an earlier delivery's source/ packages again, its pipeline/sfx replaced by the current recordings", r.stderr[-300:])
     archive = pr.p("archive")
     os.makedirs(os.path.join(archive, "source"))
     pathlib.Path(archive, "source", "keep.txt").write_text("not the pipeline's")
