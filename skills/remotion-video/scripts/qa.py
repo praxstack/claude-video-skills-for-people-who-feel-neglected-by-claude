@@ -264,13 +264,18 @@ def caption_seen(cue, seen):
 
 
 def best_caption_read(cue, boxes):
-    """(share, missing, text) for the one or two neighbouring OCR lines that read most like the cue. A caption is
-    one or two lines of text; judging it against single lines keeps the scene's own labels from adding up to it."""
+    """(share, missing, text) for the run of up to four neighbouring OCR lines, top to bottom, that reads most like
+    the cue. A caption is one or two lines, which OCR may split at a highlighted word or around a small label;
+    judging it against a short run keeps the scene's labels elsewhere from adding up to it."""
     best = (0.0, words_of(cue), "")
-    for n in (1, 2):
+    for n in (1, 2, 3, 4):
         for k in range(0, max(0, len(boxes) - n + 1)):
             text = " ".join(boxes[k:k + n])
             share, missing = caption_seen(cue, text)
+            # a run of three or four pieces counts only when it is mostly the caption (a split caption, perhaps
+            # with one small label inside), not a row of labels that happen to share some words with it
+            if n > 2 and (len(words_of(cue)) - len(missing)) < 0.7 * len(words_of(text)):
+                continue
             if share > best[0]:
                 best = (share, missing, text)
     return best
@@ -279,6 +284,23 @@ def best_caption_read(cue, boxes):
 def words_of(text):
     from spoken import words
     return words(text)
+
+
+def reading_order(got):
+    """OCR (box, text) pairs as texts in reading order: rows top to bottom (boxes whose middles sit within half a
+    line of each other share a row), left to right inside a row."""
+    try:
+        items = sorted(((sum(p[1] for p in b) / len(b), max(p[1] for p in b) - min(p[1] for p in b),
+                         min(p[0] for p in b), t) for b, t in got))
+    except (TypeError, ValueError, IndexError, ZeroDivisionError):
+        return [t for _, t in got]
+    rows = []
+    for yc, h, x, t in items:
+        if rows and abs(yc - rows[-1][0]) < max(4.0, 0.5 * max(h, rows[-1][1])):
+            rows[-1][2].append((x, t))
+        else:
+            rows.append([yc, h, [(x, t)]])
+    return [t for _, _, row in rows for _, t in sorted(row)]
 
 
 def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30.0):
@@ -307,7 +329,8 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
         if not os.path.isfile(f):
             return []
         res, _ = eng(f)
-        return [str(txt) for _, txt, conf in (res or []) if float(conf) >= 0.5]
+        got = [(box, str(txt)) for box, txt, conf in (res or []) if float(conf) >= 0.5]
+        return reading_order(got)
     rows = []
     try:
         for k, (a, b, text) in enumerate(captions.cues(tm)):

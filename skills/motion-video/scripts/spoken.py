@@ -78,16 +78,38 @@ DECIMAL = re.compile(r"(?<![\w.$£€¥])([-−]?)(\d+)\.(\d+)(?!\.?\d)")
 # a minus written straight onto a number: "-3", "(−2", "= -1"; not a hyphen in "x-1" or "2-3 times"
 NEG = re.compile(r"(?:(?<=^)|(?<=[\s(=,\[]))[-−](?=\d)")
 # a minus written straight onto a letter: "e −s" (the minus sign is only ever maths), "= -x", "(-b"; not "x-axis"
-NEG_LETTER = re.compile(r"−(?=[A-Za-z(])|(?:(?<=^)|(?<=[\s(=,\[]))-(?=[A-Za-z]\b|\()")
-# a spaced dash is "minus" only between a number or single letter and another: "x - 1", "(a + b) - c";
-# in prose ("the trick - and it is a good one - is") it stays a dash, which the engine reads as a pause
-SPACED_MINUS = re.compile(r"((?<![\w.])(?:\d+(?:\.\d+)?|[A-Za-z])|\))\s+[-−]\s+(?=[-−]?\d|[A-Za-z]\b|\()")
+# and not a command-line flag ("ls -l", "grep -r")
+NEG_LETTER = re.compile(r"−(?=[A-Za-z(])|(?:(?<=^)|(?<=[(=,\[])|(?<=[(=,\[]\s))-(?=[A-Za-z]\b|\()")
+SPACED_DASH = re.compile(r"(?<=\S)\s+[-−]\s+(?=\S)")
+# a word after which a spaced dash is prose: "the trick - and it is a good one - is simple"
+PROSE_NEXT = set("""and the a an it its it's that this these those which who what when where how but or so then
+there here we you i they he she is are was were be no not if as of for with to on in at by from just even only
+like because maybe""".split())
+# a left operand that makes a spaced dash maths: a number, one letter, a bracket, a power, an identifier with a digit
+OPERAND = re.compile(r"\(*(?:\d+(?:\.\d+)?|[A-Za-z]|[A-Za-z_]*\d\w*|\w+_\w*|[\w()\[\]]*[)\]²³ⁿ])")
+MATHY = re.compile(r"[=+*/^²³<>≤≥]|\b[A-Za-z]\(")
+
+
+def dash(m):
+    """A spaced dash: "minus" between operands or in a line with maths in it, an em dash (a pause) in prose."""
+    t = m.string
+    left = t[:m.start()].split()[-1] if t[:m.start()].split() else ""
+    right = t[m.end():].split()[0] if t[m.end():].split() else ""
+    word = re.sub(r"\W", "", right).lower()
+    pronoun = len(left) == 1 and left in "aAI" and re.fullmatch(r"[a-z]{2,}\W*", right)  # "only I - can", "a - well"
+    if OPERAND.fullmatch(left) and not pronoun:
+        return " minus "
+    if word in PROSE_NEXT or pronoun:
+        return " — "
+    if re.match(r"[-−]?\d|\(|[A-Za-z]\b", right) or MATHY.search(t):
+        return " minus "
+    return m.group(0)  # undecided: left as " - ", which the script gate fails ("write 'minus' or an em dash")
 # slashes that are not division
-SLASH_WORDS = [(r"\bI/O\b", "I O"), (r"\bA/B\b", "A B"), (r"\b24/7\b", "24 7"), (r"\b[nN]/[aA]\b", "N A"),
+SLASH_WORDS = [(r"\bI/O\b", "I O"), (r"\b[Aa]/[Bb](?=\s+test)", "A B"), (r"\bA/B\b", "A B"), (r"\b24/7\b", "24 7"), (r"\b[nN]/[aA]\b", "N A"),
                (r"\band/or\b", "and or"), (r"\bw/o\b", "without")]
 UNIT_PER = re.compile(r"\b(k?m|cm|mm|kg|g|[KMGT]?B|bits?|bytes?|frames?|ops|req|tokens?|words?)\s*/\s*"
                       r"(s|sec|h|hr|min|ms|day)\b")
-ARROWS = [("->", " to "), ("=>", " so "), ("<-", " from ")]
+ARROWS = [("->", " to "), ("=>", " gives "), ("<-", " from ")]
 
 
 def english(lang):
@@ -103,8 +125,17 @@ def spoken(text, lang=None):
         return t
     for a, b in SLASH_WORDS:
         t = re.sub(a, b, t)
-    t = re.sub(r"<(/?)([A-Za-z][\w-]*)>", r"\2", t)                             # an HTML tag <video> is its name
+    t = re.sub(r"(?<=\w)<(\w+)>", r" of \1", t)                                 # vector<int> -> vector of int
+    t = re.sub(r"<(/?)([A-Za-z][\w-]*)\s*/?>", r"\2", t)                        # an HTML tag <video> is its name
     t = t.replace("<<", " shifted left by ").replace(">>", " shifted right by ")
+    t = re.sub(r"\bis\s*<=", "is at most", t)
+    t = re.sub(r"\bis\s*>=", "is at least", t)
+    t = re.sub(r"\bis\s*<(?!=)", "is less than", t)
+    t = re.sub(r"\bis\s*>(?!=)", "is greater than", t)
+    t = re.sub(r"\$(\d+)\.(\d\d)\b", r"\1 dollars and \2 cents", t)               # prices, said as a person says them
+    t = re.sub(r"£(\d+)\.(\d\d)\b", r"\1 pounds \2", t)
+    t = re.sub(r"€(\d+)\.(\d\d)\b", r"\1 euros \2", t)
+    t = re.sub(r"\$(\d+)\b", r"\1 dollars", t)
     for a, b in ARROWS:
         t = t.replace(a, b)
     t = re.sub(r"\blog2\s*\(([^()]+)\)", r"log base two of \1", t)
@@ -114,7 +145,7 @@ def spoken(text, lang=None):
     for _ in range(3):                                                          # a[i] -> a of i; dp[i][j] too
         t = re.sub(r"(\b[A-Za-z]\w*|\))\[([^\[\]]+)\]", r"\1 of \2", t)
     t = re.sub(r"(?<![\w.])(\d+|[A-Za-z])\.\.(?=[-−]?\d|[A-Za-z]\b)", r"\1 to ", t)  # 0..7 -> 0 to 7
-    t = SPACED_MINUS.sub(r"\1 minus ", t)
+    t = SPACED_DASH.sub(dash, t)
     t = DECIMAL.sub(lambda m: decimal_words(m) + " ", t)
     t = NEG.sub("minus ", t)
     t = NEG_LETTER.sub("minus ", t)
@@ -135,7 +166,8 @@ def spoken(text, lang=None):
     t = re.sub(r"\)\s*/\s*(?=[\w(])", ") over ", t)
     t = re.sub(r"(?<=[\w)\]])\s*=\s*(?=[\w(−-])", " equals ", t)
     t = re.sub(r"(?<=[\w)])\s*\+\s*(?=[\w(−-])", " plus ", t)
-    t = re.sub(r"(?<=\d)\s*%", " percent", t)
+    t = re.sub(r"(?<=[\w)])\s*\*\s*(?=[\w(−-])", " times ", t)
+    t = re.sub(r"(?<=\w)\s*%", " percent", t)
     t = re.sub(r"(?<=\d)\s*°", " degrees", t)
     t = re.sub(r"\s+", " ", t).strip()
     return re.sub(r"\s+([.,;:!?])", r"\1", t)
@@ -167,7 +199,10 @@ def tokens(text, lang=None):
     homophones of digits folded ("to" heard for "2"). is_number marks the words a number error is made of."""
     eng = english(lang)
     t = spoken(text, lang).lower()
-    if eng:
+    if eng:  # one form for a negation however it is written or heard: isn't = is not, can't = cannot = can not
+        t = re.sub(r"\bcan['\u2019]t\b|\bcannot\b", "can not", t)
+        t = re.sub(r"\bwon['\u2019]t\b", "will not", t)
+        t = re.sub(r"n['\u2019]t\b", " not", t)
         t = re.sub(r"(?<=\d)\s*[-–]\s*(?=\d)", " to ", t)                     # whisper writes "2 to 7" as 2-7
         t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)                               # 1,000,000
         t = re.sub(r"(\d+)(st|nd|rd|th)\b", lambda m: " ".join(MARK + w for w in ordinal_words(int(m.group(1))).split()), t)
@@ -195,8 +230,10 @@ def tokens(text, lang=None):
         out.append([w, num])
     if eng:  # "point", "over", "one" are numbers when a number stands next to them
         for k, (w, num) in enumerate(out):
-            if not num and w in NEAR_NUMBER and any(0 <= j < len(out) and out[j][1] and out[j][0] not in NEAR_NUMBER
-                                                    for j in (k - 1, k + 1)):
+            if not num and w in NEAR_NUMBER and any(0 <= j < len(out) and (
+                    (out[j][1] and out[j][0] not in NEAR_NUMBER) or (w == "over" and len(out[j][0]) == 1
+                                                                     and out[j][0] not in ("a", "i")))
+                    for j in (k - 1, k + 1)):
                 out[k][1] = True
     return [(w, n) for w, n in out]
 

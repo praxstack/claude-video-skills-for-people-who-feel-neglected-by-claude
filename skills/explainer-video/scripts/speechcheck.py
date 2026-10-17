@@ -50,12 +50,17 @@ def film_lang(root, script):
     return meta.get("lang")
 
 
-def line_ok(row, ln):
-    """Whether a report row passes, decided from its evidence (number errors, WER) and the line's current
-    `speech_ok`, never from the row's own `ok` (a run with a looser --max-wer or a dropped excuse would carry over)."""
+def line_ok(row, ln, lang=None):
+    """Whether a report row passes, decided from its evidence (what was expected and heard, compared now, so a
+    row from an older comparison is judged by the current one) and the line's current `speech_ok`, never from the
+    row's own `ok` (a run with a looser --max-wer or a dropped excuse would carry over)."""
     excuse = str(ln.get("speech_ok") or "").strip() if isinstance(ln.get("speech_ok"), str) else ""
     try:
-        clean = not row.get("number_errors") and float(row.get("wer", 1)) <= MAX_WER
+        if isinstance(row.get("expected"), str) and isinstance(row.get("heard"), str):
+            wer, nums, _ = compare(row["expected"], row["heard"], lang)
+        else:
+            wer, nums = float(row.get("wer", 1)), row.get("number_errors")
+        clean = not nums and wer <= MAX_WER
     except (TypeError, ValueError):
         clean = False
     return clean or bool(excuse), excuse
@@ -155,8 +160,11 @@ def main():
             wer, nums, diff = compare(expected, heard[i], lang)
             row = {"id": i, "clip": clips[i], "expected": expected, "heard": heard[i], "wer": round(wer, 3),
                    "number_errors": nums, "diff": diff[:6], "model": model}
-        else:
+        else:  # kept from an earlier run: compared again, so a fix to the comparison reaches it
             row = dict(old[i])
+            if isinstance(row.get("heard"), str):
+                wer, nums, diff = compare(expected, row["heard"], lang)
+                row.update(wer=round(wer, 3), number_errors=nums, diff=diff[:6])
         row.pop("excused", None)
         excuse = str(ln.get("speech_ok") or "").strip() if isinstance(ln.get("speech_ok"), str) else ""
         row["ok"] = (not row["number_errors"] and row["wer"] <= a.max_wer) or bool(excuse)

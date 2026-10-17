@@ -49,8 +49,20 @@ CAP_AGREE = 0.6
 # words that flip a line's meaning: a caption that drops or swaps one ("not valid" for "valid", "greater" for "less")
 # says the opposite of the voice however similar the rest is. Numbers are left to CAP_AGREE: a caption writes 787
 # where the voice says "seven eighty seven", and both are right
-FLIP_WORDS = {"not", "no", "never", "cannot", "none", "nothing", "greater", "less", "least", "most", "minus",
-              "positive", "negative", "above", "below"}
+# Words are compared by what they mean: "never" and "do not" are both a negation, "below" and "less" both less.
+FLIP_CLASS = {**{w: "not" for w in ("not", "no", "never", "none", "nothing", "nobody", "neither", "nor")},
+              **{w: "less" for w in ("less", "below", "fewer", "under", "smaller", "lower")},
+              **{w: "greater" for w in ("greater", "above", "more", "bigger", "larger", "higher")},
+              "least": "least", "most": "most", "minus": "minus", "negative": "minus", "plus": "plus", "positive": "plus"}
+# a caption contradicts its voice when one side has a 'not' the other lacks, or the two sides take opposite ends of
+# a pair ("greater" against "less"); a caption that leaves a comparison out ("min" for "the smaller of") is an
+# omission the agreement ratio judges, not a contradiction
+FLIP_PAIRS = (("less", "greater"), ("least", "most"), ("minus", "plus"))
+# the digits a caption and its voice write ("700" vs "900"): a number swapped on both sides is a contradiction, while
+# one side spelling a number out its own way ("787" vs "seven eighty seven", "1080p" vs "ten eighty") is not
+DIGIT_WORDS = {"zero", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+               "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty",
+               "forty", "fifty", "sixty", "seventy", "eighty", "ninety"}
 
 # A film cannot be clicked. Narration written for an interactive page ("Try it with the slider") was reused in a film,
 # so the viewer was told to do something they cannot. These match the wording only where it is addressed to the
@@ -67,11 +79,12 @@ _DET = r"(?:the|this|that|these|those|a|an|any|each|every|your|one\s+of\s+the)\s
 _AT = r"(?:on\s+|over\s+)?(?:the|this|that|these|those|it|them|a|an|each|every|any|here|anywhere|there)\b"
 _ACT = (rf"(?:(?:click|tap|double-click)\s+{_AT}|(?:hover|mouse)\s+(?:over|on)\b"
         rf"|(?:drag|press|hit|select|toggle|tick|untick|check|uncheck|grab)\s+(?:on\s+)?{_DET}{_UI}\b"
-        r"|press\s+(?:play|pause|enter|return|space(?:bar)?|escape)\b|scroll\s+(?:down|up|back\s+up)\b"
+        r"|press\s+(?:play|pause|enter|return|space(?:bar)?|escape)\b|press\s+any\s+key\s+to\b"
+        r"|(?:click|tap)(?=\s*(?:[.!?]|$|to\b|and\b|here\b))|scroll\s+(?:down|up|back\s+up)\b"
         r"|try\s+(?:clicking|tapping|dragging|scrolling|hovering|toggling|sliding|pressing)\b"
         r"|type\s+(?:in|into)\b)")
 # what the viewer is told they can do: here any object counts ("you can drag the point")
-_YOUR_ACT = rf"(?:{_ACT}|(?:drag|press|tap|select|move|grab)\s+{_DET}[\w-]+)"
+_YOUR_ACT = rf"(?:{_ACT}|(?:drag|press|tap)\s+{_DET}[\w-]+)"
 _LEAD = (r"(?:(?:now|so|okay|ok|go\s+ahead\s+and|feel\s+free\s+to|just|please|first|then|next|and|here|again|also|"
          r"simply)[,\s]+)*")
 _SENT = r"(?:^|(?<=[.!?;:,—–(\"“])\s*|\n\s*)"
@@ -85,7 +98,8 @@ VIEWER_CLICKS = re.compile(
     re.I)
 # a named button, which only a capital letter tells from narration: "Click Run.", "Tap Next", "Press Enter"
 NAMED_BUTTON = re.compile(r"(?:^|[.!?;:,]\s+|\n\s*)(?:(?:[Nn]ow|[Tt]hen|[Ss]o|[Jj]ust|[Nn]ext)\s+)?"
-                          r"(?:[Cc]lick|[Tt]ap|[Pp]ress|[Hh]it|[Ss]elect)\s+(?:on\s+)?[A-Z][\w-]*")
+                          r"(?:[Cc]lick|[Tt]ap|[Pp]ress|[Hh]it|[Ss]elect)\s+(?:on\s+)?[A-Z][\w-]*"
+                          r"(?=\s*(?:[.!?,;:]|$|\s+(?:button|then|and|to|again|now|or)\b))")
 
 
 def viewer_clicks(text):
@@ -359,8 +373,17 @@ def teaching_lines(g, lines, lang=None):
     sys.path.insert(0, SCRIPTS)
     from spoken import tokens  # noqa: E402  (ships next to this file; stdlib only)
     words = lambda s: [w for w, _ in tokens(s, lang)]  # noqa: E731
-    key = lambda s: {w for w in words(re.sub(r"n['’]t\b", " not", s)) if w in FLIP_WORDS}  # noqa: E731
+    def key(s):  # "more"/"less"/"fewer" compare only before "than": "once more" and "one more time" are no comparison
+        ws = words(s)
+        return {FLIP_CLASS[w] for i, w in enumerate(ws) if w in FLIP_CLASS
+                and (w not in ("more", "less", "fewer") or ws[i + 1:i + 2] == ["than"])}
+    nums = lambda s: {w for w, n in tokens(s, lang) if n and w in DIGIT_WORDS}  # noqa: E731
     text = lambda ln, k: ln.get(k) if isinstance(ln.get(k), str) else ""  # noqa: E731
+
+    def flipped(a, b):
+        if ("not" in a) != ("not" in b):
+            return True
+        return any(a & set(pr) and b & set(pr) and a & set(pr) != b & set(pr) for pr in FLIP_PAIRS)
     off, flip = [], []
     for ln in lines:
         cap, say = text(ln, "cap"), text(ln, "say")
@@ -369,15 +392,16 @@ def teaching_lines(g, lines, lang=None):
         r = difflib.SequenceMatcher(a=words(cap), b=words(say), autojunk=False).ratio()
         if r < CAP_AGREE:
             off.append(f"{ln.get('id')} ({r:.2f}): \"{cap[:48]}\" vs \"{say[:48]}\"")
-        elif key(cap) != key(say):
-            a_, b_ = key(cap) - key(say), key(say) - key(cap)
+        elif flipped(key(cap), key(say)) or (nums(cap) - nums(say) and nums(say) - nums(cap)):
+            a_ = (key(cap) - key(say)) | (nums(cap) - nums(say))
+            b_ = (key(say) - key(cap)) | (nums(say) - nums(cap))
             flip.append(f"{ln.get('id')}: caption has {' '.join(sorted(a_)) or 'nothing'} where the voice says "
                         f"{' '.join(sorted(b_)) or 'nothing'}")
     g.ok(not off, "every caption is the written form of what the voice says" + (f" ({' | '.join(off[:4])})" if off else ""),
          f"make `cap` the written form of the same sentence (symbols welcome, no extra or missing ideas: a formula on "
          f"screen the voice does not say fails), or `say` the spoken form of the caption; at least {CAP_AGREE:g} of their "
          "words must agree. Only for a line where they rightly differ: \"cap_ok\": \"<why>\"")
-    g.ok(not flip, "every caption keeps the voice's negations, signs and comparisons" + (f" ({' | '.join(flip[:4])})" if flip else ""),
+    g.ok(not flip, "every caption keeps the voice's numbers, negations, signs and comparisons" + (f" ({' | '.join(flip[:4])})" if flip else ""),
          "a caption that drops a 'not', swaps greater for less or shows another number says the opposite of the voice: "
          "make both say the same thing. Only where they rightly differ: \"cap_ok\": \"<why>\"")
     clicks = []
@@ -466,7 +490,10 @@ def gate_script(pr):
                 missing.append(f"{i}.{k} must be text, not {ln[k]!r}")
         if not ln.get("say_ok"):
             # what the voice is given: spoken.py spells out a[i], 0.5, >, ->, ^2 and the like, so only what it leaves
-            chars = sorted({c for c in _spoken(str(ln.get("say", "")), meta.get("lang")) if c in TTS_HOSTILE})
+            sp_ = _spoken(str(ln.get("say", "")), meta.get("lang"))
+            chars = sorted({c for c in sp_ if c in TTS_HOSTILE})
+            if re.search(r"\w\s+[-−]\s+\w", sp_):  # spoken.py could not tell minus from a dash ("high - low")
+                chars.append("' - ' (write 'minus', or an em dash — for a pause)")
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
         ch = ln.get("chapter")
@@ -663,7 +690,7 @@ def speech_heard(pr, g):
         if r is None or not os.path.exists(clip) or r.get("clip") != _sc.sha_file(clip) \
                 or r.get("expected") != _spoken(ln.get("say", ""), lang):
             stale.append(str(ln.get("id")))
-        elif not _sc.line_ok(r, ln)[0]:  # judged here from the evidence, not the report's own verdict
+        elif not _sc.line_ok(r, ln, lang)[0]:  # judged here from the evidence, not the report's own verdict
             bad.append(f"{ln['id']}: {'; '.join(r.get('number_errors') or r.get('diff') or [])[:90]}")
     g.ok(not stale, "every current clip was listened to" + (f" (not yet: {', '.join(stale[:5])})" if stale else ""), hint)
     g.ok(not bad, "every line says what the script says" + (f" ({' | '.join(bad[:3])})" if bad else ""), hint)
