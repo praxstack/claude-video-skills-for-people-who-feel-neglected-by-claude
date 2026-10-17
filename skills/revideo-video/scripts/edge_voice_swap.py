@@ -4,7 +4,8 @@
 The video already has a natural offline voice (Kokoro) baked in. Use this only if you prefer an edge-tts
 voice, for example an Indian English one. Every line starts exactly where the animation expects it. A line the new
 voice says too slowly for its slot is spoken again in one breath, up to 25% faster; if one still cannot fit, nothing
-is written.
+is written. A question's slot is its original voice's length, since its think countdown starts right after and
+stays silent.
 
 Setup:  pip install edge-tts      (and have ffmpeg on your PATH)
 Run, in the folder with the MP4, timeline.json and bed.m4a:
@@ -86,6 +87,28 @@ TEMPO = 1.35  # the most a spoken line is sped up to fit its slot; faster than t
 RATE = 25     # how much faster (percent) the voice itself may speak a line that is still too long
 
 
+def think(i):
+    return float(lines[i].get("think", 0) or 0)
+
+
+def trim_tail(i):
+    """edge-tts ends a clip with up to a second of silence. On a question that silence would count against the
+    original voice's length and stop the swap for a line whose speech fits, so it is cut there (at the level
+    voice.py trims the film's own clips to). Other lines keep it: it falls into the gap before the next line."""
+    if think(i) <= 0:
+        return
+    f = os.path.join(tmp, f"v{i:03d}.wav")
+    t = os.path.join(tmp, f"v{i:03d}-trim.wav")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f, "-af",
+                    "areverse,silenceremove=start_periods=1:start_threshold=-48dB,areverse", t], check=True)
+    if length(t) > 0.05:  # a clip that is all silence stays as it was
+        os.replace(t, f)
+
+
+for i in range(len(lines)):
+    trim_tail(i)
+
+
 def room(i):
     """The seconds line i has before the next line starts (or the film ends), less a short breath: 0.12 s, or a
     quarter of a slot shorter than that. Never more than the real gap, so a line that cannot fit is found. A line
@@ -94,11 +117,10 @@ def room(i):
     ln = lines[i]
     gap = max((lines[i + 1]["start"] if i + 1 < len(lines) else ln["start"] + ln["dur"]) - ln["start"], 0.0)
     r = gap - min(0.12, gap * 0.25)
-    think = float(ln.get("think", 0) or 0)
     # Timelines from voice.py before this change carry neither think nor voiceDur, so they swap as before: re-run
     # voice.py to get the silent pause. A timeline with think but no voiceDur at least keeps the pause's length out.
-    if think > 0:
-        r = min(r, float(ln["voiceDur"]) if "voiceDur" in ln else max(gap - think, 0.0))
+    if think(i) > 0:
+        r = min(r, float(ln["voiceDur"]) if "voiceDur" in ln else max(gap - think(i), 0.0))
     return r
 
 
@@ -113,6 +135,7 @@ async def say(i, rate):
     ln, f = lines[i], os.path.join(tmp, f"v{i:03d}-fast.mp3")
     await edge_tts.Communicate(ln.get("say") or ln["text"], VOICE, rate=f"+{rate}%").save(f)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f, "-ac", "1", "-ar", "48000", os.path.join(tmp, f"v{i:03d}.wav")], check=True)
+    trim_tail(i)
 
 
 # how much each line must be sped up to end before the next one starts. A line that needs more than TEMPO is
@@ -128,7 +151,7 @@ for i in [i for i, x in enumerate(need) if x > TEMPO]:
 tight = [i for i, x in enumerate(need) if x > TEMPO]
 if tight:
     sys.exit(f"{VOICE} speaks too slowly for {len(tight)} line(s): even {RATE}% faster and sped up {TEMPO}x they would run "
-             "into the next line, so nothing was written. Try a faster voice. "
+             "into the next line (a question: into its silent think countdown), so nothing was written. Try a faster voice. "
              + "; ".join(f"line {i + 1} at {lines[i]['start']:.1f} s (\"{(lines[i].get('say') or lines[i]['text'])[:40]}\") "
                          f"takes {length(os.path.join(tmp, f'v{i:03d}.wav')):.1f} s of a {room(i):.2f} s slot" for i in tight))
 

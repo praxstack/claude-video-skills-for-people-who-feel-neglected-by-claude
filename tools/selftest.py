@@ -1340,11 +1340,14 @@ def test_edge_swap(tmp):
     fake = os.path.join(tmp, "fake")
     os.makedirs(fake)
     open(os.path.join(fake, "edge_tts.py"), "w").write(
-        "import subprocess\n"
+        "import os, subprocess\n"
         "class Communicate:\n"
         "    def __init__(self, text, voice, rate=None):\n        self.text = text\n"
         "    async def save(self, path):\n"
-        "        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=0.4', path], check=True)\n")
+        "        # FAKE_TAIL: seconds of trailing silence, as real edge-tts clips end with up to a second of it\n"
+        "        tail = os.environ.get('FAKE_TAIL', '0')\n"
+        "        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=0.4',\n"
+        "                        '-af', f'apad=pad_dur={tail}', path], check=True)\n")
     run = os.path.join(tmp, "run")
     os.makedirs(run)
     ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True, cwd=run)
@@ -1389,6 +1392,22 @@ def test_edge_swap(tmp):
                        env=dict(os.environ, PYTHONPATH=fake))
     check(r.returncode != 0 and "too slowly" in r.stderr and not os.path.exists(out),
           "a line with a think pause must end where its voice ended, so the countdown stays silent", r.stderr[-300:])
+    # the same 0.4 s question with 0.8 s of trailing silence, as edge-tts writes it, and a 0.5 s original voice:
+    # its speech fits, so the swap goes through and the countdown after it stays silent
+    json.dump([{"id": "a", "start": 0.5, "dur": 2.0, "say": "why", "pause": 0, "voiceDur": 0.5, "think": 1.2},
+               {"id": "b", "start": 2.5, "dur": 1.4, "say": "two", "pause": 0}],
+              open(os.path.join(run, "timeline.json"), "w"))
+    r = subprocess.run([sys.executable, "edge_voice_swap.py", "en-IN-NeerjaNeural"], cwd=run, capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=fake, FAKE_TAIL="0.8"))
+    ok = r.returncode == 0 and os.path.exists(out)
+    check(ok, "a question whose speech fits its voice's length swaps even with edge-tts's trailing silence"
+          + ("" if ok else ": " + r.stderr[-300:]))
+    if ok:
+        ff("-i", out, "-ac", "1", "-ar", "16000", "b.wav")
+        x, sr = sf.read(os.path.join(run, "b.wav"))
+        think = x[int(1.0 * sr):int(2.4 * sr)]  # from where the question's voice ended to the next line
+        check(np.abs(think).max() < 0.05, "the swapped question leaves its think countdown silent")
+        os.remove(out)
 
 
 def test_data_refill(tmp):
