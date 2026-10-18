@@ -380,7 +380,7 @@
       M.to(cap, { autoAlpha: 0, duration: Math.min(0.14, M.TOTAL - tOut), ease: 'power1.in' }, tOut);
       if (!karaoke || !words.length) return;
       // each word lights (accent ink) when the voice reaches it, then settles to the body colour
-      const times = wordAt(words.map((w) => w.textContent), l.say).map((x) => l.voiceAt + l.voiceDur * x);
+      const times = wordAt(words.map((w) => w.textContent), l.spoken || l.say).map((x) => l.voiceAt + l.voiceDur * x);
       words.forEach((w, k) => {
         M.init(w, { color: P.dim });
         M.set(w, { color: P.accentInk }, Math.max(tIn + 0.01, times[k]));

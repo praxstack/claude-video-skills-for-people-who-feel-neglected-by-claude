@@ -265,18 +265,26 @@ def caption_numbers(text, ocr=False):
     out = []
     for m in re.finditer(r"(-?)((?<![\d.])\.\d+|\d+(?:[.:]\d+)*)", text):  # .5 is not 5
         before = text[:m.start()][-1:]
+        scale = re.match(r"\s?(bn|[kmb])\b", text[m.end():], re.I)            # 5M is not 5B
+        n = m.group(2) + (scale.group(1).lower()[:1] if scale else "")
         if not m.group(1) or re.match(r"[\d.:)\]]", before):
-            out.append(m.group(2))                          # no sign, or a hyphen after a number ("10-20")
+            out.append(n)                                   # no sign, or a hyphen after a number ("10-20")
         elif re.match(r"[^\W\d_]", before) or (ocr and before == ","):
-            out.append("~" + m.group(2))                    # either sign: "GPT-4", or on screen "to-10" for "to -10"
+            out.append("~" + n)                             # either sign: "GPT-4", or on screen "to-10" for "to -10"
         else:
-            out.append("-" + m.group(2))
+            out.append("-" + n)
     return out
 
 
 def same_number(cue_n, seen_n):
     """Whether the number on screen is the cue's: "~N" (a minus stuck to a word, either sign) on screen is the cue's
-    -N or ~N, never its plain N ("is-5" is not "is 5"); the cue's ~N ("GPT-4") takes any sign on screen."""
+    -N or ~N, never its plain N ("is-5" is not "is 5"); the cue's ~N ("GPT-4") takes any sign on screen. 5M is
+    not 5B, and 5M is 5 when the M is not read."""
+    if cue_n == seen_n:
+        return True
+    (cue_n, cs), (seen_n, ss) = [(n.rstrip("kmb"), n[len(n.rstrip("kmb")):]) for n in (cue_n, seen_n)]
+    if cs and ss and cs != ss:
+        return False                                        # 5M on screen as 5B; a suffix OCR ran into a word is lost
     if cue_n == seen_n:
         return True
     if cue_n.lstrip("-~") != seen_n.lstrip("-~"):

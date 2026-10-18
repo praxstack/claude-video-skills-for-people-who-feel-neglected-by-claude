@@ -5,7 +5,7 @@
 //   T.at('p3', 0.5)     halfway through the spoken words of p3
 //   T.after('p3', 0.2)  0.2 s after the voice of p3 finishes (think pauses start here)
 //   T.start('p3') / T.end('p3')   the line's whole slot (lead, voice, pad, think)
-//   T.word('p4', 'seven hundred')  when that phrase is spoken (estimated from its position in `say`)
+//   T.word('p4', 'seven hundred')  when that phrase is spoken (estimated from its position in the voiced text, `spoken` or else `say`)
 //   T.think('q1')       { t, dur }: the silent pause after a question
 //   T.chapter(2)        { n, name, start, end }
 export function timeline(TIMING) {

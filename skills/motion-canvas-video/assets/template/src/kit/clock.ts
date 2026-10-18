@@ -35,7 +35,7 @@ export const lineEnd = (id: string) => line(id).end;
 /** Seconds from the voice start of `id` to the end of its slot: the room an animation keyed to it has. */
 export const room = (id: string) => line(id).end - line(id).voiceAt;
 
-/** When the voice reaches `phrase` inside line `id` (estimated from the character position in `say`). */
+/** When the voice reaches `phrase` inside line `id` (estimated from the character position in the voiced text, `spoken` or else `say`). */
 export function cueTime(id: string, phrase: string) {
   const l = line(id);
   const s = String((l as any).spoken || l.say);  // the text as voiced: spoken.py spells out numbers

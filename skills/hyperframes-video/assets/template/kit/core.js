@@ -38,7 +38,7 @@
   K.chapter = (n) => T.chapters.find((c) => c.n === n);
   K.lineAt = (t) => T.lines.find((l) => t >= l.start && t < l.end) || T.lines[T.lines.length - 1];
 
-  /** Time at which `phrase` is spoken inside a line, estimated from its position in `say` (within ~0.3 s). */
+  /** Time at which `phrase` is spoken inside a line, estimated from its position in the voiced text, `spoken` or else `say` (within ~0.3 s). */
   K.cue = (line, phrase, offset = 0) => {
     const say = String(line.spoken || line.say).toLowerCase(), i = say.indexOf(String(phrase).toLowerCase());  // as voiced
     if (i < 0) throw new Error(`KIT.cue: "${phrase}" is not in the say of ${line.id} as voiced: "${line.spoken || line.say}"`);

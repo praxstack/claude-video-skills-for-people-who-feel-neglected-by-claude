@@ -3,7 +3,7 @@
 //
 //   TIMING          window.TIMING, written by voice.py --emit src/timing.js (never edit by hand)
 //   at(id, f)       voice-relative cue: at('p4') voice starts, at('p4', 0.5) halfway through the words, at('p4', 1) voice ends
-//   word(id, 'phrase')  the moment a phrase of `say` is spoken (estimated from its character position)
+//   word(id, 'phrase')  the moment a phrase is spoken (estimated from its position in `spoken`, else `say`)
 //   start(id) end(id)   the line's slot (end includes the think pause)
 //   think(id)       [from, to] of the think pause after a question line
 //   E               easing functions;  p(t, a, d, ease) = eased progress 0..1 of [a, a+d]

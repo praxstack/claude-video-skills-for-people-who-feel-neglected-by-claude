@@ -58,7 +58,7 @@ something happens (durations of individual tweens are fine).
 | `L.p3` | line p3: `{start, voiceAt, voiceDur, think, end, dur, cap, say, chapter}`; an unknown id throws |
 | `at(t)` | wait until absolute film time t; if already past it, logs `LATE|<line>@t|secs` (the render script reports these) |
 | `when(t, task)` | run `task` at absolute time t; put several in `all(...)` so each beat keeps its own cue |
-| `cue('p4', 'seven')` | when the voice says that word, estimated from its character position in `say` (throws if absent) |
+| `cue('p4', 'seven')` | when the voice says that word, estimated from its character position in the voiced text, `spoken` or else `say` (write it as voiced; throws if absent) |
 | `voiceEnd('q1')` | the voice finishes q1 (a think pause starts here) |
 | `CARD[n]` | chapter n's card: `inAt`, `coveredAt` (rearrange here), `outAt`, `clearAt` (stage visible again) |
 | `TOTAL`, `FPS`, `LINES`, `CHAPTERS` | from the timing; the film ends with `yield* at(TOTAL)` |

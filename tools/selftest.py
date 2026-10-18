@@ -1593,7 +1593,14 @@ def test_spoken(tmp):
                        ("due 3/15", "due 3/15"), ("x is ≥ 0", "x is at least 0"), ("-a shows hidden files", "-a shows hidden files"),
                        ("2.5E+6 rows", "2 point five times ten to the 6 rows"), ("So n! grows fast.", "So n factorial grows fast."),
                        ("if (x !== y)", "if (x is not equal to y)"), ("char*p", "char*p"), ("x*y + 1", "x times y plus 1"),
-                       ("50/50 split", "fifty fifty split"), ("The error is y - ŷ.", "The error is y minus y hat.")):
+                       ("50/50 split", "fifty fifty split"), ("The error is y - ŷ.", "The error is y minus y hat."),
+                       ("It should work, but--", "It should work, but--"), ("while i-- > 0", "while i minus minus is greater than 0"),
+                       ("while --i > 0", "while minus minus i is greater than 0"), ("count--;", "count minus minus;"),
+                       ("Use C++20 here.", "Use C plus plus 20 here."), ("Its sibling is idx^1.", "Its sibling is idx^1."),
+                       ("xy^2", "xy squared"), ("log^2 n", "log squared n"), ("if x<-1 then stop", "if x<-1 then stop"),
+                       ("x <- 5", "x from 5"), ("arr[idx-1]", "arr of idx minus 1"), ("f(len-1)", "f(len minus 1)"),
+                       ("j = idx-1", "j equals idx minus 1"), ("the model (GPT-4) and COVID-19", "the model (GPT-4) and COVID-19"),
+                       ("The diamond <> infers it", "The diamond <> infers it"), ("Use List<> here", "Use List<> here")):
         got = sp.spoken(text)
         check(got == want, f"spoken({text!r}) is {want!r}", f"got {got!r}")
     check(sp.words("0.5") == sp.words("zero point five") == sp.words("Zero point five.") == ["zero", "point", "five"],
@@ -1830,6 +1837,17 @@ def test_teaching_gates(tmp):
     g = script([line(0, "Choose n-k of them."), line(1, "Pass max-depth=3 to it."), line(2, "Plan B! Part 2!"),
                 line(3, "Count to 3! then jump."), line(4, "Pick ok ? left : right here."), line(5, "Why? Because: it is sorted.")])
     msg2 = str([m for st, m, _ in g.items if "garble" in m])
+    g = script([line(0, "It returns a>b?a:b here."), line(1, "Then count--"), line(2, "Run it with --force."),
+                line(3, "Its sibling is idx^1."), line(4, "If x<-1 we stop."), line(5, "Wait-- no, it is sorted.")])
+    msg3 = str([m for st, m, _ in g.items if "garble" in m])
+    json.dump({"meta": {"title": "t", "chapters": ["Intro"], "lang": "fr"}, "lines": [
+        line(0, "Pourquoi ? Voici la raison : le tableau est trié."), line(1, "Et maintenant ? Une règle simple : on avance."),
+        line(2, "Il renvoie a>b?a:b ici.")]}, open(pr.p("script.json"), "w"))
+    msg4 = str([m for st, m, _ in v.gate_script(pr).items if "garble" in m])
+    check("l0:" not in msg4 and "l1:" not in msg4 and "l2:" in msg4,
+          "French prose with a space before ? and : passes; an unspaced ternary in French still fails", msg4)
+    check(all(f"l{i}:" in msg3 for i in range(5)) and "l5:" not in msg3,
+          "an unspaced ternary, a lone count--, a --flag, idx^1 and x<-1 fail the script gate; a prose dash passes", msg3)
     check(all(f"l{i}:" in msg for i in range(6)) and all(f"l{i}:" in msg2 for i in (0, 1, 3, 4)) and "l2:" not in msg2
           and "l5:" not in msg2 and "-x" in msg and "l1: *" in msg,
           "a sign or flag after a word, a C pointer, an unplaced dash, a bare &, n-k and a ternary fail the script gate", msg + msg2)
@@ -1847,7 +1865,9 @@ def test_teaching_gates(tmp):
                      ("It returns true", "It returns false"),
                      ("Go left if x < root, right if x > root", "Go left if x is greater than root, right if x is greater than root"),
                      ("Push the min, then pop the max", "Push the max, then pop the max"),
-                     ("Use 1 red node and 23 blue nodes in the final graph", "Use 12 red nodes and 3 blue nodes in the final graph")):
+                     ("Use 1 red node and 23 blue nodes in the final graph", "Use 12 red nodes and 3 blue nodes in the final graph"),
+                     ("Move from -5 to 3 after the update", "Move from 5 to -3 after the update"),
+                     ("x < 5", "x is greater than five"), ("5 < x", "x is less than five")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
@@ -1864,7 +1884,11 @@ def test_teaching_gates(tmp):
                      ("high - low", "high minus low"), ("Q3 - Q1", "Q3 minus Q1"), ("x < 0", "x is negative"),
                      ("1905", "nineteen oh five"), ("101", "one oh one"), ("the 1990s", "the nineties"),
                      ("Take every flight once more: new[v] = min(new[v], old[u] + price).",
-                      "Take every flight one more time. The new cost of v is the smaller of what it has, and old of u plus price.")):
+                      "Take every flight one more time. The new cost of v is the smaller of what it has, and old of u plus price."),
+                     ("Keep 0 < x < 10", "Keep x when it is greater than zero and less than ten"),
+                     ("min ≤ x ≤ max", "x is at least the min and at most the max"), ("lo < key < hi", "key is greater than lo and less than hi"),
+                     ("0 < x < 10", "0 is less than x and x is less than 10"), ("0 < x", "x is greater than zero"),
+                     ("Move from -5 to 3", "Move from minus five to three")):
         check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
@@ -1946,7 +1970,8 @@ def test_captions_on_screen(tmp):
               ("It costs eight hundred and twenty", "It costs eight hundredandtwenty"), ("Meet at seven thirty today", "Meet at seventhirty today"),
               ("The array is [-3,-2,4] now", "The array is [-3, -2, 4] now"), ("Step 1: 20 items", "Step 1: 20 items"), ("Use H2O", "Use H20")]
     slips += [("the 1st pass", "the lst pass"), ("At 9:41 am", "At 9: 41 am"), ("It has seven nodes", "It has seyen nodes"),
-              ("A hundred nodes", "A hundrcd nodes"), ("Each one points to the next node", "Each points to the next node")]
+              ("A hundred nodes", "A hundrcd nodes"), ("Each one points to the next node", "Each points to the next node"),
+              ("The model has 5M parameters", "The model has 5 M parameters"), ("Train on 10k images", "Train on 10K images")]
     bad = [c for c, s in slips if not ok_(c, s)]
     wrong = [("Round 1 ends", "Round 1O ends"), ("It costs 70 now", "It costs 70O now"), ("Take 2 steps", "Take l2 steps"),
              ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps"),
@@ -1956,7 +1981,8 @@ def test_captions_on_screen(tmp):
              ("The balance is -5 after the final update", "The balance is 5 after the final update"),
              ("Take four steps now", "Take fourth steps now"),
              ("The balance is 5 after the final update", "The balance is-5afterthefinal update"),
-             ("The threshold is .5 after each update", "The threshold is 5 after each update")]
+             ("The threshold is .5 after each update", "The threshold is 5 after each update"),
+             ("The model has 5M parameters after training", "The model has 5B parameters after training")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))
