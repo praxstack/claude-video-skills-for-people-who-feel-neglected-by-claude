@@ -1569,6 +1569,7 @@ def test_spoken(tmp):
                        ("Accuracy is 90% (up from 85%).", "Accuracy is 90 percent (up from 85 percent)."),
                        ("$10.5", "10 point five dollars"), ("$1.234", "$1.234"),
                        ("The threshold is 1e-3", "The threshold is 1 times ten to the minus 3"),
+                       ("The rate is .5e-3 now", "The rate is point five times ten to the minus 3 now"),
                        ("Welcome to part 2!", "Welcome to part 2!"), ("Plan B!", "Plan B!"), ("5! = 120", "5 factorial equals 120"),
                        ("We train 2 - 3 times a week.", "We train 2 - 3 times a week."), ("age = 18 - 25 here", "age equals 18 - 25 here"),
                        ("a 2x - 3x speedup", "a 2x - 3x speedup"), ("it takes 5s - 10s", "it takes 5s - 10s"),
@@ -2008,7 +2009,9 @@ def test_captions_on_screen(tmp):
     slips += [("the 1st pass", "the lst pass"), ("At 9:41 am", "At 9: 41 am"), ("It has seven nodes", "It has seyen nodes"),
               ("A hundred nodes", "A hundrcd nodes"), ("Each one points to the next node", "Each points to the next node"),
               ("The model has 5M parameters", "The model has 5 M parameters"), ("Train on 10k images", "Train on 10K images"),
-              ("The learning rate is 1e-3 now.", "The learning rate is 1e-3 now"), ("It has 2.5E+6 rows", "It has 2.5e+6 rows")]
+              ("The learning rate is 1e-3 now.", "The learning rate is 1e-3 now"), ("It has 2.5E+6 rows", "It has 2.5e+6 rows"),
+              ("More nodes and less work for the tree", "More nodes and less work for the tree"),
+              ("Wait a second, then the twelfth node lights up", "Wait a second, then the twelfth node lights up")]
     bad = [c for c, s in slips if not ok_(c, s)]
     wrong = [("Round 1 ends", "Round 1O ends"), ("It costs 70 now", "It costs 70O now"), ("Take 2 steps", "Take l2 steps"),
              ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps"),
@@ -2021,7 +2024,13 @@ def test_captions_on_screen(tmp):
              ("The threshold is .5 after each update", "The threshold is 5 after each update"),
              ("The model has 5M parameters after training", "The model has 5B parameters after training"),
              ("The learning rate is 1e-3 after normalization", "The learning rate is 1e3 after normalization"),
-             ("This node is not valid after checking every incoming edge", "This node is valid after checking every incoming edge")]
+             ("This node is not valid after checking every incoming edge", "This node is valid after checking every incoming edge"),
+             ("The rate is .5e-3 after normalization", "The rate is .5e3 after normalization"),
+             ("Keep x > 5 after checking every row", "Keep x < 5 after checking every row"),
+             ("Select the first element after sorting the entire array", "Select the second element after sorting the entire array"),
+             ("Select the first element after sorting the entire array", "Select the element after sorting the entire array"),
+             ("Pop the maximum from the heap and push it back", "Pop the minimum from the heap and push it back"),
+             ("It returns true when the queue is empty", "It returns false when the queue is empty")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))

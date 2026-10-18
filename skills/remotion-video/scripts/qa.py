@@ -263,7 +263,7 @@ def caption_numbers(text, ocr=False):
     # screen OCR runs words together ("to-10", "is-5"), so a minus stuck to a letter or comma there may be either:
     # "~5" stands for 5 or -5
     out = []
-    for m in re.finditer(r"(-?)((?<![\d.])\.\d+|\d+(?:[.:]\d+)*(?:[eE][-+]?\d+(?!\.\d))?)", text):  # .5 is not 5; 1e-3 is not 1e3
+    for m in re.finditer(r"(-?)((?:(?<![\d.])\.\d+|\d+(?:[.:]\d+)*)(?:[eE][-+]?\d+(?!\.\d))?)", text):  # .5 is not 5; 1e-3 is not 1e3
         before = text[:m.start()][-1:]
         scale = re.match(r"\s?(bn|[kmb])\b", text[m.end():], re.I)            # 5M is not 5B
         n = m.group(2).lower() + (scale.group(1).lower()[:1] if scale else "")
@@ -306,7 +306,7 @@ def caption_seen(cue, seen):
     Separately, every number the cue shows must be on screen as that number (caption_numbers): 700 for 900, 10 for
     1 or 2024 for 2 is the wrong caption, listed as "#900"."""
     import difflib
-    from spoken import ORDINAL_VALUE, SCALE_VALUE, UNIT_VALUE, words
+    from spoken import NUMBER_WORDS, ORDINAL_VALUE, SCALE_VALUE, UNIT_VALUE, words
     # a number the cue spells out ("eight hundred") must be read as that number: "eighteen hundred" is not it, though
     # an OCR slip ("seyen") still is. "one" counts as a number only next to another number ("one hundred", "one 1"),
     # not in "each one"
@@ -314,6 +314,8 @@ def caption_seen(cue, seen):
     toks = re.findall(r"[a-z]+|\d+", cue.lower())
     spelt = {t for k, t in enumerate(toks) if num(t) and (t != "one" or any(
         num(n) or n.isdigit() for n in toks[max(0, k - 1):k] + toks[k + 1:k + 2]))}
+    # so must an ordinal: "Select the second element" is the next cue's caption, not "Select the first element"
+    spelt |= {t for t in toks if t in ORDINAL_VALUE or (t.endswith("th") and t in NUMBER_WORDS)}
 
     def match(w, h):
         if w == h:
@@ -361,7 +363,21 @@ def caption_seen(cue, seen):
                 return True
         return False
     lost_not = [w for w in missing if w in NEGATION and not glued(w)]
+    # a comparison turned round on screen ("x < 5" for "x > 5", minimum for maximum, false for true) is the opposite
+    # caption: the cue's word is missing and its opposite, which the cue does not say, is there
+    lost_not += [w for w in missing if any(o in seen_w and o not in cue_w for o in opposites(w))]
     return share, missing + ["#" + n for n in lost] + ["#" + w for w in missing if w in spelt] + ["#" + w for w in lost_not]
+
+
+def opposites(w):
+    """The words that say the opposite end to `w` ("less" for "greater", "minimum" for "maximum")."""
+    from spoken import DEC_WORDS, GT_WORDS, INC_WORDS, LT_WORDS, MAX_WORDS, MIN_WORDS
+    for a, b in ((LT_WORDS, GT_WORDS), (MAX_WORDS, MIN_WORDS), (INC_WORDS, DEC_WORDS), ({"true"}, {"false"})):
+        if w in a:
+            return b
+        if w in b:
+            return a
+    return set()
 
 
 NEGATION = {"not", "never", "no", "none", "nothing", "nobody", "neither", "nor"}
