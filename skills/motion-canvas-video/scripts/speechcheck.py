@@ -25,7 +25,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402
-from spoken import english, spoken, tokens  # noqa: E402
+from spoken import english, opposite_words, spoken, tokens  # noqa: E402
+
+# number words in es/fr/it/pt that are also everyday words: dropping one is not a lost number
+SOFT_WORDS = {"un", "une", "una", "uno", "um", "uma", "sei", "neuf"}
 
 PINS = {"faster-whisper": "faster-whisper==1.2.1", "soundfile": "soundfile==0.14.0", "numpy": "numpy>=1.24"}
 REPORT = os.path.join("voice", "speech-check.json")
@@ -91,8 +94,13 @@ def compare(expected, heard, lang=None):
         # a small number word in another language ("tres", "sei") is a number when both sides hold one: "sei"
         # (you are) heard as "sai" is a word slip, "tres" heard as "dos" a number error
         hard = any(n is True for _, n in ta[i1:i2] + tb[j1:j2])
-        soft = any(n for _, n in ta[i1:i2]) and any(n for _, n in tb[j1:j2])
-        if hard or soft:
+        # a number word dropped altogether ("Hay cinco nodos" heard "Hay nodos") is lost, unless it is also a word
+        # ("un", "una" are a; "sei" is you are; "neuf" is new)
+        soft = any(n for _, n in ta[i1:i2]) and (any(n for _, n in tb[j1:j2]) or (op == "delete" and any(
+            n and w not in SOFT_WORDS for w, n in ta[i1:i2])))
+        # a word heard as its opposite: minimum as maximum, invalid as valid, add as subtract
+        opp = any(y in opposite_words(x) for x in a[i1:i2] for y in b[j1:j2]) if english(lang) else False
+        if hard or soft or opp:
             nums.append(f"'{want}' heard as '{got}'")
     return (errs / max(1, len(a))), nums, diff
 

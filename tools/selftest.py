@@ -1725,7 +1725,14 @@ def test_speechcheck(tmp):
                         ("It costs $500 today.", "It costs 500 today."), ("Take a second look at it.", "Take a look at it."),
                         ("The error is ±5 percent after every trial", "The error is five percent after every trial"),
                         ("Hay 5 mil rutas.", "Hay seis mil rutas."), ("It costs £3.50.", "It costs three pounds sixty."),
-                        ("Hay dos mil usuarios.", "Hay 3.000 usuarios."), ("It costs $500.", "It costs 500.")):
+                        ("Hay dos mil usuarios.", "Hay 3.000 usuarios."), ("It costs $500.", "It costs 500."),
+                        ("Take the minimum of the heap.", "Take the maximum of the heap."),
+                        ("The path is invalid after every check.", "The path is valid after every check."),
+                        ("The loss decreases after every epoch.", "The loss increases after every epoch."),
+                        ("Add two to the total.", "Subtract two from the total."),
+                        ("Wait five seconds after every retry.", "Wait five minutes after every retry."),
+                        ("Store 8 GB per node.", "Store 8 MB per node."),
+                        ("Hay cinco nodos activos en la lista.", "Hay nodos activos en la lista.")):
         lang = "es" if said.startswith("Hay") else None
         check(bool(sc_.compare(said, heard, lang)[1]), f"{heard!r} for {said!r} is a number error")
     for said, heard in (("I want to see it", "I wanna see it"), ("Each one of these", "Each of these"), ("the key point", "the key thing"),
@@ -1745,7 +1752,10 @@ def test_speechcheck(tmp):
                         ("It costs 500 dollars.", "It costs 500 dollar."), ("It weighs 5 pounds.", "It weighs 5 lbs."),
                         ("The cent symbol.", "The sent symbol."), ("It costs £3.50.", "It costs three pounds fifty."),
                         ("Hay dos mil usuarios.", "Hay 2.000 usuarios."), ("Hay tres mil quinientos usuarios.", "Hay 3 mil 500 usuarios."),
-                        ("Ci sono duemila nodi.", "Ci sono 2.000 nodi.")):
+                        ("Ci sono duemila nodi.", "Ci sono 2.000 nodi."), ("Wait 5 s, then retry.", "Wait 5S, then retry."),
+                        ("Walk 3 km.", "Walk 3KM."), ("It takes 0.5s per step.", "It takes zero point five seconds per step."),
+                        ("Store 8 GB per node.", "Store eight gigabytes per node."), ("Walk 5 metres.", "Walk 5 meters."),
+                        ("The path is invalid here.", "The path is in valid here."), ("Hay un nodo activo.", "Hay nodo activo.")):
         lang = {"Hay": "es", "Il ": "fr-fr", "Ci ": "it", "São": "pt-br"}.get(said[:3])
         check(not sc_.compare(said, heard, lang)[1], f"{heard!r} for {said!r} is not a number error (a plain word slip at most)")
     v, pr = voiced_project(tmp, "speech-gate", ["The bias is -0.5.", "y > 0.5 means yes.", "Items 2 to 7."])
@@ -2156,7 +2166,9 @@ def test_teaching_gates(tmp):
                            ('Ci sono 2.000 nodi', 'Ci sono duemila nodi.', 'it'),
                            ('Hay 3 mil 500 usuarios.', 'Hay tres mil quinientos usuarios.', 'es'),
                            ('An 8 Gb link', 'An eight gigabit link.', None),
-                           ('Il valore è maggiore di 5.', 'Il valore è più grande di cinque.', 'it')):
+                           ('Il valore è maggiore di 5.', 'Il valore è più grande di cinque.', 'it'),
+                           ('Pop the top, then push its children', 'Pop the top and push its children.', None),
+                           ('Push the node', 'Add the node to the stack.', None), ('A window pops up', 'A window appears.', None)):
         c = sp.contradiction(cap, say, lang)
         check(not c, f"caption {cap!r} agrees with voice {say!r}", str(c))
     for cap, say, lang in (('Set the batch size to 32 for this run.', 'Set the batch size above thirty two for this run.', None),
@@ -2179,7 +2191,10 @@ def test_teaching_gates(tmp):
                            ('The error is ±5 units.', 'The error is minus five units.', None),
                            ('Il valore è maggiore di 5.', 'Il valore è minore di cinque.', 'it'),
                            ('An 8 Gb link', 'An eight gigabyte link.', None), ('Hay 1.500 usuarios', 'Hay dos mil usuarios.', 'es'),
-                           ('Both pointers move', 'The three pointers move.', None)):
+                           ('Both pointers move', 'The three pointers move.', None),
+                           ('Add two to the total after checking every item', 'Subtract two from the total after checking every item', None),
+                           ('Push the node onto the stack', 'Pop the node off the stack.', None),
+                           ('Include the last element', 'Exclude the last element.', None), ('Accept the edge', 'Reject the edge.', None)):
         check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
@@ -2332,6 +2347,10 @@ def test_captions_on_screen(tmp):
             boxes = textwrap.wrap(cap, width)
             reads = [q.best_caption_read(c, boxes)[:2] for c in cp_.split(cap)]
             check(all(q.cue_ok(*r) for r in reads), f"each cue of a caption wrapped whole at {width} reads as itself", str(reads))
+    check(not q.cue_ok(*q.caption_seen("Wait five seconds after every retry completes", "Wait five minutes after every retry completes"))
+          and not q.cue_ok(*q.caption_seen("Store 8 GB per node", "Store 8 MB per node"))
+          and q.cue_ok(*q.caption_seen("An 8 Gb link", "An 8 GB link")),
+          "a number on screen in another unit of its kind fails (seconds as minutes, GB as MB); Gb read as GB passes")
     check(q.cue_ok(*q.caption_seen("The path is not valid.", "The path is n0t valid.")),
           "a 'not' read with its O as 0 ('n0t') is the cue's 'not'")
     check(not q.cue_ok(*q.caption_seen("The final cost is 500", "The final cost is 500 900"))

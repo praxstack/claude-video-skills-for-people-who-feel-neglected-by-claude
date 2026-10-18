@@ -465,7 +465,8 @@ UNIT_SIGN = {"$": "$", "%": "%", "€": "€", "£": "£", "¥": "¥", "￥": "�
 
 
 def caption_units(cue, seen):
-    """The cue's signed amounts ("$500", "50%") that are on screen with another sign or, for $ and %, none."""
+    """The cue's signed amounts ("$500", "50%") that are on screen with another sign or, for $ and %, none, and its
+    measured amounts ("5 seconds", "8 GB") on screen in another unit."""
     def signed(text):
         out = []
         for m in re.finditer(r"([$€£¥￥]|(?<![A-Za-z])E(?=\d))?\s?(\d+(?:[.,]\d+)*)(\s?%)?", str(text)):
@@ -483,6 +484,14 @@ def caption_units(cue, seen):
             sign = "" if sign == "E" else sign
         if sign != got and (got or sign in ("$", "%")):
             lost.append(f"{sign if sign != '%' else ''}{n}{'%' if sign == '%' else ''} as {got or 'no sign'}")
+    # and a unit of time, size, length or weight on a number: "5 seconds" on screen as "5 minutes", "8 GB" as "8 MB"
+    # (in lower case: OCR may read a small b as B, so "Gb" and "GB" are not told apart on screen)
+    from spoken import _units
+    shown_u = _units(str(seen).lower())
+    for v, fam, u in _units(str(cue).lower()):
+        other = [u2 for v2, f2, u2 in shown_u if f2 == fam and v & v2]
+        if other and u not in other:
+            lost.append(f"{'/'.join(str(x) for x in sorted(v, key=str))} {u}s as {other[0]}s")
     return lost
 
 

@@ -74,8 +74,10 @@ s". Two steps now stand between `say` and the viewer:
   `python3 spoken.py "a line"` prints the spoken form and the comparison words.
 - **speechcheck.py** listens: it transcribes every clip in `voice/lines/` with faster-whisper (offline, CPU,
   installed on first use) and compares it word by word with the spoken form, numbers as words, so "0.5" and "zero
-  point five" match. A line fails when a number, sign, comparison, factor ("twice", "double"), unit of money or share next to
-  a number ("500 dollars", "50 percent"; "500 dollar", "5 lbs" and "three pounds fifty" for £3.50 are the same), "not", "no" or "never", or the ordinal "second" ("the second element", not "wait a second" or "in a
+  point five" match. A line fails when a number, sign, comparison, factor ("twice", "double"), unit of money, share, time, size,
+  length or weight next to a number ("500 dollars", "50 percent", "5 seconds", "8 GB"; "500 dollar", "5 lbs", "three
+  pounds fifty" for £3.50, "5S" and "8 gigabytes" are the same), a word heard as its opposite (minimum as maximum,
+  invalid as valid, add as subtract, left as right), "not", "no" or "never", or the ordinal "second" ("the second element", not "wait a second" or "in a
   second we") differs, or when more than a quarter of its
   words do (in Japanese and Chinese, every character counts as a word); a slip on an ordinary word that sounds like a number ("to", "for", "one of these") or like "no" ("know") is only a word error, and "no one", "noone" and "no-one" are one word.
   It writes `voice/speech-check.json`, and the voice gate needs that report to cover the current clips and words:
@@ -84,7 +86,8 @@ s". Two steps now stand between `say` and the viewer:
   `voice.py --only-timing` to rebuild the narration. The gate judges each line again from the
   report's evidence and the current `speech_ok`, at 0.25, whatever `--max-wer` a run used. A film in another
   language is heard with the multilingual `small` model in that language; its number words ("dieciséis",
-  "vingt et un", "duemilauno") compare as the numbers they say, in Spanish, French, Italian and Portuguese.
+  "vingt et un", "duemilauno") compare as the numbers they say, in Spanish, French, Italian and Portuguese, and
+  one dropped altogether ("Hay cinco nodos" heard "Hay nodos") fails, unless it is also an everyday word ("un", "sei").
 
   ```bash
   python3 $SKILL/scripts/speechcheck.py --project .

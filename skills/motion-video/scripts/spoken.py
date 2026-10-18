@@ -596,6 +596,13 @@ def tokens(text, lang=None, chars=False):
         t = re.sub(r"\ba second(?=\s*[,.;:!?)\u2013\u2014])", "a second_", t)          # "Hold on a second, look": a time
         t = re.sub(r"(?<=\d)\s*[-–]\s*(?=\d)", " to ", t)                     # whisper writes "2 to 7" as 2-7
         t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)                               # 1,000,000
+        if chars:  # whisper's "in valid", "un sorted" are the word the voice said
+            t = re.sub(r"\b(un|in|im|ir|il|dis)\s+([a-z]+)\b",
+                       lambda m: m.group(1) + m.group(2) if m.group(1) + m.group(2) in NEG_ADJ else m.group(), t)
+        if chars:  # whisper's "8 GB", "200 ms", "5 meters" are the voice's "8 gigabytes", "200 milliseconds", "5 metres"
+            t = re.sub(r"(\d|\b(?:" + "|".join(NUMBER_WORDS) + r"))\s?(kb|mb|gb|tb|ms|ns|km|kg|mg|cm|mm|s|secs?|mins?|hrs?)\b"
+                       r"(?!['\u2019])", lambda m: m.group(1) + " " + UNIT_OF[m.group(2)][1] + "s", t)
+            t = re.sub(r"\b(kilo|centi|milli)?meter(s?)\b", r"\1metre\2", t)
         if chars:  # how whisper writes money it heard right: "500 dollar", "5 lbs", "three pounds fifty" for £3.50
             t = re.sub(r"\blbs?\b", "pounds", t)
             t = re.sub(r"\b(dollar|pound|euro|cent)s\b", r"\1", t)
@@ -654,8 +661,9 @@ def tokens(text, lang=None, chars=False):
                 # a homophone is the same sound only to the speech check: a caption's "to" is not the voice's "two"
                 w = (HOMOPHONE.get(w, w) if w != "know" else "no") if chars else w
             # a money or percent word counts beside a number ("500 dollars"), not alone ("the cent symbol")
-            unit = w in SPEECH_UNIT and any(0 <= j < len(raw) and (raw[j].startswith(MARK) or raw[j] in NUMBER_WORDS)
-                                            for j in (k - 1, k + 1))
+            # and so does a unit of time, size, length or weight ("five seconds" heard "five minutes")
+            unit = (w in SPEECH_UNIT or w in SPEECH_MEASURE) and any(
+                0 <= j < len(raw) and (raw[j].startswith(MARK) or raw[j] in NUMBER_WORDS) for j in (k - 1, k + 1))
             num = num or (w in NUMBER_WORDS or w in SPEECH_NOT or w in SPEECH_FACTOR or unit
                           or w in DIRECTION) and raw[k] == w  # a folded homophone ("to") is not one
         else:
@@ -776,12 +784,33 @@ MIN_WORDS = {"min", "minimum", "smallest", "lowest", "least"}
 # opposite ends: "x > 5" against "x is at most 5" or "less than 5"; max-heap against min-heap; minus against plus;
 # positive against negative; increases against decreases; true against false
 OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min"), ("minus", "plus"), ("pos", "neg"),
-            ("inc", "dec"), ("true", "false"), ("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"))
+            ("inc", "dec"), ("true", "false"), ("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"),
+            ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"))
 # directions: "move the pointer left" against "move the pointer right"
 DIRECTION = {"left": "left", "right": "right", "previous": "prev", "next": "next", "forward": "fwd", "forwards": "fwd",
              "backward": "back", "backwards": "back", "ascending": "asc", "descending": "desc"}
-INC_WORDS = {"increase", "increases", "increased", "increasing"}
-DEC_WORDS = {"decrease", "decreases", "decreased", "decreasing"}
+INC_WORDS = {"increase", "increases", "increased", "increasing", "increment", "increments", "incremented", "incrementing"}
+DEC_WORDS = {"decrease", "decreases", "decreased", "decreasing", "decrement", "decrements", "decremented", "decrementing"}
+
+
+def _verb_forms(stems):
+    """A verb's forms from "add/adds/added/adding" style stems: "push" -> push pushes pushed pushing."""
+    out = set()
+    for w in stems.split():
+        base, _, ed = w.partition("/")
+        ing = ed[:-2] + "ing" if ed and ed[-3] == ed[-4] else \
+            (base[:-1] if base.endswith("e") and not base.endswith("ee") else base) + "ing"  # popping, closing
+        es = base + ("es" if re.search(r"(?:s|sh|ch|x|z)$", base) else "s")
+        out |= {base, es, ed or (base + "d" if base.endswith("e") else base + "ed"), ing}
+    return out
+
+
+# opposite operations: "Add two to the total" against "Subtract two from the total", push against pop
+ACTION = {cls: _verb_forms(stems) for cls, stems in (
+    ("grow", "add insert push append include enqueue"), ("shrink", "subtract remove delete pop/popped exclude dequeue drop/dropped"),
+    ("accept", "accept"), ("reject", "reject"), ("open", "open"), ("close", "close"), ("lock", "lock"), ("unlock", "unlock"),
+    ("encode", "encode encrypt"), ("decode", "decode decrypt"))}
+ACTION_OF = {w: cls for cls, ws in ACTION.items() for w in ws}
 MORE_IDIOM = {"once", "one", "any", "learn", "read", "see"}  # "once more", "one more time", "learn more"
 NO_THAN = {"below", "under", "beneath", "above"}  # "x is below 5"; "is less" needs its "than" ("is less expensive")
 # "set it to point five", "is about point five": a decimal. "At this point two", "the point two, three": not
@@ -972,8 +1001,27 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add(w)
         elif w in DIRECTION:
             out.add(DIRECTION[w])
+        elif w in ACTION_OF:
+            out.add(ACTION_OF[w])
         i += 1
     return out if counts else set(out)
+
+
+def opposite_words(w):
+    """The words that say the opposite of `w`: "less" for "greater", "minimum" for "maximum", "right" for "left",
+    "subtract" for "add", "valid" for "invalid" (and back). The speech check fails a word heard as one of these."""
+    classes = [(LT_WORDS, GT_WORDS), (MAX_WORDS, MIN_WORDS), (INC_WORDS, DEC_WORDS), ({"true"}, {"false"})]
+    ends = {}
+    for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()):
+        ends.setdefault(cls, set()).add(d)
+    classes += [(ends[a], ends[b]) for a, b in OPPOSITE if a in ends and b in ends]
+    out = set()
+    for a, b in classes:
+        out |= b if w in a else a if w in b else set()
+    if w in NEG_ADJ:
+        out.add(_neg_base(w))
+    out |= {x for x in NEG_ADJ if _neg_base(x) == w}
+    return out
 
 
 UNIT_VALUE = {w: i for i, w in enumerate(DIGIT)} | {w: 10 + i for i, w in enumerate(TEENS)} \
@@ -1292,6 +1340,11 @@ for _fam, _names in (("time", {"nanosecond": "ns", "microsecond": "us µs", "mil
     for _unit, _more in _names.items():
         for _w in [_unit, _unit + "s"] + _more.split():
             UNIT_OF[_w] = (_fam, _unit)
+
+
+# the units spelt out, which the speech check holds beside a number ("5 s" is spoken "5 seconds"; "in", "min", "h"
+# are words too, so the short forms are left to the written lines)
+SPEECH_MEASURE = {w for w, (_, u) in UNIT_OF.items() if w in (u, u + "s") or w in ("feet", "inches", "kilos")}
 
 
 def _units(text, lang=None):
