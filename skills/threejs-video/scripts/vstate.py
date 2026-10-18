@@ -560,7 +560,9 @@ def gate_script(pr):
          'name each chapter with a short text, e.g. "The trap"')
     g.ok(len(lines) >= 3, f"script has lines ({len(lines)})")
     sys.path.insert(0, SCRIPTS)
-    from spoken import english, spoken as _spoken  # noqa: E402  (ships next to this file; stdlib only)
+    from spoken import english, spoken as _spoken, voice_lang  # noqa: E402  (ships next to this file; stdlib only)
+    # the film's language: meta.lang, else the voice's own ("es-ES-ElviraNeural" narrates Spanish), as voice.py takes it
+    film_lang = meta.get("lang") or voice_lang(meta.get("voice"))
     ids, bad_ids, missing, hostile = set(), [], [], []
     for ln in lines:
         if not isinstance(ln, dict):
@@ -582,7 +584,7 @@ def gate_script(pr):
                 missing.append(f"{i}.{k} must be text, not {ln[k]!r}")
         if not ln.get("say_ok"):
             # what the voice is given: spoken.py spells out a[i], 0.5, >, ->, ^2 and the like, so only what it leaves
-            sp_ = _spoken(str(ln.get("say", "")), meta.get("lang"))
+            sp_ = _spoken(str(ln.get("say", "")), film_lang)
             chars = sorted({c for c in sp_ if c in TTS_HOSTILE})
             if re.search(r"\S\s+[-−]\s+\S", sp_):  # spoken.py could not tell minus from a dash ("high - low")
                 chars.append("' - ' (write 'minus', or an em dash — for a pause)")
@@ -620,7 +622,7 @@ def gate_script(pr):
             if re.search(r"(?<![\w.\-/:])\d+-\d+(?![\w\-/:]|\.\d)", sp_):  # "won 3-1", "a 50-50 split", "3-5 = -2"
                 chars.append("'3-1' (a range: '3 to 5'; a sum: '3 minus 1'; a name or a score in words: 'the zero-one "
                              "knapsack', 'a two-three tree', 'won three one'"
-                             + ("" if english(meta.get("lang")) else "; in the film's own language: '3 a 5', '3 à 5', "
+                             + ("" if english(film_lang) else "; in the film's own language: '3 a 5', '3 à 5', "
                                 "'3 bis 5'") + ")")
             if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
                 chars.append("'3!' (write '3 factorial', or end the sentence)")
@@ -629,7 +631,7 @@ def gate_script(pr):
             # c ? a : b, a>b?a:b, a ?: b, a ?? b, a?.b: English prose puts no space before "?" or ":" ("Why? Because: ..."
             # is fine); French prose does ("Pourquoi ? Voici la raison : ..."), so there only the unspaced forms count
             tern = r"\s\?\?\s|\w\?\?\w|\?\?=|\w\?\.(?=[A-Za-z_(\[])|[\w)\]]\?[\w(-][^\s?]*:[\w(-]|[\w)\]]\?:[\w(-]|\s\?:\s"  # a?:b
-            if not str(meta.get("lang") or "").lower().startswith("fr"):
+            if not str(film_lang or "").lower().startswith("fr"):
                 tern += r"|\s\?\s[^?]*?\s:\s"
             if re.search(tern, str(ln.get("say", ""))):
                 chars.append("'c ? a : b' (write 'if c then a, else b'; 'a ?? b' as 'a, or b if a is empty')")
@@ -691,7 +693,7 @@ def gate_script(pr):
     g.ok(not hostile, "`say` text has no symbols the voice would garble" + (f" ({hostile[:6]})" if hostile else ""),
          "spell symbols out in `say` (→ 'to', ≤ 'at most', ∞ 'infinity', [0,1,100] 'zero, one, one hundred', "
          "lo/hi 'lo over hi' or 'lo or hi', a URL as its name)")
-    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)], meta.get("lang"))
+    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)], film_lang)
     # effect cues are placed by music.py, after the render: a misspelt kind or a text offset would stop it there
     def secs(v):  # what music.py's float() takes, and a finite time
         try:

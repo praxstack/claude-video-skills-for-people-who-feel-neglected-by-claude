@@ -48,7 +48,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402  (pydeps.py ships next to this file)
-from spoken import say_map, spoken  # noqa: E402  (spoken.py ships next to this file; stdlib only)
+from spoken import say_map, spoken, voice_lang  # noqa: E402  (spoken.py ships next to this file; stdlib only)
 
 SR = 24000
 KOKORO_FILES = {
@@ -491,7 +491,7 @@ def main():
     ap.add_argument("--voice", default=None, help="kokoro: af_heart, am_michael, bf_emma...; edge-tts: en-IN-NeerjaNeural...")
     ap.add_argument("--speed", type=float, default=None)
     ap.add_argument("--kokoro-dir", default=None)
-    ap.add_argument("--lang", default=None, help="Kokoro language (en-us, en-gb, hi, es, fr-fr, it, pt-br, ja, cmn); default from the voice")
+    ap.add_argument("--lang", default=None, help="narration language, in Kokoro codes (en-us, en-gb, hi, es, fr-fr, it, pt-br, ja, cmn); default meta.lang, else the voice name's (es-ES-ElviraNeural, es_ES-davefx-medium, ef_dora are es), else English")
     ap.add_argument("--emit", action="append", default=[], help="extra timing file for the scene code (.json/.js/.ts/.mjs/.py)")
     ap.add_argument("--lead", type=float, default=0.25, help="silence before each line")
     ap.add_argument("--pad", type=float, default=0.35, help="breath after each line")
@@ -516,7 +516,7 @@ def main():
     voice = a.voice or meta.get("voice")
     speed = a.speed or float(meta.get("speed", 1.0))
     engine_name = a.engine if a.engine != "auto" else meta.get("engine", "auto")
-    lang = a.lang or meta.get("lang")
+    lang = a.lang or meta.get("lang") or voice_lang(voice)   # a Spanish voice named without --lang narrates Spanish
     cache = os.path.join(root, "voice", "lines")
     os.makedirs(cache, exist_ok=True)
     if not script.get("lines"):

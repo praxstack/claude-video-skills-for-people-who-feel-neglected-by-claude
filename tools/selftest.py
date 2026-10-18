@@ -2961,6 +2961,23 @@ const T = timeline(window.TIMING), want = {want};
 console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) < 1e-6, Math.abs(T.word('l', {json.dumps(phrase)}) - want) < 1e-6]));""", tmp)
             check(r.stdout.strip() == "[true,true]", f"three.js and Theatre: {phrase!r} in {say!r} is timed at {voiced!r}",
                   r.stdout + r.stderr[-300:])
+    # Codex on b81da12: "<<=" kept for the gate is not the power marker ("mask <<= bits" is no "mask to the power
+    # bits"); a voice named in another language narrates in it when no lang is given (voice.py and the gate alike)
+    for x, want in (("mask <<= bits", "mask <<= bits"), ("cout << x, then y <<= 2", "y <<= 2"), ("y <<= 2", "y shift left equals 2"),
+                    ("x = 2 ** n", "2 to the power n")):
+        check(sp.spoken(x) == want or want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    check(bool(gate([("mask <<= bits",) * 2])), "'mask <<= bits' is left for the writer to spell")
+    check([sp.voice_lang(x) for x in ("es-ES-ElviraNeural", "es_ES-davefx-medium", "ef_dora", "fr-CA-SylvieNeural",
+                                      "zh-CN-XiaoxiaoNeural", "en-GB-SoniaNeural", "en_US-lessac-medium", "af_heart", None)]
+          == ["es", "es", "es", "fr-fr", "cmn", None, None, None, None], "voice_lang reads the language from a voice's name")
+    vo = open(os.path.join(S, "voice.py"), encoding="utf-8").read()
+    check('meta.get("lang") or voice_lang(voice)' in vo, "voice.py narrates in the voice's language when no lang is given")
+    lines_fr = [{"id": f"l{i}", "chapter": 0, "cap": c, "say": c, "show": f"event number {i}"}
+                for i, c in enumerate(("Cliquez ici pour continuer.", "On regarde le tableau.", "Le pointeur avance."))]
+    json.dump({"meta": {"title": "t", "chapters": ["Intro"], "voice": "fr-FR-DeniseNeural"}, "lines": lines_fr},
+              open(pr.p("script.json"), "w"))
+    check(any("nothing asks the viewer to click" in m for st_, m, _ in v.gate_script(pr).items if st_ == "FAIL"),
+          "the gate reads a French voice's script as French ('Cliquez ici' asks for a click)")
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")

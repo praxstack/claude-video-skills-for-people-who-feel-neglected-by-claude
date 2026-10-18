@@ -207,6 +207,21 @@ def money(m):
     return say(whole, unit) + (f" and {say(cents, sub)}" if cents else "")
 
 
+def voice_lang(voice):
+    """The language a named voice speaks, in Kokoro's codes ("es", "fr-fr", "pt-br", "cmn", ...), or None for English
+    or a name that says none: Edge's "es-ES-ElviraNeural", Piper's "es_ES-davefx-medium", Kokoro's "ef_dora". A voice
+    in another language reads `say` its own way, so English number words ("greater than") must not be put in."""
+    v = str(voice or "")
+    m = re.fullmatch(r"([a-z]{2,3})[-_]([A-Za-z]{2,4})[-_].+", v)
+    if m:
+        code = m.group(1).lower()
+        return None if code == "en" else {"fr": "fr-fr", "pt": "pt-br", "zh": "cmn"}.get(code, code)
+    m = re.fullmatch(r"([a-z])[fm]_[a-z]+", v)
+    if m:
+        return {"e": "es", "f": "fr-fr", "h": "hi", "i": "it", "j": "ja", "p": "pt-br", "z": "cmn"}.get(m.group(1))
+    return None
+
+
 def english(lang):
     """The rules here are English words; another language's narration is left to its own engine."""
     return not lang or str(lang).lower().startswith("en")
@@ -670,7 +685,8 @@ def spoken(text, lang=None):
         t = re.sub(r"(?<![<>])>>=(?=\s*\d)", " shift right equals ", t)           # (Haskell's m >>= f is left)
         t = re.sub(r"(?<![<>])<<(?![<>=])", " shifted left by ", t)                 # a>>>b is left for the gate
         t = re.sub(r"(?<![<>])>>(?![<>=])", " shifted right by ", t)
-    t = t.replace("<<=", "\x02").replace(">>=", "\x03")                       # kept whole for the gate
+    # kept whole for the gate (not \x02, which marks a power below: "mask <<= bits" is no "mask to the power bits")
+    t = t.replace("<<=", "\x0e").replace(">>=", "\x0f")
     t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
     t = re.sub(r"\bis\s*(?:>=|≥)", "is at least", t)
     for a, b in (("+=", " plus equals "), ("-=", " minus equals "), ("*=", " times equals "), ("/=", " divided by equals ")):
@@ -874,7 +890,7 @@ def spoken(text, lang=None):
     # 10°C is "10 degrees Celsius": a scale said in full, which the speech check holds beside its number
     t = re.sub(r"(?<=\d)\s*°\s*([CFK])\b", lambda m: " degrees " + {"C": "Celsius", "F": "Fahrenheit", "K": "kelvin"}[m.group(1)], t)
     t = re.sub(r"(?<=\d)\s*°", " degrees", t)
-    t = t.translate({2: "<<=", 3: ">>=", 4: "<=>", 5: ">", 6: "<"})
+    t = t.translate({14: "<<=", 15: ">>=", 4: "<=>", 5: ">", 6: "<"})
     t = re.sub(r"\s+", " ", t).strip()
     return re.sub(r"\s+(?!\.{1,2}/)([.,;:!?])", r"\1", t)                     # not "./a.out"
 
