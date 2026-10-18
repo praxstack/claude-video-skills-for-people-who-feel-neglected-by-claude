@@ -106,7 +106,9 @@ All return times or handles; positions are pixels (world or screen as noted).
   screen box; `K.cam.to(t, view|rect, {dur=1.4, ease, box, pad, maxS})`; `K.cam.push(t, worldPt, 1.25)`;
   `K.cam.at(t)`, `toScreen(p, t)`, `toWorld(q, t)` (build-time math). A slow drift is added every frame.
 - `K.mood(t, n | {key, rim, glow})`, `K.autoMoods()` (one per chapter, from `tokens.moods`).
-- `K.captions.hideFor(lineId)`; captions are automatic from `cap` (wrap at 84 chars, two lines).
+- `K.captions.hideFor(lineId)`; captions are automatic from `cap` (wrap at 84 chars, two lines). QA's
+  captions-on-screen reads captions in the bottom band only, except on a question line (one with `think`), whose text
+  `K.question` shows on its card: hide a caption only on such a line, or the check fails it.
 - `K.hud.show(n, t, name, hideAt)` (called by chapter cards, which hide the tag and progress bar while the slab is up).
 
 **Graph** (`kit/graph.js`): `const G = K.graph({nodes: [{id, x, y}], edges: [{from, to, w}], r: 56})` in world space.

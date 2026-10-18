@@ -63,9 +63,13 @@ _UI = (r"(?:slider|button|handle|knob|toggle|switch|checkbox|check\s+box|dropdow
 _DET = r"(?:the|this|that|these|those|a|an|any|each|every|your|one\s+of\s+the)\s+(?:[\w-]+\s+){0,2}"
 _AT = r"(?:on\s+|over\s+)?(?:the|this|that|these|those|it|them|a|an|each|every|any|here|anywhere|there)\b"
 _THING = r"(?:node|point|cell|edge|vertex|bar|box|square|circle|dot|card|item|row|column|tile|arrow|leaf|slice)s?\b"
-_ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)\s+(?:{_AT}|(?:on\s+)?{_THING})"
+# (a control needs no "the" before it where the instruction ends there or says where: "Click button.", "Drag
+# slider right.", "Toggle switch.", "Tap screen to start"; "Check links before you ship" is advice)
+_BARE_UI = rf"{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:to|then|left|right|up|down|again|once|twice|now)\b))"
+_ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)\s+(?:{_AT}|(?:on\s+)?{_THING}|"
+        rf"(?:on\s+)?{_BARE_UI})"
         r"|(?:hover|mouse)\s+(?:over|on)\b"
-        rf"|(?:drag|press|hit|select|toggle|tick|untick|check|uncheck|grab)\s+(?:on\s+)?{_DET}{_UI}\b"
+        rf"|(?:drag|press|hit|select|toggle|tick|untick|check|uncheck|grab)\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI})"
         r"|press\s+(?:play|pause|enter|return|space(?:bar)?|escape)\b|press\s+any\s+key\s+to\b"
         r"|press\s+(?:ctrl|cmd|command|alt|option|shift)\b"
         r"|(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)(?=\s*(?:[.!?]|$|to\b|and\b|here\b))|scroll\s+(?:down|up|back\s+up)\b"

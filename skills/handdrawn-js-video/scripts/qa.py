@@ -822,6 +822,13 @@ def placed_lines(got):
     return [(t, yc) for _, _, row in rows for _, t, yc in sorted(row)]
 
 
+def _num(x):
+    try:
+        return float(x or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30.0, lang=None):
     """One row per caption cue: {start, end, at, text, share, missing, read, ok}. A cue is read just before its end
     (again a little earlier when a fade-out hides it there), when longer than 0.6 s in its middle too, and when longer
@@ -862,7 +869,11 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
         seen_frames[k] = placed_lines(got)
         return seen_frames[k]
 
-    cues = list(captions.cues(tm))
+    cued = list(captions.cues(tm, with_line=True))
+    cues = [c[:3] for c in cued]
+    # a question line's caption may be on its question card instead (the GSAP kit's K.question hides the bottom
+    # caption and shows the line's text on a card mid-frame): there it is read anywhere in the frame
+    asks = {k for k, c in enumerate(cued) if _num(c[3].get("think")) > 0}
 
     def label(t, k, x, y):
         """Whether the OCR line x at height y is also on screen, in the same place, at the next or the last cue: a
@@ -890,7 +901,7 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
             # only the caption band: every kit draws captions in the frame's lower part (the bottom 180 px wide, above
             # the platform's buttons tall), so a diagram's own words higher up ("Binary search" shown for this cue
             # only) cannot stand in for a caption that is not there
-            if size[0]:
+            if size[0] and n0 not in asks:
                 top = CAPTION_BAND_TOP_TALL if size[0] > 1.2 * size[1] else CAPTION_BAND_TOP
                 got = [(x, y) for x, y in got if y is None or y >= top * size[0]]
             if drop:

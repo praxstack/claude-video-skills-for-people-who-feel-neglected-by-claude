@@ -2613,6 +2613,11 @@ def test_round32(tmp):
         check(lag == 0 and c > 0.9, "a long line heard whole is found at its time", str((lag, c)))
         _, lag, c = q.voice_sync(cut, narr, tmv)[0]
         check(lag is None or c < 0.35, "a long line whose last 3 s are muted is not found", str((lag, c)))
+    # Codex on 5d0dbbb: a control needs no "the" where the instruction ends there or says where
+    for say in ("Drag slider right.", "Click button.", "Toggle switch.", "Tap screen to start."):
+        check(any("nothing asks the viewer to click" in m for m in gate([(say, say)])), f"{say!r} asks the viewer to click")
+    for say in ("Check links before you ship.", "Check tabs and spaces.", "Select menu items from the list."):
+        check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)])), f"{say!r} only advises")
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")
@@ -2655,6 +2660,21 @@ def test_round32(tmp):
                     "-pix_fmt", "yuv420p", os.path.join(d, "build", "short.mp4")], check=True)
     rows = q.captions_on_screen(os.path.join(d, "build", "short.mp4"), tmS)
     check([r["ok"] for r in rows] == [False, True], "a 0.6 s cue whose caption shows only at its end fails; one shown throughout passes",
+          json.dumps(rows)[:400])
+    # Codex on 5d0dbbb: a question line's caption on its question card (mid-frame, the GSAP kit hides the bottom one)
+    # is its caption; any other line's words mid-frame are not
+    d = os.path.join(tmp, "qcard")
+    os.makedirs(os.path.join(d, "build"))
+    capsQ = ["Is there something simpler to count?", "Then we compare the middle."]
+    linesQ = [{"id": "q1", "cap": capsQ[0], "voiceAt": 1.0, "voiceDur": 2.0, "think": 1.0, "end": 4.0},
+              {"id": "b", "cap": capsQ[1], "voiceAt": 4.5, "voiceDur": 2.0, "end": 7.0}]
+    tmQ = {"width": 1280, "height": 720, "total": 7.5, "lines": linesQ}
+    draw = ",".join(f"drawtext=fontfile={font}:text='{c}':x=200:y=330:fontsize=44:fontcolor=white:enable='between(t,{a},{b})'"
+                    for c, a, b in ((capsQ[0], 0.8, 4.0), (capsQ[1], 4.4, 7.0)))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=7.5:r=30", "-vf", draw,
+                    "-pix_fmt", "yuv420p", os.path.join(d, "build", "q.mp4")], check=True)
+    rows = q.captions_on_screen(os.path.join(d, "build", "q.mp4"), tmQ)
+    check([r["ok"] for r in rows] == [True, False], "a question card's text counts for its line; other words mid-frame do not",
           json.dumps(rows)[:400])
 
 
