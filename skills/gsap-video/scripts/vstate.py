@@ -477,15 +477,15 @@ def gate_script(pr):
                 chars.append("' - ' (write 'minus', or an em dash — for a pause)")
             if re.search(r"(?<![\w-])-[^\W\d_]", sp_):  # "direction -g", "w -η g" or "ls -l": a sign or a flag
                 chars.append("'-x' (write 'minus x', or a flag as 'dash l')")
-            if re.search(r"[A-Za-z_]\w*--(?=\s*(?:[)\]]|$))|(?<![\w-])--[A-Za-z_]", sp_):  # "count--", "--y": or a dash
+            if re.search(r"[A-Za-z_]\w*--(?=\s*(?:[)\]]|$)|[.,:!?](?:\s|$))|(?<![\w-])--[A-Za-z_]", sp_):  # "count--", "--y": or a dash
                 chars.append("'x--' (write 'x minus minus', a flag as 'dash dash force', or an em dash —)")
             if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
                 chars.append("'3!' (write '3 factorial', or end the sentence)")
             if re.search(r"(?<![\w-])[a-z]-[a-z](?![\w-])", sp_):  # "n-k": the voice drops the hyphen
                 chars.append("'n-k' (write 'n minus k', 'n to k', or a name as words: 'the x y plane')")
-            # c ? a : b, a>b?a:b, a ?? b, a?.b: English prose puts no space before "?" or ":" ("Why? Because: ..."
+            # c ? a : b, a>b?a:b, a ?: b, a ?? b, a?.b: English prose puts no space before "?" or ":" ("Why? Because: ..."
             # is fine); French prose does ("Pourquoi ? Voici la raison : ..."), so there only the unspaced forms count
-            tern = r"\s\?\?\s|\w\?\?\w|\w\?\.(?=[A-Za-z_])|[\w)\]]\?[\w(-][^\s?]*:[\w(-]"
+            tern = r"\s\?\?\s|\w\?\?\w|\w\?\.(?=[A-Za-z_])|[\w)\]]\?[\w(-][^\s?]*:[\w(-]|[\w)\]]\?:[\w(-]|\s\?:\s"  # a?:b
             if not str(meta.get("lang") or "").lower().startswith("fr"):
                 tern += r"|\s\?\s[^?]*?\s:\s"
             if re.search(tern, str(ln.get("say", ""))):

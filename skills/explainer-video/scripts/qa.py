@@ -373,10 +373,10 @@ def best_caption_read(cue, boxes):
             text = " ".join(boxes[k:k + n])
             share, missing = caption_seen(cue, text)
             if n > 1:  # a neighbouring label adds no number the cue lacks: "It costs 900 now" + "700" is not "700"
-                mine = {x.lstrip("-~") for x in caption_numbers(cue)}
+                mine = {x.lstrip("-~").rstrip("kmb") for x in caption_numbers(cue)}  # a suffix OCR lost is no extra
                 said = set(words_of(cue)) - NUMBER_TALK
                 # only a box that carries the cue's words counts: a "k = 3" label between two lines is not the caption
-                extra = {x.lstrip("-~") for box in boxes[k:k + n] if set(words_of(box)) & said
+                extra = {x.lstrip("-~").rstrip("kmb") for box in boxes[k:k + n] if set(words_of(box)) & said
                          for x in caption_numbers(box, ocr=True)} - mine
                 missing = missing + ["#+" + x for x in sorted(extra)]
             # a run of three or four pieces counts only when it is mostly the caption (a split caption, perhaps

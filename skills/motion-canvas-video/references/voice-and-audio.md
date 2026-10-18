@@ -65,8 +65,9 @@ s". Two steps now stand between `say` and the viewer:
   "to" or an em dash), `n-k`, a `-g` or `-l` after a word or starting a line (a sign or a flag), a price it could
   not read (`$1.234`), a bare `&` (`a&b`: write "a and b" or "a bitwise and b"), a C++ stream (`cout << x`: write "print x"), a slice `a[1:3]`, `mask^flag` or `idx^1` (XOR?), `a>>>b`, a ternary
   (`c ? a : b`, `a>b?a:b`) or `a ?? b`, `x<-1` (less than minus 1, or R's arrow?), a lone `count--` and a `--flag`.
-  `i++`, `i--;`, `i-- > 0` and `--i > 0` read "plus plus" and "minus minus"; `arr[idx-1]` and `j = idx-1` read
-  "minus" (in prose, `top-5` and `COVID-19` are names and are left as written).
+  `i++`, `i--;`, `i--.`, `i-- > 0` and `--i > 0` read "plus plus" and "minus minus", `x <<= 1` "x shift left equals
+  1"; an index or size name onto a number in code (`arr[idx-1]`, `f(len-1)`, `j = idx-1`) reads "minus" (other
+  names, `utf-8`, `gpt-4`, `top-5`, `COVID-19`, are left as written).
   `python3 spoken.py "a line"` prints the spoken form and the comparison words.
 - **speechcheck.py** listens: it transcribes every clip in `voice/lines/` with faster-whisper (offline, CPU,
   installed on first use) and compares it word by word with the spoken form, numbers as words, so "0.5" and "zero

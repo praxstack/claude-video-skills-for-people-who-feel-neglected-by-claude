@@ -163,6 +163,9 @@ SLASH_WORDS = [(r"\bI/O\b", "I O"), (r"\b[Aa]/[Bb](?=\s+test)", "A B"), (r"\bA/B
                (r"\b80/20\b", "eighty twenty")]
 UNIT_PER = re.compile(r"\b(k?m|cm|mm|kg|g|[KMGT]?B|bits?|bytes?|frames?|ops|req|tokens?|words?)\s*/\s*"
                       r"(s|sec|h|hr|min|ms|day)\b")
+INDEX_NAMES = {"idx", "index", "len", "length", "size", "count", "cnt", "mid", "hi", "lo", "high", "low", "end", "start",
+               "pos", "cur", "curr", "num", "total", "depth", "level", "offset", "step", "row", "col", "left", "right",
+               "head", "tail", "top", "bottom", "width", "height", "n", "m", "k"}
 MATH_NAMES = {"sin", "cos", "tan", "sec", "csc", "cot", "sinh", "cosh", "tanh", "arcsin", "arccos", "arctan", "log", "exp"}
 ARROWS = [("->", " to "), ("=>", " gives "), ("<-", " from ")]
 
@@ -211,7 +214,8 @@ def spoken(text, lang=None):
     # i--; count-- > 0; --i > 0. "wait-- no" and "but--" are dashes; "count--" alone may be either: the gate asks
     cmp = r"(?:[<>]=?|[=!]=)\s*[\w(-]"
     t = re.sub(r"\b([A-Za-z_]\w*)--(?=\s*(?:;|" + cmp + "))", r"\1 minus minus ", t)
-    t = re.sub(r"\b([A-Za-z]|[A-Za-z_]\w*[\d_]\w*)--(?=\s*(?:[)\]]|$))", r"\1 minus minus", t)  # i--, n2--)
+    t = re.sub(r"\b([A-Za-z]|[A-Za-z_]\w*[\d_]\w*)--(?=\s*(?:[)\]]|$)|[.,:!?](?:\s|$))", r"\1 minus minus", t)  # i--.
+    t = re.sub(r"\b([b-z])--(?=\s+[a-z])", r"\1 minus minus", t)                       # "i-- decrements it" ("I-- I mean")
     t = re.sub(r"(?<![\w-])--(?=[A-Za-z_]\w*\s*(?:;|" + cmp + "))", "minus minus ", t)
     # map<string, int>, vector<int>: a type name before it and nothing straight after ("0<x>y" is two comparisons)
     t = re.sub(r"\b([A-Za-z_]\w*)<([A-Za-z_]\w*(?:,\s*[A-Za-z_]\w*)*)>(s\b)?(?!\w)",       # vector<int>s
@@ -223,6 +227,8 @@ def spoken(text, lang=None):
                or m.group(2).lower() in HTML_TAGS else m.group(), t)
     # "cout << x", "os << x << endl", an ofstream: a stream, left for the gate ("std::sort" alone is no stream)
     if not re.search(r"\b(?:cout|cin|cerr|clog|endl)\b|\b\w*stream\b|operator\s*(?:<<|>>)|\b\w+stream\s*(?:<<|>>)", t):
+        t = re.sub(r"(?<![<>])<<=(?!=)", " shift left equals ", t)                 # x <<= 1, like x += 1
+        t = re.sub(r"(?<![<>])>>=(?!=)", " shift right equals ", t)
         t = re.sub(r"(?<![<>])<<(?![<>])", " shifted left by ", t)                 # a>>>b is left for the gate
         t = re.sub(r"(?<![<>])>>(?![<>])", " shifted right by ", t)
     t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
@@ -243,11 +249,11 @@ def spoken(text, lang=None):
     # hyphen)
     t = re.sub(r"(?<![\w.-])([a-z])-(\d+)(?![\w.-])", r"\1 minus \2", t)
     t = re.sub(r"(?<=[)\]])-(?=\d)", " minus ", t)
-    # a name onto a number inside brackets, as an argument or after "=" is code: arr[idx-1], f(len-1), j = idx-1
-    # ("top-5" or "COVID-19" in prose is a name, left as written)
-    t = re.sub(r"(?:(?<=\[)|(?<=\w\())((?:[A-Z]|[a-z_]\w*)-)(\d+)(?=[\]),])", lambda m: m.group(1)[:-1] + " minus "
-               + m.group(2), t)
-    t = re.sub(r"(?<==)(\s*)([a-z_]\w*)-(\d+)(?=\s*[;,)]|\s*$|\s+(?![-+*/=<>]))", r"\1\2 minus \3", t)
+    # an index or size name onto a number inside brackets, as an argument or after "=" is code: arr[idx-1],
+    # f(len-1), j = idx-1. Other names stay: "utf-8", "gpt-4", "top-5", "COVID-19" are names
+    ix = r"(?:[A-Z]|" + "|".join(sorted(INDEX_NAMES, key=len, reverse=True)) + r"|[a-z]\w*_\w*)"
+    t = re.sub(r"(?:(?<=\[)|(?<=\w\())(" + ix + r")-(\d+)(?=[\]),])", r"\1 minus \2", t)
+    t = re.sub(r"(?<==)(\s*)(" + ix + r")-(\d+)(?=\s*[;,)]|\s*$|\s+(?![-+*/=<>]))", r"\1\2 minus \3", t)
     # a formula written without spaces ("mid=low-high", "max-depth=3", "GPT-4+tools"): its hyphen is a dash to place
     t = re.sub(r"(?<!\S)(?=\S*[=+*/<>])\S+", lambda m: re.sub(r"(?<=[\w)\]])-(?=[\w(])", " - ", m.group()), t)
     t = SPACED_DASH.sub(dash, t)
@@ -311,7 +317,10 @@ SCALE_WORDS = {"hundred", "thousand", "million", "billion", "trillion"}
 NUMBER_WORDS = (set(DIGIT[:1] + DIGIT[2:] + TEENS + TENS[2:]) | SCALE_WORDS
                 | {"half", "quarter", "squared", "cubed", "greater", "less", "least", "most", "not", "equal", "equals",
                    "minus", "plus", "times", "divided", "percent", "modulo", "power", "positive", "negative", "infinity", "true", "false"}
-                | {"first", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "last"})
+                | {"first", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "last"}
+                | {"eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth",
+                   "nineteenth", "twentieth", "thirtieth", "fortieth", "fiftieth", "sixtieth", "seventieth", "eightieth",
+                   "ninetieth", "hundredth", "thousandth", "millionth"})  # "second" is also a unit of time: left out
 # words that are maths only next to a number: "zero point five", "1 over 3", "one thousand" (not "key point",
 # "move over")
 NEAR_NUMBER = {"one", "point", "over"}
@@ -437,11 +446,13 @@ class _Bag(collections.Counter):
 
 
 def _unchain(ws):
-    """"0 < x < 10" is "x > 0 and x < 10", and "0 < x" is "x > 0": the first end of a chain, and an end with a
-    number before it, counts the other way round, so the caption agrees with a voice that says "x is greater than
-    zero and less than ten"."""
+    """The other reading of a written comparison: "0 < x < 10" may be said "x > 0 and x < 10", and "0 < x" "x > 0".
+    The first end of a chain, and an end with a number before it and a name after it, count the other way round.
+    contradiction() flags opposite ends only when neither reading of either side agrees, so "0 < x < 10" agrees with
+    "x is greater than zero and less than ten" and with "zero is less than x and x is less than ten"."""
     ws, flip = list(ws), {"less": "greater", "greater": "less", "most": "least", "least": "most"}
     down = {"less", "most"}
+    num = lambda w: w[:1].isdigit() or w in UNIT_VALUE or w in SCALE_VALUE or w == "point"  # noqa: E731
 
     def end(k):  # the index of the word that names the end, after "is" ("is less than", "is at most")
         if ws[k:k + 1] == ["is"] and k + 2 < len(ws):
@@ -457,16 +468,16 @@ def _unchain(ws):
         if b is not None and (ws[a] in down) == (ws[b] in down):
             ws[a] = flip[ws[a]]
             done.add(a)
-    # "0 < x" is "x > 0": a number before the comparison counts it the other way round too
-    for k in range(1, len(ws)):
+    for k in range(1, len(ws)):  # "0 < x", not "3 < 5"
         a = end(k)
-        p = ws[k - 1]
-        if a is not None and a not in done and (p[:1].isdigit() or p in UNIT_VALUE or p in SCALE_VALUE):
+        after = ws[a + 2] if a is not None and ws[a] in ("less", "greater") and a + 2 < len(ws) else \
+            (ws[a + 1] if a is not None and a + 1 < len(ws) else "")
+        if a is not None and a not in done and num(ws[k - 1]) and after and not num(after):
             ws[a] = flip[ws[a]]
     return ws
 
 
-def meaning(text, lang=None, counts=False):
+def meaning(text, lang=None, counts=False, unchain=False):
     """The meaning classes a line carries: not, lt (less than), gt, le (at most), ge (at least), max, min, minus,
     plus. Written however the line likes: "never" and "do not" are both not; "≤", "at most", "no more than", "never
     more than", "less than or equal to" and "5 or less" are all le; "below" is lt."""
@@ -482,7 +493,7 @@ def meaning(text, lang=None, counts=False):
         ne = any(w in ("ne", "n") and ne_not(i) for i, w in enumerate(ws))
         found = {"not"} if nots & set(ws) or (ne and str(lang).lower().startswith("fr")) else set()
         return _Bag(found) if counts else found
-    ws = _unchain(words(text, lang))
+    ws = _unchain(words(text, lang)) if unchain else words(text, lang)
     out, i = _Bag(), 0
     if re.search(r"\S\s+[-−]\s+\S", spoken(text, lang)):
         out.add("dash")  # a dash spoken.py left unplaced ("high - low") may be the other side's minus
@@ -678,6 +689,7 @@ def contradiction(cap, say, lang=None):
     does not say. None when they agree. Leaving something else out is not a contradiction (the agreement ratio
     judges that)."""
     ca, cb = meaning(cap, lang, counts=True), meaning(say, lang, counts=True)
+    reads = [(x, y) for x in (ca, meaning(cap, lang, True, True)) for y in (cb, meaning(say, lang, True, True))]
     a, b = set(ca), set(cb)
     mine, theirs = set(), set()
     for one in ("not", "minus"):
@@ -688,7 +700,7 @@ def contradiction(cap, say, lang=None):
     for x, y in OPPOSITE:
         # one side has more of one end and less of the other: "< p ... > p" against "> p ... > p", not "true or
         # false" against "true"
-        if (ca[x] > cb[x] and ca[y] < cb[y]) or (ca[y] > cb[y] and ca[x] < cb[x]):
+        if all((p[x] > q[x] and p[y] < q[y]) or (p[y] > q[y] and p[x] < q[x]) for p, q in reads):
             mine |= a & {x, y}
             theirs |= b & {x, y}
     na, nb = numbers(cap, lang), numbers(say, lang)
