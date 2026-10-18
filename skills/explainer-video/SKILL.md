@@ -51,13 +51,18 @@ If the person named a tool, use it. Otherwise pick by the look they want and say
 | 3D diorama film | `threejs-video` (slow on CPU; fine on a GPU laptop) |
 | Keyframed 2.5D motion design you can tweak in a studio | `theatrejs-video` |
 
-No preference and a coding problem: `handdrawn-js-video` (character, speed) or `manim-video` (classic look).
+No preference, coding problems included: `handdrawn-js-video` in the house look, `kai-paper` (below).
 
 **Looks.** A named palette ("Catppuccin Mocha", "Tokyo Night", "a light Nord one", "pastel") is one of 30 registry
 themes that every kit can wear: keep the tool choice above, write the theme id into the brief's Style section and
 record it with `vstate.py set theme=<id>` (`references/themes.md` lists the ids and how a kit applies one). A
 drawing style (whiteboard, chalkboard, blueprint, paper-craft or risograph, watercolor) means `handdrawn-js-video`,
 whose styles combine with any theme. No look named: keep the kit's own palette (`original`).
+
+**The house look, `kai-paper`.** When the person names no tool and no look, or asks for kai-paper, make the film
+in kai-paper: `handdrawn-js-video`, style `kai-paper`, theme `original`, Kokoro `af_heart` at 0.95, calm music.
+Say that you picked it. `references/kai-paper-look.md` has the recipe and the scene rules; the starter brief and
+script are in `assets/examples/kai-paper/`.
 
 ## Find the pipeline
 

@@ -75,7 +75,8 @@ in a light, a mid and a dark version. Ask for one by name ("in Catppuccin Mocha"
 with `vstate.py set theme=<id>`. Text colours are re-solved per theme so every word still clears 4.5:1; the
 list and the rules are in [themes.md](shared/references/themes.md).
 
-The hand-drawn kit also has six drawing styles: `paper` (paper cut-outs, the default), `chalk`, `blueprint`,
+The hand-drawn kit also has seven drawing styles: `kai-paper` (the default house look: paper cut-outs with every
+digit in JetBrains Mono, [kai-paper-look.md](shared/references/kai-paper-look.md)), `paper`, `chalk`, `blueprint`,
 `whiteboard` (the graph draws itself in marker), `papercraft-riso` (cut paper printed in halftone riso inks)
 and `watercolor` (washes that bloom under a brush-pen line). Styles and themes combine.
 

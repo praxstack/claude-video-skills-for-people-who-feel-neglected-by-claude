@@ -1,4 +1,6 @@
 # written by tools/sync_shared.py: every path it places in each skill folder; do not edit by hand
+assets/examples/kai-paper/brief.md
+assets/examples/kai-paper/script.json
 assets/examples/lc787/brief.md
 assets/examples/lc787/script.json
 assets/examples/mini/brief.md
@@ -14,6 +16,7 @@ assets/sfx/tick.ogg
 assets/sfx/whoosh.ogg
 references/dsa-five-part-format.md
 references/environment.md
+references/kai-paper-look.md
 references/lessons-learned.md
 references/quality-bar.md
 references/script-format.md

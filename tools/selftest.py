@@ -49,6 +49,9 @@
                    first (course films, Oct 2026; vstate.py)
   captions on screen  every caption cue is read off the film by OCR: none on a captionless film, all once burned in
                    (qa.py; the OCR half needs RapidOCR, which CI does not install)
+  kai-paper look   the template's default style keeps the paper palette and draws every digit in hand or brush
+                   lettering from JetBrains Mono; 'paper' is unchanged; the recipe's colours are the kit's; the
+                   starter passes the brief and script gates (handdrawn kit, node; shared/references/kai-paper-look.md)
 
 numpy, ffmpeg and node are needed for some tests; outside CI a missing one skips them with a notice, in CI
 (CI=true) it fails, except for faster-whisper and RapidOCR, which CI leaves out on purpose.
@@ -62,6 +65,7 @@ import json
 import time
 import os
 import pathlib
+import re
 import shlex
 import shutil
 import subprocess
@@ -3677,6 +3681,82 @@ def test_footage(tmp):
     check(".footage.json" in c and "--footage-map" in c, "capture.mjs writes footage reports beside stills and over the film")
 
 
+def test_kai_paper(tmp):
+    print("kai-paper look")
+    tpl = os.path.join(ROOT, "skills", "handdrawn-js-video", "assets", "template")
+    html = open(os.path.join(tpl, "index.html"), encoding="utf-8").read()
+    order = [html.find(f'src="{f}"') for f in ("kit/styles/index.js", "kit/styles/kai-paper.js", "style.js", "kit/type.js")]
+    check(-1 not in order and order == sorted(order), "index.html loads kit/styles/kai-paper.js after the style interface and before style.js")
+    if not have(exe="node"):
+        return skip("the kai-paper style needs node")
+    # load the kit's own files in one browser-like context: the style, then the lettering with the real font files
+    code = f"""
+import {{ createRequire }} from 'module';
+const require = createRequire(import.meta.url);
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const tpl = {tpl!r}, out = {{}};
+const font = (f) => {{ const b = fs.readFileSync(path.join(tpl, 'fonts', f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }};
+function kit(styleName) {{
+  const ctx = vm.createContext({{ window: {{ THEME: null }}, console, Math, Map, JSON, URLSearchParams,
+    Path2D: class {{ moveTo() {{}} lineTo() {{}} closePath() {{}} }} }});  // outlines are measured here, never drawn
+  ctx.globalThis = ctx;
+  vm.runInContext(fs.readFileSync(path.join(tpl, 'vendor', 'opentype.min.js'), 'utf8'), ctx);
+  for (const f of ['kit/styles/index.js', 'kit/styles/kai-paper.js']) vm.runInContext(fs.readFileSync(path.join(tpl, f), 'utf8'), ctx);
+  let st = fs.readFileSync(path.join(tpl, 'style.js'), 'utf8');
+  if (styleName) st = st.replace(/^const STYLE_NAME = .*$/m, `const STYLE_NAME = '${{styleName}}';`);
+  vm.runInContext(st, ctx);
+  vm.runInContext("const TAU = Math.PI * 2; const CACHE = new Map(); function cached(k, m) {{ let v = CACHE.get(k); if (v === undefined) {{ v = m(); CACHE.set(k, v); }} return v; }}"
+    + " const polyLength = (p) => {{ let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; }};", ctx);
+  vm.runInContext(fs.readFileSync(path.join(tpl, 'kit/type.js'), 'utf8'), ctx);
+  ctx.files = {{ hand: font('patrick-hand-latin-400-normal.woff'), brush: font('caveat-brush-latin-400-normal.woff'), digits: font('jetbrains-mono-latin-700-normal.woff') }};
+  vm.runInContext("FONTS.hand = opentype.parse(files.hand); FONTS.brush = opentype.parse(files.brush); if (S.digitFont === 'mono') FONTS.digits = opentype.parse(files.digits);", ctx);
+  return ctx;
+}}
+const k = kit(null), p = kit('paper');
+out.name = vm.runInContext('S.name', k);
+out.digit = vm.runInContext('S.digitFont', k) ?? null;
+out.paperDigit = vm.runInContext('S.digitFont', p) ?? null;
+out.sameTokens = vm.runInContext("Object.keys(THEMES.paper).filter((key) => JSON.stringify(S[key]) !== JSON.stringify(THEMES.paper[key]))", k);
+out.fonts = vm.runInContext('S.font', k);
+out.colours = vm.runInContext("[...new Set(Object.values(THEMES.paper).flatMap((v) => typeof v === 'string' ? [v] : (v && typeof v === 'object' ? Object.values(v) : [])).filter((v) => typeof v === 'string'))]", k);
+const adv = (c, fk, text) => vm.runInContext(`shape(${{JSON.stringify(text)}}, '${{fk}}').items.map((it) => [it.ch, +(it.gd ? it.gd.adv : 0).toFixed(3), +it.sc.toFixed(3)])`, c);
+out.kaiHand = adv(k, 'hand', 'item 7'); out.kaiBrush = adv(k, 'brush', '9 boxes'); out.paperHand = adv(p, 'hand', 'item 7');
+console.log(JSON.stringify(out));
+"""
+    r = node(code, tmp)
+    try:
+        o = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return check(False, "the kai-paper style loads in node", r.stderr[-600:])
+    check(o["name"] == "kai-paper" and o["digit"] == "mono", "the template's default style is kai-paper, with its digits in mono", o)
+    check(o["sameTokens"] == [], "kai-paper keeps every token of the paper palette (the approved pilot's colours and sizes)", o["sameTokens"])
+    check(o["fonts"] == {"hand": "Patrick Hand", "brush": "Caveat Brush", "mono": "JetBrains Mono"}, "kai-paper letters in Patrick Hand and Caveat Brush, numbers in JetBrains Mono", o["fonts"])
+    seven = dict((c, (a, sc)) for c, a, sc in o["kaiHand"])
+    # JetBrains Mono advances 0.6 em per glyph; Patrick Hand's 7 advances 0.495 em and its letters differ from 0.6
+    check(seven["7"][0] == 0.6 and 0.85 < seven["7"][1] < 0.95 and seven["i"][0] != 0.6,
+          "in kai-paper a digit in hand lettering is the mono glyph, scaled to the hand font's digit height; letters stay hand", o["kaiHand"])
+    check(dict((c, a) for c, a, _ in o["kaiBrush"])["9"] == 0.6, "in kai-paper a digit in brush lettering is the mono glyph too", o["kaiBrush"])
+    check(o["paperDigit"] is None and dict((c, a) for c, a, _ in o["paperHand"])["7"] == 0.495,
+          "the paper style is unchanged: its digits stay Patrick Hand, so old films render as before", o["paperHand"])
+    # the recipe's palette is the style's palette: a colour in the reference that the kit lacks is drift
+    ref = open(os.path.join(ROOT, "shared", "references", "kai-paper-look.md"), encoding="utf-8").read()
+    row = next((ln for ln in ref.splitlines() if ln.startswith("| Palette |")), "")
+    hexes = re.findall(r"`(#[0-9A-Fa-f]{6}|rgba\([^`]*\))`", row)
+    missing = [h for h in hexes if h.upper() not in {str(c).upper() for c in o["colours"]}]
+    check(len(hexes) >= 12 and not missing, "every colour in kai-paper-look.md's palette row is a paper-palette token", missing or row)
+    # the starter passes today's gates (plain spoken words in `say`) and carries the recipe's settings
+    ex = os.path.join(ROOT, "examples", "kai-paper")
+    v, pr = make_project(tmp, "kai-paper-starter")
+    shutil.copy(os.path.join(ex, "script.json"), pr.p("script.json"))
+    shutil.copy(os.path.join(ex, "brief.md"), pr.p("brief.md"))
+    bad = [m for st, m, _ in v.gate_script(pr).items if st == "FAIL"] + [m for st, m, _ in v.gate_brief(pr).items if st == "FAIL"]
+    check(not bad, "the kai-paper starter's brief and script pass the brief and script gates", bad)
+    meta = json.load(open(os.path.join(ex, "script.json"), encoding="utf-8"))["meta"]
+    want = {"voice": "af_heart", "speed": 0.95, "music": "calm", "fps": 30, "width": 1920, "height": 1080, "lead": 0.3, "pad": 0.45, "sentence_pause": 0.3}
+    check(all(meta.get(key) == val for key, val in want.items()), "the starter's meta is the recipe's voice, speed, music, frame and pauses",
+          {key: meta.get(key) for key in want})
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
@@ -3686,7 +3766,8 @@ def main():
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
                   test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_examples_teach, test_teaching_gates,
-                  test_captions_on_screen, test_round28, test_round29, test_round30, test_round31, test_round32):
+                  test_captions_on_screen, test_round28, test_round29, test_round30, test_round31, test_round32,
+                  test_kai_paper):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)
