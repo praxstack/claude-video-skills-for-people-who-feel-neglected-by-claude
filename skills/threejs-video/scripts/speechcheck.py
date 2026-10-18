@@ -167,7 +167,7 @@ def compare(expected, heard, lang=None):
         heard = digits_as_said(expected, heard)
         # a clock time the line leaves as written ("at 9:30"): whisper writes it "9.30"
         for hh, mm in set(re.findall(r"(?<![\d:.])(\d{1,2}):(\d\d)(?![\d:])", expected)):
-            heard = re.sub(rf"(?<![\d.:]){hh}\.{mm}(?![\d.])", f"{hh}:{mm}", heard)
+            heard = re.sub(rf"(?<![\d.:]){hh}\.{mm}(?!\d|\.\d)", f"{hh}:{mm}", heard)
         # a range of money said with its word once ("10 to 20 dollars"): whisper writes "$10 to $20"
         def one_sign(m):
             word = CURRENCY[m.group(1)][0]

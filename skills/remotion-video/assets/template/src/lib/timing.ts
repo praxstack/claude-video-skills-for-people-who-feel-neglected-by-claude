@@ -49,11 +49,20 @@ export const fStart = (id: string, off = 0) => toF(line(id).start + off);
 export const fEnd = (id: string, off = 0) => toF(line(id).end + off);
 /** think pause: [start, end] frames */
 export const fThink = (id: string): [number, number] => [fSaid(id), toF(line(id).voiceAt + line(id).voiceDur + line(id).think)];
+// a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
+const fromSay = (l: any, q: string, n: number): number => {
+  const j = String(l.say || '').toLowerCase().indexOf(q);
+  if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+  let a = 0, b = 0;
+  for (const [x, y] of l.sayMap as [number, number][]) if (x <= j) { a = x; b = y; }
+  return Math.min(Math.max(0, n - 1), b + (j - a));
+};
 /** frame where the voice reaches `phrase` inside `say` (estimated by character position; within a few hundred ms) */
 export const fPhrase = (id: string, phrase: string, off = 0) => {
   const l = line(id);
   const s = String((l as any).spoken || l.say);  // the text as voiced: spoken.py spells out numbers
-  const i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  let i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  if (i < 0) i = fromSay(l, phrase.toLowerCase(), s.length);   // written as in `say`: "0.5"
   if (i < 0) throw new Error(`timing: phrase "${phrase}" not in say of ${id} as voiced: "${s}"`);
   return toF(l.voiceAt + (l.voiceDur * i) / Math.max(1, s.length) + off);
 };

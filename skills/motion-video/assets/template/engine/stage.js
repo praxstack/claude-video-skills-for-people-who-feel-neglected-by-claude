@@ -220,7 +220,7 @@
               const w = String(phrase).replace(/[*`]/g, '').toLowerCase().trim();
               for (const l of M.lines) {
                 if (l.start < s.t0 - 0.01 || l.start >= s.t1 - 0.01) continue;
-                if (w && String(l.spoken || l.say).toLowerCase().includes(w)) return l.at(w);
+                if (w && (String(l.spoken || l.say).toLowerCase().includes(w) || String(l.say).toLowerCase().includes(w))) return l.at(w);
               }
               return fallback;
             },

@@ -29,9 +29,18 @@ export const start = (id) => line(id).start;
 export const end = (id) => line(id).end;
 export const dur = (id) => line(id).dur;
 export const think = (id) => { const l = line(id); return [l.voiceAt + l.voiceDur, l.voiceAt + l.voiceDur + (l.think || 0)]; };
+// a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
+const fromSay = (l, q, n) => {
+  const j = String(l.say || '').toLowerCase().indexOf(q);
+  if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+  let a = 0, b = 0;
+  for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
+  return Math.min(Math.max(0, n - 1), b + (j - a));
+};
 export function word(id, phrase, f = 0) {
   const l = line(id), s = String(l.spoken || l.say);  // the text as voiced: spoken.py spells out numbers
-  const i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  let i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  if (i < 0) i = fromSay(l, phrase.toLowerCase(), s.length);   // written as in `say`: "0.5"
   if (i < 0) throw new Error(`"${phrase}" is not in the say text of ${id} as voiced: "${s}"`);
   return l.voiceAt + l.voiceDur * (i + f * phrase.length) / Math.max(1, s.length);
 }

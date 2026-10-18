@@ -2700,6 +2700,57 @@ def test_round32(tmp):
                                                   + f"## One idea\n{idea}\n")
         bad = [m for st_, m, _ in v.gate_brief(pr).items if st_ == "FAIL" and "One idea" in m]
         check(not bad if ok_ else bool(bad), f"One idea {idea!r} {'passes' if ok_ else 'is three sentences'}", bad)
+    # round 36 cold review: a time noun after "Ns" makes it a time; a maker needs a model number; "all 30s" is a time;
+    # only a share verb makes "until 1/8" a fraction; "Click links to open them" is a click; memory words make "64B"
+    # bytes; "10K users and 2M requests" are counts; a split of 70:30 is no clock; initials are no sentence end
+    for x, want in (("The 30s timeout kills the job.", "30 second timeout"), ("After the 10s delay, it retries.", "10 second delay"),
+                    ("Watch the 40s mark.", "40 second mark"), ("Exactly 5s later it fires.", "5 seconds later"),
+                    ("Back off after 1s, then 2s, then 4s.", "then 2 seconds, then 4 seconds"),
+                    ("We have 10K users and 2M requests.", "10 thousand users"), ("Insert 1M keys into the hash table.", "1 million keys"),
+                    ("The model has 7B parameters in 14 GB of memory.", "7 billion parameters"), ("Set the split at 70:30.", "70 to 30"),
+                    ("Tickets are half price until 1/8.", "1/8"), ("Sales grew until 3/1.", "3/1"), ("The tank drains until 1/4.", "1 over 4"),
+                    ("Flip the 0s to 1s.", "0s to 1s"), ("Use 2s complement.", "2s complement")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    for say in ("Give Chrome 5s to load the page.", "Wait for all 30s.", "Spend 120s on each card.", "Tickets are half price until 1/8.",
+                "Objects smaller than 64B fit in one cache line.", "Each pointer costs 8B of memory.", "Keys over 32B are hashed.",
+                "Each node holds two 8B pointers.", "The SSD holds about 2T.", "It has 64K of RAM.", "Allocate 4M for the heap."):
+        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
+    for say in ("Flip the 0s to 1s.", "Count the 1s in the array.", "Use 2s complement.", "Boeing 747s fly far."):
+        check(not any("'10s'" in m for m in gate([(say, say)])), f"{say!r} is not asked about '10s'")
+    for say in ("Click link to open it.", "Click links to open them.", "Tap tab to go back.", "Drag sliders to compare."):
+        check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
+    check(not sc.compare(sp.spoken("Meet at 9:30."), "Meet at 9.30.")[1], "'9.30.' ending a sentence is the clock time said")
+    check(bool(sc.compare(sp.spoken("The 30s timeout kills the job."), "The thirties timeout kills the job.")[1]),
+          "'thirties' heard for 'the 30s timeout' is an error")
+    for idea, ok_ in (("C.A.R. Hoare showed that quicksort sorts in place. It splits around a pivot.", True),
+                      ("The U.S. Food and Drug Administration approves drugs slowly. It is careful.", True)):
+        pathlib.Path(pr.p("brief.md")).write_text("".join(f"## {x}\n{x} with enough words to count as written.\n\n" for x in secs)
+                                                  + f"## One idea\n{idea}\n")
+        bad = [m for st_, m, _ in v.gate_brief(pr).items if st_ == "FAIL" and "One idea" in m]
+        check(not bad, f"One idea {idea!r} passes", bad)
+    # Codex on 2bfaa08: a phrase written as in `say` ("0.5") is timed at its place in the voice, by sayMap
+    say = "Set p = 0.5 and then we stop."
+    ln = {"id": "l", "voiceAt": 1.0, "voiceDur": 2.0, "start": 0.5, "end": 3.5, "dur": 3.0, "think": 0, "chapter": 0,
+          "say": say, "spoken": sp.spoken(say), "sayMap": sp.say_map(say)}
+    spec = importlib.util.spec_from_file_location("mtiming", os.path.join(ROOT, "skills", "manim-video", "assets", "template",
+                                                                            "kit", "timing.py"))
+    mt = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mt)
+    mline = mt.Line(dict(ln))
+    check(mline.said("0.5") == mline.said("zero point five") and mline.said("then") > mline.said("0.5"),
+          "manim: a phrase written as in say is timed where the voice says it")
+    if have(exe="node"):
+        tj = json.dumps({"total": 4, "chapters": [], "lines": [ln]})
+        three = os.path.join(ROOT, "skills", "threejs-video", "assets", "template", "src", "kit", "time.js")
+        theatre = os.path.join(ROOT, "skills", "theatrejs-video", "assets", "template", "src", "theatre", "timing.js")
+        r = node(f"""globalThis.window = {{ TIMING: {tj} }};
+const t = await import({json.dumps(three)}); const {{ timeline }} = await import({json.dumps(theatre)});
+const T = timeline(window.TIMING);
+const out = [t.word('l', '0.5') === t.word('l', 'zero point five'), T.word('l', '0.5') === T.word('l', 'zero point five')];
+try {{ t.word('l', 'nowhere'); out.push(false); }} catch (e) {{ out.push(true); }}
+console.log(JSON.stringify(out));""", tmp)
+        check(r.stdout.strip() == "[true,true,true]", "three.js and Theatre: a phrase written as in say is timed where the voice says it",
+              r.stdout + r.stderr[-300:])
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")

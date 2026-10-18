@@ -35,11 +35,20 @@ export const lineEnd = (id: string) => line(id).end;
 /** Seconds from the voice start of `id` to the end of its slot: the room an animation keyed to it has. */
 export const room = (id: string) => line(id).end - line(id).voiceAt;
 
+// a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
+const fromSay = (l: any, q: string, n: number): number => {
+  const j = String(l.say || '').toLowerCase().indexOf(q);
+  if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+  let a = 0, b = 0;
+  for (const [x, y] of l.sayMap as [number, number][]) if (x <= j) { a = x; b = y; }
+  return Math.min(Math.max(0, n - 1), b + (j - a));
+};
 /** When the voice reaches `phrase` inside line `id` (estimated from the character position in the voiced text, `spoken` or else `say`). */
 export function cueTime(id: string, phrase: string) {
   const l = line(id);
   const s = String((l as any).spoken || l.say);  // the text as voiced: spoken.py spells out numbers
-  const i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  let i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  if (i < 0) i = fromSay(l, phrase.toLowerCase(), s.length);   // written as in `say`: "0.5"
   if (i < 0) throw new Error(`phrase '${phrase}' is not in the say text of line '${id}' as voiced: "${s}"`);
   return l.voiceAt + (l.voiceDur * i) / Math.max(1, s.length);
 }

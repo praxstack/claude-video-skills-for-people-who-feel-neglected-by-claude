@@ -30,6 +30,11 @@ class Line:
         """Estimated time the voice reaches `phrase` (searched in `say`, case-insensitive)."""
         s = (getattr(self, "spoken", None) or self.say).lower()  # the text as voiced: spoken.py spells out numbers
         i = s.find(phrase.lower())
+        if i < 0:   # written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
+            j, smap = self.say.lower().find(phrase.lower()), getattr(self, "sayMap", None)
+            if j >= 0 and smap:
+                a, b = max(((x, y) for x, y in smap if x <= j), default=(0, 0))
+                i = min(max(0, len(s) - 1), b + (j - a))
         if i < 0:
             raise KeyError(f"'{phrase}' is not in the spoken text of {self.id}: {s!r}")
         return self.voiceAt + self.voiceDur * i / max(1, len(s)) + after

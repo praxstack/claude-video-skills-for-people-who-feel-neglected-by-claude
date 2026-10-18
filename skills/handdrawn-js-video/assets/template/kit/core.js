@@ -77,13 +77,21 @@ const lStart = (id) => L[id].start, lEnd = (id) => L[id].end;        // the line
 // out): "8 + 9" is read "8 plus 9", so a phrase late in a line of sums lands later than its place in `say` suggests.
 // Write the phrase as the voice reads it (`spoken`; it is `say` when nothing was spelled out). The first match wins,
 // so "plus" finds the "+" spelled out before a "plus" written later in the line: pass a longer phrase to pin it. A
-// phrase only `say` has ("+" in "0.5 + 0.5") throws: its place in `say` is not its moment in the voice.
+// phrase written as in `say` ("0.5") is timed at its place in the voice by the line's sayMap (voice.py writes it
+// beside `spoken`).
 function sayAt(id, phrase, off = 0) {
-  const l = L[id], q = String(phrase).toLowerCase(), s = String(l.spoken || l.say || '').toLowerCase(), i = s.indexOf(q);
+  const l = L[id], q = String(phrase).toLowerCase(), s = String(l.spoken || l.say || '').toLowerCase();
+  let i = s.indexOf(q);
+  if (i < 0) i = fromSay(l, q, s.length);
   if (i >= 0) return l.voiceAt + l.voiceDur * (i / s.length) + off;
-  const raw = String(l.say || '').toLowerCase().includes(q);
-  throw new Error(`phrase '${phrase}' is not in line ${id} as the voice reads it: "${l.spoken || l.say}"`
-    + (raw ? ' (it is in `say`; write it as spoken)' : ''));
+  throw new Error(`phrase '${phrase}' is not in line ${id} as the voice reads it: "${l.spoken || l.say}"`);
+}
+function fromSay(l, q, n) {  // a phrase written as in `say`: its place in `spoken`, by sayMap
+  const j = String(l.say || '').toLowerCase().indexOf(q);
+  if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+  let a = 0, b = 0;
+  for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
+  return Math.min(Math.max(0, n - 1), b + (j - a));
 }
 const inLine = (t, id) => t >= L[id].start && t < L[id].end;
 function lineAt(t) { for (const l of TIMING_.lines) if (t >= l.start && t < l.end) return l; return null; }

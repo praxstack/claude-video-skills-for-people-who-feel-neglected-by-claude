@@ -76,7 +76,7 @@ timeline is padded with `K.tl.set({}, {}, TOTAL)`, and a build that runs past TO
 | `start`, `end`, `dur` | the line's slot (includes lead-in and think pause) |
 | `voiceAt`, `voiceDur`, `vEnd` | when the voice starts, how long it speaks, when it stops |
 | `think` | seconds of silence after the voice (questions) |
-| `at('phrase', frac=0)` | when the voice says that phrase (estimated from its position in the voiced text, `spoken` or else `say`; write the phrase as voiced); throws if absent |
+| `at('phrase', frac=0)` | when the voice says that phrase (estimated from its position in the voiced text, `spoken` or else `say`; write the phrase as voiced; a phrase as written in `say`, "0.5", is placed by the line's `sayMap`); throws if absent |
 | `p(f)` | `voiceAt + f * voiceDur` |
 | `next`, `prev`, `cap`, `say`, `chapter`, `scene`, `i` | neighbours and script fields |
 

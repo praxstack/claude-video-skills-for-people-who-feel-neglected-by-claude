@@ -61,11 +61,20 @@ export function* when(t: number, task: ThreadGenerator, label = ''): ThreadGener
 /** The moment the voice finishes line `id` (a think pause, if any, starts here). */
 export const voiceEnd = (id: string) => L[id].voiceAt + L[id].voiceDur;
 
+// a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
+const fromSay = (l: any, q: string, n: number): number => {
+  const j = String(l.say || '').toLowerCase().indexOf(q);
+  if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+  let a = 0, b = 0;
+  for (const [x, y] of l.sayMap as [number, number][]) if (x <= j) { a = x; b = y; }
+  return Math.min(Math.max(0, n - 1), b + (j - a));
+};
 /** The moment the voice says `phrase` inside line `id` (estimated from its character position). */
 export function cue(id: string, phrase: string, after = 0): number {
   const l = L[id];
   const s = String((l as any).spoken || l.say);  // the text as voiced: spoken.py spells out numbers
-  const i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  let i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  if (i < 0) i = fromSay(l, phrase.toLowerCase(), s.length);   // written as in `say`: "0.5"
   if (i < 0) throw new Error(`cue: "${phrase}" is not in the say text of ${id} as voiced: "${s}"`);
   return l.voiceAt + l.voiceDur * (i / Math.max(1, s.length)) + after;
 }

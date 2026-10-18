@@ -8,6 +8,14 @@
 //   T.word('p4', 'seven hundred')  when that phrase is spoken (estimated from its position in the voiced text, `spoken` or else `say`)
 //   T.think('q1')       { t, dur }: the silent pause after a question
 //   T.chapter(2)        { n, name, start, end }
+// a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
+const fromSay = (l, q, n) => {
+  const j = String(l.say || '').toLowerCase().indexOf(q);
+  if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+  let a = 0, b = 0;
+  for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
+  return Math.min(Math.max(0, n - 1), b + (j - a));
+};
 export function timeline(TIMING) {
   const byId = new Map(TIMING.lines.map((l) => [l.id, l]));
   const line = (id) => {
@@ -25,7 +33,9 @@ export function timeline(TIMING) {
     dur: (id) => line(id).voiceDur,
     think: (id) => ({ t: line(id).voiceAt + line(id).voiceDur, dur: line(id).think || 0 }),
     word(id, phrase) {
-      const l = line(id), say = String(l.spoken || l.say).toLowerCase(), i = say.indexOf(phrase.toLowerCase());  // as voiced
+      const l = line(id), say = String(l.spoken || l.say).toLowerCase();  // as voiced
+      let i = say.indexOf(phrase.toLowerCase());
+      if (i < 0) i = fromSay(l, phrase.toLowerCase(), say.length);   // written as in `say`: "0.5"
       if (i < 0) throw new Error(`shots: T.word: "${phrase}" is not in the say text of ${id} as voiced: "${l.spoken || l.say}"`);
       return l.voiceAt + l.voiceDur * (i / Math.max(1, say.length));
     },

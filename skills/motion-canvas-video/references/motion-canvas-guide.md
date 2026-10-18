@@ -92,7 +92,7 @@ voiceAt, voiceDur, think, end, cap, say}]`). Import helpers from `../kit`:
 | Helper | Meaning |
 |---|---|
 | `yield* waitUntilLine('p3', off?)` | the voice starts line p3 (+ off s) |
-| `yield* waitUntilCue('p4', 'The answer', off?)` | the voice reaches that phrase (estimated from its position in the voiced text, `spoken` or else `say`; write the phrase as voiced; throws if absent) |
+| `yield* waitUntilCue('p4', 'The answer', off?)` | the voice reaches that phrase (estimated from its position in the voiced text, `spoken` or else `say`; write the phrase as voiced; a phrase as written in `say` is placed by the line's `sayMap`; throws if absent) |
 | `yield* waitUntilThink('q1')` | the voice of q1 ended: the think pause starts |
 | `yield* waitUntilLineEnd('a2', -0.05)` | just before the slot of a2 ends (clean-up time) |
 | `yield* waitUntilLineStart('i1')` | the slot starts (before the lead-in silence) |

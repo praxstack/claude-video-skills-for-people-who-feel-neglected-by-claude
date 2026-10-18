@@ -49,6 +49,14 @@
   // ------------------------------------------------------------------ lines: M.L.<id>
   // Each line: start, voiceAt, voiceDur, vEnd (voice ends), think, end, dur, cap, say, chapter, i, next/prev,
   // at('phrase', f) = when the voice says that phrase (from its character position), p(f) = voiceAt + f * voiceDur.
+  // a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
+  const fromSay = (l, q, n) => {
+    const j = String(l.say || '').toLowerCase().indexOf(q);
+    if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+    let a = 0, b = 0;
+    for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
+    return Math.min(Math.max(0, n - 1), b + (j - a));
+  };
   const lines = T.lines.map((l, i) => ({ ...l, i }));
   lines.forEach((l, i) => {
     l.next = lines[i + 1] || null;
@@ -57,7 +65,8 @@
     l.p = (f) => l.voiceAt + l.voiceDur * f;
     l.at = (phrase, frac = 0) => {
       const s = String(l.spoken || l.say).toLowerCase();  // the text as voiced: spoken.py spells out numbers
-      const j = s.indexOf(String(phrase).toLowerCase());
+      let j = s.indexOf(String(phrase).toLowerCase());
+      if (j < 0) j = fromSay(l, String(phrase).toLowerCase(), s.length);   // written as in `say`: "0.5"
       if (j < 0) throw new Error(`line ${l.id}: the phrase "${phrase}" is not in its say text as voiced: "${l.spoken || l.say}"`);
       return l.voiceAt + (l.voiceDur * (j + frac * phrase.length)) / s.length;
     };

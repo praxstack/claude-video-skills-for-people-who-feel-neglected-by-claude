@@ -38,9 +38,19 @@
   K.chapter = (n) => T.chapters.find((c) => c.n === n);
   K.lineAt = (t) => T.lines.find((l) => t >= l.start && t < l.end) || T.lines[T.lines.length - 1];
 
+  // a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
+  const fromSay = (l, q, n) => {
+    const j = String(l.say || '').toLowerCase().indexOf(q);
+    if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+    let a = 0, b = 0;
+    for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
+    return Math.min(Math.max(0, n - 1), b + (j - a));
+  };
   /** Time at which `phrase` is spoken inside a line, estimated from its position in the voiced text, `spoken` or else `say` (within ~0.3 s). */
   K.cue = (line, phrase, offset = 0) => {
-    const say = String(line.spoken || line.say).toLowerCase(), i = say.indexOf(String(phrase).toLowerCase());  // as voiced
+    const say = String(line.spoken || line.say).toLowerCase(), q = String(phrase).toLowerCase();  // as voiced
+    let i = say.indexOf(q);
+    if (i < 0) i = fromSay(line, q, say.length);   // written as in `say`: "0.5"
     if (i < 0) throw new Error(`KIT.cue: "${phrase}" is not in the say of ${line.id} as voiced: "${line.spoken || line.say}"`);
     return +(line.voiceAt + (line.voiceDur * i) / say.length + offset).toFixed(3);
   };

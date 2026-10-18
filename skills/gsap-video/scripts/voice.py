@@ -48,7 +48,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402  (pydeps.py ships next to this file)
-from spoken import spoken  # noqa: E402  (spoken.py ships next to this file; stdlib only)
+from spoken import say_map, spoken  # noqa: E402  (spoken.py ships next to this file; stdlib only)
 
 SR = 24000
 KOKORO_FILES = {
@@ -386,7 +386,8 @@ def build_timing(script, durs, a):
                     "think": think, "end": round(t + slot, 3), "dur": round(slot, 3),
                     "cap": ln["cap"], "say": ln["say"], **({"tag": ln["tag"]} if "tag" in ln else {}),
                     # what the engine was given, when spoken.py changed it (the hash of an unchanged film stays put)
-                    **({"spoken": spoken(ln["say"], lang)} if spoken(ln["say"], lang) != ln["say"] else {})})
+                    **({"spoken": spoken(ln["say"], lang), "sayMap": say_map(ln["say"], lang)}
+                       if spoken(ln["say"], lang) != ln["say"] else {})})
         t += slot
         prev_ch = ch
     total = round(t + float(meta.get("outro_tail", a.outro_tail)), 3)
