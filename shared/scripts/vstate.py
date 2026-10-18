@@ -41,17 +41,171 @@ PHASES = ["brief", "script", "voice", "visuals", "render", "mix", "qa", "deliver
 STATE = ".video-state.json"
 NATURAL_ENGINES = {"kokoro", "edge-tts", "piper", "elevenlabs", "openai-tts", "azure-tts", "google-tts", "recorded"}
 ROBOTIC_ENGINES = {"espeak", "espeak-ng", "say", "sapi", "speechsynthesis", "pyttsx3", "festival", "flite"}
-# characters a TTS engine reads badly or not at all; write them out in `say`
-TTS_HOSTILE = "→←↑↓⇒≤≥≠∞^[]{}|`_≈×÷√∑∈∉∀∃λ·•…"
+# a caption is the written form of the sentence the voice says: this share of their words (spoken.words) must agree
+CAP_AGREE = 0.6
+# a caption must not contradict its voice: a dropped "not", "greater" for "less", "at most" for "more than", another
+# number (spoken.contradiction). Numbers are compared by value, so 787 and "seven eighty seven" agree
+
+# A film cannot be clicked. Narration written for an interactive page ("Try it with the slider") was reused in a film,
+# so the viewer was told to do something they cannot. These match the wording only where it is addressed to the
+# viewer: an imperative at the start of a sentence, "you can/could/will ..." with the verb, or the slider itself.
+# Only wording that can mean nothing but a screen is caught, so narration passes: "drag slows the ball", "drag each
+# point toward its centroid", "press the dough flat", "scroll through the array", "hover your hand over the pan",
+# "if you click your fingers", "try it yourself" (the viewer thinks it through) and "type a number into the
+# calculator" all pass. Caught: click/tap/hover over/mouse over something; drag, press, hit, select or toggle a
+# control (slider, button, checkbox ...); press play/enter; scroll down; type into; "Click Run" (a named button);
+# anything the viewer is told they "can" or "will" do to a thing on screen; and any use of a slider.
+_UI_ONE = (r"(?:slider|button|handle|knob|toggle|switch|checkbox|check\s+box|dropdown|drop-down|menu|icon|link|tab|"
+           r"scrollbar|text\s*box|input\s+field|cursor|mouse|screen)")
+_UI = _UI_ONE + r"(?:es|s)?"                                       # ("switches", "text boxes")
+# a word after an initialism that names on with it ("the U.S. Army", "the U.K. Parliament")
+ORG_NEXT = (r"(?:Army|Navy|Air|Marine|Marines|Census|Senate|Congress|Government|Department|Bureau|Court|Supreme|"
+            r"Treasury|Postal|State|States|House|Federal|National|Open|Dollar|Dollars|Embassy|Constitution|Capitol|Mint|"
+            r"Coast|Patent|Office|Forces|Military|Steel|Bank|Highway|Route|Interstate|Space|Chamber|President|Attorney|"
+            r"Secretary|Ambassador|Senator|Agency|Division|Parliament|Prime|Minister|Ministry|Crown|Royal|Pound|Food|Customs|"
+            r"Border|Health|Energy|Labor|Justice|Defense|Postal|Commission|Council|Central|Security|General|Assembly|"
+            r"Union|Court|Member|Members)")
+_DET = r"(?:the|this|that|these|those|a|an|any|each|every|your|one\s+of\s+the)\s+(?:[\w-]+\s+){0,2}"
+_AT = r"(?:on\s+|over\s+)?(?:the|this|that|these|those|it|them|a|an|each|every|any|here|anywhere|there)\b"
+_THING = r"(?:node|point|cell|edge|vertex|bar|box|square|circle|dot|card|item|row|column|tile|arrow|leaf|slice)s?\b"
+# (a control needs no "the" before it where the instruction ends there or says where: "Click button.", "Drag
+# slider right.", "Toggle switch.", "Tap screen to start"; "Check links before you ship" is advice)
+_BARE_END = r"(?=\s*(?:[.!?,;:]|$|\s+(?:to|then|left|right|up|down|again|once|twice|now)\b))"
+_BARE_UI = rf"{_UI}\b{_BARE_END}"
+# (after check, select or hit, a "to" before "the", "a"... says where controls lead: "Check links to the next node"
+# describes a list; "Hit buttons to start", "Select tabs to compare" are still a click)
+_TO_WHERE = r"(?:the|a|an|its|their|his|her|our|your|my|this|that|these|those|each|every|other|another|next|(?-i:[A-Z])\w*)\b"
+# (and "check" before "to" is a click only with what a control does: "Check tabs to compare", "Check buttons to
+# enable the feature", "Check checkboxes to agree"; "Check links to make sure they work", "Check links to detect
+# cycles", "Check handles to prevent leaks" are advice)
+_CLICK_FOR = (r"(?:compare|enable|disable|agree|accept|continue|proceed|start|begin|open|close|toggle|select|choose|pick|"
+              r"switch|turn|activate|deactivate|show|hide|reveal|expand|collapse|filter|include|exclude|opt|apply|submit|"
+              r"save|subscribe|join|sign|play|pause|view|unlock|add|remove|mark|vote|rate|answer|reply|delete|edit|download|"
+              r"upload|send|share|install|export|print|archive|buy|copy|rename)\b"
+              r"(?!\s+(?:are|is|was|were|works|stay|stays|appear|appears|shows|looks|have|has|gets)\b|"
+              r"\s+(?:in|for|on|when|while|before|after|under|with)\s+(?:dark|light|keyboard|mobile|release|production|"
+              r"\w+ing)\b)")
+_BARE_UI_CHECK = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
+                  rf"|(?!links?\b|tabs?\b){_UI_ONE}\b(?=\s+to\b)|{_UI}\b(?=\s+to\s+{_CLICK_FOR}))")
+_BARE_UI_SOFT = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
+                 rf"|(?!links?\b|tabs?\b){_UI_ONE}\b(?=\s+to\b)|{_UI}\b(?=\s+to\s+(?!{_TO_WHERE})[a-z]))")
+_ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)\s+(?:{_AT}|(?:on\s+)?{_THING}|"
+        rf"(?:on\s+)?{_BARE_UI})"
+        r"|(?:hover|mouse)\s+(?:over|on)\b"
+        rf"|(?:drag|press|toggle|tick|untick|uncheck)\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI})"
+        rf"|grab\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_UI_ONE}\b{_BARE_END})"   # ("Grab handles to carry the pot" are a pot's)
+        rf"|(?:hit|select)\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI_SOFT})"
+        rf"|check\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI_CHECK})"
+        r"|press\s+(?:play|pause|enter|return|space(?:bar)?|escape)\b|press\s+any\s+key\s+to\b"
+        # (hit names a key only where the instruction ends or goes on: "Hit Enter to continue", "Hit space."; "Hit
+        # escape velocity" and "Hit return on investment" are prose)
+        r"|hit\s+(?:the\s+)?(?:play|pause|enter|return|space(?:\s?bar)?|escape|esc)\b"
+        r"(?=\s*(?:[.!?,;:]|$|\s+(?:key|button|to|and|then|again|once|twice|now)\b))|hit\s+any\s+key\b"
+        r"|(?:press|hit)\s+the\s+(?:enter|return|space|escape|esc|tab|backspace|delete|shift|ctrl|alt)\s+(?:key|bar)\b"
+        r"|press\s+(?:ctrl|cmd|command|alt|option|shift)\b"
+        r"|(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)(?=\s*(?:[.!?]|$|to\b|and\b|here\b))|scroll\s+(?:down|up|back\s+up)\b"
+        r"|try\s+(?:clicking|tapping|dragging|scrolling|hovering|toggling|sliding|pressing|swiping|pinching)\b"
+        # a touch screen's gestures: "Swipe left to continue", "Pinch to zoom in"
+        r"|swipe\s+(?:up|down|left|right|to|through|across|between|away|on|back)\b|swipe(?=\s*(?:[.!?]|$))"
+        r"|swipe\s+(?:the|this|that|a|an|it|each|every|any)\b(?:\s+[\w-]+){0,2}\s+(?:away|left|right|up|down|off|aside)\b"
+        r"|pinch\s+(?:to|in|out|the)\b|pinch(?=\s*(?:[.!?]|$))"
+        r"|type\s+(?:in|into)\b)")
+# what the viewer is told they can do: here any object counts ("you can drag the point")
+_YOUR_ACT = rf"(?:{_ACT}|drag\s+{_DET}[\w-]+)"
+# ("let's" asks the viewer along: "Let's click the button to continue")
+_LEAD = (r"(?:(?:now|so|okay|ok|go\s+ahead\s+and|feel\s+free\s+to|just|please|first|then|next|and|here|again|also|"
+         r"simply|let['\u2019]s|let\s+us)[,\s]+)*")
+_SENT = r"(?:^|(?<=[.!?;:,—–(\"“])\s*|\n\s*)"
+_MODAL = r"(?:can|could|should|will|may|might|must|need\s+to|have\s+to|get\s+to|now|just|then|also)"
+VIEWER_CLICKS = re.compile(
+    rf"{_SENT}{_LEAD}{_ACT}"                                                # Click the node. To see more, click it.
+    rf"|\byou(?:'ll|'d|\s+{_MODAL})(?:\s+(?:also|just|then|now|simply))?\s+{_YOUR_ACT}"  # you can drag the point
+    rf"|\b(?:as|when|if|once|while)\s+you\s+{_ACT}"                      # as you drag the slider
+    r"|\b(?:use|move|drag|slide|grab|adjust|with|using|turn|push|pull|set|change)\s+(?:the|this|that|a|each|your)\s+"
+    r"(?:[\w-]+\s+)?slider\b"                                              # with the slider
+    # a control nothing else is called: "Use the dropdown to choose", "Open the dropdown", "Tick the checkbox"
+    r"|\b(?:use|open|close|expand|choose|pick|select|fill\s+in|type\s+in|tick|untick|check|uncheck|scroll)\s+"
+    r"(?:the|this|that|a|each|your)\s+(?:[\w-]+\s+)?(?:dropdown|drop-down|checkbox|check\s+box|text\s*box|input\s+field"
+    r"|scrollbar)s?\b"
+    r"|\b(?:choose|pick|select)\b[^.!?]{0,40}?\bfrom\s+(?:the|this|that|a)\s+(?:[\w-]+\s+)?(?:dropdown|drop-down)\b"
+    # "Type your name into the input field", "Enter a number in the text box"
+    # (told to the viewer: "Next, we type 42 into the input box" is the narrator showing it)
+    rf"|(?:{_SENT}{_LEAD}|\byou(?:'ll|\s+{_MODAL})?\s+)(?:type|enter|write|paste)\b[^.!?]{{0,40}}?\b(?:in|into)\s+"
+    r"(?:the|this|that|a|your)\s+(?:[\w-]+\s+)?"
+    r"(?:text\s*box|input\s+field|input\s+box|search\s+box|search\s+bar|form\s+field)\b"
+    rf"|{_SENT}{_LEAD}(?:open|use)\s+the\s+(?:[\w-]+\s+)?menu(?=\s*(?:[.!?]|$|\s+(?:to|and|then)\b))",  # "Open the menu."
+    re.I)
+# a named button, which only a capital letter tells from narration: "Click Run.", "Tap Next", "Press Enter"
+# Click and Tap name a button before "and", "to", "then"...; Press, Hit and Select also start prose ("Hit Points and
+# Mana drop", "select Kruskal and compare"), so for them only punctuation, the line's end or "button" may follow
+_LEAD_CAP = (r"(?:^|[.!?;:,]\s+|\n\s*|\b[Yy]ou(?:'ll|'d|\s+(?:can|could|should|will|may|might|must|need\s+to|have\s+to|"
+             r"get\s+to|just|then|now|also))\s+)(?:(?:[Nn]ow|[Tt]hen|[Ss]o|[Jj]ust|[Nn]ext|also|simply|[Ll]et['\u2019]s|[Ll]et\s+us)\s+)?")
+NAMED_BUTTON = re.compile(
+    _LEAD_CAP + r"(?:[Cc]lick|[Tt]ap)\s+(?:on\s+)?[A-Z][\w-]*(?=\s*(?:[.!?,;:]|$|\s+(?:button|then|and|to|again|now|or)\b))"
+    r"|" + _LEAD_CAP + r"(?:[Pp]ress|[Hh]it|[Ss]elect)\s+(?:on\s+)?[A-Z][\w-]*(?=\s*(?:[.!?;:]|$|\s+button\b))"
+    # one lower-case word that ends the sentence is a control too: "Click submit.", "Tap next.", "Press enter."
+    r"|" + _LEAD_CAP + r"(?:[Cc]lick|[Tt]ap|[Pp]ress)\s+(?:on\s+)?(?:enter|submit|next|play|pause|start|stop|send|save|run|"
+    r"go|ok|okay|continue|back|reset|space|escape|delete|done|apply|share|subscribe|here|it|once|twice|cancel|download|"
+    r"upload|install|deploy|tab|edit|login|open|close|refresh|retry|confirm|accept|copy|paste)(?=\s*(?:[.!?]|$))")
+
+
+# the same asked in the other languages Kokoro speaks: the viewer told to click, tap, drag or use a slider
+# ("Haz clic en el botón", "Cliquez sur", "Trascina il punto", "ボタンをクリックして", "点击按钮", "बटन पर क्लिक करें")
+FOREIGN_CLICKS = {
+    # (only a form that is told to the viewer, or a verb on a control: "El algoritmo selecciona el mínimo" and "O
+    # usuário toca na tela" describe; "Toque final" is a noun)
+    "es": r"\b(?:haz|hagan?|den?)\s+(?:clic|click|doble\s+clic)\b|\b(?:pulsa|pulse|presiona|presione|toca|toque|arrastra|"
+          r"arrastre|desliza|deslice|selecciona|seleccione|usa|use|mueve|mueva)\s+(?:en\s+|sobre\s+)?(?:el|la|este|esta|"
+          r"ese|esa)\s+(?:control\s+deslizante|deslizador|slider|bot[oó]n|enlace|icono|casilla|men[uú])\b|"
+          r"\b(?:pulsa|pulse|toca|toque|haz\s+clic)\s+aqu[ií]\b",
+    # (a click needs "sur" or "ici" after it, any other verb a control: "Sélectionnez les données" and "Déplacez le
+    # pivot" are the lesson's own steps, "Appuyez-vous sur cette idée" is "rely on")
+    "fr": r"\b(?:cliquez|appuyez|touchez)\s+(?:sur|ici)\b|"
+          r"\b(?:cliquez|appuyez|touchez|glissez|faites\s+glisser|s[ée]lectionnez|d[ée]placez|clique|appuie|touche|"
+          r"fais\s+glisser|utilise|utilisez|bouge|bougez)\s+(?:sur\s+)?(?:le|la|ce|cette|l['’])\s*"
+          r"(?:curseur|bouton|lien|ic[oô]ne|case|menu|slider)\b",
+    "it": r"\b(?:fai|fate)\s+clic\b|\b(?:cliccate|premete|toccate|trascinate|selezionate)\b|"
+          r"\b(?:clicca|premi|tocca|trascina|seleziona|usa|sposta)\s+(?:su\s+)?(?:il|lo|la|questo|questa)\s+"
+          r"(?:cursore|pulsante|bottone|link|icona|casella|men[uù]|slider)\b|\b(?:clicca|tocca|premi)\s+qui\b",
+    "pt": r"\b(?:cliquem|toquem|arrastem|pressionem)\b|\b(?:clique|clica|toque|toca|arraste|arrasta|pressione|pressiona|"
+          r"selecione|seleciona|use|usa|mova|move)\s+(?:em\s+|no\s+|na\s+)?(?:o\s+|a\s+|este\s+|esta\s+)?"
+          r"(?:controle\s+deslizante|cursor|bot[aã]o|link|[ií]cone|caixa|menu|slider)\b|\b(?:clique|toque)\s+aqui\b",
+    "ja": r"(?:クリック|タップ|ドラッグ|スワイプ|押)して(?:ください|みて)|スライダーを(?:動かして|ドラッグして)",
+    "zh": r"(?:请|請)(?:点击|點擊|单击|單擊|点一下|拖动|拖動|拖拽)|(?:点击|點擊|单击|單擊|拖动|拖動)(?:这里|這裡|此处|此處|"
+          r"按钮|按鈕|下方|下面|屏幕|滑块|滑塊)",
+    "hi": r"(?:क्लिक|टैप|ड्रैग)\s+(?:करें|करो|कीजिए)|स्लाइडर\s+को\s+(?:खिसकाएं|खिसकाओ|हिलाएं)",
+}
+
+
+FOREIGN_SUBJECT = re.compile(r"\b(?:usuari[oa]s?|lector(?:es)?|cliente?s?|jugador(?:es)?|utilisat(?:eur|rice)s?|usagers?|"
+                             r"lecteurs?|joueurs?|usu[aá]ri[oa]s?|utilizador(?:es)?|jogador(?:es)?|utent[ei]|giocator[ei]|"
+                             r"él|ella|elle|ele|ela|lui|lei)\b|用户|用戶|使用者|玩家|客户|顾客|当|當|ユーザー|利用者", re.I)
+
+
+def viewer_clicks(text, lang=None):
+    """The phrase in `text` that asks the viewer to interact (click, drag, use the slider ...), or None. A film in
+    another language is read for that language's phrases too."""
+    m = VIEWER_CLICKS.search(str(text or "")) or NAMED_BUTTON.search(str(text or ""))
+    code = str(lang or "").lower().split("-")[0]
+    if not m and code in FOREIGN_CLICKS:
+        # (a click someone else makes is described, not asked: "Cuando el usuario pulsa el botón", "当用户点击按钮时")
+        for c in re.finditer(FOREIGN_CLICKS[code], str(text or ""), re.I):
+            clause = re.split(r"[.!?;:,，。；：！？]", str(text)[:c.start()])[-1]
+            if not FOREIGN_SUBJECT.search(clause):
+                m = c
+                break
+    return m.group(0).strip(" \n\"“(.!?;:,") if m else None
 
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))  # hints print runnable paths
 _HINTS = {
-    "brief": "Write brief.md (sections: Topic, Audience, Format, Persistent subject, Style, Facts, Output). "
-             "For code topics, compile and run the solution and paste the real outputs under Facts.",
-    "script": "Write script.json (see references/script-format.md). `cap` is what is shown, `say` is what is spoken. "
+    "brief": "Write brief.md (sections: Topic, Audience, One idea, Picture first, Format, Persistent subject, Style, "
+             "Facts, Output). For code topics, compile and run the solution and paste the real outputs under Facts.",
+    "script": "Write script.json (see references/script-format.md). `cap` is what is shown, `say` is what is spoken "
+              "(the same sentence), `show` is what moves. "
               "For DSA: five chapters, think pauses on every intuition question.",
-    "voice": "python3 {S}/voice.py --project . --emit <timing file your source reads>   "
-             "(Kokoro by default; never ship silent, never fall back to a robotic voice without a recorded limit)",
+    "voice": "python3 {S}/voice.py --project . --emit <timing file your source reads>  then  "
+             "python3 {S}/speechcheck.py --project .   (Kokoro by default; never ship silent, never fall back to a "
+             "robotic voice without a recorded limit; every line is listened to before the picture is built)",
     "visuals": "Build the scenes in source/ from the template, render stills for every chapter, LOOK at them, fix, "
                "check text size and contrast with python3 {S}/legibility.py --project . (fix every red box), "
                "then: python3 {S}/vstate.py attest visuals \"<what you checked and fixed>\"",
@@ -125,7 +279,8 @@ def video_facts(path):
     }
 
 
-QA_HARD_CHECKS = ("format", "duration", "loudness", "voice-sync", "black", "flicker", "moving-text")
+QA_HARD_CHECKS = ("format", "duration", "loudness", "voice-sync", "black", "flicker", "moving-text",
+                  "captions-on-screen")
 
 
 class Gate:
@@ -224,12 +379,42 @@ def gate_brief(pr):
     secs = md_sections(text)
     heads = {h.strip().lower(): i for i, (h, _) in enumerate(secs)}
     sections = [body for _, body in secs]
-    need = ["topic", "audience", "format", "persistent subject", "style", "facts", "output"]
+    need = ["topic", "audience", "one idea", "picture first", "format", "persistent subject", "style", "facts", "output"]
+    what = {"one idea": "the single sentence the film teaches", "picture first": "the everyday picture, analogy or "
+            "concrete example shown before any technical term, and the terms it introduces after"}
     for n in need:
         hit = next((h for h in heads if h.startswith(n)), None)
-        if g.ok(hit is not None, f"brief has a '{n.title()}' section", f"add a '## {n.title()}' heading"):
+        if g.ok(hit is not None, f"brief has a '{n.title()}' section",
+                f"add a '## {n[0].upper() + n[1:]}' heading" + (f": {what[n]}" if n in what else "")):
             body = sections[heads[hit]].strip() if heads[hit] < len(sections) else ""
-            g.ok(len(body) >= 12, f"'{n.title()}' section is filled in", "write real content under it")
+            if g.ok(len(body) >= 12, f"'{n.title()}' section is filled in", "write real content under it"
+                    + (f" ({what[n]})" if n in what else "")) and n == "one idea":
+                listed = re.search(r"^\s*(?:[-*+]|\d+[.)])\s", body, re.M)
+                # a sentence ends at . ! ? before the next word, whatever its case or a code mark ("FIFO. stacks are
+                # LIFO.", "`Stacks` push"), not after an abbreviation (vs., e.g., i.e., Dr., 9 a.m.)
+                flat = re.sub(r"\b(?:vs|e\.g|i\.e|etc|cf|Dr|Mr|Ms|Mrs|St|approx|no|a\.m|p\.m|et al|fig|eq)\.", "_",
+                              " ".join(body.split()), flags=re.I)
+                # ("U.S.", "e.g." written any way; before a word that starts sentences it may end one too: "made in
+                # the U.S. Then it ships"; "the U.S. Census Bureau" goes on)
+                flat = re.sub(r"\b(?:[A-Za-z]\.){2,}(?=\s+(?:The|It|Its|This|That|These|Those|Then|We|You|They|He|She|"
+                              r"There|Here|So|But|And|Now|In|On|At|If|When|Each|Every|Our|Your|Their|A|An)\b)", "_.", flat)
+                # (and before a name that goes on with a verb: "designed in the U.S. Taiwan builds them"; not
+                # "the U.S. Army is", whose next word is part of the name)
+                # (after "the": a person's initials, "C.A.R. Hoare showed", are never a place)
+                # (a name that goes on with "and" goes on only into another capital: "the U.S. Food and Drug
+                # Administration"; "the U.S. Apple and Google design" ends at U.S.; a capital's "D.C." needs no "the")
+                flat = re.sub(r"(?:(?<=\b[Tt]he\s)(?:[A-Za-z]\.){2,}|\bD\.C\.)(?=\s+(?!" + ORG_NEXT + r"\b)[A-Z][a-z]+\s+(?!(?:and|of|for|&)\s+[A-Z][a-z]*\s+[A-Z])[a-z])", "_.", flat)
+                flat = re.sub(r"\b(?:[A-Za-z]\.){2,}", "_", flat)
+                # (and the short forms of units and titles: "3.5 pct. in a year"; an ellipsis before a small letter
+                # goes on: "Wait... the stack grows down")
+                flat = re.sub(r"\b(?:pct|approx|avg|est|vol|ch|sec|hr|hrs|yr|yrs|mo|wk|dept|govt|inc|ltd|co|corp|jr|sr|"
+                              r"min|max|ca|op|pp|al)\.(?=\s+[a-z])", "_", flat)
+                flat = re.sub(r"(?:\.\.\.|…)(?=\s+[a-z])", "_", flat)
+                said = [x for x in re.split(r"(?<=[.!?])\s+(?=[^\W_]|[\"“‘'(`*])", flat) if x.strip()]
+                g.ok(not listed and len(said) <= 2, "'One idea' is one idea (one or two sentences, not a list)"
+                     + (f" ({len(said)} sentences)" if not listed and len(said) > 2 else " (a list)" if listed else ""),
+                     "a film teaches one thing: write it as the one sentence a viewer should be able to repeat after "
+                     "watching; the rest belongs in Facts or in another film")
     tid = pr.cfg("theme") or "original"
     if tid != "original":
         try:
@@ -281,6 +466,115 @@ def estimate_seconds(sc):
     return est
 
 
+def excuse(ln, key):
+    """A line's written reason to skip one check ("cap_ok": "<why>"); true, 1 or a blank string is no reason."""
+    v = ln.get(key)
+    return v.strip() if isinstance(v, str) else ""
+
+
+# (direction words stay: "moves from A to B" is not "moves from B to A", "flows into" is not "flows from")
+SHOW_FILLER = {"a", "an", "the", "this", "that", "these", "those", "its", "their", "through", "across", "along", "over",
+               "of", "then", "and", "again"}
+
+
+def teaching_lines(g, lines, lang=None):
+    """The script gate's checks of what a viewer reads, hears and sees on each line (course films, Oct 2026):
+    the caption is the written form of what is said, nothing asks the viewer to click, and each line names the visible
+    event its animation performs, never the same one twice in a row or all film long."""
+    import difflib
+    sys.path.insert(0, SCRIPTS)
+    from spoken import tokens, contradiction  # noqa: E402  (ships next to this file; stdlib only)
+    words = lambda s: [w for w, _ in tokens(s, lang)]  # noqa: E731
+    text = lambda ln, k: ln.get(k) if isinstance(ln.get(k), str) else ""  # noqa: E731
+    off, flip = [], []
+    for ln in lines:
+        cap, say = text(ln, "cap"), text(ln, "say")
+        if not cap.strip() or not say.strip() or excuse(ln, "cap_ok"):
+            continue
+        r = difflib.SequenceMatcher(a=words(cap), b=words(say), autojunk=False).ratio()
+        if r < CAP_AGREE:
+            off.append(f"{ln.get('id')} ({r:.2f}): \"{cap[:48]}\" vs \"{say[:48]}\"")
+        elif (c := contradiction(cap, say, lang)):
+            flip.append(f"{ln.get('id')}: caption has {' '.join(c[0]) or 'nothing'} where the voice says "
+                        f"{' '.join(c[1]) or 'nothing'}")
+    g.ok(not off, "every caption is the written form of what the voice says" + (f" ({' | '.join(off[:4])})" if off else ""),
+         f"make `cap` the written form of the same sentence (symbols welcome, no extra or missing ideas: a formula on "
+         f"screen the voice does not say fails), or `say` the spoken form of the caption; at least {CAP_AGREE:g} of their "
+         "words must agree. Only for a line where they rightly differ: \"cap_ok\": \"<why>\"")
+    g.ok(not flip, "every caption keeps the voice's numbers, negations, signs and comparisons" + (f" ({' | '.join(flip[:4])})" if flip else ""),
+         "a caption that drops a 'not', swaps greater for less or shows another number says the opposite of the voice: "
+         "make both say the same thing. Only where they rightly differ: \"cap_ok\": \"<why>\"")
+    clicks = []
+    for ln in lines:
+        if excuse(ln, "ui_ok"):
+            continue
+        for k in ("say", "cap"):
+            hit = viewer_clicks(text(ln, k), lang)
+            if hit:
+                clicks.append(f"{ln.get('id')}.{k}: \"{hit}\"")
+    g.ok(not clicks, "nothing asks the viewer to click, drag, scroll or use a slider" + (f" ({', '.join(clicks[:5])})" if clicks else ""),
+         "a film cannot be clicked: say what the film itself does instead (\"watch the curve as k grows\", not \"try it "
+         "with the slider\"). Only for a walkthrough where the viewer does the steps in their own app: \"ui_ok\": \"<why>\"")
+    norm = lambda s: " ".join(words(s)) if isinstance(s, str) else ""  # noqa: E731
+    blank = [str(ln.get("id")) for ln in lines if not norm(ln.get("show"))]
+    # the motion itself, without its articles and path words: "the cursor walks through cells" is "cursor walks cells"
+    # (a capital letter is a name: the "A" in "from A to B" is not the article)
+    # (a lone capital is a name, "node A", but not as the first word: "A cursor walks cells" is "a cursor ...")
+    shows = [" ".join(words(" ".join(w for i, w in enumerate(re.findall(r"[^\W_]+", ln["show"]))
+                                     if w.lower() not in SHOW_FILLER or (len(w) == 1 and w.isupper() and i > 0))))
+             if isinstance(ln.get("show"), str) else "" for ln in lines]
+    g.ok(not blank, "every line says what moves (`show`)" + (f" (missing: {', '.join(blank[:6])})" if blank else ""),
+         "give each line \"show\": one short phrase naming the visible event its animation performs, matching what is "
+         "said, e.g. \"a cursor walks cells 1 to 6 while a counter ticks to 6\" or \"pair boxes rise out of the array, "
+         "each showing its sum\"")
+    twice = [f"{a.get('id')}/{b.get('id')}" for a, b, s, t in zip(lines, lines[1:], shows, shows[1:]) if s and s == t]
+    g.ok(not twice, "no two lines in a row show the same motion" + (f" ({', '.join(twice[:5])})" if twice else ""),
+         "each line's `show` is what is new on screen in that line: the same motion repeated reads as a loop and stops "
+         "telling the viewer what changed")
+    if len(lines) >= 6:
+        counts = {}
+        for s in shows:
+            if s:
+                counts[s] = counts.get(s, 0) + 1
+        over = [f"\"{s[:40]}\" x{n}" for s, n in counts.items() if n > len(lines) / 3]
+        g.ok(not over, "no one motion fills more than a third of the film" + (f" ({', '.join(over[:3])})" if over else ""),
+             "the same motion repeated all film reads as a loop and stops telling the viewer what changed: give each "
+             "event its own movement (counting ticks, combining merges, splitting splits, comparing sits side by side)")
+    long_ = [str(ln.get("id")) for ln in lines if isinstance(ln.get("show"), str) and len(ln["show"].split()) > 30]
+    g.warn(not long_, f"`show` is one short phrase (over 30 words: {', '.join(long_[:5])})",
+           "name the one visible event; the scene code holds the details")
+
+
+# what `say` may hold: letters and marks of any script, spaces and the punctuation a voice reads as a pause. A digit
+# or a symbol is written as the word the voice should say ("seven", "plus", "O of n"): text-to-speech engines read
+# them each their own way ("0.5" as "zero. five", ">" dropped), and guessing what a writer meant by one never ended
+SAY_PUNCT = set(" ,.'\u2019\u2018\"\u201c\u201d\u201e\u201a\u2039\u203a?!:;\u2014\u2013-()\u00bf\u00a1\u00ab\u00bb"
+                "\u300c\u300d\u300e\u300f\u3001\u3002\u3008\u3009\u300a\u300b\uff08\uff09"
+                "\uff0c\uff01\uff1f\uff1a\uff1b\u30fb\u0964\u0965\u060c\u061f")
+
+
+def not_plain(say):
+    """What in `say` is not a plain spoken word, as a short note for the gate ("" when it is all words): a digit, a
+    symbol, a bracket right after a word ("f(x)": write "f of x"), or a hyphen that does not join words ("a - b",
+    "--") or joins single letters only ("n-k", "a-b-c": write "n minus k", or an em dash). Letters and marks of any
+    script count ("बार-बार", "c'est-à-dire", "a-t-il" and "well-known" are words), and so does any kind of space."""
+    import unicodedata
+    word = lambda c: unicodedata.category(c)[0] in "LM"  # noqa: E731
+    odd = sorted({c for c in say if not (word(c) or c in SAY_PUNCT or unicodedata.category(c) == "Zs")})
+    call = re.search(r"[^\W\d_]\(", say)   # a bracket right after a word is code: "parse()", "f(x)"
+    if call:
+        odd.append(repr(say[max(0, call.start() - 5):call.end() + 3].strip()))
+    edge = "".join(SAY_PUNCT - {"-"})
+    for tok in say.split():
+        if "-" not in tok:
+            continue
+        parts = [p.replace("'", "").replace("\u2019", "") for p in tok.strip(edge).split("-")]
+        if not all(p and all(word(c) for c in p) for p in parts) or all(sum(map(word, p)) == 1 for p in parts):
+            odd.append(repr(tok))
+            break
+    return " ".join(repr(c) if len(c) == 1 else c for c in odd)
+
+
 def gate_script(pr):
     g = Gate("script")
     path = pr.p("script.json")
@@ -308,6 +602,10 @@ def gate_script(pr):
     g.ok(not odd, "every chapter name is text" + (f" (not: {', '.join(repr(c) for c in odd[:4])})" if odd else ""),
          'name each chapter with a short text, e.g. "The trap"')
     g.ok(len(lines) >= 3, f"script has lines ({len(lines)})")
+    sys.path.insert(0, SCRIPTS)
+    from spoken import voice_lang  # noqa: E402  (ships next to this file; stdlib only)
+    # the film's language: meta.lang, else the voice's own ("es-ES-ElviraNeural" narrates Spanish), as voice.py takes it
+    film_lang = meta.get("lang") or voice_lang(meta.get("voice"))
     ids, bad_ids, missing, hostile = set(), [], [], []
     for ln in lines:
         if not isinstance(ln, dict):
@@ -327,10 +625,9 @@ def gate_script(pr):
         for k in ("cap", "say"):
             if ln.get(k) not in ("", None) and (not isinstance(ln[k], str) or not ln[k].strip()):
                 missing.append(f"{i}.{k} must be text, not {ln[k]!r}")
-        if not ln.get("say_ok"):
-            chars = sorted({c for c in str(ln.get("say", "")) if c in TTS_HOSTILE})
-            if chars:
-                hostile.append(f"{i}: {''.join(chars)}")
+        bad = not_plain(str(ln.get("say", "")))
+        if bad:
+            hostile.append(f"{i}: {bad}")
         ch = ln.get("chapter")
         if ch not in ("", None) and (not isinstance(ch, int) or isinstance(ch, bool)):
             missing.append(f"{i}.chapter must be a whole number, not {ch!r}")
@@ -338,8 +635,11 @@ def gate_script(pr):
             missing.append(f"{i}.chapter out of range")
     g.ok(not bad_ids, "line ids are unique and simple" + (f" (bad: {bad_ids[:5]})" if bad_ids else ""))
     g.ok(not missing, "every line has chapter, cap and say" + (f" (missing: {missing[:6]})" if missing else ""))
-    g.ok(not hostile, "`say` text has no symbols the voice would garble" + (f" ({hostile[:6]})" if hostile else ""),
-         "spell symbols out in `say` (→ 'to', ≤ 'at most', ∞ 'infinity', [0,1,100] 'zero, one, one hundred')")
+    g.ok(not hostile, "`say` is plain spoken words" + (f" ({hostile[:6]})" if hostile else ""),
+         "write `say` as the voice should say it: digits and symbols as words ('7' as 'seven', '0.5' as 'zero point "
+         "five', '+' as 'plus', 'O(n)' as 'O of n', 'n-k' as 'n minus k', '1s' as 'ones' or 'one second'); `cap` keeps "
+         "the written form")
+    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)], film_lang)
     # effect cues are placed by music.py, after the render: a misspelt kind or a text offset would stop it there
     def secs(v):  # what music.py's float() takes, and a finite time
         try:
@@ -495,8 +795,61 @@ def gate_voice(pr):
     short = [ln["id"] for ln in lines if float(ln.get("voiceDur", 0)) < 0.25]
     g.ok(not short, "no empty voice clips" + (f" ({short[:5]})" if short else ""))
     g.ok(os.path.exists(pr.p("voice", "narration.wav")), "voice/narration.wav exists")
+    try:
+        nj = json.load(open(pr.p("voice", "narration.json"), encoding="utf-8"))
+        made, made_nar, made_t = nj["clips"], nj.get("narration"), nj.get("timing")
+        if not isinstance(made, dict):  # a list or a string is a broken record: made again by voice.py
+            made = made_nar = made_t = None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        made = made_nar = made_t = None
+    old = [ln["id"] for ln in lines if made is None or not os.path.exists(pr.p("voice", "lines", f"{ln['id']}.wav"))
+           or made.get(ln["id"]) != sha(pr.p("voice", "lines", f"{ln['id']}.wav"))]
+    g.ok(not old, "voice/narration.wav was made from the current clips" + (f" (not: {', '.join(old[:5])})" if old else ""),
+         "run voice.py again (with --only-timing it reuses the clips and only rebuilds the narration)")
+    nar_now = os.path.exists(pr.p("voice", "narration.wav")) and sha(pr.p("voice", "narration.wav"))
+    g.ok(made_nar is not None and made_nar == nar_now, "voice/narration.wav is the one voice.py made from them",
+         "run voice.py again (with --only-timing it reuses the clips and only rebuilds the narration)")
+    g.ok(made_t is not None and made_t == t.get("hash"), "voice/narration.wav was laid out by the current timing.json",
+         "run voice.py again (with --only-timing it reuses the clips and only rebuilds the narration)")
     g.ok(float(t.get("total", 0)) > 5, f"total length {float(t.get('total', 0)):.1f} s")
+    speech_heard(pr, g)
     return g
+
+
+def speech_heard(pr, g):
+    """The voice gate's ears: speechcheck.py transcribed every current clip and each says what its line says.
+    Nobody in the pipeline can hear, so without this a misread number ("0.5" as "zero five") reached the viewer."""
+    sys.path.insert(0, SCRIPTS)
+    import speechcheck as _sc  # noqa: E402  (ships next to this file; heavy imports happen only when it runs)
+    from spoken import spoken as _spoken  # noqa: E402
+    hint = f"python3 {SCRIPTS}/speechcheck.py --project .   (fix each FAIL line's `say`, re-voice, check again)"
+    # only the environment waives it (faster-whisper cannot be installed here, after two tries): a limit recorded
+    # with --not-env is a choice not to listen, and the clips must still be heard
+    if any(L.get("kind") == "speech" and L.get("env", True) is not False and len(L.get("tried") or []) >= 2
+           for L in pr.s.get("limits", [])):
+        g.warn(False, "the voice was not listened to (a speech limit is recorded); a misread number can reach the viewer")
+        return
+    path = pr.p("voice", "speech-check.json")
+    try:
+        rep = json.load(open(path, encoding="utf-8"))
+        rows = {r["id"]: r for r in rep.get("lines", [])}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        g.ok(False, "every line was listened to (voice/speech-check.json)", hint)
+        return
+    stale, bad = [], []
+    sc = load_script(pr)
+    lang = _sc.film_lang(pr.root, sc)
+    for ln in sc.get("lines", []):
+        if not isinstance(ln, dict):
+            continue
+        clip, r = pr.p("voice", "lines", f"{ln.get('id')}.wav"), rows.get(ln.get("id"))
+        if r is None or not os.path.exists(clip) or r.get("clip") != _sc.sha_file(clip) \
+                or r.get("expected") != _spoken(ln.get("say", ""), lang):
+            stale.append(str(ln.get("id")))
+        elif not _sc.line_ok(r, ln, lang)[0]:  # judged here from the evidence, not the report's own verdict
+            bad.append(f"{ln['id']}: {'; '.join(r.get('number_errors') or r.get('diff') or [])[:90]}")
+    g.ok(not stale, "every current clip was listened to" + (f" (not yet: {', '.join(stale[:5])})" if stale else ""), hint)
+    g.ok(not bad, "every line says what the script says" + (f" ({' | '.join(bad[:3])})" if bad else ""), hint)
 
 
 def timing_hash(pr):
@@ -1162,7 +1515,7 @@ def main():
     lm = sub.add_parser("limit")
     lm.add_argument("what")
     lm.add_argument("--tried", action="append")
-    lm.add_argument("--kind", default="other", help="voice | render | font | network | other")
+    lm.add_argument("--kind", default="other", help="voice | speech | captions | render | font | network | other")
     lm.add_argument("--not-env", action="store_true", help="the limit is a choice, not the environment")
     st = sub.add_parser("set")
     st.add_argument("kv", nargs="+")

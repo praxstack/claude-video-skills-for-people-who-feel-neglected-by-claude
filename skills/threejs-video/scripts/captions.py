@@ -56,7 +56,8 @@ def ts(x, sep=","):
     return f"{h:02d}:{m:02d}:{s:02d}{sep}{ms:03d}"
 
 
-def cues(tm):
+def cues(tm, with_line=False):
+    """(start, end, text) per caption cue; with with_line, (start, end, text, line) with the timing line it is from."""
     out, rich = [], rich_captions()
     for ln in tm["lines"]:
         parts = split(MARK.sub(lambda m: m.group(1) or m.group(2), ln["cap"]) if rich else ln["cap"])
@@ -66,7 +67,7 @@ def cues(tm):
         for j, p in enumerate(parts):
             d = (end - start) * len(p) / tot
             e = (ln["end"] - 0.05) if j == len(parts) - 1 else t + d
-            out.append((t, e, p))
+            out.append((t, e, p, ln) if with_line else (t, e, p))
             t += d
     return out
 

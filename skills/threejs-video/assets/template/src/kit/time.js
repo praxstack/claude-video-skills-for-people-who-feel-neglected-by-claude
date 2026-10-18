@@ -3,7 +3,7 @@
 //
 //   TIMING          window.TIMING, written by voice.py --emit src/timing.js (never edit by hand)
 //   at(id, f)       voice-relative cue: at('p4') voice starts, at('p4', 0.5) halfway through the words, at('p4', 1) voice ends
-//   word(id, 'phrase')  the moment a phrase of `say` is spoken (estimated from its character position)
+//   word(id, 'phrase')  the moment a phrase is spoken (estimated from its position in `spoken`, else `say`)
 //   start(id) end(id)   the line's slot (end includes the think pause)
 //   think(id)       [from, to] of the think pause after a question line
 //   E               easing functions;  p(t, a, d, ease) = eased progress 0..1 of [a, a+d]
@@ -29,10 +29,47 @@ export const start = (id) => line(id).start;
 export const end = (id) => line(id).end;
 export const dur = (id) => line(id).dur;
 export const think = (id) => { const l = line(id); return [l.voiceAt + l.voiceDur, l.voiceAt + l.voiceDur + (l.think || 0)]; };
+// a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
+const fromSay = (l, q, n, end = false, whole = false) => {
+  // (a whole number or word first: "5" is not the 5 inside "1.5"; with `end`, where the phrase ends in the voice)
+  const say = String(l.say || '').toLowerCase(), w = (c) => /[a-z0-9]/.test(c || '');
+  let j = -1;
+  for (let k = say.indexOf(q); k >= 0 && j < 0; k = say.indexOf(q, k + 1))
+    if (!(w(q[0]) && (w(say[k - 1]) || say[k - 1] === '.')) && !(w(q[q.length - 1]) && w(say[k + q.length]))) j = k;
+  if (j < 0 && !whole) j = say.indexOf(q);   // (with `whole`, a whole match only)
+  if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+  if (end) { const e = j + q.length; for (const [x, y] of l.sayMap) if (x >= e) return Math.max(0, y - (x - e)); return n; }
+  let a = 0, b = 0;
+  for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
+  return Math.min(Math.max(0, n - 1), b + (j - a));
+};
+// where the voice says `q` (s: the voiced text, in lower case): at the place `say` has it, through sayMap ("five"
+// in "5 then five" is the second one), else the first place the voice has it ("zero point five"); a whole word or
+// number first ("5" is not the 5 in "15")
+const voicedAt = (l, q, s) => {
+  if (!q) return 0;
+  const m = fromSay(l, q, s.length, false, true), w = (c) => /[a-z0-9]/.test(c || '');
+  const whole = (k) => !(w(q[0]) && (w(s[k - 1]) || (s[k - 1] === '.' && /\d/.test(s[k - 2] || ''))))
+    && !(w(q[q.length - 1]) && w(s[k + q.length]));
+  let best = -1, first = -1;
+  for (let k = s.indexOf(q); k >= 0; k = s.indexOf(q, k + 1)) {
+    if (first < 0) first = k;
+    if (!whole(k)) continue;
+    if (m < 0) return k;
+    if (best < 0 || Math.abs(k - m) < Math.abs(best - m)) best = k;
+  }
+  // (a part of a word in `say` too, as "1.5" in "1.5s", only when the voice has the phrase nowhere whole:
+  // "point" in "Endpoint returns 0.5" is the voiced "zero point five")
+  if (m < 0) { const p = fromSay(l, q, s.length); return p >= 0 ? p : first; }
+  return best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
+};
 export function word(id, phrase, f = 0) {
-  const l = line(id); const i = l.say.toLowerCase().indexOf(phrase.toLowerCase());
-  if (i < 0) throw new Error(`"${phrase}" is not in the say text of ${id}: "${l.say}"`);
-  return l.voiceAt + l.voiceDur * (i + f * phrase.length) / l.say.length;
+  const l = line(id), s = String(l.spoken || l.say);  // the text as voiced: spoken.py spells out numbers
+  const q = phrase.toLowerCase(), i = voicedAt(l, q, s.toLowerCase());   // as in `say` ("0.5") or as voiced
+  // (n: the phrase's length as voiced, for f)
+  const n = i >= 0 && !s.toLowerCase().startsWith(q, i) ? Math.max(1, fromSay(l, q, s.length, true) - i) : q.length;
+  if (i < 0) throw new Error(`"${phrase}" is not in the say text of ${id} as voiced: "${s}"`);
+  return l.voiceAt + l.voiceDur * (i + f * n) / Math.max(1, s.length);
 }
 export function lineAt(t) { let c = LINES[0]; for (const l of LINES) if (l.start <= t) c = l; return c; }
 export function chapterAt(t) { let c = CHAPTERS[0]; for (const ch of CHAPTERS) if (ch.start - 0.8 <= t) c = ch; return c; }

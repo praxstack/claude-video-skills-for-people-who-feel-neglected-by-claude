@@ -35,12 +35,47 @@ export const lineEnd = (id: string) => line(id).end;
 /** Seconds from the voice start of `id` to the end of its slot: the room an animation keyed to it has. */
 export const room = (id: string) => line(id).end - line(id).voiceAt;
 
-/** When the voice reaches `phrase` inside line `id` (estimated from the character position in `say`). */
+// a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
+const fromSay = (l: any, q: string, n: number, end = false, whole = false): number => {
+  // (a whole number or word first: "5" is not the 5 inside "1.5"; with `end`, where the phrase ends in the voice)
+  const say = String(l.say || '').toLowerCase(), w = (c?: string) => /[a-z0-9]/.test(c || '');
+  let j = -1;
+  for (let k = say.indexOf(q); k >= 0 && j < 0; k = say.indexOf(q, k + 1))
+    if (!(w(q[0]) && (w(say[k - 1]) || say[k - 1] === '.')) && !(w(q[q.length - 1]) && w(say[k + q.length]))) j = k;
+  if (j < 0 && !whole) j = say.indexOf(q);   // (with `whole`, a whole match only)
+  if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+  if (end) { const e = j + q.length; for (const [x, y] of l.sayMap as [number, number][]) if (x >= e) return Math.max(0, y - (x - e)); return n; }
+  let a = 0, b = 0;
+  for (const [x, y] of l.sayMap as [number, number][]) if (x <= j) { a = x; b = y; }
+  return Math.min(Math.max(0, n - 1), b + (j - a));
+};
+// where the voice says `q` (s: the voiced text, in lower case): at the place `say` has it, through sayMap ("five"
+// in "5 then five" is the second one), else the first place the voice has it ("zero point five"); a whole word or
+// number first ("5" is not the 5 in "15")
+const voicedAt = (l: any, q: string, s: string): number => {
+  if (!q) return 0;
+  const m = fromSay(l, q, s.length, false, true), w = (c?: string) => /[a-z0-9]/.test(c || '');
+  const whole = (k: number) => !(w(q[0]) && (w(s[k - 1]) || (s[k - 1] === '.' && /\d/.test(s[k - 2] || ''))))
+    && !(w(q[q.length - 1]) && w(s[k + q.length]));
+  let best = -1, first = -1;
+  for (let k = s.indexOf(q); k >= 0; k = s.indexOf(q, k + 1)) {
+    if (first < 0) first = k;
+    if (!whole(k)) continue;
+    if (m < 0) return k;
+    if (best < 0 || Math.abs(k - m) < Math.abs(best - m)) best = k;
+  }
+  // (a part of a word in `say` too, as "1.5" in "1.5s", only when the voice has the phrase nowhere whole:
+  // "point" in "Endpoint returns 0.5" is the voiced "zero point five")
+  if (m < 0) { const p = fromSay(l, q, s.length); return p >= 0 ? p : first; }
+  return best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
+};
+/** When the voice reaches `phrase` inside line `id` (estimated from the character position in the voiced text, `spoken` or else `say`). */
 export function cueTime(id: string, phrase: string) {
   const l = line(id);
-  const i = l.say.toLowerCase().indexOf(phrase.toLowerCase());
-  if (i < 0) throw new Error(`phrase '${phrase}' is not in the say text of line '${id}': "${l.say}"`);
-  return l.voiceAt + (l.voiceDur * i) / Math.max(1, l.say.length);
+  const s = String((l as any).spoken || l.say);  // the text as voiced: spoken.py spells out numbers
+  const i = voicedAt(l, phrase.toLowerCase(), s.toLowerCase());   // as in `say` ("0.5") or as voiced
+  if (i < 0) throw new Error(`phrase '${phrase}' is not in the say text of line '${id}' as voiced: "${s}"`);
+  return l.voiceAt + (l.voiceDur * i) / Math.max(1, s.length);
 }
 
 /** The chapter record for a chapter number (index into meta.chapters). */

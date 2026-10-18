@@ -61,7 +61,9 @@ names; `references/state-machine.md` explains every phase and gate.
 ## Phase 1: brief
 
 Ask only what you cannot default (topic, and anything that changes the goal); default the rest and say which.
-Write `brief.md` with **Topic**, **Audience**, **Format** (general; frame and length), **Persistent subject**,
+Write `brief.md` with **Topic**, **Audience**, **One idea** (the one sentence the film teaches), **Picture first**
+(the everyday picture or example shown before any term, and the terms it introduces after), **Format** (general;
+frame and length), **Persistent subject**,
 **Style** (look `paper` or `ink`, or a registry theme; brand and tag), **Facts** (real outputs, data sources),
 **Output**. Examples: `$SKILL/assets/examples/question-short/brief.md` (a 9:16 question Short) and
 `$SKILL/assets/examples/data-clip/brief.md` (a 16:9 data clip). Then `vstate.py advance`.
@@ -69,7 +71,8 @@ Write `brief.md` with **Topic**, **Audience**, **Format** (general; frame and le
 ## Phase 2: script
 
 Write `script.json` (`references/script-format.md`): chapters, and per line an `id`, `chapter`, `cap` (on
-screen) and `say` (spoken, words only), `think` after a question. A clip is 8 to 14 lines; one line is one
+screen: the written form of what is said), `say` (spoken), `show` (the visible event the line performs),
+`think` after a question. A clip is 8 to 14 lines; one line is one
 beat on screen. For a data clip write `script.template.json` instead, with a reference in double braces where
 each number goes (`set.col:agg`, see `references/motion-guide.md` section 6). Then copy the template (the first
 line of Phase 3), put the data in `source/data/`, name it under `"data"` in `source/film.json`, and let
@@ -81,6 +84,7 @@ that it still matches the template and the data: edit the template or the CSV, n
 ```bash
 [ -d source ] || (cp -r $SKILL/assets/template source && cd source && npm ci --no-audit --no-fund && npm run vendor)
 python3 $S/voice.py --project . --emit source/timing.js
+python3 $S/speechcheck.py --project .   # listens to every clip; the voice gate needs its report
 python3 $S/vstate.py advance
 ```
 

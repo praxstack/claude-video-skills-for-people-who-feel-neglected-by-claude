@@ -220,7 +220,8 @@
               const w = String(phrase).replace(/[*`]/g, '').toLowerCase().trim();
               for (const l of M.lines) {
                 if (l.start < s.t0 - 0.01 || l.start >= s.t1 - 0.01) continue;
-                if (w && l.say.toLowerCase().includes(w)) return l.at(w);
+                if (!w || !(String(l.spoken || l.say).toLowerCase().includes(w) || String(l.say).toLowerCase().includes(w))) continue;
+                try { return l.at(w); } catch (e) { /* only in `say`, in a timing made before sayMap: the fallback */ }
               }
               return fallback;
             },
@@ -380,7 +381,7 @@
       M.to(cap, { autoAlpha: 0, duration: Math.min(0.14, M.TOTAL - tOut), ease: 'power1.in' }, tOut);
       if (!karaoke || !words.length) return;
       // each word lights (accent ink) when the voice reaches it, then settles to the body colour
-      const times = wordAt(words.map((w) => w.textContent), l.say).map((x) => l.voiceAt + l.voiceDur * x);
+      const times = wordAt(words.map((w) => w.textContent), l.spoken || l.say).map((x) => l.voiceAt + l.voiceDur * x);
       words.forEach((w, k) => {
         M.init(w, { color: P.dim });
         M.set(w, { color: P.accentInk }, Math.max(tIn + 0.01, times[k]));

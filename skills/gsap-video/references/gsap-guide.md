@@ -76,7 +76,7 @@ timeline is padded with `K.tl.set({}, {}, TOTAL)`, and a build that runs past TO
 | `start`, `end`, `dur` | the line's slot (includes lead-in and think pause) |
 | `voiceAt`, `voiceDur`, `vEnd` | when the voice starts, how long it speaks, when it stops |
 | `think` | seconds of silence after the voice (questions) |
-| `at('phrase', frac=0)` | when the voice says that phrase (estimated from its position in `say`); throws if absent |
+| `at('phrase', frac=0)` | when the voice says that phrase (estimated from its position in the voiced text, `spoken` or else `say`; write the phrase as in `say` or as voiced; one `say` has, "0.5", is placed at its spot there by the line's `sayMap`, one only the voice has is its first match); throws if absent |
 | `p(f)` | `voiceAt + f * voiceDur` |
 | `next`, `prev`, `cap`, `say`, `chapter`, `scene`, `i` | neighbours and script fields |
 
@@ -106,7 +106,9 @@ All return times or handles; positions are pixels (world or screen as noted).
   screen box; `K.cam.to(t, view|rect, {dur=1.4, ease, box, pad, maxS})`; `K.cam.push(t, worldPt, 1.25)`;
   `K.cam.at(t)`, `toScreen(p, t)`, `toWorld(q, t)` (build-time math). A slow drift is added every frame.
 - `K.mood(t, n | {key, rim, glow})`, `K.autoMoods()` (one per chapter, from `tokens.moods`).
-- `K.captions.hideFor(lineId)`; captions are automatic from `cap` (wrap at 84 chars, two lines).
+- `K.captions.hideFor(lineId)`; captions are automatic from `cap` (wrap at 84 chars, two lines). QA's
+  captions-on-screen reads captions in the bottom band only, except on a question line (one with `think`), whose text
+  `K.question` shows on its card: hide a caption only on such a line, or the check fails it.
 - `K.hud.show(n, t, name, hideAt)` (called by chapter cards, which hide the tag and progress bar while the slab is up).
 
 **Graph** (`kit/graph.js`): `const G = K.graph({nodes: [{id, x, y}], edges: [{from, to, w}], r: 56})` in world space.

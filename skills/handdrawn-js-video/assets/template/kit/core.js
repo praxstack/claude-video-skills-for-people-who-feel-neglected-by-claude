@@ -73,11 +73,50 @@ const vAt = (id, f = 0) => L[id].voiceAt + f * L[id].voiceDur;      // f = 0..1 
 const vEnd = (id) => L[id].voiceAt + L[id].voiceDur;                 // last word (think pause starts here)
 const lStart = (id) => L[id].start, lEnd = (id) => L[id].end;        // the line's whole slot
 // estimated moment a phrase is spoken inside a line (character position; lands within a few hundred ms)
+// The position is measured in the words the voice actually read (`spoken`, when voice.py spelled numbers or symbols
+// out): "8 + 9" is read "8 plus 9", so a phrase late in a line of sums lands later than its place in `say` suggests.
+// Write the phrase as in `say` or as the voice reads it (`spoken`). A phrase `say` has is timed at its place there,
+// through the line's sayMap (voice.py writes it beside `spoken`): "five" in "5 then five" is the second one, "0.5"
+// is where the voice says "zero point five". A phrase only the voice has ("zero point five") is its first match.
 function sayAt(id, phrase, off = 0) {
-  const s = L[id].say.toLowerCase(), i = s.indexOf(String(phrase).toLowerCase());
-  if (i < 0) throw new Error(`phrase '${phrase}' is not in line ${id}: "${L[id].say}"`);
-  return L[id].voiceAt + L[id].voiceDur * (i / s.length) + off;
+  const l = L[id], q = String(phrase).toLowerCase(), s = String(l.spoken || l.say || '').toLowerCase();
+  const i = voicedAt(l, q, s);
+  if (i >= 0) return l.voiceAt + l.voiceDur * (i / s.length) + off;
+  throw new Error(`phrase '${phrase}' is not in line ${id} as the voice reads it: "${l.spoken || l.say}"`);
 }
+function fromSay(l, q, n, end = false, whole = false) {  // a phrase written as in `say`: its place in `spoken`, by sayMap
+  // (a whole number or word first: "5" is not the 5 inside "1.5"; with `end`, where the phrase ends in the voice)
+  const say = String(l.say || '').toLowerCase(), w = (c) => /[a-z0-9]/.test(c || '');
+  let j = -1;
+  for (let k = say.indexOf(q); k >= 0 && j < 0; k = say.indexOf(q, k + 1))
+    if (!(w(q[0]) && (w(say[k - 1]) || say[k - 1] === '.')) && !(w(q[q.length - 1]) && w(say[k + q.length]))) j = k;
+  if (j < 0 && !whole) j = say.indexOf(q);   // (with `whole`, a whole match only)
+  if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+  if (end) { const e = j + q.length; for (const [x, y] of l.sayMap) if (x >= e) return Math.max(0, y - (x - e)); return n; }
+  let a = 0, b = 0;
+  for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
+  return Math.min(Math.max(0, n - 1), b + (j - a));
+}
+// where the voice says `q` (s: the voiced text, in lower case): at the place `say` has it, through sayMap ("five"
+// in "5 then five" is the second one), else the first place the voice has it ("zero point five"); a whole word or
+// number first ("5" is not the 5 in "15")
+const voicedAt = (l, q, s) => {
+  if (!q) return 0;
+  const m = fromSay(l, q, s.length, false, true), w = (c) => /[a-z0-9]/.test(c || '');
+  const whole = (k) => !(w(q[0]) && (w(s[k - 1]) || (s[k - 1] === '.' && /\d/.test(s[k - 2] || ''))))
+    && !(w(q[q.length - 1]) && w(s[k + q.length]));
+  let best = -1, first = -1;
+  for (let k = s.indexOf(q); k >= 0; k = s.indexOf(q, k + 1)) {
+    if (first < 0) first = k;
+    if (!whole(k)) continue;
+    if (m < 0) return k;
+    if (best < 0 || Math.abs(k - m) < Math.abs(best - m)) best = k;
+  }
+  // (a part of a word in `say` too, as "1.5" in "1.5s", only when the voice has the phrase nowhere whole:
+  // "point" in "Endpoint returns 0.5" is the voiced "zero point five")
+  if (m < 0) { const p = fromSay(l, q, s.length); return p >= 0 ? p : first; }
+  return best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
+};
 const inLine = (t, id) => t >= L[id].start && t < L[id].end;
 function lineAt(t) { for (const l of TIMING_.lines) if (t >= l.start && t < l.end) return l; return null; }
 function chapterAt(t) { let c = null; for (const ch of TIMING_.chapters) if (t >= ch.start - 0.8) c = ch; return c; }

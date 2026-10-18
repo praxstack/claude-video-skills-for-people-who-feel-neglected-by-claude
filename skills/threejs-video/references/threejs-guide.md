@@ -66,7 +66,7 @@ From `src/kit/time.js` (all times in seconds; ids are script line ids):
 | Helper | Meaning |
 |---|---|
 | `at('p4')`, `at('p4', 0.5)`, `at('p4', 1)` | voice of line p4 starts / is halfway / ends |
-| `word('p4', 'The answer', f = 0)` | when that phrase is spoken (from its character position in `say`; throws if absent) |
+| `word('p4', 'The answer', f = 0)` | when that phrase is spoken (from its character position in the voiced text, `spoken` or else `say`; throws if absent) |
 | `start('p4')`, `end('p4')`, `dur('p4')` | the line's slot (`end` includes its think pause and gap) |
 | `think('q1')` | `[from, to]` of the think pause after a question line |
 | `TOTAL`, `LINES`, `L.p4`, `CHAPTERS`, `chapterStart(n)`, `lineAt(t)` | raw timing |

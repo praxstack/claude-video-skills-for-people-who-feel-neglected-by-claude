@@ -88,7 +88,7 @@ two tweens on one prop overlap (the earlier one is cut where the later starts; u
 | `T.after(id, sec=0)` | `sec` after the voice of `id` ends (think pauses start here) |
 | `T.start(id, sec=0)` / `T.end(id, sec=0)` | the line's whole slot (lead-in, voice, pad, think), plus `sec` |
 | `T.dur(id)` | how long the voice of `id` speaks |
-| `T.word(id, 'seven hundred')` | when that phrase is spoken (estimated from its position in `say`; throws if absent) |
+| `T.word(id, 'seven hundred')` | when that phrase is spoken (estimated from its position in the voiced text, `spoken` or else `say`; throws if absent) |
 | `T.think(id)` | `{ t, dur }` of the silent pause after a question |
 | `T.chapter(n)` | `{ n, name, start, end }`; `T.chapters` lists them |
 | `T.line(id)` | the timing entry (`cap`, `say`, `voiceAt`, `voiceDur`, `think`...); throws listing known ids |

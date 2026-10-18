@@ -12,6 +12,7 @@ Line fields: id, chapter, scene, start, voiceAt, voiceDur, voiceEnd, think, end,
 """
 import json
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TIMING_PATH = os.path.join(os.path.dirname(HERE), "timing.json")
@@ -27,11 +28,31 @@ class Line:
         return self.voiceAt + self.voiceDur * frac
 
     def said(self, phrase, after=0.0):
-        """Estimated time the voice reaches `phrase` (searched in `say`, case-insensitive)."""
-        s = self.say.lower()
-        i = s.find(phrase.lower())
+        """Estimated time the voice reaches `phrase`, written as in `say` ("0.5") or as voiced ("zero point five"),
+        case-insensitive. A phrase `say` has is timed at its place there, through the line's sayMap ("five" in "5 then
+        five" is the second one); one only the voice has is its first match."""
+        s = (getattr(self, "spoken", None) or self.say).lower()  # the text as voiced: spoken.py spells out numbers
+        q, say, smap, at = phrase.lower(), self.say.lower(), getattr(self, "sayMap", None), -1
+        # (a whole number or word first: "5" is not the 5 inside "1.5")
+        whole = lambda k: not (q[:1].isalnum() and k and (say[k - 1].isalnum() or say[k - 1] == ".")) \
+            and not (q[-1:].isalnum() and say[k + len(q):k + len(q) + 1].isalnum())  # noqa: E731
+        voiced = [m.start() for m in re.finditer(re.escape(q), s)] if q else []
+        # (a whole word or number first: "5" is not the 5 in "15")
+        whole_v = [k for k in voiced if not (q[:1].isalnum() and k and (s[k - 1].isalnum() or (
+            s[k - 1] == "." and s[k - 2:k - 1].isdigit()))) and not (q[-1:].isalnum() and s[k + len(q):k + len(q) + 1].isalnum())]
+        # (a part of a word in `say`, as "1.5" in "1.5s", only when the voice has the phrase nowhere whole: "point" in
+        # "Endpoint returns 0.5" is the voiced "zero point five")
+        j = next((m.start() for m in re.finditer(re.escape(q), say) if whole(m.start())), -1 if whole_v else say.find(q))
+        if j >= 0 and smap:
+            a, b = max(((x, y) for x, y in smap if x <= j), default=(0, 0))
+            at = min(max(0, len(s) - 1), b + (j - a))
+        if at < 0:
+            i = (whole_v or voiced or [-1])[0]
+        else:   # (the voice's own match nearest that place, when there is one close by)
+            near = min(whole_v, key=lambda k: abs(k - at), default=-1)
+            i = near if near >= 0 and abs(near - at) <= max(6, len(q)) else at
         if i < 0:
-            raise KeyError(f"'{phrase}' is not in the spoken text of {self.id}: {self.say!r}")
+            raise KeyError(f"'{phrase}' is not in the spoken text of {self.id}: {s!r}")
         return self.voiceAt + self.voiceDur * i / max(1, len(s)) + after
 
     @property

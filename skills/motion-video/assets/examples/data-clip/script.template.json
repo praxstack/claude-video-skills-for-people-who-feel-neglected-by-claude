@@ -21,70 +21,80 @@
    "chapter": 0,
    "scene": "open",
    "cap": "One pipeline, {{speeds.fps:count}} drawing kits.",
-   "say": "One pipeline. {{speeds.fps:count}} drawing kits."
+   "say": "One pipeline. {{speeds.fps:count}} drawing kits.",
+   "show": "the title writes in and a counter counts up to the number of kits"
   },
   {
    "id": "d2",
    "chapter": 0,
    "scene": "open",
    "cap": "Same voice, music, captions and checks. Only the drawing differs.",
-   "say": "Each one gets the same voice, music, captions and checks. Only the drawing differs."
+   "say": "Each one gets the same voice, music, captions and checks. Only the drawing differs.",
+   "show": "the shared parts (voice, music, captions, checks) are marked one by one in the line of text"
   },
   {
    "id": "d3",
    "chapter": 1,
    "scene": "speed",
-   "cap": "Render speed: frames per second, per worker, 1080p on a CPU.",
-   "say": "Here is how fast each kit renders, per worker, at ten eighty p, without a graphics card."
+   "cap": "How fast each kit renders: per worker, at 1080p, without a graphics card.",
+   "say": "Here is how fast each kit renders, per worker, at ten eighty p, without a graphics card.",
+   "show": "the render-speed bar chart grows, one bar per kit"
   },
   {
    "id": "d4",
    "chapter": 1,
    "scene": "speed",
    "cap": "Top of the chart: Motion Canvas, about {{speeds.fps:max}} frames a second.",
-   "say": "Top of the chart is Motion Canvas, at about {{speeds.fps:max}} frames a second."
+   "say": "Top of the chart is Motion Canvas, at about {{speeds.fps:max}} frames a second.",
+   "show": "the tallest bar, Motion Canvas, lights up and its value counts up"
   },
   {
    "id": "d5",
    "chapter": 1,
    "scene": "speed",
    "cap": "Slowest: Three.js at {{speeds.fps:min}}, but a GPU makes it 20 to 50x faster.",
-   "say": "The slowest is Three J S, at {{speeds.fps:min}}. A graphics card makes it twenty to fifty times faster."
+   "say": "The slowest is Three J S, at {{speeds.fps:min}}. A graphics card makes it twenty to fifty times faster.",
+   "show": "the shortest bar, Three.js, lights up with a note on what a GPU does"
   },
   {
    "id": "d6",
    "chapter": 1,
    "scene": "frames",
    "cap": "A 6-minute film is {{facts.value[fact=frames_6min]|int}} frames.",
-   "say": "A six minute film is {{facts.value[fact=frames_6min]}} frames."
+   "say": "A six minute film is {{facts.value[fact=frames_6min]}} frames.",
+   "show": "a frame counter counts up to the frames in a six-minute film"
   },
   {
    "id": "d7",
    "chapter": 2,
    "scene": "gates",
    "cap": "{{facts.value[fact=gates]}} gates from brief to delivery. Nothing ships unchecked.",
-   "say": "{{facts.value[fact=gates]}} gates, from brief to delivery. Nothing ships unchecked."
+   "say": "{{facts.value[fact=gates]}} gates, from brief to delivery. Nothing ships unchecked.",
+   "show": "a gate counter counts up while the steps from brief to delivery tick off in order"
   },
   {
    "id": "d8",
    "chapter": 2,
    "scene": "themes",
    "cap": "{{facts.value[fact=themes]}} colour themes, every text at {{facts.value[fact=contrast]|0.0}}:1 contrast or more.",
-   "say": "{{facts.value[fact=themes]}} colour themes, with every text at {{facts.value[fact=contrast]|0.0}} to one contrast or more."
+   "say": "{{facts.value[fact=themes]}} colour themes, with every text at {{facts.value[fact=contrast]|0.0}} to one contrast or more.",
+   "show": "two counters count up side by side: the themes and the contrast floor"
   },
   {
    "id": "d9",
    "chapter": 2,
    "scene": "data",
    "cap": "Edit the CSV: the bars, the counters and these words all change.",
-   "say": "Edit the data file, and the bars, the counters, and these very words all change."
+   "say": "Edit the data file, and the bars, the counters, and these very words all change.",
+   "show": "the line 'Edit the CSV. Everything follows.' writes in, 'Everything' in the accent"
   },
   {
    "id": "e1",
    "chapter": 2,
    "scene": "end",
    "cap": "Pick a kit. Ship a film.",
-   "say": "Pick a kit. Ship a film."
+   "say": "Pick a kit. Ship a film.",
+   "show": "the end card writes 'Pick a kit. Ship a film.'"
   }
  ]
 }

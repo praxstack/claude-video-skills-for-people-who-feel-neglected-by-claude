@@ -37,6 +37,12 @@ and their trust.
    A card never sits over content: fade the subject, its labels and the caption fully out (0.25-0.3 s)
    after the chapter's last word, then bring the card in; the card leaves before the next chapter's
    content fades back in. Check it with 5 fps frames around every chapter change, not one still.
+8. **Each animation matches its event.** The motion is the meaning: counting is a cursor or counter ticking,
+   combining is two things merging into one, splitting is one thing splitting, comparing is two things side by
+   side. Write it down per line as `show` (references/script-format.md). No annotation stroke re-draws itself on
+   a loop while the voice moves on (draw it once, then hold or fade it), and emphasis styles vary with meaning: a
+   ring for "this one", a strike for "not this", a glow or tick for "the answer", an underline for a word being
+   defined. One red ellipse for every emphasis tells the viewer nothing about which kind it is.
 
 ## Style recipes that hit the bar
 
@@ -111,6 +117,11 @@ Pick one in the brief's Style section and give its tokens (colours, fonts, textu
 | Revideo, Theatre.js, hand-drawn | Film grain re-randomized every frame made files 4 to 7x larger (13 to 66 Mbit/s) and slowed encoding, with no visible gain | Keep grain static, or change it every 3 to 4 frames; hold backdrops still between camera moves |
 | Remotion, Theatre.js | A "700!" burst in Bangers read "100!" | Check display-font digits; numbers in Inter or JetBrains Mono |
 | GSAP (LC 739 test) | Bangers has capitals only, so an "O(n)!" burst read "O(N)!" | Keep case-sensitive text (variable names, O(n)) out of all-caps display fonts |
+| Course films, Oct 2026 | An annotation stroke re-drew itself every ~3 s all film long while the voice talked about other things | Draw a stroke once on its line, then hold or fade it; give each line its own `show` (the script gate fails a repeat in a row or one motion on more than a third of the lines); look at 1 fps frames for repeats (below) |
+| Course films, Oct 2026 | The same red ellipse marked every emphasis | Vary emphasis with meaning: ring, strike, glow, underline, a counter ticking |
+| Course films, Oct 2026 | Captions showed formulas the voice did not say, and long paragraphs clipped to two lines so text went missing | `cap` is the written form of what is said (the script gate compares their words); keep captions to one or two sentences; `qa.py` captions-on-screen reads every cue off the film |
+| Course films, Oct 2026 | "Try it with the slider": narration written for an interactive page reused in a film | A film cannot be clicked: say what the film does ("watch the curve as k grows"); the script gate fails click, drag, scroll, slider wording addressed to the viewer |
+| Course films, Oct 2026 | "0.5." read "zero. five" and ">" dropped, so "y > 0.5" was heard as "y zero point five" | `say` is plain spoken words (the script gate fails a digit or symbol); `speechcheck.py` listens to every clip and the voice gate needs its report |
 
 ## The review pass (what to look at before attesting)
 
@@ -123,5 +134,10 @@ The visuals and QA attestations are a promise that a person looked. Open every s
    light, motion or character before moving on.
 5. On the contact sheet: is there visible variety (camera moves, colour of the active element, cards) across
    the 36 tiles, or do they all look alike?
+6. Does anything move on a loop? Extract 1 fps frames over a 30 s stretch of the final
+   (`ffmpeg -ss 60 -t 30 -i out/<slug>.mp4 -vf fps=1,scale=480:-1,tile=6x5 qa/loop-check.png`) and look for a
+   motion that repeats: a stroke re-drawing, a pulse that never stops, the same highlight on every line. Each
+   line's change should be the one its `show` names, and different from the line before.
+7. Are the captions the words being spoken, whole? Open qa/captions-on-screen.json for any cue read poorly.
 
 Write what you looked at and what you changed in the attestation. "Looks good" is not an attestation.

@@ -73,7 +73,7 @@ notes, bursts), `#chrome` (header, chapter tag, pips), `#fx` (grain, vignette, s
 | `L.p3.start` / `L.p3.end` | the line's slot (includes its lead-in and think pause) |
 | `L.p3.voiceAt` / `L.p3.voiceEnd` | the voice starts / stops |
 | `L.q1.thinkEnd` | end of the think pause after a question |
-| `K.cue(L.p4, 'the answer', 0.1)` | when a phrase of `say` is spoken (character-proportional, within ~0.3 s); throws if the phrase is not in `say` |
+| `K.cue(L.p4, 'the answer', 0.1)` | when a phrase is spoken (character-proportional, within ~0.3 s). The phrase is looked up in the line as voiced (`spoken`, which spoken.py writes when it changed `say`; else `say`): write it as in `say` (`'0.5'`) or as said (`'zero point five'`). One `say` has is placed at its spot there by the line's `sayMap`; one only the voice has is its first match. Throws if the phrase is in neither |
 | `K.frac(L.p4, 0.5)` | halfway through the spoken part |
 | `K.chapter(2).start` / `.end`, `K.chapters` | chapter slots (`n`, `name`) |
 | `K.SC.ex1.start` | scene slots (the `scene` field of the script) |
@@ -259,7 +259,7 @@ text (`K.tint`: code cursor, decoder token, marked cell) are only as strong as t
 | Frames differ between renders | `Math.random()`, `Date.now()`, CSS animations, `requestAnimationFrame` | `K.rand(seed)`; every motion on `KIT.tl` |
 | Render about 2x slower than expected | big repaints: CSS 3D planes with animated backgrounds, full-frame blur filters, `backdrop-filter` | the floor is a canvas drawn per frame; avoid `backdrop-filter`; keep blur filters on small elements |
 | `KIT.L.x9: no line "x9"` thrown | the scene uses a line id not in the script | rename in `film.js` (the error lists the ids) |
-| `KIT.cue: "..." is not in the say of p4` | cue phrase must be a substring of `say` (spoken words, not `cap`) | quote the spoken text |
+| `KIT.cue: "..." is not in the say of p4 as voiced` | cue phrase must be a substring of the voiced text (`spoken`, else `say`; never `cap`) | quote the text as voiced: the error prints it ("zero point five" for 0.5) |
 | Snapshot files are `frame-NN-at-Ts.png` in `snapshots/` | CLI default | use `--stills`, which renames them to `<start>-<id>.png` in `stills/` |
 | Text blurry at the tilt | 3D-transformed text is resampled | keep reading text (code, tables, questions) in `#hud`, not in `#world` |
 | legibility.py fails a text that reads fine in the film | it was still fading or popping in at the line's still (65% into the voice), or a world label shrank with a zoomed-out shot | land entrances well before the still (start them earlier, shorten them); size world text with `K.wfs`/`K.wscale` so it keeps `tok.size.world` on screen |

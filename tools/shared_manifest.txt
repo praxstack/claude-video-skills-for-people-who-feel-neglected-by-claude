@@ -31,6 +31,8 @@ scripts/pydeps.py
 scripts/qa.py
 scripts/segmanifest.mjs
 scripts/servepath.mjs
+scripts/speechcheck.py
+scripts/spoken.py
 scripts/stills.py
 scripts/theme.py
 scripts/themes.json

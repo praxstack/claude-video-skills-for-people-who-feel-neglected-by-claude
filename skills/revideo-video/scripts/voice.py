@@ -13,6 +13,12 @@ A robotic engine (espeak-ng) is used only with --allow-robotic, which you may pa
 natural engines failed and you recorded that with `vstate.py limit`. Never ship a silent video and never
 tell the user a natural voice is impossible before this ladder has been tried.
 
+Every engine reads spoken.py's form of `say`, not `say` itself: numbers, signs and symbols are spelt out the way a
+teacher says them ("y > 0.5" is read "y is greater than zero point five", a[i] "a of i", log2(8) "log base two of 8"),
+because the engines read "0.5." as "zero. five" and drop ">" without a sound. Then listen: speechcheck.py
+transcribes every clip and fails a line the voice said differently, and the voice gate needs its report:
+  python3 speechcheck.py --project .
+
 Usage:
   python3 voice.py --project . [--engine auto|kokoro|edge-tts|piper] [--voice af_heart] [--speed 1.0]
                    [--chapter-lead 1.0] [--sentence-pause 0.3]
@@ -24,7 +30,8 @@ Outputs:
   voice/lines/<id>.wav    one clip per line (24 kHz mono, silence trimmed, cached by text+voice)
   voice/narration.wav     every clip placed at its time (what the final mix uses)
   timing.json             {total, chapters, scenes, lines:[{id,start,voiceAt,voiceDur,think,end,dur,chapter,cap,say}]}
-  timeline.json           deliverable: [{id,start,dur,chapter,text,say,pause,voiceDur,think}] (used by edge_voice_swap.py)
+  timeline.json           deliverable: [{id,start,dur,chapter,text,say,spoken?,pause,voiceDur,think}] (edge_voice_swap.py
+                          reads `spoken` when present, so a swapped voice says numbers the same way)
   each --emit target      the same timing as .json / .js (window.TIMING) / .ts / .mjs / .py, stamped with its hash
 """
 import argparse
@@ -41,6 +48,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402  (pydeps.py ships next to this file)
+from spoken import english, say_map, spoken, voice_lang  # noqa: E402  (spoken.py ships next to this file; stdlib only)
 
 SR = 24000
 KOKORO_FILES = {
@@ -342,6 +350,8 @@ def pick_engine(want, voice, speed, model_dir, allow_robotic, lang=None):
 # ----------------------------------------------------------------------------- timing
 def build_timing(script, durs, a):
     meta, lines = script["meta"], script["lines"]
+    # (the language the voice speaks, as the clips are made: a Spanish voice named without --lang times Spanish)
+    lang = getattr(a, "lang", None) or meta.get("lang") or voice_lang(getattr(a, "voice", None) or meta.get("voice"))
     chapters = meta.get("chapters", [])
     t = float(meta.get("intro_lead", a.intro_lead))
     out, prev_ch = [], None
@@ -375,7 +385,10 @@ def build_timing(script, durs, a):
         out.append({"id": ln["id"], "chapter": ch, "scene": ln.get("scene", f"ch{ch}"),
                     "start": round(t, 3), "voiceAt": round(t + lead, 3), "voiceDur": round(vd, 3),
                     "think": think, "end": round(t + slot, 3), "dur": round(slot, 3),
-                    "cap": ln["cap"], "say": ln["say"], **({"tag": ln["tag"]} if "tag" in ln else {})})
+                    "cap": ln["cap"], "say": ln["say"], **({"tag": ln["tag"]} if "tag" in ln else {}),
+                    # what the engine was given, when spoken.py changed it (the hash of an unchanged film stays put)
+                    **({"spoken": spoken(ln["say"], lang), "sayMap": say_map(ln["say"], lang)}
+                       if spoken(ln["say"], lang) != ln["say"] else {})})
         t += slot
         prev_ch = ch
     total = round(t + float(meta.get("outro_tail", a.outro_tail)), 3)
@@ -479,7 +492,7 @@ def main():
     ap.add_argument("--voice", default=None, help="kokoro: af_heart, am_michael, bf_emma...; edge-tts: en-IN-NeerjaNeural...")
     ap.add_argument("--speed", type=float, default=None)
     ap.add_argument("--kokoro-dir", default=None)
-    ap.add_argument("--lang", default=None, help="Kokoro language (en-us, en-gb, hi, es, fr-fr, it, pt-br, ja, cmn); default from the voice")
+    ap.add_argument("--lang", default=None, help="narration language, in Kokoro codes (en-us, en-gb, hi, es, fr-fr, it, pt-br, ja, cmn); default meta.lang, else the voice name's (es-ES-ElviraNeural, es_ES-davefx-medium, ef_dora are es), else English")
     ap.add_argument("--emit", action="append", default=[], help="extra timing file for the scene code (.json/.js/.ts/.mjs/.py)")
     ap.add_argument("--lead", type=float, default=0.25, help="silence before each line")
     ap.add_argument("--pad", type=float, default=0.35, help="breath after each line")
@@ -504,7 +517,18 @@ def main():
     voice = a.voice or meta.get("voice")
     speed = a.speed or float(meta.get("speed", 1.0))
     engine_name = a.engine if a.engine != "auto" else meta.get("engine", "auto")
-    lang = a.lang or meta.get("lang")
+    lang = a.lang or meta.get("lang") or voice_lang(voice)   # a Spanish voice named without --lang narrates Spanish
+    # the script gate read the lines in script.json's language: a --lang or --voice that changes it would voice
+    # lines no gate has read in that language ("x > 5" kept for an English reading, then said "x 5" in Spanish)
+    gate_lang = meta.get("lang") or voice_lang(meta.get("voice"))
+    # (the same language spelt two ways is the same: "fr" and "fr-fr", "pt" and "pt-br", "es" and "ES", "zh" and "cmn")
+    def base(code):
+        code = str(code or "").lower().replace("_", "-").split("-")[0]
+        return {"cmn": "zh"}.get(code, code) or None
+    if base(lang) != base(gate_lang) and not (english(lang) and english(gate_lang)):
+        sys.exit(f"--lang/--voice narrate in {lang or 'English'}, but script.json is in {gate_lang or 'English'}: "
+                 f"set \"lang\": \"{lang or 'en-us'}\" (and the voice) in script.json's meta and run the script gate "
+                 "again (vstate.py reopen script, then vstate.py check)")
     cache = os.path.join(root, "voice", "lines")
     os.makedirs(cache, exist_ok=True)
     if not script.get("lines"):
@@ -529,12 +553,14 @@ def main():
     durs, clips, made = {}, {}, {}
     for ln in script["lines"]:
         p = os.path.join(cache, f"{ln['id']}.wav")
+        sp = spoken(ln["say"], lang)  # numbers and symbols spelled out the way a teacher says them (spoken.py)
         keyf = p + ".key"
         robotic_ok = True
         k = read_key(keyf) if os.path.exists(p) else None
         if k is not None:
             robotic_ok = a.allow_robotic or k.get("engine") not in ROBOTIC  # a natural run re-voices robotic clips
-            if k.get("say") == ln["say"] and robotic_ok and (a.only_timing or same_request(k, request)):
+            # a clip voiced before spoken.py existed read `say` as written: reuse it only if that is still the text
+            if k.get("say") == ln["say"] and k.get("spoken", ln["say"]) == sp and robotic_ok and (a.only_timing or same_request(k, request)):
                 x, _ = sf.read(p, dtype="float32")
                 clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
                 engine_used, voice_used, speed_used = k["engine"], k["voice"], k.get("speed", speed)
@@ -546,15 +572,15 @@ def main():
         if eng is None:
             eng, tried = pick_engine(engine_name, voice, speed, a.kokoro_dir, a.allow_robotic, lang)
             log(f"voice: {eng.name} {eng.voice_name} speed {speed}")
-        x = say_line(eng, ln["say"], pause)
+        x = say_line(eng, sp, pause)
         if os.path.lexists(keyf):  # the old record goes first, so a clip cut off mid-write is never paired with it
             os.remove(keyf)
         sf.write(p, x, SR)
         write_key(keyf, {"engine": eng.name, "voice": eng.voice_name, "speed": speed, "lang": lang, "say": ln["say"],
-                         "request": request})
+                         "spoken": sp, "request": request})
         clips[ln["id"]], durs[ln["id"]] = x, len(x) / SR
         engine_used, voice_used, speed_used = eng.name, eng.voice_name, speed
-        log(f"  {ln['id']:<14} {durs[ln['id']]:6.2f}s  {ln['say'][:60]}")
+        log(f"  {ln['id']:<14} {durs[ln['id']]:6.2f}s  {sp[:60]}")
 
     # --only-timing takes whatever is cached, so clips left by an interrupted change of voice, speed or pause would
     # make a narration that changes voice or pace between lines (the voice gate compares only engines)
@@ -600,11 +626,18 @@ def main():
     else:
         os.replace(new, nar)
 
+    # which clips narration.wav was made from (a clip replaced later, and listened to again, is not in it),
+    # narration.wav's own hash (a narration.wav replaced by hand is not the one made from them) and the timing it was
+    # laid out by (a run stopped between this file and timing.json leaves cue times the narration does not follow)
+    write_if_changed(os.path.join(root, "voice", "narration.json"), json.dumps(
+        {"clips": {ln["id"]: sha256_of(os.path.join(cache, f"{ln['id']}.wav"))[:16] for ln in timing["lines"]},
+         "narration": sha256_of(nar)[:16], "timing": h}, indent=1))
     write_if_changed(os.path.join(root, "timing.json"), json.dumps(timing, ensure_ascii=False, indent=1))
     chapters = meta.get("chapters", [])
     tl = [{"id": ln["id"], "start": ln["voiceAt"], "dur": round(ln["end"] - ln["voiceAt"], 3),
            "chapter": chapters[ln["chapter"]] if ln["chapter"] < len(chapters) else ln["chapter"],
-           "text": ln["cap"], "say": ln["say"], "pause": pause, "voiceDur": ln["voiceDur"], "think": ln["think"]} for ln in timing["lines"]]
+           "text": ln["cap"], "say": ln["say"], **({"spoken": ln["spoken"]} if "spoken" in ln else {}),
+           "pause": pause, "voiceDur": ln["voiceDur"], "think": ln["think"]} for ln in timing["lines"]]
     write_if_changed(os.path.join(root, "timeline.json"), json.dumps(tl, ensure_ascii=False, indent=1))
     for e in a.emit:
         emit(os.path.join(root, e) if not os.path.isabs(e) else e, timing, h)

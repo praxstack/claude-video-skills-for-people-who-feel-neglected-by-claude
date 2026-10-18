@@ -15,6 +15,15 @@ Hard checks (fail the qa gate):
               A film with recorded footage (window.FOOTAGE) gets footage-map.json in the project folder first
               (node capture.mjs --page source/index.html --footage-map footage-map.json): the recording's own text is
               then listed apart, and everything the film draws, notes on the footage included, is held to the rule
+  captions-on-screen  every caption cue (captions.py's cues: a long caption is split into cues of up to 84
+              characters) is on screen while it is due: the frame 0.15 s before the cue ends, the cue's middle and,
+              in a cue over 1 s, the frame 0.5 s in are read with OCR, and at least 60% of the cue's words must be in
+              each. It checks that a caption shows up, not what it says (the script gate compared `cap` with `say`,
+              and the kits draw `cap`). A caption clipped to two lines, shown late, never drawn, or drawn from other
+              text than the script's is caught; qa/captions-on-screen.json
+              lists each cue with what was read. Japanese and Hindi captions cannot be read by the OCR model: the
+              check fails until you watch every cue against the voice and waive it with what you watched, or a
+              --kind captions limit for the environment (two --tried) makes it a warning
   inputs-unchanged  the final, timing.json and timeline.json end the run as they started it (a mix or re-voice
               finishing meanwhile would leave the report vouching for a file the checks never saw)
 Soft checks (warnings in the report):
@@ -28,6 +37,7 @@ plus the longest beats; QA fails if ffmpeg cannot write one). Look at them: the 
 
 Usage:
   python3 qa.py --project . [--video out/<slug>.mp4] [--waive flicker="frames 1203-1205 are an intended flash cut"]
+  (a film the brief says has no captions: --waive captions-on-screen="<why>")
 """
 import argparse
 import datetime as _dt
@@ -101,30 +111,48 @@ def audio(path, sr=16000):
     return np.frombuffer(raw, dtype=np.float32)
 
 
+SYNC_WIN = 2.0  # voice-sync reads a line in windows this long: a tail of 2 s or more muted is not found there
+
+
 def voice_sync(final, narration, tm, sr=16000):
-    """Per line: best lag and normalised correlation between the narration clip and the final mix."""
+    """Per line: (id, lag, correlation) between the narration clip and the final mix. A line is read in windows of
+    up to SYNC_WIN s from its start to its end (the last one ending on the line's end), so a line whose tail is muted or cut
+    is not found there: the line reports its worst window (lowest correlation, and the lag furthest off)."""
     a, v = audio(final, sr), audio(narration, sr)
-    res = []
-    for ln in tm["lines"]:
-        s, d = ln["voiceAt"], min(ln["voiceDur"], 4.0)
-        i0, i1 = int(s * sr), int((s + d) * sr)
+
+    def window(i0, i1):
         ref = v[i0:i1]
         if len(ref) < sr * 0.2 or np.abs(ref).max() < 1e-3:
-            res.append((ln["id"], None, 0.0))  # no usable voice for this line: counted as not found, never skipped
-            continue
+            return "quiet"
         pad = int(0.5 * sr)
         j0, j1 = max(0, i0 - pad), min(len(a), i1 + pad)
         seg = a[j0:j1]
         if len(seg) < len(ref):
-            res.append((ln["id"], None, 0.0))
-            continue
+            return None, 0.0
         n = 1 << int(np.ceil(np.log2(len(seg) + len(ref))))
         cc = np.fft.irfft(np.fft.rfft(seg, n) * np.conj(np.fft.rfft(ref, n)), n)[: len(seg) - len(ref) + 1]
         c2 = np.cumsum(np.concatenate([[0.0], seg.astype(np.float64) ** 2]))
         e_seg = np.sqrt(np.maximum(c2[len(ref):] - c2[:-len(ref)], 0)) + 1e-9
         ncc = cc / (e_seg * (np.linalg.norm(ref) + 1e-9))
         k = int(np.argmax(ncc))
-        res.append((ln["id"], round((j0 + k - i0) / sr, 3), float(ncc[k])))
+        return round((j0 + k - i0) / sr, 3), float(ncc[k])
+    res = []
+    for ln in tm["lines"]:
+        s, d = ln["voiceAt"], ln["voiceDur"]
+        starts = [s + SYNC_WIN * k for k in range(max(1, int(np.ceil(d / SYNC_WIN))))]
+        if d > SYNC_WIN:
+            starts[-1] = s + d - SYNC_WIN                     # the last window ends on the line's end
+        got = [window(int(x * sr), int(min(x + SYNC_WIN, s + d) * sr)) for x in starts]
+        # (a quiet stretch of the narration, a pause, says nothing; a line with no usable voice at all is counted
+        # as not found, never skipped)
+        heard = [g for g in got if g != "quiet"]
+        if not heard:
+            res.append((ln["id"], None, 0.0))
+            continue
+        if any(lag is None for lag, _ in heard):
+            res.append((ln["id"], None, 0.0))
+            continue
+        res.append((ln["id"], max((lag for lag, _ in heard), key=abs), min(c for _, c in heard)))
     return res
 
 
@@ -229,6 +257,354 @@ def moving_text(video, duration, fmap=None):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+CAPTION_SHARE = 0.6   # share of a cue's words (spoken.words) that must be read on screen
+CAPTION_FUZZ = 0.75   # a word OCR slipped on still counts when it reads this alike (difflib ratio; city/clty is 0.75)
+# the top of the band a caption may be read in, as a share of the frame's height from the top: wide kits draw captions
+# in the bottom 180 px (0.83 down; two lines from about 0.78), square ones from 0.81 and tall ones above the platform's
+# bottom 430 px (from about 0.68). A box's middle is placed, so a wide or square frame's band starts at 0.75 and a
+# tall one's at 0.6: a diagram's label at 0.72 of a wide frame cannot stand in for its caption
+CAPTION_BAND_TOP = 0.75
+CAPTION_BAND_TOP_TALL = 0.6
+CAPTION_IN = 0.25     # the kits fade a caption in within 0.22 s of its voice: a mid-cue read is no sooner than this
+CAPTION_SOON = 0.5    # a cue longer than CAPTION_SOON_CUE is read this long after it starts, too
+CAPTION_SOON_CUE = 1.0  # (a 1.2 s cue whose caption turns up at 0.55 s was missing for half its line)
+CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
+CAPTION_FADE = 0.5    # a caption may fade out over the end of its cue: when the first read fails, read again this early
+CAPTION_AGAIN = 0.1   # OCR's text finder now and then skips a caption box that is plainly drawn (the segtree pilot's
+#                       17.47 s frame): a read that misses looks once more this far away (captions_on_screen.look)
+
+
+def cue_ok(share):
+    """A cue is on screen when CAPTION_SHARE of its words are read there.
+
+    This checks that each caption shows up, in time and in full, not what it says: every kit draws a cue's text from
+    the line's `cap`, which the script gate has already compared with `say`. OCR misreads a drawn caption too often
+    to judge its meaning (a hand-drawn 7 is read "+", "≤" is dropped), and that judging is what failed good films."""
+    return share >= CAPTION_SHARE
+
+
+# OCR's ニ for 二 and ー for 一; the model has no 沒 or 別, so the traditional forms are read as 没 and 别
+HAN_LOOKALIKE = str.maketrans({"ニ": "二", "ー": "一", "—": "一", "ハ": "八", "○": "〇", "沒": "没", "別": "别"})
+
+
+def unaccent(s):
+    """`s` with the accents on Latin letters dropped (não -> nao); other scripts are left as they are."""
+    import unicodedata
+    s = str(s)
+    if not re.search("[\u00c0-\u024f]", s):
+        return s
+    return unicodedata.normalize("NFC", "".join(
+        c for i, c in enumerate(unicodedata.normalize("NFD", s))
+        if not (unicodedata.combining(c) and i and "a" <= unicodedata.normalize("NFD", s)[i - 1].lower() <= "z")))
+
+
+def caption_seen(cue, seen, lang=None):
+    """(share of the cue's words found in the OCR text `seen`, the words not found). Words are compared in
+    spoken.words form (numbers as words, punctuation gone) and in order, each on-screen word used once: a label
+    elsewhere in the frame that shares a few words with the cue does not stand in for it. A word of 4 letters or more
+    may carry an OCR slip (a ratio of CAPTION_FUZZ) or sit inside a word OCR ran together ("cheapestflights")."""
+    import difflib
+    from spoken import words
+    if re.search("[\u3040-\u30ff\u4e00-\u9fff]", str(cue) + str(seen)):  # OCR's ニ for 二: folded alike on both sides
+        cue, seen = str(cue).translate(HAN_LOOKALIKE), str(seen).translate(HAN_LOOKALIKE)
+    # the OCR model has no ã, õ, ç, ñ, â, ê or ô ("não" is read "nao"): accents are dropped on both sides
+    cue, seen = unaccent(cue), unaccent(seen)
+    if "≠" in cue and "±" not in cue:  # OCR reads the kit's "≠" as "±" (Chromium, Patrick Hand at 28 px)
+        seen = seen.replace("±", "≠")
+    if "O(" in cue:  # OCR's 0 for O in "O(n log n)"
+        seen = re.sub(r"(?<![\w.])0\((?=[^\W_])", "O(", seen)
+    # OCR may run a caption's words together, short ones too ("Itstopswhenoneitemisleft"): a run that is exactly
+    # some of the cue's words in a row is those words
+    cue_ws = re.findall(r"[^\W_]+", cue.lower())
+
+    def unglue(m):
+        tok, low = m.group(), m.group().lower()
+        for i in range(len(cue_ws)):
+            acc, cut = "", []
+            for j in range(i, len(cue_ws)):
+                acc += cue_ws[j]
+                cut.append(len(acc))
+                if not low.startswith(acc):
+                    break
+                if acc == low and j > i:
+                    return " ".join(tok[a:b] for a, b in zip([0] + cut[:-1], cut))
+        return tok
+    seen = re.sub(r"[^\W_]{4,}", unglue, seen)
+
+    def match(w, h):
+        if w == h:
+            return True
+        if len(w) < 4:
+            return False
+        return w in h or difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ
+
+    def score(want, got):
+        missing, at = [], 0
+        for w in want:
+            j = next((j for j in range(at, len(got)) if match(w, got[j])), None)
+            if j is None:
+                missing.append(w)
+                continue
+            # a run-together word may hold the next words too ("cheapestflights" holds cheapest and flights)
+            at = j if (w != got[j] and w in got[j] and not got[j].endswith(w)) else j + 1
+        return ((1.0 - len(missing) / len(want)) if want else 1.0), missing
+    # an O read as 0 or an l read as 1 inside a word ("0ne", "n0de", "stab1e"), or a t read as + ("Dep+h"), is
+    # tried as a second read
+    seen_o = re.sub(r"(?<![\w.])0(?=[a-z]{2,}\b)|(?<=[a-z])0(?=[a-z])", "o", seen)
+    seen_o = re.sub(r"(?<=[a-z])1(?=[a-z])", "l", seen_o)
+    seen_o = re.sub(r"(?<=[a-z])\+(?=[a-z])", "t", seen_o)
+    # and an O or l next to a digit read as 0 or 1 ("1O-2O", "5O%"; "H2O" folds alike on both sides) as a third
+    fold = lambda x: re.sub(r"(?<=\d)[Oo]|[Oo](?=\d)|(?<=\d)[lI]|[lI](?=\d)",  # noqa: E731
+                            lambda m: "0" if m.group() in "Oo" else "1", x)
+    return max(score(words(cue), words(seen)), score(words(cue), words(seen_o)),
+               score(words(fold(cue)), words(fold(seen))), key=lambda r: r[0])
+
+
+def best_caption_read(cue, boxes, lang=None):
+    """(share, missing, text) for the run of up to four neighbouring OCR lines, top to bottom, that reads most like
+    the cue. A caption is one or two lines, which OCR may split at a highlighted word or around a small label;
+    judging it against a short run keeps the scene's labels elsewhere from adding up to it."""
+    return best_caption_run(cue, boxes, lang)[:3]
+
+
+def best_caption_run(cue, boxes, lang=None):
+    """best_caption_read's (share, missing, text), and where in `boxes` that run starts and how many lines it has."""
+    best = (0.0, words_of(cue), "", 0, 0)
+    for n in (1, 2, 3, 4):
+        for k in range(0, max(0, len(boxes) - n + 1)):
+            text = " ".join(boxes[k:k + n])
+            share, missing = caption_seen(cue, text, lang)
+            # a run of three or four pieces counts only when it is mostly the caption (a split caption, perhaps
+            # with one small label inside), not a row of labels that happen to share some words with it
+            if n > 2 and (len(words_of(cue)) - len(missing)) < 0.7 * len(words_of(text)):
+                continue
+            if share > best[0]:
+                best = (share, missing, text, k, n)
+    return best
+
+
+def words_of(text):
+    from spoken import words
+    return words(text)
+
+
+def reading_order(got):
+    """OCR (box, text) pairs as texts in reading order: rows top to bottom (boxes whose middles sit within half a
+    line of each other share a row), left to right inside a row."""
+    return [t for t, _ in placed_lines(got)]
+
+
+def placed_lines(got):
+    """reading_order's texts, each with the middle height of its box on the frame ((text, y); y None when the box
+    could not be read)."""
+    try:
+        items = sorted(((sum(p[1] for p in b) / len(b), max(p[1] for p in b) - min(p[1] for p in b),
+                         min(p[0] for p in b), t) for b, t in got))
+    except (TypeError, ValueError, IndexError, ZeroDivisionError):
+        return [(t, None) for _, t in got]
+    rows = []
+    for yc, h, x, t in items:
+        if rows and abs(yc - rows[-1][0]) < max(4.0, 0.5 * max(h, rows[-1][1])):
+            rows[-1][2].append((x, t, yc))
+        else:
+            rows.append([yc, h, [(x, t, yc)]])
+    return [(t, yc) for _, _, row in rows for _, t, yc in sorted(row)]
+
+
+def _num(x):
+    try:
+        return float(x or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30.0, lang=None):
+    """One row per caption cue: {start, end, at, text, share, missing, read, ok}. A cue is read just before its end
+    (again a little earlier when a fade-out hides it there), when longer than 0.6 s in its middle too, and when longer
+    than CAPTION_SOON_CUE half a second after it starts: it must be on screen in each (cue_ok: shown, not what it
+    says). A read that finds no caption looks once more CAPTION_AGAIN away (look). Frames wider than `width` are scaled down
+    to it first (OCR at 1280 px skipped a plain caption in 6 of 50 frames of a 1080p film; at 1920 in none). A cue is
+    read no later than the film's last frame (a film may end a little before its timing does)."""
+    import shutil
+    import tempfile
+    import captions
+    legibility = os.path.join(os.path.dirname(os.path.abspath(__file__)), "legibility.py")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("legibility", legibility)
+    L = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L)
+    L.need("rapidocr_onnxruntime", "rapidocr-onnxruntime==1.2.3")
+    from rapidocr_onnxruntime import RapidOCR
+    eng = RapidOCR()
+    tmp = tempfile.mkdtemp(prefix="qa-captions-")
+    last = (duration - 1.0 / max(1.0, fps)) if duration else None
+
+    seen_frames, size = {}, [0, 0]   # the frame's height and width
+
+    def read(t, k):
+        """The OCR lines of the frame at t, top to bottom, with their heights ([] when no frame could be read)."""
+        if k in seen_frames:
+            return seen_frames[k]
+        f = os.path.join(tmp, f"c{k}.png")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0.0, t):.3f}", "-i", video, "-frames:v", "1",
+                        "-vf", f"scale='min({width},iw)':-2", f], check=False)
+        if not os.path.isfile(f):
+            seen_frames[k] = []
+            return []
+        with open(f, "rb") as fh:                                         # a PNG's height sits in its header
+            head = fh.read(24)
+        if not size[0] and head[12:16] == b"IHDR":
+            size[0], size[1] = int.from_bytes(head[20:24], "big"), int.from_bytes(head[16:20], "big")
+        res, _ = eng(f)
+        got = [(box, str(txt)) for box, txt, conf in (res or []) if float(conf) >= 0.5]
+        seen_frames[k] = placed_lines(got)
+        return seen_frames[k]
+
+    cued = list(captions.cues(tm, with_line=True))
+    cues = [c[:3] for c in cued]
+    # a question line's caption may be on its question card instead (the GSAP kit's K.question hides the bottom
+    # caption and shows the line's text on a card mid-frame): there it is read anywhere in the frame
+    asks = {k for k, c in enumerate(cued) if _num(c[3].get("think")) > 0}
+
+    def needed(j, i):
+        """Whether line i of cue j's frame is part of cue j's own caption there: a line the other cue says too ("onto
+        the stack" split off "Push 5 onto the stack" at a highlighted word) is; a title that stays put while the cue
+        has its own caption line ("Binary search" above "Binary search halves the range") is not."""
+        boxes = [x2 for x2, _ in seen_frames[j]]
+        _, _, _, at, n = best_caption_run(cues[j][2], boxes, lang)
+        return at <= i < at + n
+
+    def label(t, k, x, y):
+        """Whether the OCR line x at height y is also on screen, in the same place, at the next or the last cue: a
+        caption changes with its cue, a scene's title or label stays ("Binary search" across three cues). A line
+        the other cue reads as part of its own caption ("onto the stack" in "Push 3 onto the stack" and "Push 5 onto the
+        stack", split off at a highlighted word) is not taken for a label. A cue split from the same line is not
+        compared: kits that draw the line's whole caption for the whole line show the same text at both its cues."""
+        # (one word counts too when it is a word, not a lone number or letter: a "Done" tag that stays put)
+        ws = words_of(x)
+        if y is None or not ws or (len(ws) == 1 and not re.fullmatch(r"[^\W\d_]{3,}", ws[0])):
+            return False
+        tol = 0.03 * (size[0] or 720)
+        key = re.sub(r"\W+", " ", x).strip().lower()
+        for j in (k - 1, k + 1):
+            if 0 <= j < len(cues) and cues[j][2] != cues[k][2] and cued[j][3] is not cued[k][3] and j in seen_frames \
+                    and any(re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
+                            and not needed(j, i) for i, (x2, y2) in enumerate(seen_frames[j])):
+                return True
+        return False
+
+    def judge(drop):
+        """The rows; with drop, a scene's own labels (lines that stay put from cue to cue) are left out of each read."""
+        def best(text, t, k, n0):
+            got = read(t, k)
+            # only the caption band: every kit draws captions in the frame's lower part (the bottom 180 px wide, above
+            # the platform's buttons tall), so a diagram's own words higher up ("Binary search" shown for this cue
+            # only) cannot stand in for a caption that is not there
+            if size[0] and n0 not in asks:
+                top = CAPTION_BAND_TOP_TALL if size[0] > 1.2 * size[1] else CAPTION_BAND_TOP
+                got = [(x, y) for x, y in got if y is None or y >= top * size[0]]
+            if drop:
+                got = [(x, y) for x, y in got if not label(t, n0, x, y)]
+            boxes = [x for x, _ in got]
+            share, missing, seen, j, n = best_caption_run(text, boxes, lang)
+            return boxes, share, missing, seen, got[j:j + n]
+        rows, runs = [], []
+        for k, (a, b, text) in enumerate(cues):
+            def look(t, tag):
+                """(at, boxes, share, missing, seen, run) read at t, no later than the film's last frame; when OCR
+                finds no caption there, read once more CAPTION_AGAIN away and keep the better: later for the end reads
+                (still inside the cue), earlier for the mid and soon reads (no sooner than CAPTION_IN after the cue
+                starts), so a second look never lets a caption that turns up late pass."""
+                t = t if last is None else max(0.0, min(t, last))
+                r = (t, *best(text, t, f"{k}{tag}" if tag else k, k))   # (label() looks up the end read by k)
+                if not cue_ok(r[2]):
+                    t2 = min(t + CAPTION_AGAIN, b) if tag in ("", "e") else max(a + CAPTION_IN, t - CAPTION_AGAIN)
+                    t2 = t2 if last is None else max(0.0, min(t2, last))
+                    r2 = (t2, *best(text, t2, f"{k}{tag}+", k))
+                    r = r2 if r2[2] > r[2] else r
+                return r
+            got = look(max(a, b - CAPTION_LEAD), "")
+            if not cue_ok(got[2]) and b - a > 0.6:  # a fade at the end: look again before it starts
+                early = look(max(a, b - CAPTION_FADE), "e")
+                got = early if early[2] > got[2] else got
+            # and mid-cue, and soon after a long cue starts: a caption that turns up only near its end, or seconds
+            # into a long line, was not there while the voice said it (the kits fade one in within 0.22 s of the
+            # voice, and manim's chapter card holds the first line's back about 0.2 s: CAPTION_SOON allows both)
+            # (a short cue, 0.4 to 0.6 s, is read mid-cue too, but no sooner than CAPTION_IN after it starts: a
+            # caption there only for its last read was missing for most of its line)
+            for when, tag, longer in ((max((a + b) / 2, a + CAPTION_IN), "m", CAPTION_IN + CAPTION_LEAD),
+                                      (a + CAPTION_SOON, "s", CAPTION_SOON_CUE)):
+                if cue_ok(got[2]) and b - a > longer:
+                    other = look(when, tag)
+                    if not cue_ok(other[2]):
+                        got = other
+            at, boxes, share, missing, seen, run = got
+            runs.append(run)
+            rows.append({"start": round(a, 3), "end": round(b, 3), "at": round(at, 3), "text": text,
+                         "share": round(share, 2), "missing": missing,
+                         "read": (" | ".join(boxes) if boxes else "(no frame could be read here)")[:400],
+                         "ok": cue_ok(share)})
+        return rows, runs
+    try:
+        rows, runs = judge(False)
+        # a cue read off a scene's own label is read again without the labels: a title that stays on screen cannot
+        # stand in for a short cue that says the same words while no caption is drawn
+        if any(r["ok"] and any(label(None, k, x, y) for x, y in run) for k, (r, run) in enumerate(zip(rows, runs))):
+            again = judge(True)[0]
+            rows = [r2 if r["ok"] and any(label(None, k, x, y) for x, y in run) else r
+                    for k, (r, r2, run) in enumerate(zip(rows, again, runs))]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if qa_dir:
+        json.dump(rows, open(os.path.join(qa_dir, "captions-on-screen.json"), "w"), indent=1, ensure_ascii=False)
+    return rows
+
+
+def captions_off(root, source="source"):
+    """Why this film draws no captions, when it says so itself (motion-video's style.captions: false in the
+    project's source folder, `source` by default or as `vstate.py set source=..` names it), else None."""
+    try:
+        film = json.load(open(os.path.join(root, source or "source", "film.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    style = film.get("style") if isinstance(film, dict) else None
+    return f"{source or 'source'}/film.json sets style.captions to false" if isinstance(style, dict) and style.get("captions") is False else None
+
+
+# Kokoro languages whose letters RapidOCR's default model (Chinese and Latin letters) cannot read
+OCR_UNREAD = {"ja": "Japanese", "hi": "Hindi"}
+
+
+def film_lang(root):
+    """The language the film was voiced in (speechcheck.film_lang), None for English or when it cannot be read."""
+    try:
+        import speechcheck
+        return speechcheck.film_lang(root, json.load(open(os.path.join(root, "script.json"), encoding="utf-8")))
+    except (OSError, ValueError, AttributeError, ImportError):
+        return None
+
+
+def ocr_unread(root):
+    """The film language's name when its captions are in letters the OCR model cannot read, else None."""
+    return OCR_UNREAD.get(str(film_lang(root) or "").lower().split("-")[0])
+
+
+def unread_captions(st, unread):
+    """(ok, detail, level) for captions-on-screen when the OCR model cannot read the film's script (`unread`, e.g.
+    "Japanese"). The check is still owed: a film whose captions are all missing must not pass QA because OCR cannot
+    read them. It is a hard fail, to be waived with what was watched (--waive captions-on-screen="..."), unless a
+    limit of the environment (--kind captions, not --not-env, two tries) is recorded: then it is a warning."""
+    lim = [L for L in st.get("limits", []) if L.get("kind") == "captions" and L.get("env", True) is not False
+           and len(L.get("tried") or []) >= 2]
+    if lim:
+        return False, (f"not read: the OCR model reads Chinese and Latin letters, not {unread} (limit recorded: "
+                       f"{lim[-1].get('what')}); watch the captions against the voice yourself"), "warn"
+    return False, (f"not read: the OCR model reads Chinese and Latin letters, not {unread}. Watch every caption cue "
+                   "against the voice, then --waive captions-on-screen=\"<what you watched>\", or record why no OCR "
+                   "for this script can run here: vstate.py limit \"<what>\" --kind captions --tried \"...\" "
+                   "--tried \"...\""), "fail"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
@@ -236,6 +612,7 @@ def main():
     ap.add_argument("--waive", action="append", default=[], help='name="reason" (recorded in the report)')
     ap.add_argument("--skip-flicker", action="store_true", help="only for quick re-checks; the gate still wants a full run")
     ap.add_argument("--skip-moving-text", action="store_true", help="only for quick re-checks; the gate still wants a full run")
+    ap.add_argument("--skip-captions", action="store_true", help="only for quick re-checks; the gate still wants a full run")
     a = ap.parse_args()
     root = os.path.abspath(a.project)
     st = json.load(open(os.path.join(root, ".video-state.json")))
@@ -303,6 +680,27 @@ def main():
                                   for r in long_[:5]) if long_ else ""))
     else:
         check("moving-text", False, "skipped (--skip-moving-text): run the full check before the qa gate")
+        checks[-1]["skipped"] = True  # a check that never ran cannot be waived
+    off = captions_off(root, cfg.get("source", "source"))
+    unread = None if off else ocr_unread(root)
+    if off:
+        check("captions-on-screen", True, f"not applicable: {off} (no captions are drawn)")
+    elif unread:
+        ok, detail, level = unread_captions(st, unread)
+        check("captions-on-screen", ok, detail, level=level)
+    elif not a.skip_captions:
+        print("  .. captions-on-screen: reading each caption cue off the film", flush=True)
+        rows = captions_on_screen(video, tm, qa, duration=p["duration"], fps=p["fps"] or 30.0, lang=film_lang(root))
+        gone = [r for r in rows if not r["ok"]]
+        check("captions-on-screen", rows and not gone,
+              (f"{len(rows) - len(gone)}/{len(rows)} caption cues are on screen while they are due"
+               f" (>= {CAPTION_SHARE:.0%} of their words read in order; qa/captions-on-screen.json)" if rows else
+               "timing.json has no captions to show")
+              + ("; missing: " + "; ".join(f"{r['at']:.1f}s \"{r['text'][:40]}\" ({r['share']:.0%})" for r in gone[:6])
+                 + ". A film that rightly shows no captions: --waive captions-on-screen=\"<why>\""
+                 if gone else ""))
+    else:
+        check("captions-on-screen", False, "skipped (--skip-captions): run the full check before the qa gate")
         checks[-1]["skipped"] = True  # a check that never ran cannot be waived
     ce = chapter_entry(video, tm)
     late = [c for c in ce if c[2] < 0.6]

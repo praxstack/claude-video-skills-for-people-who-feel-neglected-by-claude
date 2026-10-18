@@ -8,17 +8,17 @@
   "fps": 30, "width": 1080, "height": 1920
  },
  "lines": [
-  {"id": "h1", "chapter": 0, "scene": "title", "cap": "Cheapest flight from 0 to 3, at most one stop.", "say": "Cheapest flight from city zero to city three, with at most one stop."},
-  {"id": "g1", "chapter": 0, "scene": "map", "cap": "4 cities. Each arrow is a flight with its price.", "say": "Four cities. Each arrow is a flight, with its price."},
-  {"id": "g2", "chapter": 0, "scene": "map", "cap": "k = 1: at most one city in between.", "say": "k is one. So at most one city in between."},
-  {"id": "q1", "chapter": 1, "scene": "ask", "cap": "What is the cheapest price from 0 to 3?", "say": "What is the cheapest price from zero to three? Pick one.", "think": 3.0},
-  {"id": "r1", "chapter": 2, "scene": "ask", "cap": "0 → 1 → 2 → 3 costs 400…", "say": "Zero, one, two, three costs four hundred."},
-  {"id": "r2", "chapter": 2, "scene": "ask", "cap": "…but cities 1 and 2 are two stops. Not allowed.", "say": "But cities one and two are two stops. Not allowed."},
-  {"id": "r3", "chapter": 2, "scene": "ask", "cap": "0 → 1 → 3: one stop, 700.", "say": "Zero, one, three. One stop, seven hundred."},
-  {"id": "r4", "chapter": 2, "scene": "ask", "cap": "The answer is 700.", "say": "The answer is seven hundred."},
-  {"id": "w1", "chapter": 3, "scene": "rounds", "cap": "k stops = k + 1 flights.", "say": "k stops means k plus one flights."},
-  {"id": "w2", "chapter": 3, "scene": "rounds", "cap": "Relax every flight k + 1 times, reading last round's prices.", "say": "So relax every flight k plus one times, reading last round's prices."},
-  {"id": "w3", "chapter": 3, "scene": "rounds", "cap": "Round 1 reaches city 1 for 100. Round 2 reaches city 3 for 700.", "say": "Round one reaches city one for one hundred. Round two reaches city three for seven hundred."},
-  {"id": "e1", "chapter": 3, "scene": "end", "cap": "Bellman-Ford, k + 1 rounds: O(k·E) time. Tomorrow: a new one.", "say": "Bellman Ford, k plus one rounds. A new question tomorrow."}
+  {"id": "h1", "chapter": 0, "scene": "title", "cap": "Cheapest flight from 0 to 3, at most one stop.", "say": "Cheapest flight from city zero to city three, with at most one stop.", "show": "the title card writes in, 'one stop' marked in the accent colour"},
+  {"id": "g1", "chapter": 0, "scene": "map", "cap": "4 cities. Each arrow is a flight with its price.", "say": "Four cities. Each arrow is a flight, with its price.", "show": "the four-city map draws in, each priced arrow appearing as chips list 4 cities and 5 flights"},
+  {"id": "g2", "chapter": 0, "scene": "map", "cap": "k = 1: at most one city in between.", "say": "k is one. So at most one city in between.", "show": "the rule 'k = 1, so at most one city in between' writes in beside the map"},
+  {"id": "q1", "chapter": 1, "scene": "ask", "cap": "What is the cheapest price from 0 to 3?", "say": "What is the cheapest price from zero to three? Pick one.", "show": "four answer options pop in under the map and a countdown runs while the viewer thinks", "think": 3.0},
+  {"id": "r1", "chapter": 2, "scene": "ask", "cap": "0 → 1 → 2 → 3 costs 400…", "say": "Zero, one, two, three costs four hundred.", "show": "the route 0 to 1 to 2 to 3 flies in red and the 400 option is picked as the cheapest"},
+  {"id": "r2", "chapter": 2, "scene": "ask", "cap": "…but cities 1 and 2 are two stops. Not allowed.", "say": "But cities one and two are two stops. Not allowed.", "show": "cities 1 and 2 light up red as two stops and the route gets a cross"},
+  {"id": "r3", "chapter": 2, "scene": "ask", "cap": "0 → 1 → 3: one stop, 700.", "say": "Zero, one, three. One stop, seven hundred.", "show": "the route 0 to 1 to 3 flies in green and gets a tick"},
+  {"id": "r4", "chapter": 2, "scene": "ask", "cap": "The answer is 700.", "say": "The answer is seven hundred.", "show": "the 700 option is revealed as the answer"},
+  {"id": "w1", "chapter": 3, "scene": "rounds", "cap": "k stops = k + 1 flights.", "say": "k stops means k plus one flights.", "show": "'k stops = k + 1 flights' writes in above an empty price row 0, ∞, ∞, ∞"},
+  {"id": "w2", "chapter": 3, "scene": "rounds", "cap": "Relax every flight k + 1 times, reading last round's prices.", "say": "So relax every flight k plus one times, reading last round's prices.", "show": "chips for 'k + 1 rounds' and 'read last round's prices' pop in one after the other"},
+  {"id": "w3", "chapter": 3, "scene": "rounds", "cap": "Round 1 reaches city 1 for 100. Round 2 reaches city 3 for 700.", "say": "Round one reaches city one for one hundred. Round two reaches city three for seven hundred.", "show": "the price row fills: 100 lands in city 1, then 200 and 700, the 700 cell turning green"},
+  {"id": "e1", "chapter": 3, "scene": "end", "cap": "Bellman-Ford, k + 1 rounds. A new question tomorrow.", "say": "Bellman Ford, k plus one rounds. A new question tomorrow.", "show": "the end card writes the takeaway and the handle, and the call to action pops in"}
  ]
 }

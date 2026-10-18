@@ -38,10 +38,45 @@
   K.chapter = (n) => T.chapters.find((c) => c.n === n);
   K.lineAt = (t) => T.lines.find((l) => t >= l.start && t < l.end) || T.lines[T.lines.length - 1];
 
-  /** Time at which `phrase` is spoken inside a line, estimated from its position in `say` (within ~0.3 s). */
+  // a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
+  const fromSay = (l, q, n, end = false, whole = false) => {
+    // (a whole number or word first: "5" is not the 5 inside "1.5"; with `end`, where the phrase ends in the voice)
+    const say = String(l.say || '').toLowerCase(), w = (c) => /[a-z0-9]/.test(c || '');
+    let j = -1;
+    for (let k = say.indexOf(q); k >= 0 && j < 0; k = say.indexOf(q, k + 1))
+      if (!(w(q[0]) && (w(say[k - 1]) || say[k - 1] === '.')) && !(w(q[q.length - 1]) && w(say[k + q.length]))) j = k;
+    if (j < 0 && !whole) j = say.indexOf(q);   // (with `whole`, a whole match only)
+    if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+    if (end) { const e = j + q.length; for (const [x, y] of l.sayMap) if (x >= e) return Math.max(0, y - (x - e)); return n; }
+    let a = 0, b = 0;
+    for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
+    return Math.min(Math.max(0, n - 1), b + (j - a));
+  };
+  // where the voice says `q` (s: the voiced text, in lower case): at the place `say` has it, through sayMap ("five"
+  // in "5 then five" is the second one), else the first place the voice has it ("zero point five"); a whole word or
+  // number first ("5" is not the 5 in "15")
+  const voicedAt = (l, q, s) => {
+    if (!q) return 0;
+    const m = fromSay(l, q, s.length, false, true), w = (c) => /[a-z0-9]/.test(c || '');
+    const whole = (k) => !(w(q[0]) && (w(s[k - 1]) || (s[k - 1] === '.' && /\d/.test(s[k - 2] || ''))))
+      && !(w(q[q.length - 1]) && w(s[k + q.length]));
+    let best = -1, first = -1;
+    for (let k = s.indexOf(q); k >= 0; k = s.indexOf(q, k + 1)) {
+      if (first < 0) first = k;
+      if (!whole(k)) continue;
+      if (m < 0) return k;
+      if (best < 0 || Math.abs(k - m) < Math.abs(best - m)) best = k;
+    }
+    // (a part of a word in `say` too, as "1.5" in "1.5s", only when the voice has the phrase nowhere whole:
+    // "point" in "Endpoint returns 0.5" is the voiced "zero point five")
+    if (m < 0) { const p = fromSay(l, q, s.length); return p >= 0 ? p : first; }
+    return best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
+  };
+  /** Time at which `phrase` is spoken inside a line, estimated from its position in the voiced text, `spoken` or else `say` (within ~0.3 s). */
   K.cue = (line, phrase, offset = 0) => {
-    const say = line.say.toLowerCase(), i = say.indexOf(String(phrase).toLowerCase());
-    if (i < 0) throw new Error(`KIT.cue: "${phrase}" is not in the say of ${line.id}: "${line.say}"`);
+    const say = String(line.spoken || line.say).toLowerCase(), q = String(phrase).toLowerCase();  // as voiced
+    const i = voicedAt(line, q, say);   // as in `say` ("0.5") or as voiced
+    if (i < 0) throw new Error(`KIT.cue: "${phrase}" is not in the say of ${line.id} as voiced: "${line.spoken || line.say}"`);
     return +(line.voiceAt + (line.voiceDur * i) / say.length + offset).toFixed(3);
   };
   /** Time at fraction f (0..1) of a line's spoken part. */
