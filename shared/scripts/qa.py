@@ -309,6 +309,7 @@ def caption_seen(cue, seen):
     # OCR drops the apostrophe ("dont", "isn t"): read it back so "don't" in the cue ("do not") is still found
     seen = re.sub(r"\b(do|does|did|is|are|was|were|has|have|had|could|would|should|must|need|ca|wo)n\s?t\b", r"\1n't",
                   str(seen), flags=re.I)
+    seen = re.sub(r"(?<![\w.])0(?=[a-z]{2,}\b)|(?<=[a-z])0(?=[a-z])", "o", seen)  # "0ne", "n0de": an O read as 0
     from spoken import NUMBER_WORDS, ONE_NOT_AFTER, ONE_NOT_BEFORE, ORDINAL_VALUE, SCALE_VALUE, UNIT_VALUE, words
     # a number the cue spells out ("eight hundred") must be read as that number: "eighteen hundred" is not it, though
     # an OCR slip ("seyen") still is. "one" counts as a number only next to another number ("one hundred", "one 1"),

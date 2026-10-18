@@ -445,6 +445,10 @@ INC_WORDS = {"increase", "increases", "increased", "increasing"}
 DEC_WORDS = {"decrease", "decreases", "decreased", "decreasing"}
 MORE_IDIOM = {"once", "one", "any", "learn", "read", "see"}  # "once more", "one more time", "learn more"
 NO_THAN = {"below", "under", "beneath", "above"}  # "x is below 5"; "is less" needs its "than" ("is less expensive")
+# "at this point two things happen" is not 0.2; "use .5" (point five) is
+POINT_NOUN = {"this", "that", "some", "any", "each", "every", "the", "a", "an", "which", "what", "key", "main", "no",
+              "one", "starting", "turning", "end", "data", "my", "our", "your", "its", "their", "his", "her", "single",
+              "fixed", "floating", "boiling", "high", "low", "mid", "focal", "check", "vantage", "sticking", "pain"}
 # a number after one of these is a label, not an operand: "Plan 2 is less expensive", "Layer 3 is under layer 4"
 LABEL_BEFORE = {"plan", "model", "step", "layer", "day", "version", "option", "round", "level", "phase", "part", "chapter",
                 "case", "test", "stage", "week", "month", "year", "page", "figure", "table", "lesson", "unit", "module",
@@ -660,7 +664,7 @@ def numbers(text, lang=None):
             run.append(DIGIT[ORDINAL_VALUE[tok]])                            # twenty-first
             close()
             continue
-        numeric = (tok[0].isdigit() or tok in UNIT_VALUE or tok in SCALE_VALUE or (tok == "point" and (run or unit(nxt)))
+        numeric = (tok[0].isdigit() or tok in UNIT_VALUE or tok in SCALE_VALUE or (tok == "point" and (run or (unit(nxt) and prev not in POINT_NOUN)))
                    or (tok == "a" and nxt in SCALE_VALUE))
         if numeric:
             if run and unit(tok) and unit(run[-1]) and "point" not in run and "oh" not in run[-1:]:
