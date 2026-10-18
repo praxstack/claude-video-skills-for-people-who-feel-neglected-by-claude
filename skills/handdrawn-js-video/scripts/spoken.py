@@ -599,6 +599,12 @@ ORDINAL_VALUE = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "
 SUFFIX_VALUE = {"k": 1000, "m": 10 ** 6, "b": 10 ** 9, "bn": 10 ** 9}  # 10k, 1M, 7B (or 5m, 4K: both readings kept)
 
 
+# after "a second" these make it a length of time ("wait a second after each retry"); a noun makes it an ordinal
+# ("a second node")
+A_SECOND_BEFORE = {"after", "before", "later", "ago", "or", "and", "then", "to", "for", "while", "until", "longer",
+                   "more", "between", "each", "per", "so", "but", "of", "delay", "pause", "passes", "goes"}
+
+
 def exact(tok):
     """A number token's value: an int when it is whole, so large ids and limits compare exactly."""
     return int(tok) if tok.isdigit() else float(tok)
@@ -700,7 +706,9 @@ def numbers(text, lang=None):
             run.append("one" if tok == "a" else tok)
             continue
         close()
-        if tok in ORDINAL_VALUE and not (tok == "second" and prev and (prev[0].isdigit() or prev in UNIT_VALUE)):
+        if tok == "second" and prev == "a" and (not nxt or not nxt[0].isalnum() or nxt in A_SECOND_BEFORE):
+            out.append({1})                                                  # "wait a second, then": one second
+        elif tok in ORDINAL_VALUE and not (tok == "second" and prev and (prev[0].isdigit() or prev in UNIT_VALUE)):
             out.append({ORDINAL_VALUE[tok]})
     close()
     return out
