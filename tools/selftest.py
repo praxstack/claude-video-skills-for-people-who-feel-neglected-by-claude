@@ -1995,6 +1995,12 @@ def test_teaching_gates(tmp):
                  if "garble" in m])
     check("write 'b factorial'" in msg29.replace("\\'", "'") and "l0:" in msg29 and not any(f"l{i}:" in msg29 for i in range(1, 5)),
           "a lone small letter with '!' that may be a shout fails the gate; n! in a sum or before more words passes", msg29)
+    msg30 = str([m for st, m, _ in script([line(0, "Whatever you do, don't!"), line(1, "You can\u2019t!"),
+                                           line(2, "Okay, so is it v.pop()?"), line(3, "The total is n!"), line(4, "Answer: n!"),
+                                           line(5, "Latency: 100 ms − 20 ms = 80 ms.")]).items if "garble" in m])
+    check(not any(f"l{i}:" in msg30 for i in range(6)),
+          "the gate passes don't!, a question after two openers, n! after 'is' or a colon, and units on both sides of a minus",
+          msg30)
     msg14 = str([m for st, m, _ in script([line(0, "It costs CN¥500 now."), line(1, "It costs 50¢ now."), line(2, "It costs ₹ 500 now."),
                                            line(3, "It costs ¥3.50 now."), line(4, "It costs ¥500 now.")]).items if "garble" in m])
     check(all(f"l{i}:" in msg13 for i in range(4)) and not any(f"l{i}:" in msg13 for i in range(4, 8))
@@ -2313,6 +2319,55 @@ def test_round30(tmp):
           "∪ is said union and ∩ intersect", sp.spoken("A ∩ B"))
     check("intersection" in sp.opposite_words("union") and sc.compare("the union of a and b", "the intersection of a and b")[1],
           "the speech check fails union heard as intersection")
+    # a field report (55 Kokoro clips of a C film): whisper joins spelled letters and hex digits, writes gcc's O as a
+    # zero, and spells main as Maine; none is a slip. A wrong digit still is
+    for say, heard in (("The linker is called L D.", "The linker is called LD."), ("We debug it with G D B.", "We debug it with GDB."),
+                       ("The register E D I holds it.", "The register EDI holds it."), ("It lives in lib C.", "It lives in libc."),
+                       ("This is x 86 64 code.", "This is x8664 code."), ("The address is 0 x 1 1 4 9.", "The address is 0x1149."),
+                       ("Compile with O zero.", "Compile with 0-0."), ("Compile with O 2.", "Compile with 0-2."),
+                       ("Main starts here.", "Maine starts here.")):
+        w, n, _ = sc.compare(sp.spoken(say), heard)
+        check(w == 0 and not n, f"{say!r} heard as {heard!r} passes", f"{w} {n}")
+    for say, heard in (("The address is 0 x 1 1 4 9.", "The address is 0x1148."), ("Compile with O 2.", "Compile with 0-3."),
+                       ("Main starts here.", "Man starts here.")):
+        w, n, _ = sc.compare(sp.spoken(say), heard)
+        check(w > 0, f"{say!r} heard as {heard!r} is still a slip", f"{w} {n}")
+    check(sc.compare(sp.spoken("The address is 0 x 1 1 4 9."), "The address is 0x1148.")[1], "a wrong hex digit is a number error")
+    # round 30 (cold review of round 29): each line below agrees with its voice, or says the opposite
+    for cap, say in (("Learning rate 3e-4", "Learning rate three e minus four."), ("eps = 1e-8", "epsilon is one e minus eight"),
+                     ("[[1, 0], [0, −1]]", "one zero, zero minus one"), ("10 − 3 = 7", "ten minus three is seven"),
+                     ("Insert 5, then remove it.", "Insert five and later remove it."), ("Add 3, then pop it", "Add three and later pop it"),
+                     ("Keep going unless it converges.", "Keep going until it converges."),
+                     ("Recurse unless n = 0.", "Recurse until n is zero."), ("Skip it unless it changed", "Only process it if it changed"),
+                     ("Scale by 1 + α", "Scale by alpha plus one."), ("Total = 10 + bonus", "the bonus plus ten"),
+                     ("i = 2 + j", "j plus two"), ("Ages 18+", "Ages eighteen and up"), ("Retry on failure", "Retry until it succeeds")):
+        check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
+    for cap, say in (("Ping: 5 ms. Timeout: 5 s.", "Ping: five seconds. Timeout: five milliseconds."),
+                     ("Warmup: 5 min, run: 5 s", "Warmup five seconds, run five minutes"),
+                     ("Timeout (5 s), ping (5 ms)", "Ping five seconds, timeout five milliseconds"),
+                     ("Keep going unless it converges.", "Keep going until it does not converge."),
+                     ("Ages 18+, welcome", "Ages eighteen, welcome"), ("3+ years of experience", "three years of experience"),
+                     ("Process every node", "Process some of the nodes"), ("Retry on failure", "Retry on success"),
+                     ("x = 5 - 3", "x is five minus four")):
+        check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
+    check(sp.numbers("one e minus three") == [{1}, {-3}] and sp.numbers("ten minus three") == [{10}, {3, -3}],
+          "an exponent's minus is a sign; a minus after a number is either", str(sp.numbers("ten minus three")))
+    for say, heard in (("Run 3 epochs and after that evaluate.", "Run 3 epochs, after that evaluate."),
+                       ("Sort the 10 items and later merge them.", "Sort the 10 items, later merge them."),
+                       ("Ninety and above pass.", "Ninety and up pass."), ("Vale tres coma cinco.", "Vale 3,5.")):
+        w, n, _ = sc.compare(sp.spoken(say), heard, "es" if say.startswith("Vale") else None)
+        check(not n and w < 0.25, f"{say!r} heard as {heard!r} passes", f"{w} {n}")
+    for say, heard, lang in (("Ages 18 and over.", "Ages 18 over.", None), ("Ninety and above pass.", "Ninety and below pass.", None),
+                             ("Tres coma cinco.", "35.", "es"), ("The min is 3.", "The minute is 3.", None)):
+        check(bool(sc.compare(sp.spoken(say, lang), heard, lang)[1]), f"{say!r} heard as {heard!r} is a number error")
+    for x, want in (("Total: 10 s - 3 s = 7 s.", "10 seconds minus 3 seconds equals 7 seconds"),
+                    ("Latency: 100 ms − 20 ms = 80 ms.", "100 milliseconds minus 20 milliseconds equals 80 milliseconds"),
+                    ("The tree has 2 h - 1 nodes.", "2 h minus 1"), ("A 5 s timeout", "A 5 second timeout"),
+                    ("A 6 ft wall", "A 6 foot wall"), ("the 5 min. mark", "5 minutes mark"), ("Keep the 3 min values", "3 min values"),
+                    ("The total is n!", "n factorial"), ("Answer: n!", "n factorial"), ("It grows like n!", "n factorial")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    check(not q.case_changes("x is sorted", "X IS SORTED") and q.case_changes("Runs in O(n) time", "Runs in O(N) time"),
+          "a short caption drawn all in capitals is the style; O(N) beside lower case is still a case change")
 
 
 def test_round29(tmp):

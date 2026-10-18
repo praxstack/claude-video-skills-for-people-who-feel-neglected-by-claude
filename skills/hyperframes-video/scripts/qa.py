@@ -588,7 +588,8 @@ def case_changes(cue, seen):
                 out.append(f"{x}->{y}")
     # a caption drawn in capitals ("THE PATH IS VALID" for "The path is valid") is the style, not a case change:
     # every plain word of the cue came out turned, so case says nothing here
-    if len(prose) >= 2 and all(prose):
+    # (a short one with one plain word, "X IS SORTED" for "x is sorted", when nothing on screen is lower case)
+    if (len(prose) >= 2 or (prose and not re.search(r"[a-z]", str(seen)))) and all(prose):
         return []
     return out
 

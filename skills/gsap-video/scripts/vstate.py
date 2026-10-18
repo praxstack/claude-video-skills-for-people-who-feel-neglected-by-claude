@@ -517,7 +517,7 @@ def gate_script(pr):
                 chars.append("'+x' (write 'x as a number', or 'plus x')")
             if re.search(r"(?:^|[(\[{,=])\s*\.\.\.[A-Za-z_][\w.]*(?:\(\))?\s*[)\]},]", sp_):  # fn(...args), [...a, b], {...obj}: a spread
                 chars.append("'...args' (write 'every item of args', or 'spread args')")
-            if re.search(r"(?<![\w!])[a-z]!(?![=\w])", sp_):  # "Choose option b!": a shout here, or a factorial
+            if re.search(r"(?<![\w!'\u2019])[a-z]!(?![=\w])", sp_):  # "Choose option b!": a shout here, or a factorial
                 chars.append("'b!' (write 'b factorial', or the name in capitals: 'option B!')")
             if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
                 chars.append("'3!' (write '3 factorial', or end the sentence)")
@@ -540,7 +540,7 @@ def gate_script(pr):
             # ("Why not just call nums.sort()?", "Is it list.index(x)?")
             end_q = re.search(r"(?:^|[.!?]\s+)((?:[^.!?]|\.(?=\S))*?)(?:::|\.)\w+\([^()]*\)\?\s*$", sp_)
             if re.search(r"[)\]]\?(?=[.;,)\]])|\w\?;|\w\(\)\?\s+[a-z]|(?:::|\.)\w+\([^()]*\)\?(?=\s+[a-z])", sp_) or (
-                    end_q and not re.match(r"\s*(?:(?:so|but|and|or|then|now|okay|ok|well)\b,?\s*)?"  # "So why not ...?"
+                    end_q and not re.match(r"\s*(?:(?:so|but|and|or|then|now|okay|ok|well)\b,?\s*)*"  # "So why not ...?"
                                            r"(?:what|why|how|is|are|was|were|does|do|did|can|could|should|would|will|"
                                            r"which|who|where|when|have|has|shall|may|might|"
                                            r"(?:is|are|was|were|does|do|did|can|could|should|would|will|have|has)n['\u2019]?t|"

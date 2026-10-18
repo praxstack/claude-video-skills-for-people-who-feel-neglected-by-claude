@@ -26,7 +26,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402
-from spoken import ARTICLE, DECIMAL_WORD, NOT_IN_TEXT, UNIT_OF, english, opposite_words, spoken, tokens  # noqa: E402
+from spoken import AND_DOWN, AND_UP, ARTICLE, DECIMAL_WORD, NOT_IN_TEXT, UNIT_OF, english, opposite_words, spoken, tokens  # noqa: E402
 
 # number words in es/fr/it/pt that are also everyday words: dropping one is not a lost number
 SOFT_WORDS = {"un", "une", "una", "uno", "um", "uma", "sei", "neuf"}
@@ -77,13 +77,43 @@ def sha_file(path):
     return h.hexdigest()[:16]
 
 
+# words whisper spells another way for the same sound (one key per sound)
+SAME_SOUND = {"main": "main", "maine": "main", "mane": "main"}
+
+
+def unglue(expected, heard):
+    """The heard text with each run whisper wrote together split where the line says it as separate words: "LD" for
+    "L D", "GDB" for "G D B", "libc" for "lib C", "x8664" for "x 86 64", "0x1149" for "0 x 1 1 4 9". Only a run
+    that is exactly two or more of the line's words in a row is split, so nothing but the spacing changes."""
+    ews = re.findall(r"[^\W_]+", expected.lower())
+
+    def split(m):
+        low = m.group().lower()
+        for i in range(len(ews)):
+            acc = ""
+            for j in range(i, len(ews)):
+                acc += ews[j]
+                if not low.startswith(acc):
+                    break
+                if acc == low and j > i:
+                    return " ".join(ews[i:j + 1])
+        return m.group()
+    return re.sub(r"[^\W_]{2,}", split, heard)
+
+
 def compare(expected, heard, lang=None):
     """Word-level diff of two texts in comparison form. Returns (wer, number_errors, diff) where diff lists the
-    differing spans as 'said X, heard Y'. A span is a number error when a number, sign or comparison word sits in it
-    on either side (spoken.tokens marks them; "to" heard as "wanna" is not one, "zero point five" as "zero five" is)."""
+    differing spans that count as 'said X, heard Y' (not one written two ways, such as "set up" and "setup"). A span
+    is a number error when a number, sign or comparison word sits in it on either side (spoken.tokens marks them;
+    "to" heard as "wanna" is not one, "zero point five" as "zero five" is)."""
     code = str(lang).lower().split("-")[0]
+    expected, heard = str(expected), str(heard)
     if code == "ja":  # whisper writes ない as 無い now and then: the same word
-        expected, heard = (re.sub(r"無(?=[いく])", "な", str(s)) for s in (expected, heard))
+        expected, heard = (re.sub(r"無(?=[いく])", "な", s) for s in (expected, heard))
+    heard = unglue(expected, heard)
+    # "O 2" (gcc's -O2, said "oh two"): base.en writes the letter as a zero, "0-2" or "0-0"
+    if re.search(r"(?<![\w.])O\s+(?:zero|\d)\b", expected):
+        heard = re.sub(r"(?<![\w.])0-?(?=\d\b)", "O ", heard)
     ta, tb = tokens(expected, lang, chars=True), tokens(heard, lang, chars=True)
     a, b = [w for w, _ in ta], [w for w, _ in tb]
     sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
@@ -91,9 +121,7 @@ def compare(expected, heard, lang=None):
     for op, i1, i2, j1, j2 in sm.get_opcodes():
         if op == "equal":
             continue
-        errs += max(i2 - i1, j2 - j1)
         want, got = " ".join(a[i1:i2]), " ".join(b[j1:j2])
-        diff.append(f"said '{want}', heard '{got}'")
         # a small number word in another language ("tres", "sei") is a number when both sides hold one: "sei"
         # (you are) heard as "sai" is a word slip, "tres" heard as "dos" a number error
         hard = any(n is True for _, n in ta[i1:i2] + tb[j1:j2])
@@ -108,20 +136,37 @@ def compare(expected, heard, lang=None):
         opp = any(y in opposite_words(x) for x in a[i1:i2] for y in b[j1:j2]) if english(lang) else False
         # the same letters with a space more or less ("set up" heard as "setup", "unlock" as "un lock") are one word
         # written two ways
-        if want.replace(" ", "") == got.replace(" ", ""):
+        if want.replace(" ", "") == got.replace(" ", "") or (want in SAME_SOUND and SAME_SOUND[want] == SAME_SOUND.get(got)):
             continue
         # and one unit said two ways: "6 ft" heard "6 feet", "5 kg" as "5 kilos", "3 hours" as "3 hour" ("5 seconds"
         # heard as "5 minutes" is still an error)
+        # (spoken() says a short unit after a number in full, so a "min" left in the line is a minimum: "The min
+        # is 3" heard "The minute is 3" is a slip)
         unit = lambda ws: [UNIT_OF[w][1] if w in UNIT_OF else w for w in ws]  # noqa: E731
-        if any(w in UNIT_OF for w in a[i1:i2] + b[j1:j2]) and unit(a[i1:i2]) == unit(b[j1:j2]):
+        if any(w in UNIT_OF for w in a[i1:i2] + b[j1:j2]) and unit(a[i1:i2]) == unit(b[j1:j2]) \
+                and not {"min", "mins"} & set(a[i1:i2]):
+            continue
+        # a bound said one way and heard another the same way round: "ninety and above" heard "ninety and up"
+        if len(a[i1:i2]) == len(b[j1:j2]) == 1 and a[i1] != b[j1] and any(
+                a[i1] in d and b[j1] in d for d in (AND_UP, AND_DOWN)):
             continue
         # a decimal said in words and written by whisper in digits: "tres coma ciento cuarenta y uno" heard "3,141"
         # (which whisper's mark makes 3141 here), "cero coma cero cero uno" heard "0,001"
         if not english(lang):
             dec = DECIMAL_WORD.get(str(lang).lower().split("-")[0], set())
             digits = lambda ws: "".join("1" if w in ARTICLE else w for w in ws if w not in dec)  # noqa: E731
-            if (dec & set(a[i1:i2] + b[j1:j2])) and digits(a[i1:i2]).isdigit() and digits(a[i1:i2]) == digits(b[j1:j2]):
+            # (only a fraction of three digits, or six: whisper's mark there reads as thousands and is lost; "tres
+            # coma cinco" heard "35" is another number)
+            frac = lambda ws: digits(ws[next((k for k, w in enumerate(ws) if w in dec), len(ws)) + 1:])  # noqa: E731
+            if (dec & set(a[i1:i2] + b[j1:j2])) and digits(a[i1:i2]).isdigit() and digits(a[i1:i2]) == digits(b[j1:j2]) \
+                    and len(frac(a[i1:i2])) % 3 == 0 and frac(a[i1:i2]):
                 continue
+            # and "tres coma cinco" heard "3,5": the mark between the digits is the decimal word
+            if op == "delete" and set(a[i1:i2]) <= dec and 0 < i1 and i2 < len(a) and a[i1 - 1][:1].isdigit() \
+                    and a[i2][:1].isdigit():
+                continue
+        errs += max(i2 - i1, j2 - j1)
+        diff.append(f"said '{want}', heard '{got}'")
         if hard or soft or opp:
             nums.append(f"'{want}' heard as '{got}'")
     # a 'not' inside a word with no spaces round it (Japanese ない, ません) is lost or gained however the
