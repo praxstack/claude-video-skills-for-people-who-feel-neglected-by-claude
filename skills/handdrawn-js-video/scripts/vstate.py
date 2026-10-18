@@ -118,8 +118,11 @@ FOREIGN_CLICKS = {
           r"arrastre|desliza|deslice|selecciona|seleccione|usa|use|mueve|mueva)\s+(?:en\s+|sobre\s+)?(?:el|la|este|esta|"
           r"ese|esa)\s+(?:control\s+deslizante|deslizador|slider|bot[oó]n|enlace|icono|casilla|men[uú])\b|"
           r"\b(?:pulsa|pulse|toca|toque|haz\s+clic)\s+aqu[ií]\b",
-    "fr": r"\b(?:cliquez|appuyez|touchez|glissez|faites\s+glisser|s[ée]lectionnez|d[ée]placez)\b|"
-          r"\b(?:clique|appuie|touche|fais\s+glisser|utilise|utilisez|bouge|bougez)\s+(?:sur\s+)?(?:le|la|ce|cette)\s+"
+    # (a click needs "sur" or "ici" after it, any other verb a control: "Sélectionnez les données" and "Déplacez le
+    # pivot" are the lesson's own steps, "Appuyez-vous sur cette idée" is "rely on")
+    "fr": r"\b(?:cliquez|appuyez|touchez)\s+(?:sur|ici)\b|"
+          r"\b(?:cliquez|appuyez|touchez|glissez|faites\s+glisser|s[ée]lectionnez|d[ée]placez|clique|appuie|touche|"
+          r"fais\s+glisser|utilise|utilisez|bouge|bougez)\s+(?:sur\s+)?(?:le|la|ce|cette|l['’])\s*"
           r"(?:curseur|bouton|lien|ic[oô]ne|case|menu|slider)\b",
     "it": r"\b(?:fai|fate)\s+clic\b|\b(?:cliccate|premete|toccate|trascinate|selezionate)\b|"
           r"\b(?:clicca|premi|tocca|trascina|seleziona|usa|sposta)\s+(?:su\s+)?(?:il|lo|la|questo|questa)\s+"
@@ -134,13 +137,23 @@ FOREIGN_CLICKS = {
 }
 
 
+FOREIGN_SUBJECT = re.compile(r"\b(?:usuari[oa]s?|lector(?:es)?|cliente?s?|jugador(?:es)?|utilisat(?:eur|rice)s?|usagers?|"
+                             r"lecteurs?|joueurs?|usu[aá]ri[oa]s?|utilizador(?:es)?|jogador(?:es)?|utent[ei]|giocator[ei]|"
+                             r"él|ella|elle|ele|ela|lui|lei)\b|用户|用戶|使用者|玩家|客户|顾客|当|當|ユーザー|利用者", re.I)
+
+
 def viewer_clicks(text, lang=None):
     """The phrase in `text` that asks the viewer to interact (click, drag, use the slider ...), or None. A film in
     another language is read for that language's phrases too."""
     m = VIEWER_CLICKS.search(str(text or "")) or NAMED_BUTTON.search(str(text or ""))
     code = str(lang or "").lower().split("-")[0]
     if not m and code in FOREIGN_CLICKS:
-        m = re.search(FOREIGN_CLICKS[code], str(text or ""), re.I)
+        # (a click someone else makes is described, not asked: "Cuando el usuario pulsa el botón", "当用户点击按钮时")
+        for c in re.finditer(FOREIGN_CLICKS[code], str(text or ""), re.I):
+            clause = re.split(r"[.!?;:,，。；：！？]", str(text)[:c.start()])[-1]
+            if not FOREIGN_SUBJECT.search(clause):
+                m = c
+                break
     return m.group(0).strip(" \n\"“(.!?;:,") if m else None
 
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))  # hints print runnable paths
@@ -341,7 +354,10 @@ def gate_brief(pr):
                 # LIFO.", "`Stacks` push"), not after an abbreviation (vs., e.g., i.e., Dr., 9 a.m.)
                 flat = re.sub(r"\b(?:vs|e\.g|i\.e|etc|cf|Dr|Mr|Ms|Mrs|St|approx|no|a\.m|p\.m|et al|fig|eq)\.", "_",
                               " ".join(body.split()), flags=re.I)
-                flat = re.sub(r"\b(?:[A-Za-z]\.){2,}", "_", flat)            # "U.S.", "e.g." written any way
+                # ("U.S.", "e.g." written any way; before a capital it may end the sentence too: "made in the U.S.
+                # Then it ships")
+                flat = re.sub(r"\b(?:[A-Za-z]\.){2,}(?=\s+[A-Z])", "_.", flat)
+                flat = re.sub(r"\b(?:[A-Za-z]\.){2,}", "_", flat)
                 # (and the short forms of units and titles: "3.5 pct. in a year"; an ellipsis before a small letter
                 # goes on: "Wait... the stack grows down")
                 flat = re.sub(r"\b(?:pct|approx|avg|est|vol|ch|sec|hr|hrs|yr|yrs|mo|wk|dept|govt|inc|ltd|co|corp|jr|sr|"
@@ -409,8 +425,9 @@ def excuse(ln, key):
     return v.strip() if isinstance(v, str) else ""
 
 
+# (direction words stay: "moves from A to B" is not "moves from B to A", "flows into" is not "flows from")
 SHOW_FILLER = {"a", "an", "the", "this", "that", "these", "those", "its", "their", "through", "across", "along", "over",
-               "to", "of", "into", "onto", "in", "on", "at", "from", "by", "then", "and", "again"}
+               "of", "then", "and", "again"}
 
 
 def teaching_lines(g, lines, lang=None):
@@ -454,8 +471,10 @@ def teaching_lines(g, lines, lang=None):
     norm = lambda s: " ".join(words(s)) if isinstance(s, str) else ""  # noqa: E731
     blank = [str(ln.get("id")) for ln in lines if not norm(ln.get("show"))]
     # the motion itself, without its articles and path words: "the cursor walks through cells" is "cursor walks cells"
-    shows = [" ".join(w for w in words(ln.get("show")) if w not in SHOW_FILLER) if isinstance(ln.get("show"), str) else ""
-             for ln in lines]
+    # (a capital letter is a name: the "A" in "from A to B" is not the article)
+    shows = [" ".join(words(" ".join(w for w in re.findall(r"[^\W_]+", ln["show"])
+                                     if w.lower() not in SHOW_FILLER or (len(w) == 1 and w.isupper()))))
+             if isinstance(ln.get("show"), str) else "" for ln in lines]
     g.ok(not blank, "every line says what moves (`show`)" + (f" (missing: {', '.join(blank[:6])})" if blank else ""),
          "give each line \"show\": one short phrase naming the visible event its animation performs, matching what is "
          "said, e.g. \"a cursor walks cells 1 to 6 while a counter ticks to 6\" or \"pair boxes rise out of the array, "
@@ -604,6 +623,11 @@ def gate_script(pr):
             # out too
             if re.search(r"(?<![\w.@])@[A-Za-z_]\w*", sp_):
                 chars.append("'@cache' (write 'the cache decorator', or 'at cache'; a handle '@sam' as 'at sam')")
+            # "10s" left run together (spoken.py says it as seconds only beside a time word): the voice may say "ten
+            # S" or "tens", and the speech check hears both as "ten s" (a decade, "the 80s", "in his 20s", is fine)
+            if re.search(r"(?<![\w.$£€¥-])(?<!\bthe )(?<!\bhis )(?<!\bher )(?<!\btheir )(?<!\bmy )(?<!\byour )(?<!\bour )"
+                         r"(?<!\bearly )(?<!\blate )(?<!\bmid )(?<!\bmid-)\d{1,3}s\b(?![\w'\u2019-])", sp_, re.I):
+                chars.append("'10s' (write '10 seconds', or 'tens' if it is a count of them)")
             if re.search(r"\d\s*/\s*\d", sp_):  # "1/3" left: a date beside it, or not a one-digit bottom
                 chars.append(" ('1/3' was left as written: it may be a date here; write 'one third' or 'one over three',"
                              " or the date in words: 'March the first')")

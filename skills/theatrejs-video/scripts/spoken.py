@@ -229,24 +229,44 @@ _COUNTED = ("indices indexes index pages page rows row columns column cols lines
             "terms rounds epochs layers samples tests cases slides frames lessons iterations entries keys runs passes "
             "points questions problems tries attempts times percent pct sizes grades scores games sets reps nights "
             "weeks hrs ms min h s km m cm mm kg g mb gb kb tb ft feet miles meters metres inches lbs").split()
-RANGE_BEFORE = set(_COUNTED) | {"from", "between", "ranging", "range", "ranges", "about", "around", "roughly",
+RANGE_BEFORE = {w for w in _COUNTED if len(w) > 1} | {"intervals", "interval", "from", "between", "ranging", "range", "ranges", "about", "around", "roughly",
                                 "approximately", "nearly", "typically", "usually", "often", "every", "aged", "age",
                                 "takes", "take", "lasts", "last", "within"}
 RANGE_AFTER = set(_COUNTED) | {"%", "year", "day", "week", "month", "hour", "minute", "second", "step", "item",
                                "element", "node", "person", "time", "level", "round"}
+# a structure named by a range of counts: "a 2-3 tree", "2-3-4 trees", "the 0-1 knapsack"
+RANGE_NAME = {"tree", "trees", "heap", "heaps", "knapsack", "knapsacks", "bfs", "split", "splits"}
 # a fraction that may be a date ("The deadline is 1/3": the 1st of March, or January the 3rd): in a sentence that
-# names a day ("deadline", "tomorrow", a month or a weekday), or right after "on", "due", "until" or "since". A
-# sentence that only has "on", "from" or "may" elsewhere ("The probability on each roll is 1/6") is about a fraction
-DATE_CONTEXT = re.compile(r"\b(?:deadlines?|dated?|dates|birthdays?|calendar|appointments?|holidays?|today|tomorrow|"
+# names a day ("deadline", "tomorrow", a month or a weekday), or right after "on", "due" or "starting". A
+# sentence that only has "on", "from" or "may" elsewhere ("The probability on each roll is 1/6") is about a fraction,
+# and so is one after "until" or "since" ("Wait until 1/3 remains") or with "today" ("Today 1/3 of users churn")
+DATE_CONTEXT = re.compile(r"\b(?:deadlines?|dated?|dates|birthdays?|calendar|appointments?|holidays?|tomorrow|"
                           r"yesterday|january|february|march|april|june|july|august|september|october|november|"
                           r"december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|"
                           r"\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b\.?", re.I)
 DATE_CONTEXT_CASE = re.compile(r"\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b")
-DATE_BEFORE = re.compile(r"\b(?:on|due|until|till|since|starting|starts|ending|ends|by\s+(?:the\s+)?end\s+of)\s*$", re.I)
+DATE_BEFORE = re.compile(r"\b(?:on|due|starting|starts|ending|ends|by\s+(?:the\s+)?end\s+of)\s*$", re.I)
+SECONDS_BEFORE = {"wait", "waits", "waited", "waiting", "sleep", "sleeps", "every", "after", "takes", "take", "took",
+                  "within", "lasts", "last", "for", "about", "under", "over", "than", "nearly", "almost", "roughly",
+                  "around", "only", "just", "timeout", "delay", "pause", "retry", "ttl", "expires", "runs", "ran"}
+SECONDS_AFTER = {"timeout", "timeouts", "later", "delay", "delays", "pause", "wait", "ago", "left", "long", "each",
+                 "per", "interval", "window", "backoff", "cooldown"}
 SHORT_UNIT = {"s": "second", "sec": "second", "secs": "second", "ms": "millisecond", "min": "minute", "mins": "minute",
               "h": "hour", "hr": "hour", "hrs": "hour", "ft": "foot", "yd": "yard", "yds": "yard", "mi": "mile"}
 
 
+# what a glued scale counts ("a 7B model", "5M parameters"), and the words that say a count is rough ("about 5M")
+SCALE_NOUN = {"model", "parameter", "param", "token", "user", "row", "download", "view", "record", "request", "sample",
+              "image", "word", "people", "person", "dollar", "euro", "pound", "follower", "subscriber", "customer",
+              "visitor", "star", "line", "item", "event", "query", "file", "node", "edge", "page", "message", "click",
+              "player", "device", "transaction", "example", "document", "weight", "step", "point"}
+SCALE_BEFORE = {"about", "over", "nearly", "around", "roughly", "approximately", "almost", "than", "under", "above",
+                "some", "only", "just", "reached", "hit", "past", "exceeds", "exceeded"}
+# the words a label sits after ("page 5B", "Fig. 3B", "room 2M"): what follows is a name, not a count
+SCALE_LABEL = {"page", "pages", "p", "pp", "fig", "figure", "section", "sec", "room", "seat", "gate", "apartment", "apt",
+               "unit", "chapter", "table", "exhibit", "platform", "bay", "suite", "floor", "flat", "box", "no", "model"}
+# names that make "a ** b" a power whichever side they are on ("base ** exp", "x ** power")
+POWER_NAMES = {"base", "exponent", "power", "pow", "rate", "growth", "factor", "ratio"}
 # a tree's traversal orders: each is another order than the other two
 TRAVERSAL = {"preorder": "preord", "postorder": "postord", "inorder": "inord"}
 C_TYPE_BEFORE = re.compile(r"\b(?:char|int|void|float|double|long|short|unsigned|signed|const|bool|size_t|"
@@ -259,7 +279,7 @@ def _day_named(text):
     m = DATE_CONTEXT.search(text)
     while m:
         w = m.group().rstrip(".")
-        if len(w) > 4 or w.lower() in ("date", "dates", "dated") or DATE_CONTEXT_CASE.fullmatch(w):
+        if len(w) > 4 or w.lower() in ("date", "dates", "dated", "june", "july") or DATE_CONTEXT_CASE.fullmatch(w):
             return True
         m = DATE_CONTEXT.search(text, m.end())
     return False
@@ -295,6 +315,22 @@ def spoken(text, lang=None):
         return f"{n} {name if one else (name + 's' if name != 'foot' else 'feet')}"
     t = re.sub(r"(?<![\w.])([-+−]?\d+(?:[.,]\d+)*)(?:\s+|(?<=\d)(?=(?:ms|min|mins|hrs?|h|ft|yds?|mi|sec|secs)\b))"
                r"(s|sec|secs|ms|min|mins|h|hr|hrs|ft|yd|yds|mi)\b(\.(?=\s+[a-z]))?(?![\w'\u2019-]|\.\w)", unit_name, t)
+    # "10s" run together is seconds where a time is plainly meant: after "wait", "every", "takes", "after"... or
+    # before "timeout", "later", "delay", and always with a decimal ("1.5s"). The fives, the 1990s and "in his 20s"
+    # are left
+    def glued_s(m):
+        before = re.search(r"([A-Za-z]+)\s+$", t[max(0, m.start() - 20):m.start()])
+        after = re.match(r"\s+([A-Za-z]+)", t[m.end():])
+        # (the second of a range after a time word: "it takes 5s - 10s")
+        pair = re.search(r"\b([A-Za-z]+)\s+\d+(?:\.\d+)?s\s*(?:-|–|to|or)\s*$", t[max(0, m.start() - 30):m.start()])
+        pair = pair is not None and pair.group(1).lower() in SECONDS_BEFORE
+        if "." in m.group(1) or (before and before.group(1).lower() in SECONDS_BEFORE) or pair \
+                or (after and after.group(1).lower() in SECONDS_AFTER):
+            one = m.group(1) == "1" or (re.search(r"\b(?:a|an)\s+$", t[max(0, m.start() - 4):m.start()], re.I)
+                                        and re.match(r"\s+[a-z]", t[m.end():]))     # "a 30s timeout"
+            return f"{m.group(1)} {'second' if one else 'seconds'}"
+        return m.group()
+    t = re.sub(r"(?<![\w.$£€¥-])(\d{1,3}(?:\.\d+)?)s\b(?![\w'\u2019-]|\.\w)", glued_s, t)
     # "a <=> b" (C++20, PHP) and a shell redirect ("echo hi > out.txt", "2>&1", ">> run.log", "< in.csv",
     # "python gen.py > data.bin") compare nothing: kept whole for the script gate, which asks for words. Into a
     # data file it is always a redirect; into any other file name only after a path or a command ("total > stats.bin"
@@ -384,11 +420,22 @@ def spoken(text, lang=None):
     # a count with its scale glued on ("5M parameters", "a 7B model", "10k users", "1.8T"): the voice reads the
     # letter ("five M"), so it is said as the word. A small m or b is a unit or a name ("a 5m wall"), and a K before
     # a screen or a race is the name ("4K video", "a 5K run")
-    # (a label is left too: "Option 3B", "Room 2B", "Table 4K")
+    # Only where it is plainly a count: before what it counts ("5M parameters", "a 7B model", "10k users") or after
+    # "about", "over", "nearly"... A label is left ("page 5B", "Fig. 3B", "a 2B pencil", "the knight to 3B", "3M
+    # tape", "2B and 2C"), and the script gate asks the writer. A small k is a thousand wherever it sits
+    label_sib = len(re.findall(r"(?<![\w.])\d+[A-Z]\b", t)) > len(re.findall(r"(?<![\w.])\d+(?:\.\d+)?(?:K|M|B|T)\b", t))
+
     def glued_scale(m):
-        if re.search(r"\b(?:options?|rooms?|sections?|tables?|figures?|fig|parts?|exercises?|steps?|problems?|levels?|"
-                     r"gates?|flats?|apartments?|seats?|questions?|items?|cases?|lines?|rows?|columns?|cells?|answers?|"
-                     r"choices?|versions?|v|chapters?|units?|labs?|grades?|blocks?)\s*$", t[max(0, m.start() - 14):m.start()], re.I):
+        # (one noun can count a pair: "7B and 13B models")
+        after = re.match(r"(?:\s+(?:and|or|to)\s+\d+(?:\.\d+)?(?:k|K|M|B|T|bn))?\s+([A-Za-z]+)", t[m.end():])
+        before = re.search(r"\b([A-Za-z]+)\.?\s*$", t[max(0, m.start() - 20):m.start()])     # ("Fig. 3B")
+        nxt = after.group(1) if after else ""
+        counted = nxt.lower() in SCALE_NOUN or (nxt.islower() and re.fullmatch(r"[a-z]{2,}[^s]s", nxt) is not None)
+        approx = before is not None and before.group(1).lower() in SCALE_BEFORE
+        if before is not None and before.group(1).lower() in SCALE_LABEL:    # "page 5B and 10k users"
+            return m.group()
+        # (a small k on a number is always a thousand: "2.5k per month", "10k")
+        if m.group(2) != "k" and (label_sib or not (counted or approx)):
             return m.group()
         return f"{m.group(1)} {dict(SCALE, T='trillion').get(m.group(2))}"
     t = re.sub(r"(?<![\w.$£€¥-])(\d+(?:\.\d+)?)(k|K|M|B|T|bn)(?![\w-]|\.\w)(?!\s+(?:video|display|screens?|tv|monitors?|"
@@ -422,9 +469,16 @@ def spoken(text, lang=None):
             return m.group()
         if len(m.group(1)) == len(m.group(2)) == 4 and 1000 <= a and b <= 2999:
             return f"{m.group(1)} to {m.group(2)}"
-        before = re.search(r"([A-Za-z]+)\W{0,2}$", t[max(0, m.start() - 40):m.start()])
-        after = re.match(r"\s*(%|[A-Za-z]+)", t[m.end():])
-        if (before and before.group(1).lower() in RANGE_BEFORE) or (after and after.group(1).lower() in RANGE_AFTER):
+        # (a word, not the end of a contraction: "What's 3-5?" asks a sum)
+        before = re.search(r"(?<![A-Za-z'’])([A-Za-z]+)\W{0,2}$", t[max(0, m.start() - 40):m.start()])
+        after = re.match(r"\s*(%|[A-Za-z]+)(?:\s+([A-Za-z]+))?", t[m.end():])
+        nxt = [w for w in (after.groups() if after else ()) if w]
+        if any(w.lower() in RANGE_NAME for w in nxt[:2]):
+            return m.group()
+        # before what it counts, or one word on ("2-3 business days"), or a plural noun ("2-3 cups", "10-20 dollars")
+        plural_noun = bool(nxt) and re.fullmatch(r"[a-z]{2,}[^s']s", nxt[0]) is not None
+        if (before and before.group(1).lower() in RANGE_BEFORE) or any(w.lower() in RANGE_AFTER for w in nxt[:2]) \
+                or plural_noun:
             return f"{m.group(1)} to {m.group(2)}"
         return m.group()
     t = re.sub(r"(?<![\w.\-/:=+*^<>(])(\d{1,4})-(\d{1,4})(?![\w\-/:]|\.\d|\s*[=+*/^<>])", short_range, t)
@@ -434,8 +488,14 @@ def spoken(text, lang=None):
     # (the ratio word beside this pair, within two words: "At 9:30, compare the 2:1 ratio" keeps its clock time)
     rw = r"(?:ratios?|aspect|odds|split|mix|proportions?|scale)"   # ("9:30 vs 10:30" compares times)
     def ratio(m):
+        before = t[max(0, m.start() - 30):m.start()]
         if len(m.group(2)) == 1:
+            # a verse or a label after a name ("Genesis 1:1", "John 3:5") is left; a sentence's first word is not a name
+            if re.search(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]+\s+$", before) and not re.search(r"(?:^|[.!?]\s+)[A-Z][a-z]+\s+$", before):
+                return m.group()
             return f"{m.group(1)} to {m.group(2)}"
+        if re.search(r"\b(?:at|by|until|till|from|before|after|around|since|past)\s+$", before, re.I):
+            return m.group()                                    # "at 9:30", "until 10:15": a clock time
         near = re.search(r"\b" + rw + r"(?:\s+(?:of|is|was|at|ratio))?\s*(?:\S+\s+){0,1}$", t[max(0, m.start() - 30):m.start()], re.I) \
             or re.match(r"\s*(?:\S+\s+){0,1}" + rw + r"\b", t[m.end():m.end() + 30], re.I)
         return f"{m.group(1)} to {m.group(2)}" if near else m.group()
@@ -460,10 +520,21 @@ def spoken(text, lang=None):
     pw = r"(?:(?<![A-Za-z_][A-Za-z_])\^|\^(?![A-Za-z_][A-Za-z_]))"  # mask^flag (two names) may be XOR: left
     # after a longer name than xy, "idx^1", "mask^1", "node^2" are XOR as often as a power: left too (sin^2 x is not)
     t = re.sub(r"\b([A-Za-z_]\w{2,})\^", lambda m: m.group(1) + ("^" if m.group(1).lower() in MATH_NAMES else "\x01"), t)
-    # Python's a**b is always a power (after an operand, with no space or a space on both sides, whatever the names:
-    # "rate ** 2", "10 ** digits", "base ** exp"); **kwargs is not, nor C's "char ** argv", a pointer to a pointer
-    t = re.sub(r"(?:(?<=[\w)\]])\*\*|(?<=[\w)\]])\s+\*\*\s+)(?=[\w(])",
-               lambda m: m.group() if C_TYPE_BEFORE.search(t[:m.start()]) else "\x02", t)
+    # Python's a**b is a power (after an operand, with no space or a space on both sides: "rate ** 2", "10 ** digits");
+    # **kwargs is not, nor C's "char ** argv", a pointer to a pointer
+    # (two names, "Node ** head", may be a pointer to a pointer: left for the gate, unless one side is a maths or
+    # power name, "base ** exp", "growth ** years")
+    def power2(m):
+        left = re.search(r"([\w)\]]+)\s*$", t[:m.start()])
+        right = re.match(r"\s*([\w(]+)", t[m.end():])
+        lw, rw_ = (left.group(1) if left else ""), (right.group(1) if right else "")
+        if C_TYPE_BEFORE.search(t[:m.start()]) or re.fullmatch(r"[A-Z][a-z]\w*", lw):   # "Matrix ** m": a type
+            return m.group()
+        if re.fullmatch(r"[A-Za-z_]\w+", lw) and re.fullmatch(r"[A-Za-z_]\w+", rw_) \
+                and not {lw.lower(), rw_.lower()} & (MATH_NAMES | POWER_NAMES):
+            return m.group()
+        return "\x02"
+    t = re.sub(r"(?:(?<=[\w)\]])\*\*|(?<=[\w)\]])\s+\*\*\s+)(?=[\w(])", power2, t)
     t = re.sub(r"\x02\s*\(([^()]*)\)", r" to the power \1 ", t)
     t = re.sub(r"\x02\s*2\b", " squared", t)
     t = re.sub(r"\x02\s*3\b", " cubed", t)
@@ -1107,7 +1178,7 @@ MIN_WORDS = {"min", "minimum", "smallest", "lowest", "least"}
 # opposite ends: "x > 5" against "x is at most 5" or "less than 5"; max-heap against min-heap; minus against plus;
 # positive against negative; increases against decreases; true against false
 OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min"), ("minus", "plus"), ("pos", "neg"),
-            ("inc", "dec"), ("true", "false"), ("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"),
+            ("inc", "dec"), ("true", "false"), ("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"), ("cw", "ccw"),
             ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"),
             ("mul", "div"), ("start", "stop"), ("before", "after"), ("inside", "outside"), ("and", "or"),
             ("succeed", "fail"), ("univ", "some"), ("if", "unless"), ("odd", "even"), ("union", "inter"), ("sub", "sup"), ("bfs", "dfs"),
@@ -1130,7 +1201,8 @@ def _relations(text, lang=None):
     return out
 # directions: "move the pointer left" against "move the pointer right"
 DIRECTION = {"left": "left", "right": "right", "previous": "prev", "next": "next", "forward": "fwd", "forwards": "fwd",
-             "backward": "back", "backwards": "back", "ascending": "asc", "descending": "desc"}
+             "backward": "back", "backwards": "back", "ascending": "asc", "descending": "desc", "clockwise": "cw",
+             "counterclockwise": "ccw", "anticlockwise": "ccw"}
 INC_WORDS = {"increase", "increases", "increased", "increasing", "increment", "increments", "incremented", "incrementing"}
 DEC_WORDS = {"decrease", "decreases", "decreased", "decreasing", "decrement", "decrements", "decremented", "decrementing"}
 
@@ -1306,9 +1378,11 @@ def meaning(text, lang=None, counts=False, unchain=False):
         raw = str(text)
         if code in ("zh", "cmn"):
             for k, c in ZH_COMPARE:
-                if k in raw:
+                # (不到 is "under" only before an amount, "不到5个"; 找不到 and 做不到 are "cannot find", "cannot do")
+                pat = re.escape(k) + (r"(?=\s*[\d一二三两四五六七八九十百千万半几])" if k == "不到" else "")
+                raw, n = re.subn(pat, "\u3000", raw)
+                if n:
                     found.add(c)
-                    raw = raw.replace(k, "\u3000")
         if nots & set(ws) or (ne and code == "fr") or (code in NOT_IN_TEXT and NOT_IN_TEXT[code].search(raw)):
             found.add("not")
         return found if counts else set(found)
@@ -1401,11 +1475,14 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add("bfs" if w in ("bfs", "breadth") else "dfs")             # breadth first against depth first
         elif w in ("fifo", "lifo", "filo") or (w in ("first", "last") and nxt == "in" and at(i + 2) in ("first", "last")
                                                  and at(i + 3) == "out"):
-            out.add("fifo" if w in ("fifo", "first") else "lifo")            # a queue's order against a stack's
+            # a queue's order against a stack's: first in first out (or last in last out) is a queue's, first in
+            # last out a stack's
+            out.add("fifo" if w == "fifo" or (w in ("first", "last") and at(i + 2) == w) else "lifo")
         elif w in TRAVERSAL or (w in ("pre", "post") and nxt == "order"):    # ("in order" is mostly plain English)
             out.add(TRAVERSAL.get(w, {"pre": "preord", "post": "postord"}.get(w)))  # preorder against postorder
         elif w in DIRECTION:
-            out.add(DIRECTION[w])
+            # ("counter-clockwise" and "anti clockwise" come here as two words)
+            out.add("ccw" if w == "clockwise" and prev in ("counter", "anti") else DIRECTION[w])
         elif w in ("and", "or") and _letter(prev) and _letter(nxt):
             out.add(w)                                                       # "A and B" against "A or B": logic
         elif w in QUANT and (prev, w) not in QUANT_IDIOM and (w, nxt) not in QUANT_IDIOM and not (
@@ -1513,7 +1590,11 @@ A_SECOND_AFTER = {"on", "wait", "just", "half"}  # "hold on a second", "wait a s
 
 def scaled(n, scale):
     """n ("25" or "2p5", from 2.5k) times scale, exactly: 4.1 x 10**6 is 4100000, not 4099999.9999999995."""
-    whole, _, frac = n.partition("p")
+    whole, _, frac = str(n).partition("p")
+    if re.fullmatch(r"\d+\.0", whole):                 # a whole float carried in ("1.0" from "2 billion and 1.5M")
+        whole = whole[:-2]
+    if not (whole + frac).isdigit():                    # anything else: exact enough as a float
+        return float(whole or 0) * scale + float("0." + (frac or "0")) * scale
     v, d = int(whole + frac) * scale, 10 ** len(frac)
     return v // d if v % d == 0 else v / d
 
@@ -2030,7 +2111,17 @@ def _ranges(text, lang=None):
 
 
 ACTION_FILLER = {"we", "you", "i", "they", "then", "so", "just", "and", "now", "also", "always", "simply", "please",
-                 "it", "the", "a", "an", "this", "that", "them", "do", "don't", "should", "must", "can", "will", "to"}
+                 "it", "the", "a", "an", "this", "that", "them", "do", "don't", "should", "must", "can", "will", "to",
+                 "is", "are", "was", "were", "be", "been", "gets", "get", "only"}
+
+
+def _stem(w):
+    """A verb or noun without its plural or third-person s ("skips" skip, "passes" pass, "pass" stays pass)."""
+    if len(w) > 4 and re.search(r"(?:s|sh|ch|x|z)es$", w):
+        return w[:-2]
+    if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        return w[:-1]
+    return w
 
 
 def contradiction(cap, say, lang=None):
@@ -2056,16 +2147,27 @@ def contradiction(cap, say, lang=None):
                 k = ws.index("unless")
                 head = ws[:k] if k else []
             elif ws[:1] == ["only"]:
-                head = ws[1:]
+                rest = ws[1:]
+                head = rest[:next((j for j, w in enumerate(rest) if w in ("if", "when")), len(rest))]
             else:
                 head = ws[:ws.index("only")] if "only" in ws else ws
             if not head:   # "Unless it changed, skip it": the clause after the comma
                 rest = str(t).split(",", 1)
                 head = words(rest[1], lang) if len(rest) > 1 else []
-            head = [w for w in head if w not in ACTION_FILLER]
-            return re.sub(r"(?:es|s)$", "", head[0]) if head else None
+            return {_stem(w) for w in head if w not in ACTION_FILLER}
+
+        def cond(t):   # the condition: the words after "unless", "if" or "when"
+            ws = words(t, lang)
+            k = next((j for j, w in enumerate(ws) if w in ("unless", "if", "when")), len(ws))
+            return {_stem(w) for w in ws[k + 1:] if w not in ACTION_FILLER}
+
+        def same_action(x, y):
+            return bool(x and y) and (x <= y or y <= x)
+        # (the opposite rule only when the condition is the same too: "Retry unless the call fails" and "Retry only
+        # if the call passes" say one thing in two ways)
         for c, mine_t, other_t in ((ca, cap, say), (cb, say, cap)):
-            if unl(mine_t) and not unl(other_t) and (till(other_t) or (only(other_t) and action(mine_t) != action(other_t))):
+            if unl(mine_t) and not unl(other_t) and (till(other_t) or (only(other_t) and not (
+                    same_action(action(mine_t), action(other_t)) and same_action(cond(mine_t), cond(other_t))))):
                 c["not"] -= min(c["not"], unl(mine_t))
                 if not c["not"]:
                     del c["not"]

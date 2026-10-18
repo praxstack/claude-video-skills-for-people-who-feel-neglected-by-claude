@@ -1527,7 +1527,7 @@ def test_spoken(tmp):
                        ("Use the <video> tag", "Use the video tag"), ("1 << 3", "1 shifted left by 3"),
                        ("Disk I/O", "Disk I O"), ("24/7", "24 7"), ("5 m/s", "5 m per s"),
                        ("(a + b)/2", "(a plus b) over 2"), ("1 / (1 + e −s)", "1 over (1 plus e minus s)"),
-                       ("It takes 0.5s", "It takes zero point five s"), ("$3.50", "3 dollars and 50 cents"), ("$3", "3 dollars"), ("dp[i][j]", "dp of i of j"),
+                       ("It takes 0.5s", "It takes zero point five seconds"), ("$3.50", "3 dollars and 50 cents"), ("$3", "3 dollars"), ("dp[i][j]", "dp of i of j"),
                        ("wait.. what", "wait.. what"), ("0..7", "0 to 7"), ("is 0.5.", "is zero point five."),
                        ("-16 LUFS", "minus 16 LUFS"), ("x-axis", "x-axis"),
                        # a dash between operands is minus, in prose a pause; a flag stays a flag (round 3)
@@ -1573,7 +1573,7 @@ def test_spoken(tmp):
                        ("The rate is .5e-3 now", "The rate is point five times ten to the minus 3 now"),
                        ("Welcome to part 2!", "Welcome to part 2!"), ("Plan B!", "Plan B!"), ("5! = 120", "5 factorial equals 120"),
                        ("We train 2 - 3 times a week.", "We train 2 - 3 times a week."), ("age = 18 - 25 here", "age equals 18 - 25 here"),
-                       ("a 2x - 3x speedup", "a 2x - 3x speedup"), ("it takes 5s - 10s", "it takes 5s - 10s"),
+                       ("a 2x - 3x speedup", "a 2x - 3x speedup"), ("it takes 5s - 10s", "it takes 5 seconds - 10 seconds"),
                        ("pass max-depth=3", "pass max - depth equals 3"), ("GPT-4+tools", "GPT - 4 plus tools"),
                        ("It has n-1 edges.", "It has n minus 1 edges."), ("f(n)-1", "f(n) minus 1"), ("then x -= 1", "then x minus equals 1"),
                        ("set lr = 0.01 - small enough", "set lr equals zero point zero one - small enough"),
@@ -2547,6 +2547,77 @@ def test_round32(tmp):
         check(any("nothing asks the viewer to click" in m for m in gate([(say, say)])), f"{say!r} asks the viewer to click")
     check(not any("nothing asks the viewer to click" in m for m in gate([("You can see Run turn green.",) * 2])),
           "'You can see Run turn green' only describes")
+    # round 33 cold review: verses, clock times and labels keep their marks; ** between two names is left; a whole
+    # float scales; "unless" against "only if" needs the same action and condition; 不到 needs an amount
+    for x, want in (("Read Genesis 1:1 aloud.", "Genesis 1:1"), ("Meet at 9:30 now.", "at 9:30"), ("Use a 2:1 ratio.", "2 to 1"),
+                    ("Turn to page 5B and 10k users.", "page 5B and 10 thousand users"), ("Fig. 3B shows it.", "Fig. 3B"),
+                    ("Node ** head", "Node ** head"), ("Matrix ** m", "Matrix ** m"), ("rate ** 2", "rate squared"),
+                    ("It costs 2.5k per month.", "2 point five thousand per month"),
+                    ("It ships in 2-3 business days.", "2 to 3 business days"), ("Add 2-3 cups of flour.", "2 to 3 cups"),
+                    ("It costs 10-20 dollars.", "10 to 20 dollars"), ("What's 3-5?", "3-5"), ("Insert into 2-3 trees.", "2-3 trees"),
+                    ("intervals 2-4 overlap", "2 to 4"), ("In June, 1/3 shipped.", "1/3"), ("Wait until 1/3 remains.", "1 over 3"),
+                    ("Today 1/3 of users churn.", "1 over 3")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    for c in ("We train 7B and 1.5M models", "Pick 5M and 2.5k", "We train 2 billion and 1.5M models"):
+        check(q.cue_ok(*q.caption_seen(c, c), c), f"{c!r} on screen passes its own cue")
+        gate([(c, c)])
+    check(sp.scaled("1.0", 10 ** 6) == 10 ** 6, "a whole float scales as its whole number", sp.scaled("1.0", 10 ** 6))
+    for a, b in (("Skip it unless it changed.", "Skip it only if it changed."), ("Skip unless changed.", "Skip it only if it changed.")):
+        check(bool(sp.contradiction(a, b)), f"{a!r} against {b!r} is the opposite rule")
+    for a, b in (("Retry unless the call fails.", "Retry only if the call passes."),
+                 ("Skip it unless it changed.", "Only process it if it changed.")):
+        check(not sp.contradiction(a, b), f"{a!r} and {b!r} say one rule")
+    check(bool(sp.contradiction("找不到", "找到", "zh")) and not sp.contradiction("没有找到", "找不到", "zh"),
+          "找不到 is 'cannot find', not 'under'")
+    # FIFO only when the first word comes back: first in last out is a stack's
+    check(bool(sp.contradiction("A queue is first in first out.", "A queue is first in last out.")) and
+          not sp.contradiction("A stack is last in first out.", "A stack is first in last out."), "first in last out is LIFO")
+    # capitals keep a slash between two letters as code; a last letter more or less is another word on screen
+    check(q.case_changes("so a/b is the ratio", "SO A/B IS THE RATIO") == ["b->B"], "a/b in capitals is b turned",
+          q.case_changes("so a/b is the ratio", "SO A/B IS THE RATIO"))
+    check(not q.one_more_or_less("costs", "cost") and q.one_more_or_less("small", "smaull"), "a plural s is not an OCR slip")
+    # whisper's digits for a scale said in words, and "an hour" for "1 hour", are the same number
+    for e, h in (("It costs 2.5 thousand per month.", "It costs 2,500 per month."),
+                 ("It costs two point five thousand dollars.", "It costs 2,500 dollars."),
+                 ("It takes 1 hour to train.", "It takes an hour to train."), ("It costs 2,500 dollars.", "It costs 2500 dollars."),
+                 ("one point five million", "1,500,000"), ("It costs 10 to 20 dollars.", "It costs $10 to $20.")):
+        check(not sc.compare(e, h)[1], f"{h!r} heard for {e!r} is the same number", sc.compare(e, h))
+    for e, h in (("It costs 2.5 thousand per month.", "It costs 2,600 per month."), ("Add one cup.", "Add a cup."),
+                 ("It takes 1 hour.", "It takes 2 hours."), ("It costs 10 to 20 euros.", "It costs $10 to $20.")):
+        check(bool(sc.compare(e, h)[1]), f"{h!r} heard for {e!r} is a number error")
+    # Codex on 48bd9aa: "10s" beside a time word is seconds (the gate asks about one left), and clockwise against
+    # counterclockwise is the other turn on the script, speech and caption checks
+    for x, want in (("Wait 10s before trying again carefully", "10 seconds"), ("Wait 1.5s now.", "point five seconds"),
+                    ("Set a 30s timeout.", "30 second timeout"), ("It was big in the 1990s.", "1990s"), ("in his 20s", "20s")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    check(any("'10s'" in m for m in gate([("He rolled 5s twice.",) * 2])), "a '5s' left run together is asked about")
+    check(not any("'10s'" in m for m in gate([("It was big in the 80s.",) * 2])), "a decade is not asked about")
+    c, o = "Rotate clockwise after checking every point carefully", "Rotate counterclockwise after checking every point carefully"
+    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]) and not q.cue_ok(*q.caption_seen(c, o), c),
+          "clockwise against counterclockwise fails the script, speech and caption checks")
+    c = "Rotate clockwise now"
+    for seen in ("Rotate counter clockwise now", "Rotate anticlockwise now"):
+        check(not q.cue_ok(*q.caption_seen(c, seen), c), f"{seen!r} on screen for {c!r} fails the cue")
+    check(not sp.contradiction("Rotate counterclockwise.", "Rotate counter-clockwise."), "counter-clockwise is counterclockwise")
+    # Codex on 48bd9aa: a long line is heard to its end: a tail muted in the final mix is not found
+    if have(exe="ffmpeg"):
+        import random
+        rng = random.Random(7)
+        voice_ = [0.3 * rng.uniform(-1, 1) for _ in range(16000 * 9)]
+        narr, full, cut = (os.path.join(tmp, f"vs-{n}.wav") for n in ("narr", "full", "cut"))
+        write_wav(narr, voice_)
+        write_wav(full, voice_)
+        write_wav(cut, voice_[:16000 * 6] + [0.0] * (16000 * 3))
+        tmv = {"lines": [{"id": "long", "voiceAt": 0.0, "voiceDur": 9.0}]}
+        _, lag, c = q.voice_sync(full, narr, tmv)[0]
+        check(lag == 0 and c > 0.9, "a long line heard whole is found at its time", str((lag, c)))
+        _, lag, c = q.voice_sync(cut, narr, tmv)[0]
+        check(lag is None or c < 0.35, "a long line whose last 3 s are muted is not found", str((lag, c)))
+    # French: describing a click is not asking for one; the imperative still is
+    for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
+        check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")
+    check(any("nothing asks the viewer to click" in m for m in gate([("Cliquez ici pour continuer.",) * 2], "fr")),
+          "'Cliquez ici' asks the viewer to click")
     # a diagram's label inside the lower part of a wide frame, above the caption band, does not stand in for its caption
     font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
                  if os.path.isfile(f)), None)
@@ -2571,6 +2642,20 @@ def test_round32(tmp):
         rows = q.captions_on_screen(os.path.join(d, "build", "silent-captioned.mp4"), tm3) if r3.returncode == 0 else []
         check(len(rows) == 3 and [r["ok"] for r in rows] == [True, False, True],
               f"a label at y={y} of 720 does not stand in for the missing caption", json.dumps(rows)[:400] + r3.stderr[-200:])
+    # Codex on 48bd9aa: a short cue (0.6 s) whose caption turns up only for its last read is read mid-cue too
+    d = os.path.join(tmp, "shortcue")
+    os.makedirs(os.path.join(d, "build"))
+    capsS = ["Binary search halves it.", "Then compare the middle."]
+    linesS = [{"id": "a", "cap": capsS[0], "voiceAt": 3.0, "voiceDur": 0.6, "end": 3.6},
+              {"id": "b", "cap": capsS[1], "voiceAt": 5.0, "voiceDur": 0.6, "end": 5.6}]
+    tmS = {"width": 1280, "height": 720, "total": 7.0, "lines": linesS}
+    draw = ",".join(f"drawtext=fontfile={font}:text='{c}':x=300:y=630:fontsize=44:fontcolor=white:enable='between(t,{a},{b})'"
+                    for c, a, b in ((capsS[0], 3.45, 3.6), (capsS[1], 5.0, 5.6)))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=7:r=30", "-vf", draw,
+                    "-pix_fmt", "yuv420p", os.path.join(d, "build", "short.mp4")], check=True)
+    rows = q.captions_on_screen(os.path.join(d, "build", "short.mp4"), tmS)
+    check([r["ok"] for r in rows] == [False, True], "a 0.6 s cue whose caption shows only at its end fails; one shown throughout passes",
+          json.dumps(rows)[:400])
 
 
 def test_round31(tmp):
@@ -2797,7 +2882,7 @@ def test_round29(tmp):
                     ("x = k!", "x equals k factorial"), ("There are n! ways.", "There are n factorial ways."),
                     ("Wait 5 s.", "Wait 5 seconds."), ("Wait 1 s.", "Wait 1 second."), ("It takes 30 min.", "It takes 30 minutes."),
                     ("Drive 2 mi.", "Drive 2 miles."), ("A 1 ft gap", "A 1 foot gap"), ("It took 4 hrs.", "It took 4 hours."),
-                    ("10ms", "10 milliseconds"), ("A 5s timeout", "A 5s timeout"), ("The 80s", "The 80s"),
+                    ("10ms", "10 milliseconds"), ("A 5s timeout", "A 5 second timeout"), ("The 80s", "The 80s"),
                     ("3 min, 5 max", "3 min, 5 max"), ("Press − to zoom out", "Press minus to zoom out")):
         check(sp.spoken(t) == want, f"{t!r} is read {want!r}", sp.spoken(t))
 

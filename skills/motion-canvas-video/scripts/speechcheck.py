@@ -26,7 +26,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402
-from spoken import AND_DOWN, AND_UP, ARTICLE, DECIMAL_WORD, NOT_IN_TEXT, UNIT_OF, english, opposite_words, spoken, tokens  # noqa: E402
+from spoken import AND_DOWN, AND_UP, ARTICLE, CURRENCY, DECIMAL_WORD, NOT_IN_TEXT, SCALE_VALUE, UNIT_OF, english, opposite_words, spoken, tokens  # noqa: E402
 
 # number words in es/fr/it/pt that are also everyday words: dropping one is not a lost number
 SOFT_WORDS = {"un", "une", "una", "uno", "um", "uma", "sei", "neuf"}
@@ -85,7 +85,8 @@ def unglue(expected, heard):
     """The heard text with each run whisper wrote together split where the line says it as separate words: "LD" for
     "L D", "GDB" for "G D B", "libc" for "lib C", "x8664" for "x 86 64", "0x1149" for "0 x 1 1 4 9". Only a run
     that is exactly two or more of the line's words in a row is split, so nothing but the spacing changes."""
-    ews = re.findall(r"[^\W_]+", expected.lower())
+    # (a number written with its thousands mark is one number: "2,500" heard "2500" is not "2 500")
+    ews = re.findall(r"[^\W_]+", re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", expected.lower()))
 
     def split(m):
         low = m.group().lower()
@@ -111,8 +112,11 @@ def digits_as_said(expected, heard):
     runs, k = [], 0
     while k < len(ws):
         j = k
+        # (with one "point" between number words: "two point five thousand" is 2,500 as whisper may write it)
         while j < len(ws) and (ws[j] in UNIT_VALUE or ws[j] in SCALE_VALUE or (
-                ws[j] == "and" and j > k and ws[j - 1] in SCALE_VALUE and j + 1 < len(ws) and ws[j + 1] in UNIT_VALUE)):
+                ws[j] == "and" and j > k and ws[j - 1] in SCALE_VALUE and j + 1 < len(ws) and ws[j + 1] in UNIT_VALUE) or (
+                ws[j] == "point" and j > k and ws[j - 1] in UNIT_VALUE and j + 1 < len(ws) and ws[j + 1] in UNIT_VALUE
+                and "point" not in ws[k:j])):
             j += 1
         if j - k >= 2:
             run = [w for w in ws[k:j] if w != "and"]
@@ -123,6 +127,12 @@ def digits_as_said(expected, heard):
             vals = {max(vals)} if vals else vals  # the words read in groups: "seven eighty seven" is 787, not 94
             runs.append((vals, " ".join(ws[k:j])))
         k = max(j, k + 1)
+    # and a count in digits with its scale said as a word ("2.5 thousand", from "2.5k"): whisper may write 2,500
+    from decimal import Decimal
+    for m in re.finditer(r"(?<![\w.,])(\d+(?:\.\d+)?)\s+(hundred|thousand|million|billion|trillion)\b", expected.lower()):
+        v = Decimal(m.group(1)) * SCALE_VALUE[m.group(2)]
+        if v == int(v):
+            runs.append(({int(v)}, m.group()))
     used = set()
 
     def back(m):
@@ -148,6 +158,13 @@ def compare(expected, heard, lang=None):
     heard = unglue(expected, heard)
     if english(lang):
         heard = digits_as_said(expected, heard)
+        # a range of money said with its word once ("10 to 20 dollars"): whisper writes "$10 to $20"
+        def one_sign(m):
+            word = CURRENCY[m.group(1)][0]
+            if re.search(rf"\d\s+to\s+\d[\d,.]*\s+{word}s?\b", expected, re.I):
+                return f"{m.group(2)} to {m.group(3)} {word}s"
+            return m.group()
+        heard = re.sub(r"([$£€])(\d[\d,.]*\d|\d)\s+to\s+\1?(\d[\d,.]*\d|\d)(?![\d,.]?\d)", one_sign, heard)
     # a file name said with its dot ("main dot o", "stdio dot h"): whisper writes main.o, or base.en main.0, whose
     # zero then runs into the next number
     said = " " + " ".join(re.findall(r"[^\W_]+", expected.lower())) + " "
@@ -185,6 +202,10 @@ def compare(expected, heard, lang=None):
         # the same letters with a space more or less ("set up" heard as "setup", "unlock" as "un lock") are one word
         # written two ways
         if want.replace(" ", "") == got.replace(" ", "") or (want in SAME_SOUND and SAME_SOUND[want] == SAME_SOUND.get(got)):
+            continue
+        # "1 hour" heard "an hour", "a hundred" heard "one hundred": one said as the article before a unit or a scale
+        if {want, got} in ({"one", "an"}, {"one", "a"}) and i2 < len(a) and j2 < len(b) and a[i2] == b[j2] \
+                and (a[i2] in UNIT_OF or a[i2] in SCALE_VALUE):
             continue
         # and one unit said two ways: "6 ft" heard "6 feet", "5 kg" as "5 kilos", "3 hours" as "3 hour" ("5 seconds"
         # heard as "5 minutes" is still an error)

@@ -109,30 +109,48 @@ def audio(path, sr=16000):
     return np.frombuffer(raw, dtype=np.float32)
 
 
+SYNC_WIN = 2.0  # voice-sync reads a line in windows this long: a tail of 2 s or more muted is not found there
+
+
 def voice_sync(final, narration, tm, sr=16000):
-    """Per line: best lag and normalised correlation between the narration clip and the final mix."""
+    """Per line: (id, lag, correlation) between the narration clip and the final mix. A line is read in windows of
+    up to SYNC_WIN s from its start to its end (the last one ending on the line's end), so a line whose tail is muted or cut
+    is not found there: the line reports its worst window (lowest correlation, and the lag furthest off)."""
     a, v = audio(final, sr), audio(narration, sr)
-    res = []
-    for ln in tm["lines"]:
-        s, d = ln["voiceAt"], min(ln["voiceDur"], 4.0)
-        i0, i1 = int(s * sr), int((s + d) * sr)
+
+    def window(i0, i1):
         ref = v[i0:i1]
         if len(ref) < sr * 0.2 or np.abs(ref).max() < 1e-3:
-            res.append((ln["id"], None, 0.0))  # no usable voice for this line: counted as not found, never skipped
-            continue
+            return "quiet"
         pad = int(0.5 * sr)
         j0, j1 = max(0, i0 - pad), min(len(a), i1 + pad)
         seg = a[j0:j1]
         if len(seg) < len(ref):
-            res.append((ln["id"], None, 0.0))
-            continue
+            return None, 0.0
         n = 1 << int(np.ceil(np.log2(len(seg) + len(ref))))
         cc = np.fft.irfft(np.fft.rfft(seg, n) * np.conj(np.fft.rfft(ref, n)), n)[: len(seg) - len(ref) + 1]
         c2 = np.cumsum(np.concatenate([[0.0], seg.astype(np.float64) ** 2]))
         e_seg = np.sqrt(np.maximum(c2[len(ref):] - c2[:-len(ref)], 0)) + 1e-9
         ncc = cc / (e_seg * (np.linalg.norm(ref) + 1e-9))
         k = int(np.argmax(ncc))
-        res.append((ln["id"], round((j0 + k - i0) / sr, 3), float(ncc[k])))
+        return round((j0 + k - i0) / sr, 3), float(ncc[k])
+    res = []
+    for ln in tm["lines"]:
+        s, d = ln["voiceAt"], ln["voiceDur"]
+        starts = [s + SYNC_WIN * k for k in range(max(1, int(np.ceil(d / SYNC_WIN))))]
+        if d > SYNC_WIN:
+            starts[-1] = s + d - SYNC_WIN                     # the last window ends on the line's end
+        got = [window(int(x * sr), int(min(x + SYNC_WIN, s + d) * sr)) for x in starts]
+        # (a quiet stretch of the narration, a pause, says nothing; a line with no usable voice at all is counted
+        # as not found, never skipped)
+        heard = [g for g in got if g != "quiet"]
+        if not heard:
+            res.append((ln["id"], None, 0.0))
+            continue
+        if any(lag is None for lag, _ in heard):
+            res.append((ln["id"], None, 0.0))
+            continue
+        res.append((ln["id"], max((lag for lag, _ in heard), key=abs), min(c for _, c in heard)))
     return res
 
 
@@ -250,6 +268,7 @@ COUNT_SPELT = {"both", "single", "pair", "pairs", "couple", "dozen", "dozens", "
 # tall one's at 0.6: a diagram's label at 0.72 of a wide frame cannot stand in for its caption
 CAPTION_BAND_TOP = 0.75
 CAPTION_BAND_TOP_TALL = 0.6
+CAPTION_IN = 0.25     # the kits fade a caption in within 0.22 s of its voice: a mid-cue read is no sooner than this
 CAPTION_SOON = 0.5    # a cue longer than CAPTION_SOON_CUE is read this long after it starts, too
 CAPTION_SOON_CUE = 1.0  # (a 1.2 s cue whose caption turns up at 0.55 s was missing for half its line)
 CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
@@ -416,12 +435,13 @@ def ocr_slip(w, h):
 
 
 def one_more_or_less(w, h):
-    """Whether h is w with one letter added or dropped inside it (not its first letter), in a word of 5 letters or
-    more: OCR's "smaull" for small, "suare" for square."""
+    """Whether h is w with one letter added or dropped inside it (not its first or last letter), in a word of 5
+    letters or more: OCR's "smaull" for small, "suare" for square. A last letter more or less is another word
+    ("costs" for cost). (One inside can be another word too, "stale" for stable: only a dictionary tells.)"""
     if len(w) < 5 or abs(len(w) - len(h)) != 1:
         return False
     long_, short = (w, h) if len(w) > len(h) else (h, w)
-    return any(long_[:k] + long_[k + 1:] == short for k in range(1, len(long_)))
+    return any(long_[:k] + long_[k + 1:] == short for k in range(1, len(long_) - 1))
 
 
 def caption_seen(cue, seen, lang=None, extra=True):
@@ -486,7 +506,7 @@ def caption_seen(cue, seen, lang=None, extra=True):
             return False
         if w in h:  # run together ("cheapestflights"), but "invalid" is not "valid" and "unsorted" is not "sorted"
             k = h.find(w)
-            return not re.search(r"(?:un|in|im|il|ir|non|dis|mis|anti)$", h[:k])
+            return not re.search(r"(?:un|in|im|il|ir|non|dis|mis|anti|counter)$", h[:k])
         # one OCR slip keeps the first letter ("clty" for "city"); "decrease" for "increase" is another word
         same = lambda c: "l" if c in "il" else c  # noqa: E731  ("Iist" for "list": OCR reads an l as I)
         return same(w[0]) == same(h[:1]) and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ \
@@ -556,7 +576,7 @@ def caption_seen(cue, seen, lang=None, extra=True):
     # is read counts: OCR drops "≤" and "≥" altogether in the kits' fonts, so a comparison not read is no news
     if not foreign:
         from spoken import meaning
-        cmp_ = {"lt", "le", "gt", "ge"}
+        cmp_ = {"lt", "le", "gt", "ge", "cw", "ccw"}     # (and a turn the other way: "counter clockwise" for "clockwise")
         mc, ms = meaning(cue, lang) & cmp_, meaning(span, lang) & cmp_
         if mc and ms - mc and mc - ms:
             lost_not += [f"{x}->{y}" for x in sorted(mc - ms) for y in sorted(ms - mc)]
@@ -659,7 +679,7 @@ def case_changes(cue, seen):
     # letters or a letter and a number, "x/y", "n/2": "read/write" and "and/or" are words)
     code.update(re.findall(r"(?<![A-Za-z])[A-Za-z]+(?=[=+*^<>%]\w)|(?<=\w[=+*^<>%])[A-Za-z]+(?![A-Za-z])", str(cue)))
     code.update(re.findall(r"(?<![A-Za-z])[A-Za-z]+(?=-\d)|(?<=\d-)[A-Za-z]+(?![A-Za-z])", str(cue)))
-    code.update(re.findall(r"(?<![A-Za-z])[A-Za-z](?=/(?:[A-Za-z](?![A-Za-z])|\d))|(?<![A-Za-z]/)(?<=(?<![A-Za-z])[A-Za-z]/)"
+    code.update(re.findall(r"(?<![A-Za-z])[A-Za-z](?=/(?:[A-Za-z](?![A-Za-z])|\d))|(?<![A-Za-z]{2}/)(?<=[A-Za-z]/)"
                            r"[A-Za-z](?![A-Za-z])|(?<=\d/)[A-Za-z](?![A-Za-z])", str(cue)))
     code -= {w for w in code if len(w) > 1 and not re.search(r"[=+*/^<>%(\[]", str(cue))}
     out, prose = [], []
@@ -892,7 +912,10 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
             # and mid-cue, and soon after a long cue starts: a caption that turns up only near its end, or seconds
             # into a long line, was not there while the voice said it (the kits fade one in within 0.22 s of the
             # voice, and manim's chapter card holds the first line's back about 0.2 s: CAPTION_SOON allows both)
-            for when, tag, longer in (((a + b) / 2, "m", 0.6), (a + CAPTION_SOON, "s", CAPTION_SOON_CUE)):
+            # (a short cue, 0.4 to 0.6 s, is read mid-cue too, but no sooner than CAPTION_IN after it starts: a
+            # caption there only for its last read was missing for most of its line)
+            for when, tag, longer in ((max((a + b) / 2, a + CAPTION_IN), "m", CAPTION_IN + CAPTION_LEAD),
+                                      (a + CAPTION_SOON, "s", CAPTION_SOON_CUE)):
                 if cue_ok(share, missing, text) and b - a > longer:
                     when = when if last is None else max(0.0, min(when, last))
                     boxes2, share2, missing2, seen2, run2 = best(text, when, f"{k}{tag}", k)
