@@ -1949,10 +1949,13 @@ def test_teaching_gates(tmp):
                      ("Use 1/3 as the threshold", "Use thirteen as the threshold"), ("Use .5 as the threshold", "Use five as the threshold"),
                      ("x > 0", "We know zero is greater than x."), ("Use 1 as the rate", "Set the rate to point one."),
                      ("Mask with 0xff after processing every byte", "Mask with 0xaa after processing every byte"),
-                     ("Point 2: use 1 as the rate", "Point two: set the rate to point one.")):
+                     ("Point 2: use 1 as the rate", "Point two: set the rate to point one."),
+                     ("Use id 9007199254740993 after loading every row", "Use id 9007199254740992 after loading every row"),
+                     ("Train on 2.5k rows", "Train on 3500 rows")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
-                     ("Point 2: the cache", "Back to point two: the cache."),
+                     ("Point 2: the cache", "Back to point two: the cache."), ("Train on 2.5k rows", "Train on 2500 rows"),
+                     ("Train on 1.5M images", "Train on one point five million images"),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
                      ("It came out in 2010.", "It came out in twenty ten."), ("LeetCode 787", "LeetCode seven eighty seven"),
                      ("So [0, 1, 100] means a flight.", "So zero, one, one hundred means a flight."),

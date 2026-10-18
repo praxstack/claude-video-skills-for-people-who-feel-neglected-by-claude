@@ -599,18 +599,23 @@ ORDINAL_VALUE = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "
 SUFFIX_VALUE = {"k": 1000, "m": 10 ** 6, "b": 10 ** 9, "bn": 10 ** 9}  # 10k, 1M, 7B (or 5m, 4K: both readings kept)
 
 
+def exact(tok):
+    """A number token's value: an int when it is whole, so large ids and limits compare exactly."""
+    return int(tok) if tok.isdigit() else float(tok)
+
+
 def _run_values(run):
     """The values a run of number tokens can mean: as counted ("seven hundred eighty seven", "twelve hundred",
     "5 million") and, for a run of plain number words, as read in groups ("seven eighty seven" 787, "twenty ten"
     2010, "ten eighty" 1080)."""
-    total, cur, frac = 0.0, 0.0, None
+    total, cur, frac = 0, 0, None  # whole numbers stay int: a float makes 9007199254740993 equal ...992
     for tok in run:
         if tok == "point":
             frac = ""
         elif frac is not None:
             frac += tok if tok.isdigit() else str(UNIT_VALUE.get(tok, 0))
         elif re.fullmatch(r"\d+(?:\.\d+)?", tok):
-            cur += float(tok)
+            cur += exact(tok)
         elif tok in UNIT_VALUE:
             cur += UNIT_VALUE[tok]
         elif tok == "hundred":
@@ -619,7 +624,7 @@ def _run_values(run):
             total, cur = total + (cur or 1) * SCALE_VALUE[tok], 0.0
     vals = {total + cur + (float("0." + frac) if frac else 0)}
     if "oh" in run and all(t in UNIT_VALUE or t == "oh" for t in run):
-        return {float("".join("0" if t == "oh" else str(UNIT_VALUE[t]) for t in run))}  # one oh one: 101
+        return {int("".join("0" if t == "oh" else str(UNIT_VALUE[t]) for t in run))}  # one oh one: 101
     if all(t in UNIT_VALUE for t in run) and len(run) > 1:
         groups, k = [], 0
         while k < len(run):
@@ -628,7 +633,7 @@ def _run_values(run):
                 v, k = v + UNIT_VALUE[run[k + 1]], k + 1
             groups.append(v)
             k += 1
-        vals.add(float("".join(str(g) for g in groups)))
+        vals.add(int("".join(str(g) for g in groups)))
     return vals
 
 
@@ -636,17 +641,21 @@ def numbers(text, lang=None):
     """The numbers a line says, in order, each as the set of values it can mean (see _run_values): "787" and "seven
     eighty seven" share 787, "1200" and "twelve hundred" 1200, "2nd" and "second" 2, "21st" and "twenty-first" 21.
     Punctuation ends a number, and so does a digit right after a digit ("one two three" is three numbers)."""
-    t = spoken(re.sub(r"(?<![\w.])\.(?=\d)", "0.", str(text)), lang).lower()  # .5 is 0.5
+    t = re.sub(r"(?<![\w.])\.(?=\d)", "0.", str(text))                          # .5 is 0.5
+    # 2.5k, 1.5M: kept whole past spoken() (which reads the decimal on its own) as 2p5x1000
+    t = re.sub(r"(?<![\w.])(\d+)\.(\d+)\s?(k|K|m|M|b|B|bn)\b",
+               lambda m: f"{m.group(1)}p{m.group(2)}x{SUFFIX_VALUE[m.group(3).lower()]}", t)
+    t = spoken(t, lang).lower()
     t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
     t = re.sub(r"\b0x([0-9a-f]+)\b|\b0b([01]+)\b",                                 # 0xff is 255, 0b101 is 5
                lambda m: f" {int(m.group(1), 16) if m.group(1) else int(m.group(2), 2)} ", t)
     t = re.sub(r"(\d+)(?:st|nd|rd|th)\b", r" \1 ", t)
     t = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", t)                                 # twenty-five
     t = re.sub(r"\b(\d+(?:\.\d+)?)\s?(k|m|b|bn)\b", lambda m: f" {m.group(1)}x{SUFFIX_VALUE[m.group(2)]} ", t)
-    toks = re.findall(r"\d+(?:\.\d+)?x\d+|\d{4}s\b|\d+(?:\.\d+)?|[a-z]+|[^\s\w]", t)
+    toks = re.findall(r"\d+(?:[.p]\d+)?x\d+|\d{4}s\b|\d+(?:\.\d+)?|[a-z]+|[^\s\w]", t)
     toks = [w[:-3] + "y" if w.endswith("ies") and w[:-3] + "y" in UNIT_VALUE else w for w in toks]  # the nineties
     if not english(lang):
-        return [{float(x)} for x in toks if x[0].isdigit() and "x" not in x]
+        return [{exact(x)} for x in toks if x[0].isdigit() and "x" not in x]
     unit = lambda w: w.isdigit() or (w in UNIT_VALUE and UNIT_VALUE[w] < 10)  # noqa: E731
     out, run, sign = [], [], [1]
 
@@ -661,18 +670,18 @@ def numbers(text, lang=None):
             close()
             sign[0] = -1                                                     # "from -5 to 3" is not "from 5 to -3"
             continue
-        if re.fullmatch(r"\d+(?:\.\d+)?x\d+", tok):
-            n, scale = tok.split("x")
+        if re.fullmatch(r"\d+(?:[.p]\d+)?x\d+", tok):
+            n, scale = tok.replace("p", ".").split("x")
             sg = 1 if run else sign[0]
             close()
-            out.append({sg * float(n), sg * float(n) * int(scale)})
+            out.append({sg * exact(n), sg * exact(n) * int(scale)})
             continue
         if tok == "one" and not run and (prev in ONE_NOT_AFTER or nxt in ONE_NOT_BEFORE):
             close()
             continue                                                         # "the one", "one of these": a thing
         if re.fullmatch(r"\d\d\d0s", tok):
             close()
-            out.append({float(tok[:-1]), float(tok[2:-1])})                  # the 1990s, the nineties
+            out.append({int(tok[:-1]), int(tok[2:-1])})                  # the 1990s, the nineties
             continue
         if tok == "oh" and run and run[-1] in UNIT_VALUE and nxt in UNIT_VALUE:
             run.append("oh")                                                 # nineteen oh five
@@ -692,7 +701,7 @@ def numbers(text, lang=None):
             continue
         close()
         if tok in ORDINAL_VALUE and not (tok == "second" and prev and (prev[0].isdigit() or prev in UNIT_VALUE)):
-            out.append({float(ORDINAL_VALUE[tok])})
+            out.append({ORDINAL_VALUE[tok]})
     close()
     return out
 
@@ -759,7 +768,7 @@ def contradiction(cap, say, lang=None):
     over = lambda t: re.search(r"(?:\d|\b(?:" + "|".join(UNIT_VALUE) + r"))\s+over\s+(?:\d|(?:" + "|".join(UNIT_VALUE) + r")\b)",  # noqa: E731
                                " ".join(words(t, lang)))
     if lone_a and lone_b and (over(cap) or over(say) or not _joined(lone_a, lone_b)):
-        show = lambda v: "/".join(f"{x:,.0f}" if x == int(x) else f"{x:g}" for x in sorted(v))  # noqa: E731
+        show = lambda v: "/".join(f"{int(x):,}" if x == int(x) else f"{x:g}" for x in sorted(v))  # noqa: E731
         mine |= {show(v) for v in lone_a}
         theirs |= {show(v) for v in lone_b}
     return (sorted(mine), sorted(theirs)) if mine or theirs else None
