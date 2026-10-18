@@ -517,6 +517,8 @@ def gate_script(pr):
                 chars.append("'+x' (write 'x as a number', or 'plus x')")
             if re.search(r"(?:^|[(\[{,=])\s*\.\.\.[A-Za-z_][\w.]*(?:\(\))?\s*[)\]},]", sp_):  # fn(...args), [...a, b], {...obj}: a spread
                 chars.append("'...args' (write 'every item of args', or 'spread args')")
+            if re.search(r"(?<![\w!])[a-z]!(?![=\w])", sp_):  # "Choose option b!": a shout here, or a factorial
+                chars.append("'b!' (write 'b factorial', or the name in capitals: 'option B!')")
             if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
                 chars.append("'3!' (write '3 factorial', or end the sentence)")
             if re.search(r"(?<![\w-])[a-z]-[a-z](?![\w-])", sp_):  # "n-k": the voice drops the hyphen

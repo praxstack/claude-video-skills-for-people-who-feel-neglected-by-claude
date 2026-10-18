@@ -239,7 +239,18 @@ def spoken(text, lang=None):
                f"{m.group(3)}", t)
     # n!, k!, 5! = 120, 5! is 120; "part 2!" ending a sentence is an exclamation; "3! ways" could be either ("Count to
     # 3! then jump"), so it is left and the script gate asks for words
-    t = re.sub(r"(?<![\w!])([a-z])!(?![=\w])", r"\1 factorial", t)
+    # A lone small letter with "!" is a factorial when the sentence goes on ("n! grows", "n! = 120", "n!, then") or
+    # when it closes a sum ("Compute n!", "x = k!"); "Choose option b! Then go." is a shout, and the gate asks for words
+    def fact(m):
+        start = max(t.rfind(". ", 0, m.start()), t.rfind("? ", 0, m.start()), t.rfind("! ", 0, m.start()))
+        before = t[start + 1:m.start()]
+        if re.match(r"\s*[a-z0-9(=*/+×÷^<>,;:)\-−]", t[m.end():]):
+            return m.group(1) + " factorial"
+        if re.search(r"[=*/^×÷<>+−]|\d\s*[-*/]|\b(?:compute|calculate|evaluate|equals?|times|over|factorial|product|"
+                     r"multiply|permutations?|arrangements?)\b", before, re.I):
+            return m.group(1) + " factorial"
+        return m.group()
+    t = re.sub(r"(?<![\w!])([a-z])!(?![=\w])", fact, t)
     # (n-1)!, (n + 1)!, (2n)!, (kn)!, (n²)!, (len-1)!, (-1)!: a bracket of short names and numbers; "(really)!",
     # "(ok)!" and "(v2)!" are a shout
     op = (r"\s*(?:\d+[A-Za-z]{0,2}|(?!(?:" + "|".join(SHOUT_PAIRS) + r")\b)[A-Za-z]{1,2}|"
@@ -909,7 +920,7 @@ OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min
             ("inc", "dec"), ("true", "false"), ("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"),
             ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"),
             ("mul", "div"), ("start", "stop"), ("before", "after"), ("inside", "outside"), ("and", "or"),
-            ("succeed", "fail"), ("univ", "some"), ("if", "unless"),
+            ("succeed", "fail"), ("univ", "some"), ("if", "unless"), ("odd", "even"),
             ("gt", "ge"), ("lt", "le"))  # strict against inclusive: "> 5" is not "at least 5"; (the
 # middle two are not meaning() classes: contradiction asks _relations; the speech check and captions use the pairs)
 # order and scope: "Visit the parent before the child" against "after the child"; "inside the loop" against "outside".
@@ -1173,6 +1184,8 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add("inc" if w in INC_WORDS else "dec")                      # grows against shrinks is left to the ratio
         elif w in ("true", "false"):
             out.add(w)
+        elif w == "odd" or w == "even" and _parity_even(prev, nxt):
+            out.add(w)                                                       # odd against even numbers
         elif w in DIRECTION:
             out.add(DIRECTION[w])
         elif w in ("and", "or") and _letter(prev) and _letter(nxt):
@@ -1189,6 +1202,21 @@ def meaning(text, lang=None, counts=False, unchain=False):
     return out if counts else set(out)
 
 
+# "even" is parity only before what is counted or after "is" at a clause end: "the even indices", "n is even", not
+# "even if", "even faster", "not even once"
+PARITY_NOUN = {"number", "numbers", "index", "indices", "indexes", "position", "positions", "length", "lengths", "row",
+               "rows", "column", "columns", "digit", "digits", "sum", "count", "entries", "entry", "term", "terms",
+               "place", "places", "slot", "slots", "level", "levels", "step", "steps", "ones", "one", "values", "value",
+               "integer", "integers", "power", "powers", "numbered", "elements", "element", "items", "item", "bits",
+               "bit", "node", "nodes", "turn", "turns", "pages", "page", "lines", "line", "n", "i", "j", "k", "x"}
+PARITY_IS = {"is", "are", "be", "was", "were", "stays", "remains", "isn't", "aren't", "becomes", "if"}
+PARITY_END = {"", "and", "or", "then", "so", "but", "we", "you", "it", "return", "returns", "keep", "skip"}
+
+
+def _parity_even(prev, nxt):
+    return nxt in PARITY_NOUN or prev in PARITY_IS and nxt in PARITY_END
+
+
 def _letter(w):
     """A one-letter name ("a", "b", "x"): the operands of a logical "and" or "or"."""
     return len(w) == 1 and w.isalpha()
@@ -1198,7 +1226,7 @@ def opposite_words(w):
     """The words that say the opposite of `w`: "less" for "greater", "minimum" for "maximum", "right" for "left",
     "subtract" for "add", "valid" for "invalid" (and back). The speech check fails a word heard as one of these."""
     classes = [(LT_WORDS, GT_WORDS), (MAX_WORDS, MIN_WORDS), (INC_WORDS, DEC_WORDS), ({"true"}, {"false"}),
-               ({"plus"}, {"minus"})]
+               ({"plus"}, {"minus"}), ({"odd"}, {"even"})]
     ends = {}
     for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()) + list(RELATION.items()) + list(QUANT.items()) + [
             ("if", "if"), ("unless", "unless")]:

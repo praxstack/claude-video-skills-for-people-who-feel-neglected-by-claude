@@ -524,11 +524,16 @@ def caption_units(cue, seen):
     # and a unit of time, size, length or weight on a number: "5 seconds" on screen as "5 minutes", "8 GB" as "8 MB"
     # (in lower case: OCR may read a small b as B, so "Gb" and "GB" are not told apart on screen)
     from spoken import _units
-    shown_u = _units(str(seen).lower())
+    # Amounts pair up in order, like the signs above: "wait 5 seconds then 5 minutes" on screen as "wait 5 minutes
+    # then 5 seconds" has both units, each on the wrong number
+    shown_u, at = _units(str(seen).lower()), {}
     for v, fam, u in _units(str(cue).lower()):
-        other = [u2 for v2, f2, u2 in shown_u if f2 == fam and v & v2]
-        if other and u not in other:
-            lost.append(f"{'/'.join(str(x) for x in sorted(v, key=str))} {u}s as {other[0]}s")
+        j = next((j for j in range(at.get(fam, 0), len(shown_u)) if shown_u[j][1] == fam and v & shown_u[j][0]), None)
+        if j is None:
+            continue                                    # not read, or read out of order: caption_seen's to report
+        at[fam] = j + 1
+        if shown_u[j][2] != u:
+            lost.append(f"{'/'.join(str(x) for x in sorted(v, key=str))} {u}s as {shown_u[j][2]}s")
     return lost
 
 
@@ -603,9 +608,14 @@ def best_caption_read(cue, boxes, lang=None):
     """(share, missing, text) for the run of up to four neighbouring OCR lines, top to bottom, that reads most like
     the cue. A caption is one or two lines, which OCR may split at a highlighted word or around a small label;
     judging it against a short run keeps the scene's labels elsewhere from adding up to it."""
+    return best_caption_run(cue, boxes, lang)[:3]
+
+
+def best_caption_run(cue, boxes, lang=None):
+    """best_caption_read's (share, missing, text), and where in `boxes` that run starts and how many lines it has."""
     global NUMBER_TALK
     NUMBER_TALK = NUMBER_TALK or _number_talk()
-    best, rank = (0.0, words_of(cue), ""), (-1.0, False)
+    best, rank = (0.0, words_of(cue), "", 0, 0), (-1.0, False)
     for n in (1, 2, 3, 4):
         for k in range(0, max(0, len(boxes) - n + 1)):
             text = " ".join(boxes[k:k + n])
@@ -622,7 +632,7 @@ def best_caption_read(cue, boxes, lang=None):
             # the higher share wins; on a tie a read that passes (the window that holds the number) does. A label
             # next to a wrong caption does not lift it ("It costs 900 now" + "700" shares no more than the caption)
             if (share, cue_ok(share, missing)) > rank:
-                best, rank = (share, missing, text), (share, cue_ok(share, missing))
+                best, rank = (share, missing, text, k, n), (share, cue_ok(share, missing))
     return best
 
 
@@ -634,18 +644,24 @@ def words_of(text):
 def reading_order(got):
     """OCR (box, text) pairs as texts in reading order: rows top to bottom (boxes whose middles sit within half a
     line of each other share a row), left to right inside a row."""
+    return [t for t, _ in placed_lines(got)]
+
+
+def placed_lines(got):
+    """reading_order's texts, each with the middle height of its box on the frame ((text, y); y None when the box
+    could not be read)."""
     try:
         items = sorted(((sum(p[1] for p in b) / len(b), max(p[1] for p in b) - min(p[1] for p in b),
                          min(p[0] for p in b), t) for b, t in got))
     except (TypeError, ValueError, IndexError, ZeroDivisionError):
-        return [t for _, t in got]
+        return [(t, None) for _, t in got]
     rows = []
     for yc, h, x, t in items:
         if rows and abs(yc - rows[-1][0]) < max(4.0, 0.5 * max(h, rows[-1][1])):
-            rows[-1][2].append((x, t))
+            rows[-1][2].append((x, t, yc))
         else:
-            rows.append([yc, h, [(x, t)]])
-    return [t for _, _, row in rows for _, t in sorted(row)]
+            rows.append([yc, h, [(x, t, yc)]])
+    return [(t, yc) for _, _, row in rows for _, t, yc in sorted(row)]
 
 
 def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30.0, lang=None):
@@ -667,41 +683,85 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
     tmp = tempfile.mkdtemp(prefix="qa-captions-")
     last = (duration - 1.0 / max(1.0, fps)) if duration else None
 
+    seen_frames, size = {}, [0]
+
     def read(t, k):
-        """The OCR lines of the frame at t, top to bottom ([] when no frame could be read there)."""
+        """The OCR lines of the frame at t, top to bottom, with their heights ([] when no frame could be read)."""
+        if k in seen_frames:
+            return seen_frames[k]
         f = os.path.join(tmp, f"c{k}.png")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0.0, t):.3f}", "-i", video, "-frames:v", "1",
                         "-vf", f"scale='min({width},iw)':-2", f], check=False)
         if not os.path.isfile(f):
+            seen_frames[k] = []
             return []
+        with open(f, "rb") as fh:                                         # a PNG's height sits in its header
+            head = fh.read(24)
+        size[0] = size[0] or (int.from_bytes(head[20:24], "big") if head[12:16] == b"IHDR" else 0)
         res, _ = eng(f)
         got = [(box, str(txt)) for box, txt, conf in (res or []) if float(conf) >= 0.5]
-        return reading_order(got)
-    rows = []
-    try:
-        for k, (a, b, text) in enumerate(captions.cues(tm)):
+        seen_frames[k] = placed_lines(got)
+        return seen_frames[k]
+
+    cues = list(captions.cues(tm))
+
+    def label(t, k, x, y):
+        """Whether the OCR line x at height y is also on screen, in the same place, at the next or the last cue: a
+        caption changes with its cue, a scene's title or label stays ("Binary search" across three cues). A line
+        the other cue says too ("onto the stack" in "Push 3 onto the stack" and "Push 5 onto the stack", split off at a
+        highlighted word) may be either, so it is not taken for a label."""
+        if y is None or len(words_of(x)) < 2:
+            return False
+        tol = 0.03 * (size[0] or 720)
+        key = re.sub(r"\W+", " ", x).strip().lower()
+        for j in (k - 1, k + 1):
+            if 0 <= j < len(cues) and cues[j][2] != cues[k][2] and j in seen_frames \
+                    and not set(words_of(x)) <= set(words_of(cues[j][2])) and any(
+                    re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
+                    for x2, y2 in seen_frames[j]):
+                return True
+        return False
+
+    def judge(drop):
+        """The rows; with drop, a scene's own labels (lines that stay put from cue to cue) are left out of each read."""
+        def best(text, t, k, n0):
+            got = read(t, k)
+            if drop:
+                got = [(x, y) for x, y in got if not label(t, n0, x, y)]
+            boxes = [x for x, _ in got]
+            share, missing, seen, j, n = best_caption_run(text, boxes, lang)
+            return boxes, share, missing, seen, got[j:j + n]
+        rows, runs = [], []
+        for k, (a, b, text) in enumerate(cues):
             at = max(a, b - CAPTION_LEAD)
             if last is not None:
                 at = max(0.0, min(at, last))
-            boxes = read(at, k)
-            share, missing, seen = best_caption_read(text, boxes, lang)
+            boxes, share, missing, seen, run = best(text, at, k, k)
             if not cue_ok(share, missing, text) and b - a > 0.6:  # a fade at the end: look again before it starts
                 early = max(a, b - CAPTION_FADE) if last is None else max(0.0, min(max(a, b - CAPTION_FADE), last))
-                boxes2 = read(early, f"{k}e")
-                share2, missing2, seen2 = best_caption_read(text, boxes2, lang)
+                boxes2, share2, missing2, seen2, run2 = best(text, early, f"{k}e", k)
                 if (cue_ok(share2, missing2, text), share2) > (cue_ok(share, missing, text), share):
-                    at, boxes, share, missing, seen = early, boxes2, share2, missing2, seen2
+                    at, boxes, share, missing, seen, run = early, boxes2, share2, missing2, seen2, run2
             if cue_ok(share, missing, text) and b - a > 0.6:
                 # and mid-cue: a caption that turns up only near its end was not there while the voice said it
                 mid = (a + b) / 2 if last is None else min((a + b) / 2, last)
-                boxes2 = read(mid, f"{k}m")
-                share2, missing2, seen2 = best_caption_read(text, boxes2, lang)
+                boxes2, share2, missing2, seen2, run2 = best(text, mid, f"{k}m", k)
                 if not cue_ok(share2, missing2, text):
-                    at, boxes, share, missing, seen = mid, boxes2, share2, missing2, seen2
+                    at, boxes, share, missing, seen, run = mid, boxes2, share2, missing2, seen2, run2
+            runs.append(run)
             rows.append({"start": round(a, 3), "end": round(b, 3), "at": round(at, 3), "text": text,
                          "share": round(share, 2), "missing": missing,
                          "read": (" | ".join(boxes) if boxes else "(no frame could be read here)")[:400],
                          "ok": cue_ok(share, missing, text)})
+        return rows, runs
+    try:
+        rows, runs = judge(False)
+        # a cue read off a scene's own label is read again without the labels: a title that stays on screen cannot
+        # stand in for a short cue that says the same words while no caption is drawn
+        if any(r["ok"] and any(label(None, k, x, y) for x, y in run) for k, (r, run) in enumerate(zip(rows, runs))):
+            again = judge(True)[0]
+            rows = [r2 if r["ok"] and any(label(None, k, x, y) for x, y in run) else r
+                    for k, (r, r2, run) in enumerate(zip(rows, again, runs))]
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if qa_dir:

@@ -1983,6 +1983,11 @@ def test_teaching_gates(tmp):
                  if "garble" in m])
     check(all(f"l{i}:" in msg16 for i in range(2)) and not any(f"l{i}:" in msg16 for i in range(2, 5)),
           "Rust's '?' after a call at the end of a line fails the gate; a question ending in a call passes", msg16)
+    msg29 = str([m for st, m, _ in script([line(0, "Choose option b! Then go on."), line(1, "So n! grows fast."),
+                                           line(2, "Compute n!"), line(3, "Then we stop."), line(4, "Plan B! Go.")]).items
+                 if "garble" in m])
+    check("write 'b factorial'" in msg29.replace("\\'", "'") and "l0:" in msg29 and not any(f"l{i}:" in msg29 for i in range(1, 5)),
+          "a lone small letter with '!' that may be a shout fails the gate; n! in a sum or before more words passes", msg29)
     msg14 = str([m for st, m, _ in script([line(0, "It costs CN¥500 now."), line(1, "It costs 50¢ now."), line(2, "It costs ₹ 500 now."),
                                            line(3, "It costs ¥3.50 now."), line(4, "It costs ¥500 now.")]).items if "garble" in m])
     check(all(f"l{i}:" in msg13 for i in range(4)) and not any(f"l{i}:" in msg13 for i in range(4, 8))
@@ -2268,6 +2273,28 @@ def test_teaching_gates(tmp):
     check(failed(g, "'One idea' is one idea"), "four sentences under One idea fail")
     g = brief("## One idea\nA queue serves people in the order they came.\n\n## Picture first\n\n")
     check(failed(g, "'Picture First' section is filled in"), "an empty Picture first fails")
+
+
+def test_round29(tmp):
+    print("review round 29")
+    sp, q = load("spoken"), load("qa")
+    # units pair up in order on screen: both units there, each on the other number, is a swap
+    check(q.caption_units("wait 5 seconds then 5 minutes", "wait 5 minutes then 5 seconds")
+          and not q.caption_units("wait 5 seconds then 5 minutes", "Wait 5 seconds then 5 minutes")
+          and q.caption_units("8 GB then 8 MB", "8 MB then 8 GB"),
+          "a caption's units are matched to its numbers in order (swapped units fail)")
+    # odd against even
+    for cap, say in (("Keep the odd numbers", "Keep the even numbers"), ("n is odd", "n is even"),
+                     ("Skip even indices", "Skip odd indices")):
+        check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
+    for cap, say in (("Even if it fails, retry", "If it fails, retry anyway"), ("It is even faster", "It is faster still"),
+                     ("Not even once", "Never"), ("The odd one out", "The odd one out"), ("Even so, it works", "Still, it works")):
+        check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
+    # a lone small letter with "!" is a factorial only in a sum or when the sentence goes on
+    for t, want in (("Choose option b! Then continue.", "Choose option b! Then continue."), ("Press a!", "Press a!"),
+                    ("So n! grows fast.", "So n factorial grows fast."), ("Compute n!", "Compute n factorial"),
+                    ("x = k!", "x equals k factorial"), ("There are n! ways.", "There are n factorial ways.")):
+        check(sp.spoken(t) == want, f"{t!r} is read {want!r}", sp.spoken(t))
 
 
 def test_round28(tmp):
@@ -2594,6 +2621,30 @@ def test_captions_on_screen(tmp):
     rows = q.captions_on_screen(short, tm, duration=5.4, fps=30.0)
     check(len(rows) == 3 and all(r["at"] <= 5.4 for r in rows), "a film that ends before its timing is read up to its last frame, no crash",
           json.dumps(rows)[:300])
+    # a title that stays on screen is not the caption: "Binary search" drawn as a label all film long does not pass the
+    # cue "Binary search." when no caption is drawn for it
+    font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
+                 if os.path.isfile(f)), None)
+    if not font:
+        return skip("the label film needs the DejaVu Sans font", optional=True)
+    caps3 = ["We halve the range each step.", "Binary search.", "Then we compare the middle item."]
+    lines3 = [{"id": i, "cap": c, "voiceAt": 3.0 * n + 0.3, "voiceDur": 2.4, "end": 3.0 * n + 3.0}
+              for n, (i, c) in enumerate(zip("abc", caps3))]
+    tm3 = {"width": 1280, "height": 720, "total": 9.0, "lines": lines3}
+    for name, shown in (("lbl-none", [caps3[0], " ", caps3[2]]), ("lbl-all", caps3)):
+        d = os.path.join(tmp, name)
+        os.makedirs(os.path.join(d, "build"))
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=9:r=30", "-vf",
+                        f"drawtext=fontfile={font}:text='Binary search':x=60:y=60:fontsize=48:fontcolor=white",
+                        "-pix_fmt", "yuv420p", os.path.join(d, "build", "silent.mp4")], check=True)
+        json.dump(dict(tm3, lines=[dict(ln, cap=c) for ln, c in zip(lines3, shown)]), open(os.path.join(d, "timing.json"), "w"))
+        r3 = subprocess.run([sys.executable, os.path.join(S, "captions.py"), "--project", d, "--burn", "build/silent.mp4"],
+                            capture_output=True, text=True)
+        rows = q.captions_on_screen(os.path.join(d, "build", "silent-captioned.mp4"), tm3) if r3.returncode == 0 else []
+        want = [True, name == "lbl-all"]
+        check(len(rows) == 3 and [r["ok"] for r in rows[:2]] == want,
+              "a scene's title on screen does not stand in for a missing caption" if name == "lbl-none" else
+              "a caption drawn beside a title that says the same words passes", json.dumps(rows)[:400] + r3.stderr[-200:])
 
 
 def test_footage(tmp):
@@ -2623,7 +2674,7 @@ def main():
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
                   test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_examples_teach, test_teaching_gates,
-                  test_captions_on_screen, test_round28):
+                  test_captions_on_screen, test_round28, test_round29):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)
