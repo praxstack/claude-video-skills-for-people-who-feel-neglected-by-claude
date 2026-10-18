@@ -1,5 +1,5 @@
 # Sample films and their media are stored with Git LFS. A clone skips them (see .lfsconfig);
-# once the films are added, fetch the ones you want with e.g. git lfs pull --include="films/manim/**" --exclude=""
+# fetch the ones you want with e.g. git lfs pull --include="films/manim/**" --exclude=""
 # (the empty --exclude overrides .lfsconfig).
 films/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 films/**/*.m4a filter=lfs diff=lfs merge=lfs -text
