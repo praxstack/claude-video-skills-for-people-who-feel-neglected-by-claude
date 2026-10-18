@@ -637,7 +637,8 @@ def tokens(text, lang=None, chars=False):
             elif not num:
                 # a homophone is the same sound only to the speech check: a caption's "to" is not the voice's "two"
                 w = (HOMOPHONE.get(w, w) if w != "know" else "no") if chars else w
-            num = num or (w in NUMBER_WORDS or w in SPEECH_NOT or w in SPEECH_FACTOR or w in SPEECH_UNIT) and raw[k] == w  # a folded homophone ("to") is not one
+            num = num or (w in NUMBER_WORDS or w in SPEECH_NOT or w in SPEECH_FACTOR or w in SPEECH_UNIT
+                          or w in DIRECTION) and raw[k] == w  # a folded homophone ("to") is not one
         else:
             if w.startswith(SOFT):  # a number word ("sei" is also "you are": see speechcheck.compare)
                 w, num = w[1:], "soft"
@@ -1243,7 +1244,7 @@ was were is has have had not its all any one ones out off but nor yet so too als
 
 def _counted(text, lang=None):
     """[(values, noun)] for each number a line puts before a thing it counts: "five retries", "3 nodes"."""
-    ws, out = words(text, lang), []
+    ws, out = words(re.sub(r"(?<=[\d}]):(?=\d)", " to ", str(text)), lang), []   # "4.5:1 contrast" is 4.5 to 1
     for k in range(len(ws) - 1):
         w, nxt = ws[k], ws[k + 1]
         if (w[:1].isdigit() or w in UNIT_VALUE or w in SCALE_VALUE) and not (nxt in UNIT_VALUE or nxt in SCALE_VALUE) \
@@ -1358,6 +1359,16 @@ def contradiction(cap, say, lang=None):
     if lone_a and lone_b and (over(cap) or over(say) or not _joined(lone_a, lone_b)):
         mine |= {show(v) for v in lone_a}
         theirs |= {show(v) for v in lone_b}
+    if english(lang) and not (mine or theirs):
+        # each count with its own thing: "2 red nodes and 3 blue nodes" against "3 red nodes and 2 blue nodes"
+        ka, kb = _counted(cap, lang), _counted(say, lang)
+        for noun in {n for _, n in ka} & {n for _, n in kb}:
+            xs, ys = [v for v, n in ka if n == noun], [v for v, n in kb if n == noun]
+            if _lone(xs, ys) and _lone(ys, xs):
+                mine |= {f"{show(v)} {noun}" for v in _lone(xs, ys)}
+                theirs |= {f"{show(v)} {noun}" for v in _lone(ys, xs)}
+    if mine or theirs:
+        pass
     elif english(lang) and bool(lone_a) != bool(lone_b):
         # a count on one side only, of a thing the other side names with no count: "Use retries" against "Use five
         # retries". A number with no such noun on the other side ("Retry after a pause" against "Wait five seconds

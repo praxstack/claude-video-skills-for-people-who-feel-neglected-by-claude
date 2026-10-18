@@ -86,6 +86,9 @@ VIEWER_CLICKS = re.compile(
     r"(?:the|this|that|a|each|your)\s+(?:[\w-]+\s+)?(?:dropdown|drop-down|checkbox|check\s+box|text\s*box|input\s+field"
     r"|scrollbar)s?\b"
     r"|\b(?:choose|pick|select)\b[^.!?]{0,40}?\bfrom\s+(?:the|this|that|a)\s+(?:[\w-]+\s+)?(?:dropdown|drop-down)\b"
+    # "Type your name into the input field", "Enter a number in the text box"
+    r"|\b(?:type|enter|write|paste)\b[^.!?]{0,40}?\b(?:in|into)\s+(?:the|this|that|a|your)\s+(?:[\w-]+\s+)?"
+    r"(?:text\s*box|input\s+field|input\s+box|search\s+box|search\s+bar|form\s+field)\b"
     rf"|{_SENT}{_LEAD}(?:open|use)\s+the\s+(?:[\w-]+\s+)?menu(?=\s*(?:[.!?]|$|\s+(?:to|and|then)\b))",  # "Open the menu."
     re.I)
 # a named button, which only a capital letter tells from narration: "Click Run.", "Tap Next", "Press Enter"

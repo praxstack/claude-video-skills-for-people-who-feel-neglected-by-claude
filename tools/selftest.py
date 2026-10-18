@@ -1720,6 +1720,7 @@ def test_speechcheck(tmp):
                         ("Select the second element of the array.", "Select the element of the array."),
                         ("Pick a second node from the queue.", "Pick a node from the queue."),
                         ("Use twice the memory after sorting every array", "Use the memory after sorting every array"),
+                        ("Move the pointer left after checking every node", "Move the pointer after checking every node"),
                         ("Hay dieciséis rutas.", "Hay diecisiete rutas."),
                         ("It costs $500 today.", "It costs 500 today."), ("Take a second look at it.", "Take a look at it."),
                         ("The error is ±5 percent after every trial", "The error is five percent after every trial"),
@@ -1855,7 +1856,8 @@ def test_teaching_gates(tmp):
                  "Click to reveal the answer.", "Click and drag the box.", "Press any key to continue.", "Click.",
                  "Double-click to open.", "Right-click the file.", "Press Ctrl+C to stop.",
                  "Choose an option from the dropdown.", "Use the dropdown to choose a value.", "Open the menu.",
-                 "Tick the checkbox to compare."):
+                 "Tick the checkbox to compare.", "Type your name into the input field.",
+                 "Enter a number in the text box."):
         check(v.viewer_clicks(text), f"{text!r} is caught as an instruction to click")
     for text in ("Drag slows the ball down.", "Air drag grows with speed.", "If you drag a box across the floor, friction pushes back.",
                  "The drone hovers above the field.", "The lock clicks shut.", "Brute force would try every route.",
@@ -2091,6 +2093,8 @@ def test_teaching_gates(tmp):
                            ('Wait 5 s after every retry', 'Wait five seconds after every retry.', None),
                            ('Store 8 GB per node', 'Store eight gigabytes per node.', None),
                            ('3 nodes left', 'Three nodes remain.', None), ('Add 2 to the sum', 'Add two to the sum.', None),
+                           ('Use 2 red nodes and 3 blue nodes', 'Use two red nodes and three blue nodes.', None),
+                           ('Visit 2 nodes, then 3 nodes', 'Visit three nodes after two nodes.', None),
                            ('Retry after a pause', 'Wait five seconds before retrying.', None),
                            ('Paso 2: el nodo es menor que la raíz', 'Paso dos: el nodo es más pequeño que la raíz.', 'es'),
                            ('Étape 2 : le nœud est inférieur à la racine', 'Étape deux : le nœud est plus petit que la racine.', 'fr'),
@@ -2120,7 +2124,8 @@ def test_teaching_gates(tmp):
                            ('Sort in ascending order', 'Sort in descending order.', None),
                            ('Send the result to the server after every request', 'Send the result two the server after every request', None),
                            ('Wait for the server', 'Wait four the server.', None),
-                           ('Use retries after checking every response in the queue', 'Use five retries after checking every response in the queue', None)):
+                           ('Use retries after checking every response in the queue', 'Use five retries after checking every response in the queue', None),
+                           ('Use 2 red nodes and 3 blue nodes after checking every input', 'Use 3 red nodes and 2 blue nodes after checking every input', None)):
         check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
@@ -2288,6 +2293,11 @@ def test_captions_on_screen(tmp):
           and ok_("It costs €500 today", "It costs E500 today") and ok_("It costs £20 now", "It costs 20 now")
           and ok_("Go to cell E5 now", "Go to cell E5 now") and not ok_("Pay 5 now", "Pay $5 now"),
           "a $ or % the cue shows must be on screen on its number; €, £ and ¥, which the OCR misreads, fail only as another sign")
+    check(not ok_("Move the pointer left after checking every node", "Move the pointer right after checking every node")
+          and not ok_("Mask with 0xff after checking every byte", "Mask with 0xaa after checking every byte")
+          and ok_("Mask with 0xff after checking every byte", "Mask with Oxff after checking every byte")
+          and not ok_("The final cost is 500 after checking every route", "The final cost is 500 900 after checking every route"),
+          "on screen: a direction turned round, another hex value, or a number the cue lacks is the wrong caption")
     share, _ = q.caption_seen("The node moves from the left node to the right node", "The node moves")
     check(share < 0.6, "one on-screen word does not stand in for every time the caption repeats it")
     pill = ["Each step", "halves", "the range left to search."]

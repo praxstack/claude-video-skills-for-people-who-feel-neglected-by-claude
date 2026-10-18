@@ -264,7 +264,9 @@ def caption_numbers(text, ocr=False):
     # screen OCR runs words together ("to-10", "is-5"), so a minus stuck to a letter or comma there may be either:
     # "~5" stands for 5 or -5
     out = []
-    for m in re.finditer(r"(-?)((?:(?<![\d.])\.\d+|\d+(?:[.:]\d+)*)(?:[eE][-+]?\d+(?!\.\d))?)", text):  # .5 is not 5; 1e-3 is not 1e3
+    # 0xff is one number, not 0 (on screen OCR may read its 0 as O)
+    text = re.sub(r"(?<![\w.])[0Oo][xX]([0-9a-fA-F]+)\b", lambda m: f"0x{m.group(1).lower()}", text)
+    for m in re.finditer(r"(-?)(0x[0-9a-f]+\b|(?:(?<![\d.])\.\d+|\d+(?:[.:]\d+)*)(?:[eE][-+]?\d+(?!\.\d))?)", text):  # .5 is not 5; 1e-3 is not 1e3
         before = text[:m.start()][-1:]
         scale = re.match(r"\s?(bn|[kmb])\b", text[m.end():], re.I)            # 5M is not 5B
         n = m.group(2).lower() + (scale.group(1).lower()[:1] if scale else "")
@@ -299,7 +301,25 @@ def cue_ok(share, missing, cue=None):
     return share >= CAPTION_SHARE and not any(str(w).startswith("#") for w in missing)
 
 
-def caption_seen(cue, seen, lang=None):
+def extra_numbers(cue, seen):
+    """The whole numbers on screen (`seen`) that the cue does not show. Only a number standing as its own word
+    counts: OCR's 0 for O inside a word ("0nly", "D0S") and a lone l read as 1 ("Length l") are letters here."""
+    sci = r"\d+(?:\.\d+)?[eE][-+]?\d+"                                     # 1e-3, 2.5E+6: numbers
+    plain = re.sub(sci + r"|[^\W_]*(?:[^\W\d_][^\W_]*\d|\d[^\W_]*[^\W\d_])[^\W_]*",
+                   lambda m: m.group() if re.fullmatch(sci, m.group()) else " ", str(seen))  # H2O, 0nly, 5M, 0xff
+    plain = re.sub(r"(?<=\d)\s?[kKmMbB]n?\b", "", plain)
+    left = [n.lstrip("~") for n in caption_numbers(cue)]
+    out = []
+    for n in caption_numbers(plain):
+        k = next((i for i, c in enumerate(left) if same_number(c, n) or c.rstrip("kmb") == n.lstrip("-~")), None)
+        if k is None:
+            out.append(n.lstrip("~"))
+        else:
+            left.pop(k)
+    return out
+
+
+def caption_seen(cue, seen, lang=None, extra=True):
     """(share of the cue's words found in the OCR text `seen`, what was not found). Words are compared in
     spoken.words form (numbers as words, punctuation gone) and in order, each on-screen word used once: a label
     elsewhere in the frame that shares a few words with the cue does not stand in for it. A word of 4 letters or more
@@ -366,6 +386,10 @@ def caption_seen(cue, seen, lang=None):
             lost.append(n)
         else:
             at = j + 1
+    # and no number the cue lacks: "The final cost is 500 900" is not the cue's "500" (a label elsewhere in the
+    # frame is another OCR box: best_caption_read asks this only of the boxes that carry the caption's words)
+    if extra:
+        lost += ["+" + n for n in extra_numbers(cue, seen)]
     # a "not" (or never, no...) the cue says must be on screen: "is valid" for "is not valid" is the opposite caption.
     # OCR may run it into a neighbour ("isnot"): that counts when the rest of the run is the cue's own words
     cue_w, seen_w = set(words(cue)), words(seen)
@@ -434,7 +458,13 @@ def caption_units(cue, seen):
 def opposites(w):
     """The words that say the opposite end to `w` ("less" for "greater", "minimum" for "maximum")."""
     from spoken import DEC_WORDS, GT_WORDS, INC_WORDS, LT_WORDS, MAX_WORDS, MIN_WORDS
-    for a, b in ((LT_WORDS, GT_WORDS), (MAX_WORDS, MIN_WORDS), (INC_WORDS, DEC_WORDS), ({"true"}, {"false"})):
+    from spoken import DIRECTION
+    ends = {}
+    for w_, cls in DIRECTION.items():
+        ends.setdefault(cls, set()).add(w_)
+    pairs = [(LT_WORDS, GT_WORDS), (MAX_WORDS, MIN_WORDS), (INC_WORDS, DEC_WORDS), ({"true"}, {"false"})]
+    pairs += [(ends[a], ends[b]) for a, b in (("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"))]
+    for a, b in pairs:
         if w in a:
             return b
         if w in b:
@@ -487,14 +517,12 @@ def best_caption_read(cue, boxes, lang=None):
     for n in (1, 2, 3, 4):
         for k in range(0, max(0, len(boxes) - n + 1)):
             text = " ".join(boxes[k:k + n])
-            share, missing = caption_seen(cue, text, lang)
+            share, missing = caption_seen(cue, text, lang, extra=n == 1)
             if n > 1:  # a neighbouring label adds no number the cue lacks: "It costs 900 now" + "700" is not "700"
-                mine = {x.lstrip("-~").rstrip("kmb") for x in caption_numbers(cue)}  # a suffix OCR lost is no extra
                 said = set(words_of(cue)) - NUMBER_TALK
                 # only a box that carries the cue's words counts: a "k = 3" label between two lines is not the caption
-                extra = {x.lstrip("-~").rstrip("kmb") for box in boxes[k:k + n] if set(words_of(box)) & said
-                         for x in caption_numbers(box, ocr=True)} - mine
-                missing = missing + ["#+" + x for x in sorted(extra)]
+                carried = " ".join(box for box in boxes[k:k + n] if set(words_of(box)) & said)
+                missing = missing + ["#+" + x for x in sorted(set(extra_numbers(cue, carried)))]
             # a run of three or four pieces counts only when it is mostly the caption (a split caption, perhaps
             # with one small label inside), not a row of labels that happen to share some words with it
             if n > 2 and (len(words_of(cue)) - len(missing)) < 0.7 * len(words_of(text)):
