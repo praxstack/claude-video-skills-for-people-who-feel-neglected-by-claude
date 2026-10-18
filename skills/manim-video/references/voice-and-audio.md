@@ -65,7 +65,7 @@ s". Two steps now stand between `say` and the viewer:
   "to" or an em dash), `n-k`, a `-g` or `-l` after a word or starting a line (a sign or a flag), a price it could
   not read (`$1.234`), a bare `&` (`a&b`: write "a and b" or "a bitwise and b"), a C++ stream (`cout << x`: write "print x"), a slice `a[1:3]`, `mask^flag` or `idx^1` (XOR?), `a>>>b`, a ternary
   (`c ? a : b`, `a>b?a:b`) or `a ?? b`, `x<-1` (less than minus 1, or R's arrow?), a lone `count--`, `hi-- until`, a `--flag`,
-  `A @ B` or `Q@K.T`, and a `!!` stuck to a word (`return!!ok`).
+  `A @ B` or `Q@K.T`, a `!!` stuck to a word (`return!!ok`), `-(x)`, Python's `n := len(a)` and `x ??= y`.
   `!!value` reads "not not value", `i++`, `i--;`, `i--.`, `i-- > 0` and `--i > 0` read "plus plus" and "minus minus", `x <<= 1` "x shift left equals
   1" (`m >>= f` fails); a name onto a number inside `[...]` (`dp[amount-1]`) reads "minus", and so does an index or
   size name in a call or after `=` (`f(len-1)`, `j = idx-1`); any other name there (`solve(rows-1)`, `= utf-8`),

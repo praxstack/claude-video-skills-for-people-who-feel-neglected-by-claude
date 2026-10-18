@@ -449,7 +449,7 @@ def gate_script(pr):
          'name each chapter with a short text, e.g. "The trap"')
     g.ok(len(lines) >= 3, f"script has lines ({len(lines)})")
     sys.path.insert(0, SCRIPTS)
-    from spoken import INDEX_NAMES as _INDEX, spoken as _spoken  # noqa: E402  (ships next to this file; stdlib only)
+    from spoken import spoken as _spoken  # noqa: E402  (ships next to this file; stdlib only)
     ids, bad_ids, missing, hostile = set(), [], [], []
     for ln in lines:
         if not isinstance(ln, dict):
@@ -475,11 +475,11 @@ def gate_script(pr):
             chars = sorted({c for c in sp_ if c in TTS_HOSTILE})
             if re.search(r"\S\s+[-−]\s+\S", sp_):  # spoken.py could not tell minus from a dash ("high - low")
                 chars.append("' - ' (write 'minus', or an em dash — for a pause)")
-            if re.search(r"(?<![\w-])-[^\W\d_]", sp_):  # "direction -g", "w -η g" or "ls -l": a sign or a flag
+            if re.search(r"(?<![\w-])-(?:[^\W\d_]|\()", sp_):  # "direction -g", "w -η g", "ls -l", "return -(x)"
                 chars.append("'-x' (write 'minus x', or a flag as 'dash l')")
             if re.search(r"[A-Za-z_]\w*--(?=\s*(?:[)\]]|$)|[.,:!?](?:\s|$))|(?<![\w-])--[A-Za-z_]"
-                         r"|\b[A-Za-z]--\s+(?:or|and|no|not|nor|but)\b|\b(?:" + "|".join(sorted(_INDEX, key=len, reverse=True))
-                         + r"|\w*[\d_]\w*)--\s+[a-z]", sp_):  # "count--", "--y", "i-- and", "hi-- until"; "Wait-- no" is a dash
+                         r"|\b[A-Za-z]--\s+(?:or|and|no|not|nor|but)\b|\b(?:[ijkmnpq]|hi|lo|mid|idx|cnt|len|cur|curr|ptr|count"
+                         r"|[A-Za-z_]\w*[\d_]\w*)--\s+[a-z]", sp_):  # "count--", "--y", "i-- and", "hi-- until"; "Wait-- no" is a dash
                 chars.append("'x--' (write 'x minus minus', a flag as 'dash dash force', or an em dash —)")
             if re.search(r"(?<=[\w)\]])\s+@\s+(?=[\w(])|(?<=[\w)\]])@(?=\()|\b[A-Z]\w*@[A-Z]", sp_):  # A @ B, Q@K.T
                 chars.append("'A @ B' (write 'A matrix times B', or 'at')")
@@ -487,9 +487,11 @@ def gate_script(pr):
             # After a written "=", or after equals, than, at most/least or equal to with a lower-case name ("end equals
             # size-1", "i <= rows-1"): "Our model equals GPT-4" in prose is a name
             after_eq = re.findall(r"=\s*([A-Za-z_]\w*-\d+)", str(ln.get("say", "")))
-            if re.search(r"\w\(\s*[A-Za-z_]\w*-\d|\b(?:equals|than|most|least|equal to)\s+[a-z_]\w*-\d", sp_) \
+            if re.search(r"\w\(\s*[A-Za-z_]\w*-\d|\b(?:equals|than|most|least|equal to)\s+(?!top-)[a-z_]\w*-\d", sp_) \
                     or any(re.search(r"\bequals\s+" + re.escape(x), sp_) for x in after_eq):
                 chars.append("'f(rows-1)' (write 'rows minus 1', or a name as said: 'U T F 8')")
+            if ":=" in sp_:  # Python's walrus: n := len(a)
+                chars.append("':=' (write 'n, set to len of a,' or 'assign len of a to n')")
             if re.search(r"!!(?=[A-Za-z_(])", sp_):  # f(x,!!y), return!!ok: JavaScript's to-boolean, or a shout
                 chars.append("'!!x' (write 'not not x')")
             if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
@@ -498,7 +500,7 @@ def gate_script(pr):
                 chars.append("'n-k' (write 'n minus k', 'n to k', or a name as words: 'the x y plane')")
             # c ? a : b, a>b?a:b, a ?: b, a ?? b, a?.b: English prose puts no space before "?" or ":" ("Why? Because: ..."
             # is fine); French prose does ("Pourquoi ? Voici la raison : ..."), so there only the unspaced forms count
-            tern = r"\s\?\?\s|\w\?\?\w|\w\?\.(?=[A-Za-z_])|[\w)\]]\?[\w(-][^\s?]*:[\w(-]|[\w)\]]\?:[\w(-]|\s\?:\s"  # a?:b
+            tern = r"\s\?\?\s|\w\?\?\w|\?\?=|\w\?\.(?=[A-Za-z_])|[\w)\]]\?[\w(-][^\s?]*:[\w(-]|[\w)\]]\?:[\w(-]|\s\?:\s"  # a?:b
             if not str(meta.get("lang") or "").lower().startswith("fr"):
                 tern += r"|\s\?\s[^?]*?\s:\s"
             if re.search(tern, str(ln.get("say", ""))):

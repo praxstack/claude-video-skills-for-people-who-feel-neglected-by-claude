@@ -1872,6 +1872,12 @@ def test_teaching_gates(tmp):
                                           line(2, "Loop while i <= rows-1 holds."), line(3, "Then return!!ok to the caller."),
                                           line(4, "Compute Q@K.T for the scores."), line(5, "I-- I mean, it is sorted.")]).items
                 if "garble" in m])
+    msg8 = str([m for st, m, _ in script([line(0, "Return -(x) after checking it."), line(1, "Set n := len(a) first."),
+                                          line(2, "Then x ??= fallback runs."), line(3, "In 2024-- the year it changed."),
+                                          line(4, "We reach the end-- and then stop."), line(5, "It is better than top-1 accuracy.")]).items
+                if "garble" in m])
+    check(all(f"l{i}:" in msg8 for i in range(3)) and not any(f"l{i}:" in msg8 for i in range(3, 6)),
+          "'-(x)', ':=' and '??=' fail the gate; a dash after 2024 or 'end', and 'top-1', pass", msg8)
     check(all(f"l{i}:" in msg7 for i in range(5)) and "l5:" not in msg7,
           "'hi-- until', 'equals size-1', '<= rows-1', 'return!!ok' and 'Q@K.T' fail the gate; a stammer 'I--' passes", msg7)
     msg5 = str([m for st, m, _ in g.items if "garble" in m])
@@ -1906,7 +1912,9 @@ def test_teaching_gates(tmp):
                      ("Use 1 red node and 23 blue nodes in the final graph", "Use 12 red nodes and 3 blue nodes in the final graph"),
                      ("Move from -5 to 3 after the update", "Move from 5 to -3 after the update"),
                      ("x < 5", "x is greater than five"), ("3 > 5", "Three is smaller than five."), ("0 < x", "x is less than zero"),
-                     ("1 ≤ k", "k is at most one")):
+                     ("1 ≤ k", "k is at most one"), ("The path is valid", "Is the path valid or not? Not valid."),
+                     ("Use 1/3 as the threshold", "Use thirteen as the threshold"), ("Use .5 as the threshold", "Use five as the threshold"),
+                     ("x > 0", "We know zero is greater than x.")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
@@ -1934,7 +1942,10 @@ def test_teaching_gates(tmp):
                      ("Day 3 < day 2", "Day three is lower than day two."), ("Here 2 is less than n.", "Two is smaller than n here."),
                      ("Plan B costs less", "Plan 2 is less expensive."), ("Model 2: below baseline", "Model 2 is below the baseline."),
                      ("Layer 3 sits under layer 4", "Layer 3 is under layer 4."),
-                     ("valid = !!value", "Valid is true whenever value is truthy.")):
+                     ("valid = !!value", "Valid is true whenever value is truthy."), ("Not sorted yet", "Is it sorted or not? Not yet."),
+                     ("x > 0", "We know zero is less than x."), ("x > -1", "If minus one is less than x, we stop."),
+                     ("Use .5 as the threshold", "Use point five as the threshold"), ("1/3 of the nodes", "one third of the nodes"),
+                     ("At 9:41 we start", "At nine forty one we start")):
         check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
@@ -2041,7 +2052,9 @@ def test_captions_on_screen(tmp):
              ("Select the first element after sorting the entire array", "Select the second element after sorting the entire array"),
              ("Select the first element after sorting the entire array", "Select the element after sorting the entire array"),
              ("Pop the maximum from the heap and push it back", "Pop the minimum from the heap and push it back"),
-             ("It returns true when the queue is empty", "It returns false when the queue is empty")]
+             ("It returns true when the queue is empty", "It returns false when the queue is empty"),
+             ("The route has one stop after crossing every node", "The route has stop after crossing every node"),
+             ("Open the fourth layer of the network", "Open the fourteenth layer of the network")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))

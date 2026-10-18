@@ -445,10 +445,12 @@ INC_WORDS = {"increase", "increases", "increased", "increasing"}
 DEC_WORDS = {"decrease", "decreases", "decreased", "decreasing"}
 MORE_IDIOM = {"once", "one", "any", "learn", "read", "see"}  # "once more", "one more time", "learn more"
 NO_THAN = {"below", "under", "beneath", "above"}  # "x is below 5"; "is less" needs its "than" ("is less expensive")
-# what may come before a written number that is an operand ("if 0 < x"), not a label ("Plan 2 is less expensive")
-OPERAND_BEFORE = {"and", "or", "if", "when", "while", "where", "that", "so", "then", "but", "because", "since", "until",
-                  "unless", "whenever", "check", "assert", "require", "ensure", "keep", "need", "want", "here", "now", "also", "thus",
-                  "hence", "therefore", "as", "means", "say", "suppose", "assume", "given", "yes", "clearly"}
+# a number after one of these is a label, not an operand: "Plan 2 is less expensive", "Layer 3 is under layer 4"
+LABEL_BEFORE = {"plan", "model", "step", "layer", "day", "version", "option", "round", "level", "phase", "part", "chapter",
+                "case", "test", "stage", "week", "month", "year", "page", "figure", "table", "lesson", "unit", "module",
+                "problem", "question", "exercise", "example", "scene", "team", "player", "group", "type", "class",
+                "tier", "grade", "room", "node", "city", "item", "row", "column", "col", "slot", "lane", "track", "rule",
+                "method", "approach", "variant", "gpu", "core", "region", "zone", "server", "worker", "box", "bucket"}
 
 
 class _Bag(collections.Counter):
@@ -485,9 +487,9 @@ def _unchain(ws):
         nx = a + 2 if a is not None and ws[a + 1:a + 2] == ["than"] else (a + 1 if a is not None else 0)
         after = ws[nx] if a is not None and nx < len(ws) else ""
         j = k - 1
-        while j >= 0 and num(ws[j]):
+        while j >= 0 and (num(ws[j]) or ws[j] in ("minus", "negative")):
             j -= 1
-        lone = j < k - 1 and (j < 0 or ws[j] in OPERAND_BEFORE)
+        lone = j < k - 1 and not (j >= 0 and ws[j] in LABEL_BEFORE)
         if a is not None and a not in done and lone and after and not num(after):
             ws[a] = flip[ws[a]]
     return ws
@@ -511,6 +513,7 @@ def meaning(text, lang=None, counts=False, unchain=False):
         return _Bag(found) if counts else found
     ws = _unchain(words(text, lang)) if unchain else words(text, lang)
     out, i = _Bag(), 0
+    nn = [len(re.findall(r"\bnot\s+not\b", spoken(text, lang), re.I))]  # "not not" side by side, not "or not? Not"
     if re.search(r"\S\s+[-−]\s+\S", spoken(text, lang)):
         out.add("dash")  # a dash spoken.py left unplaced ("high - low") may be the other side's minus
     at = lambda k: ws[k] if 0 <= k < len(ws) else ""  # noqa: E731
@@ -536,7 +539,8 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add("ge" if nxt in GT_WORDS else "le")                       # 5 or more = at least 5
             i += 2
             continue
-        if w == "not" and nxt == "not":                                     # !!value: the two cancel
+        if w == "not" and nxt == "not" and nn[0]:                            # !!value: the two cancel
+            nn[0] -= 1
             i += 2
             continue
         if w in NOT_WORDS:
@@ -656,7 +660,7 @@ def numbers(text, lang=None):
             run.append(DIGIT[ORDINAL_VALUE[tok]])                            # twenty-first
             close()
             continue
-        numeric = (tok[0].isdigit() or tok in UNIT_VALUE or tok in SCALE_VALUE or (tok == "point" and run)
+        numeric = (tok[0].isdigit() or tok in UNIT_VALUE or tok in SCALE_VALUE or (tok == "point" and (run or unit(nxt)))
                    or (tok == "a" and nxt in SCALE_VALUE))
         if numeric:
             if run and unit(tok) and unit(run[-1]) and "point" not in run and "oh" not in run[-1:]:
@@ -724,7 +728,10 @@ def contradiction(cap, say, lang=None):
             theirs |= set(ub) & {x, y}
     na, nb = numbers(cap, lang), numbers(say, lang)
     lone_a, lone_b = _lone(na, nb), _lone(nb, na)
-    if lone_a and lone_b and not _joined(lone_a, lone_b):
+    # "1/3" is one over three, not 13: numbers either side of "over" are not read together
+    over = lambda t: re.search(r"(?:\d|\b(?:" + "|".join(UNIT_VALUE) + r"))\s+over\s+(?:\d|(?:" + "|".join(UNIT_VALUE) + r")\b)",  # noqa: E731
+                               " ".join(words(t, lang)))
+    if lone_a and lone_b and (over(cap) or over(say) or not _joined(lone_a, lone_b)):
         show = lambda v: "/".join(f"{x:,.0f}" if x == int(x) else f"{x:g}" for x in sorted(v))  # noqa: E731
         mine |= {show(v) for v in lone_a}
         theirs |= {show(v) for v in lone_b}

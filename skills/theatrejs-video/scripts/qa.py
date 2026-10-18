@@ -309,21 +309,22 @@ def caption_seen(cue, seen):
     # OCR drops the apostrophe ("dont", "isn t"): read it back so "don't" in the cue ("do not") is still found
     seen = re.sub(r"\b(do|does|did|is|are|was|were|has|have|had|could|would|should|must|need|ca|wo)n\s?t\b", r"\1n't",
                   str(seen), flags=re.I)
-    from spoken import NUMBER_WORDS, ORDINAL_VALUE, SCALE_VALUE, UNIT_VALUE, words
+    from spoken import NUMBER_WORDS, ONE_NOT_AFTER, ONE_NOT_BEFORE, ORDINAL_VALUE, SCALE_VALUE, UNIT_VALUE, words
     # a number the cue spells out ("eight hundred") must be read as that number: "eighteen hundred" is not it, though
     # an OCR slip ("seyen") still is. "one" counts as a number only next to another number ("one hundred", "one 1"),
     # not in "each one"
     num = lambda t: t in UNIT_VALUE or t in SCALE_VALUE  # noqa: E731
     toks = re.findall(r"[a-z]+|\d+", cue.lower())
-    spelt = {t for k, t in enumerate(toks) if num(t) and (t != "one" or any(
-        num(n) or n.isdigit() for n in toks[max(0, k - 1):k] + toks[k + 1:k + 2]))}
+    # "one" is a count ("one stop"), not a thing ("each one", "one of these")
+    spelt = {t for k, t in enumerate(toks) if num(t) and (t != "one" or not (
+        toks[k - 1:k] and toks[k - 1] in ONE_NOT_AFTER or toks[k + 1:k + 2] and toks[k + 1] in ONE_NOT_BEFORE))}
     # so must an ordinal: "Select the second element" is the next cue's caption, not "Select the first element"
     spelt |= {t for t in toks if t in ORDINAL_VALUE or (t.endswith("th") and t in NUMBER_WORDS)}
 
     def match(w, h):
         if w == h:
             return True
-        if len(w) < 4 or (w in spelt and (num(h) or h in ORDINAL_VALUE
+        if len(w) < 4 or (w in spelt and (num(h) or h in ORDINAL_VALUE or (h.endswith("th") and h in NUMBER_WORDS)
                                           or re.fullmatch(re.escape(w.rstrip("e")) + r"(?:e|i)?(?:th|teen|ty)", h))):
             return False
         if w in h:  # run together ("cheapestflights"), but "invalid" is not "valid" and "unsorted" is not "sorted"
