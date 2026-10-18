@@ -41,10 +41,13 @@ class Line:
             a, b = max(((x, y) for x, y in smap if x <= j), default=(0, 0))
             at = min(max(0, len(s) - 1), b + (j - a))
         voiced = [m.start() for m in re.finditer(re.escape(q), s)] if q else []
+        # (a whole word or number first: "5" is not the 5 in "15")
+        whole_v = [k for k in voiced if not (q[:1].isalnum() and k and (s[k - 1].isalnum() or (
+            s[k - 1] == "." and s[k - 2:k - 1].isdigit()))) and not (q[-1:].isalnum() and s[k + len(q):k + len(q) + 1].isalnum())]
         if at < 0:
-            i = voiced[0] if voiced else -1
+            i = (whole_v or voiced or [-1])[0]
         else:   # (the voice's own match nearest that place, when there is one close by)
-            near = min(voiced, key=lambda k: abs(k - at), default=-1)
+            near = min(whole_v, key=lambda k: abs(k - at), default=-1)
             i = near if near >= 0 and abs(near - at) <= max(6, len(q)) else at
         if i < 0:
             raise KeyError(f"'{phrase}' is not in the spoken text of {self.id}: {s!r}")

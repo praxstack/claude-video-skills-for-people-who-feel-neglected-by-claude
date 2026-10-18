@@ -285,6 +285,25 @@ BINARY_WORDS = re.compile(r"\b(?:bits?|binary|flip\w*|count(?:s|ed|ing)?|sum|fil
                           r"strings?|bitstrings?|bytes?|zeros|ones|digits?|grid|row|rows|columns?|complement)\b", re.I)
 
 
+BIT_TIME_BEFORE = {"every", "sleep", "sleeps", "slept", "wait", "waits", "waited", "waiting", "retry", "retries",
+                   "timeout", "delay", "pause", "ttl", "expires", "expire"}
+
+
+def bits_pair(t):
+    """Whether a line counts both digits: "1s come after 0s", "Sort so 0s come after 1s", "the zeros and 1s"."""
+    return bool(re.search(r"(?<![\w.])0s\b|\bzeros\b", t, re.I) and re.search(r"(?<![\w.])1s\b", t)
+                or re.search(r"(?<![\w.])0s\b", t) and re.search(r"\bones\b", t, re.I))
+
+
+def bits_unclear(t, start, end):
+    """A 0s or 1s after "after" or "within" in a line about bits that does not count both: a time or a digit ("After
+    1s the mask resets")."""
+    m = GLUED_S.fullmatch(t[start:end])
+    w = re.search(r"([A-Za-z]+)\s+$", t[max(0, start - 20):start])
+    return bool(m and not m.group(1) and m.group(2) in ("0", "1") and w and w.group(1).lower() in ("after", "within")
+                and BINARY_WORDS.search(t) and not bits_pair(t))
+
+
 def count_s(t, start, end):
     """Whether the glued "Ns" at t[start:end] (a GLUED_S match) counts something rather than timing it: tens or
     hundreds of things ("10s of hours", "100s of users"; "10s of video" is ten seconds of it), ones and zeros, a
@@ -296,6 +315,10 @@ def count_s(t, start, end):
         return False
     nxt = re.match(r"\s+([A-Za-z-]+)", t[end:])
     nxt = nxt.group(1).lower() if nxt else ""
+    w = re.search(r"([A-Za-z]+)\s+$", t[max(0, start - 20):start])
+    timed = bool(w and w.group(1).lower() in BIT_TIME_BEFORE)     # "Wait 1s then flip the 0s to 1s": a time
+    if m.group(2) in ("0", "1") and bits_pair(t) and not timed:    # "1s after 0s mark a rising edge": both digits
+        return True
     if nxt in SECONDS_STRONG:                      # "the 30s timeout", "the 10s delay", "Exactly 5s later"
         return False
     return count_reading(t, start, end) and nxt not in SECONDS_AFTER
@@ -311,10 +334,13 @@ def count_reading(t, start, end):
     w = re.search(r"([A-Za-z]+)\s+$", before)
     if n in ("10", "100") and re.match(r"\s+of\s+(?:[a-z]{2,}[^s\W']s\b|people\b|them\b|us\b)", rest, re.I):
         return True
-    # (a line about bits makes them digits, but not after a word that times: "The counter ticks every 1s", "sleep 1s")
+    # (a line with both 0s and 1s counts digits: "all 1s come after 0s"; a line about bits too, but not after a word
+    # that only times, "The counter ticks every 1s", "sleep 1s"; after "after" or "within" it may be either, "After
+    # 1s the mask resets", and is left for the script gate: bits_unclear)
     if n in ("0", "1") and (re.match(r"\s*(?:and|or|&|,|to|with|into|for)\s*[01]s\b", rest)
-                            or re.search(r"\b[01]s\s*(?:and|or|&|,|to|with|into|for)\s*$", before) or (
-                                BINARY_WORDS.search(t) and not (w and w.group(1).lower() in SECONDS_BEFORE | SECONDS_WEAK))):
+                            or re.search(r"\b[01]s\s*(?:and|or|&|,|to|with|into|for)\s*$", before)
+                            or bits_pair(t) and not (w and w.group(1).lower() in BIT_TIME_BEFORE) or (
+                                BINARY_WORDS.search(t) and not (w and w.group(1).lower() in BIT_TIME_BEFORE | {"after", "within"}))):
         return True
     if re.match(r"\s+(?:and\s+\d+s\s+)?complement\b", rest):            # "2s complement"
         return True
@@ -368,6 +394,9 @@ SCALE_SIZE = {"about", "over", "nearly", "around", "roughly", "almost", "than", 
 MEMORY_WORDS = re.compile(r"\b(?:bytes?|bits?|cache|caches|pointers?|memory|ram|rom|structs?|headers?|packets?|align\w*|"
                           r"integers?|ints?|longs?|floats?|doubles?|blocks?|ssds?|hdds?|disks?|drives?|storage|heap|"
                           r"stack|pages?|buffers?|payloads?|uuids?|registers?|alloc\w*|vram|l[123])\b", re.I)
+# the units memory comes in: "4K sectors", "1M chunks" are sizes of one
+MEMORY_UNITS = {"sectors", "chunks", "frames", "slabs", "lines", "words", "segments", "clusters", "extents", "regions",
+                "arenas", "allocations", "partitions", "volumes", "pages", "blocks", "buffers", "stacks", "heaps"}
 # (and for a B or T only: "Keys over 32B are hashed"; "1M keys in the hash table" counts them)
 MEMORY_WORDS_B = re.compile(r"\b(?:keys?|hash\w*|values?|fields?|records?\s+of)\b", re.I)
 # a run with "K" after a word of running ("I ran a 5K", "a 10K race"): the race, said as written
@@ -398,9 +427,9 @@ def scale_kind(t, start, end):
             return "label"
     if re.match(r"\s+(?:pencils?|tape|tapes|lead|grade|knights?|bishops?|pawns?|squares?)\b", t[end:], re.I):
         return "label"
-    if letter == "K" and re.match(r"\s+(?:video|videos|display|displays|screens?|monitors?|tvs?|resolution|footage|"
-                                  r"streams?|streaming|textures?|camera|cameras)\b", t[end:], re.I):
-        return "label"                                         # "4K video", "a 4K monitor": a resolution
+    if letter == "K" and num in ("2", "4", "5", "6", "8", "16") and re.match(
+            r"\s+(?:video|display|screen|monitor|tv|resolution|footage|stream|streaming|texture|camera)\b", t[end:], re.I):
+        return "label"                         # "4K video", "a 4K monitor": a resolution ("Upload 10K videos" counts)
     # (a chess square: a B after 1 to 8 in a line about chess, "the knight to 3B"; "after 44M games" counts)
     if letter == "B" and num in "12345678" and re.search(r"\b(?:knight|bishop|rook|pawn|chess|chessboard)s?\b", t, re.I):
         return "label"
@@ -414,7 +443,8 @@ def scale_kind(t, start, end):
     # "64K per token" may be bytes)
     if thing and any(w and w.lower() in SCALE_THING and (not memory or w.lower() in SCALE_MANY) for w in thing.groups()):
         return "count"
-    first = re.search(r"\b([A-Za-z]+)\s+(?:\d+(?:\.\d+)?(?:B|T|bn)\s*(?:,\s*(?:(?:and|or)\s+)?|\s(?:and|or|to)\s|[-–])\s*)*$",
+    first = re.search(r"\b([A-Za-z]+)\s+(?:(?:at|of|about|over|nearly|around|roughly|almost)\s+)?"
+                      r"(?:\d+(?:\.\d+)?(?:B|T|bn)\s*(?:,\s*(?:(?:and|or)\s+)?|\s(?:and|or|to)\s|[-–])\s*)*$",
                       t[max(0, start - 60):start])
     if first and first.group(1).lower() in SCALE_MONEY:        # "The company raised 5B and stores data on disks"
         return "count"
@@ -422,8 +452,10 @@ def scale_kind(t, start, end):
     if memory:
         # (a plural after an M or K is what it counts, "10M integers in the array", "1M nodes on the heap"; after a
         # B or T it may be a size, "8B pointers")
+        # ("4K pages", "8K buffers", "4K sectors", "1M chunks" are sizes of a unit of memory: asked)
         many = re.match(r"\s+([a-z]{2,}[^s\W']s)\b", t[end:])
-        if letter in "MK" and many and many.group(1) not in RESULT_VERBS | {"is", "was", "has", "does", "goes"}:
+        if letter in "MK" and many and many.group(1) not in RESULT_VERBS | {"is", "was", "has", "does", "goes"} \
+                and many.group(1) not in MEMORY_UNITS:
             return "count"
         return "unclear"
     if letter in "MK":
@@ -510,10 +542,14 @@ def spoken(text, lang=None):
         chain = re.search(r"\b([A-Za-z]+)\s+\d+(?:\.\d+)?s(?:" + sep + r"\d+(?:\.\d+)?s)*" + sep + "$",
                           t[max(0, m.start() - 60):m.start()])
         # (a list stops at a run before a thing it may count: "Wait 5s, then 80s music kicks in" is asked about)
+        # (a word of manner goes on: "Retry after 1s, 2s, 4s doubling each time", "Wait 1s, 2s, 4s respectively")
         chain = chain is not None and chain.group(1).lower() in SECONDS_BEFORE and not (
-            after and after.group(1).lower() not in SECONDS_AFTER | CHAIN_GOES_ON and re.match(r"\s+[a-z]", rest))
+            after and after.group(1).lower() not in SECONDS_AFTER | CHAIN_GOES_ON and re.match(r"\s+[a-z]", rest)
+            and not re.fullmatch(r"[a-z]{3,}(?:ing|ly)", after.group(1)))
         if after and after.group(1).lower() in SECONDS_AFTER - SECONDS_STRONG and count_reading(t, m.start(), m.end()):
             return m.group()                         # "the 80s video game", "two 6s each": a decade or a time
+        if bits_unclear(t, m.start(), m.end()):
+            return m.group()                         # "After 1s the mask resets": a time or the digit
         if "." in n or (lo and "." in lo) or (before and before.group(1).lower() in SECONDS_BEFORE) or chain \
                 or (after and after.group(1).lower() in SECONDS_AFTER):
             # (one second, and before what it times: "a 30s timeout", "the 10s delay" are a 30 second timeout and a 10
@@ -521,7 +557,8 @@ def spoken(text, lang=None):
             one = n == "1" and not lo or (re.search(r"\b(?:a|an)\s+$", t[max(0, m.start() - 4):m.start()], re.I)
                                            and re.match(r"\s+[a-z]", rest)) \
                 or (after and after.group(1).lower() in SECONDS_AFTER - SECONDS_ADVERB
-                    and not (before and before.group(1).lower() in SECONDS_BEFORE))    # "Every 5s poll the queue"
+                    and not (before and before.group(1).lower() in SECONDS_BEFORE
+                             and after.group(1).lower() not in SECONDS_STRONG))   # "Every 5s poll", "every 30s heartbeat"
             return f"{lo + ' to ' if lo else ''}{n} {'second' if one else 'seconds'}"
         return m.group()
     t = GLUED_S.sub(glued_s, t)
@@ -711,7 +748,9 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<![\w.])(\d+|[A-Za-z])\.\.(?=[-−]?\d|[A-Za-z]\b)", r"\1 to ", t)  # 0..7 -> 0 to 7
     # a decimal share keeps its sign's word once the decimal is spelt ("3.5% of users" is not "3 point five modulo
     # of users"); "1.5 % 2" is a remainder
-    t = re.sub(r"(?<![\w.])(\d+\.\d+|\.\d+)\s*%(?![=\w])(?!\s*(?:\d|\(|[A-Za-z]\b))", r"\1 percent", t)
+    # ("2.5% a year", "4.5% I think", "2.5% (from 1%)", "3.5% p.a." are shares too: "a", "I", a bracket that opens no sum)
+    t = re.sub(r"(?<![\w.])(\d+\.\d+|\.\d+)\s*%(?![=\w])(?!\s*(?:\d|\((?=\s*[\w.]+\s*[-+*/%])|(?![aAI]\b|p\.a\.)[A-Za-z]\b))",
+               r"\1 percent", t)
     t = DECIMAL.sub(lambda m: decimal_words(m) + " ", t)
     t = LEAD_DECIMAL.sub(lambda m: ("minus " if m.group(1) else "") + "point " + " ".join(DIGIT[int(c)] for c in m.group(2)) + " ", t)
     t = NEG.sub("minus ", t)
@@ -1213,7 +1252,9 @@ def tokens(text, lang=None, chars=False):
                 0 <= j < len(raw) and (raw[j].startswith(MARK) or raw[j] in NUMBER_WORDS) for j in (k - 2, k - 1, k + 1, k + 2))
                 or (w in SPEECH_UNIT and k and raw[k - 1] in ("a", "an", "one")))
             logic = w in ("and", "or") and 0 < k < len(raw) - 1 and _letter(raw[k - 1]) and _letter(raw[k + 1])  # A and B
-            num = num or (w in NUMBER_WORDS or w in SPEECH_NOT or w in SPEECH_FACTOR or unit or w in SPEECH_COUNT
+            # ("once" that opens a clause is "when": "Once the loop ends" heard "When the loop ends" is no count lost)
+            count = w in SPEECH_COUNT and not (w == "once" and (not k or raw[k - 1] in ("and", "but", "so", "that")))
+            num = num or (w in NUMBER_WORDS or w in SPEECH_NOT or w in SPEECH_FACTOR or unit or count
                           or w in DIRECTION) and raw[k] == w  # a folded homophone ("to") is not one
             # "a and b": an error only against the other one ("a or b"), not whisper's "a in b" (speechcheck.compare)
             num = num or ("logic" if logic else False)

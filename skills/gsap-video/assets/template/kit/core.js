@@ -43,16 +43,22 @@
     return Math.min(Math.max(0, n - 1), b + (j - a));
   };
   // where the voice says `q` (s: the voiced text, in lower case): at the place `say` has it, through sayMap ("five"
-  // in "5 then five" is the second one), else the first place the voice has it ("zero point five")
+  // in "5 then five" is the second one), else the first place the voice has it ("zero point five"); a whole word or
+  // number first ("5" is not the 5 in "15")
   const voicedAt = (l, q, s) => {
     if (!q) return 0;
-    const m = fromSay(l, q, s.length);
-    let best = -1;
+    const m = fromSay(l, q, s.length), w = (c) => /[a-z0-9]/.test(c || '');
+    const whole = (k) => !(w(q[0]) && (w(s[k - 1]) || (s[k - 1] === '.' && /\d/.test(s[k - 2] || ''))))
+      && !(w(q[q.length - 1]) && w(s[k + q.length]));
+    let best = -1, first = -1;
     for (let k = s.indexOf(q); k >= 0; k = s.indexOf(q, k + 1)) {
+      if (first < 0) first = k;
+      if (!whole(k)) continue;
       if (m < 0) return k;
       if (best < 0 || Math.abs(k - m) < Math.abs(best - m)) best = k;
     }
-    return m < 0 ? -1 : best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
+    if (m < 0) return first;
+    return best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
   };
   const lines = T.lines.map((l, i) => ({ ...l, i }));
   lines.forEach((l, i) => {

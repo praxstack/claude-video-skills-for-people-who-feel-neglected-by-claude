@@ -73,18 +73,23 @@ _AT = r"(?:on\s+|over\s+)?(?:the|this|that|these|those|it|them|a|an|each|every|a
 _THING = r"(?:node|point|cell|edge|vertex|bar|box|square|circle|dot|card|item|row|column|tile|arrow|leaf|slice)s?\b"
 # (a control needs no "the" before it where the instruction ends there or says where: "Click button.", "Drag
 # slider right.", "Toggle switch.", "Tap screen to start"; "Check links before you ship" is advice)
-_BARE_UI = rf"{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:to|then|left|right|up|down|again|once|twice|now)\b))"
+_BARE_END = r"(?=\s*(?:[.!?,;:]|$|\s+(?:to|then|left|right|up|down|again|once|twice|now)\b))"
+_BARE_UI = rf"{_UI}\b{_BARE_END}"
 # (after check, select or hit, a "to" before "the", "a"... says where controls lead: "Check links to the next node"
 # describes a list; "Hit buttons to start", "Select tabs to compare" are still a click)
 _TO_WHERE = r"(?:the|a|an|its|their|his|her|our|your|my|this|that|these|those|each|every|other|another|next|(?-i:[A-Z])\w*)\b"
+# (and "check" is advice before "to" with several: "Check links to make sure they work", "Check switches to see")
+_BARE_UI_CHECK = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
+                  rf"|(?!links?\b|tabs?\b){_UI_ONE}\b(?=\s+to\b))")
 _BARE_UI_SOFT = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
                  rf"|(?!links?\b|tabs?\b){_UI_ONE}\b(?=\s+to\b)|{_UI}\b(?=\s+to\s+(?!{_TO_WHERE})[a-z]))")
 _ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)\s+(?:{_AT}|(?:on\s+)?{_THING}|"
         rf"(?:on\s+)?{_BARE_UI})"
         r"|(?:hover|mouse)\s+(?:over|on)\b"
         rf"|(?:drag|press|toggle|tick|untick|uncheck)\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI})"
-        rf"|grab\s+(?:on\s+)?{_DET}{_UI}\b"                     # ("Grab handles to carry the pot" are a pot's)
-        rf"|(?:hit|select|check)\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI_SOFT})"
+        rf"|grab\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_UI_ONE}\b{_BARE_END})"   # ("Grab handles to carry the pot" are a pot's)
+        rf"|(?:hit|select)\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI_SOFT})"
+        rf"|check\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI_CHECK})"
         r"|press\s+(?:play|pause|enter|return|space(?:bar)?|escape)\b|press\s+any\s+key\s+to\b"
         r"|press\s+(?:ctrl|cmd|command|alt|option|shift)\b"
         r"|(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)(?=\s*(?:[.!?]|$|to\b|and\b|here\b))|scroll\s+(?:down|up|back\s+up)\b"
@@ -658,7 +663,8 @@ def gate_script(pr):
             glued = [gm.group() for gm in GLUED_S.finditer(sp_) if not count_s(sp_, gm.start(), gm.end())]
             if glued:
                 x = glued[0]
-                chars.append(f"'{x}' (write '{x[:-1]} seconds', or the plural in words if it counts: 'the eighties', 'two sixes')")
+                chars.append(f"'{x}' (write '{x[:-1]} second{'' if x[:-1] == '1' else 's'}', or the plural in words if it "
+                             "counts: 'the eighties', 'two sixes')")
             # a B or T glued to a number that does not plainly count ("64B", "the 1T SSD"): bytes and a terabyte read
             # alike, and the voice says "sixty-four B"
             unclear = [gm.group() for gm in re.finditer(r"(?<![\w.$£€¥-])\d+(?:\.\d+)?[KMBT](?![\w-]|\.\w)", sp_)
@@ -666,7 +672,7 @@ def gate_script(pr):
             if unclear:
                 x = unclear[0]
                 word = {"K": "thousand", "M": "million", "B": "billion", "T": "trillion"}[x[-1]]
-                unit = {"K": "kilobytes", "M": "megabytes", "B": "bytes", "T": "terabytes"}[x[-1]]
+                unit = {"K": "kilobyte", "M": "megabyte", "B": "byte", "T": "terabyte"}[x[-1]] + ("" if x[:-1] == "1" else "s")
                 chars.append(f"'{x}' (write '{x[:-1]} {word}', or the unit in words: '{x[:-1]} {unit}')")
             if re.search(r"\d\s*/\s*\d", sp_):  # "1/3" left: a date beside it, or not a one-digit bottom
                 chars.append(" ('1/3' was left as written: it may be a date here; write 'one third' or 'one over three',"

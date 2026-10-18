@@ -2772,7 +2772,7 @@ console.log(JSON.stringify(out));""", tmp)
     # round 37 cold review: a 1s after a time word in a line about bits; a decade before a word that may time;
     # a decimal percent; sizes before a singular in a line about memory; a round number after a name; say_map gaps
     for x, want in (("The counter ticks every 1s.", "every 1 second"), ("The bits flip every 1s.", "every 1 second"),
-                    ("After 1s the mask resets.", "After 1 second"), ("Fill the buffer, then sleep 1s.", "sleep 1 second"),
+                    ("Fill the buffer, then sleep 1s.", "sleep 1 second"),
                     ("About 3.5% of users churn.", "3 point five percent of users"), ("The service has 99.9% uptime.", "nine percent uptime"),
                     ("Compute 1.5 % 2 here.", "five modulo 2"), ("Every 5s poll the queue.", "5 seconds poll"),
                     ("Retry after 2s, 4s and 8s before giving up.", "8 seconds before"), ("a 30s clip", "30 second clip"),
@@ -2842,6 +2842,60 @@ console.log(JSON.stringify([Math.abs(t.word('l', 'five') - want) < 1e-6, Math.ab
   t.word('l', '5') < t.word('l', 'then'), t.word('l', 'zero point five') === t.word('l', '0.5')]));""", tmp)
         check(r.stdout.strip() == "[true,true,true,true]", "three.js and Theatre: a word `say` has twice is timed where `say` has it",
               r.stdout + r.stderr[-300:])
+    # round 38 cold review: a line that counts both digits keeps them, unless a time word comes right before; sizes
+    # before a plural that is a unit of memory are asked; a percent before "a", "I", "(" or "p.a."; K before a video;
+    # a singular after "every"; a chain of times before "doubling" or "respectively"; money "at" a number
+    for x, want in (("In a sorted binary array, all 1s come after 0s.", "all 1s come after 0s"),
+                    ("Sort the array so all 0s come after 1s.", "all 0s come after 1s"),
+                    ("In binary, 1s after 0s mark a rising edge.", "1s after 0s mark"),
+                    ("Wait 1s then flip the 0s to 1s.", "Wait 1 second then flip the 0s to 1s"),
+                    ("Sleep 1s, then count the 0s and 1s.", "Sleep 1 second, then count the 0s and 1s"),
+                    ("There are 10M integers in the array.", "10 million integers"), ("We send 1M packets per second.", "1 million packets"),
+                    ("The GDP grew 2.5% a year for a decade.", "five percent a year"), ("Accuracy rose 2.5% I think.", "five percent I think"),
+                    ("It rose 2.5% (from 1%).", "five percent (from 1 percent)"), ("Rates are 3.5% p.a. now.", "five percent p.a."),
+                    ("Compute 7.5 % 2 here.", "five modulo 2"), ("Upload 10K videos a day.", "10 thousand videos"),
+                    ("The city installed 50K cameras.", "50 thousand cameras"), ("Netflix streams 4K video to 200M users.", "4K video to 200 million"),
+                    ("Every 30s heartbeat resets the timer.", "30 second heartbeat"), ("Count requests in every 10s window.", "10 second window"),
+                    ("Retry after 5s backoff.", "5 second backoff"), ("Every 5s poll the queue.", "5 seconds poll"),
+                    ("Retry after 1s, 2s, 4s doubling each time.", "4 seconds doubling"),
+                    ("Wait 1s, 2s, 4s respectively.", "4 seconds respectively"),
+                    ("The startup was valued at 2B and stores data on disks.", "valued at 2 billion"),
+                    ("The counter ticks every 1s.", "every 1 second")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    for say in ("The OS splits memory into 4K pages.", "Modern disks use 4K sectors.", "The heap hands out 64K blocks.",
+                "Each socket gets two 8K buffers.", "The allocator keeps 1M chunks on the heap.", "After 1s the mask resets.",
+                "Each row of the grid lights up after 1s.", "The 1T SSD is full."):
+        got = gate([(say, say)])
+        check(bool(got), f"{say!r} is left for the writer to spell", got)
+    for say in ("In a sorted binary array, all 1s come after 0s.", "Upload 10K videos a day.", "Every 30s heartbeat resets the timer.",
+                "Retry after 1s, 2s, 4s doubling each time.", "The startup was valued at 2B and stores data on disks.",
+                "We send 1M packets per second.", "Rates are 3.5% p.a. now."):
+        check(not gate([(say, say)]), f"{say!r} is not asked about", gate([(say, say)]))
+    check(any("'1s' (write '1 second'," in m for m in gate([("After 1s the mask resets.",) * 2])) and any(
+        "'1T' (write '1 trillion', or the unit in words: '1 terabyte')" in m for m in gate([("The 1T SSD is full.",) * 2])),
+        "the gate's advice for one is singular")
+    for say in ("Grab handle to lift it.", "Grab slider.", "Check checkbox to agree.", "Check switch to enable it."):
+        check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
+    for say in ("Check links to make sure they work.", "Check switches to see which one is on.", "Grab handles to carry the pot."):
+        check(not v.viewer_clicks(say), f"{say!r} asks for no click")
+    once = lambda t: [n for w, n in sp.tokens(t) if w == "once"]
+    check(once("Once the loop ends, stop.") == [False] and once("It runs, and once it ends we stop.") == [False]
+          and once("Run it once.") == [True], "a clause's opening 'once' is not a count; 'run it once' is")
+    say = "Use 15, not 5."
+    ln = {"id": "l", "voiceAt": 0.0, "voiceDur": 10.0, "start": 0, "end": 10, "dur": 10, "think": 0, "chapter": 0,
+          "say": say, "spoken": sp.spoken(say), "sayMap": sp.say_map(say)}
+    sv = ln["spoken"]
+    want5 = 10 * (sv.rindex(" 5") + 1) / len(sv)
+    check(abs(mt.Line(dict(ln)).said("5") - want5) < 1e-6, "manim: '5' is the whole 5, not the one in 15", mt.Line(dict(ln)).said("5"))
+    if have(exe="node"):
+        tj = json.dumps({"total": 10, "chapters": [], "lines": [ln]})
+        three = os.path.join(ROOT, "skills", "threejs-video", "assets", "template", "src", "kit", "time.js")
+        theatre = os.path.join(ROOT, "skills", "theatrejs-video", "assets", "template", "src", "theatre", "timing.js")
+        r = node(f"""globalThis.window = {{ TIMING: {tj} }};
+const t = await import({json.dumps(three)}); const {{ timeline }} = await import({json.dumps(theatre)});
+const T = timeline(window.TIMING), want = {want5};
+console.log(JSON.stringify([Math.abs(t.word('l', '5') - want) < 1e-6, Math.abs(T.word('l', '5') - want) < 1e-6]));""", tmp)
+        check(r.stdout.strip() == "[true,true]", "three.js and Theatre: '5' is the whole 5, not the one in 15", r.stdout + r.stderr[-300:])
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")
