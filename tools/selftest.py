@@ -2309,6 +2309,26 @@ def test_round28(tmp):
                            ("Tasa 0,002", "Tasa de cero coma cero cero uno.", "es"), ("Error ±5", "Error minus five.", None),
                            ("A 100 Mbps link", "A one hundred megabyte link.", None)):
         check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
+    # Codex on ab06f94 and 60321f8: strict against inclusive, a fraction turned round, Hindi, if/unless, fail, every/some
+    hi5 = "सूची में सभी मान जांचने के बाद पांच सक्रिय नोड हैं"
+    for cap, say, lang in (("Keep values greater than five after checking every input", "Keep values at least five after checking every input", None),
+                           ("x > 5", "x is at least five", None), ("Take 2/3 of all nodes", "Take 3/2 of all nodes", None),
+                           ("2 out of 3", "3 out of 2", None), (hi5, hi5.replace("पांच", "छह"), "hi"),
+                           ("यह मान सही नहीं है", "यह मान सही है", "hi"),
+                           ("Return the value if the key is found", "Return the value unless the key is found", None),
+                           ("The search succeeds", "The search fails", None), ("Process every node", "Process some node", None)):
+        check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
+    for cap, say, lang in (("x ≥ 5", "x is greater than or equal to five", None), ("Scores 90 and above pass", "Scores of at least ninety pass", None),
+                           ("2/3 of the nodes", "two over three of the nodes", None), (hi5, hi5.replace("पांच", "5"), "hi"),
+                           ("५ नोड", "पाँच नोड", "hi"), ("Return it unless found", "Return it if not found", None),
+                           ("Visit all nodes", "Visit every node", None)):
+        check(not sp.contradiction(cap, say, lang), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say, lang)))
+    for said, heard, lang in (("Return the value if the key is found.", "Return the value unless the key is found.", None),
+                              ("The search succeeds.", "The search fails.", None), ("Process every node.", "Process some node.", None),
+                              (hi5, hi5.replace("पांच", "छह"), "hi")):
+        check(bool(sc_.compare(said, heard, lang)[1]), f"{heard!r} for {said!r} is an error")
+    check(sp.numbers("दो सौ पचास नोड", "hi") == [{250}] and sp.numbers("तीन हज़ार", "hi") == [{3000}],
+          "Hindi numbers in words are read ('दो सौ पचास' is 250)", str(sp.numbers("दो सौ पचास नोड", "hi")))
     check(sp.numbers("tres coma veinticinco", "es") == [{3.25}] and sp.numbers("trois virgule cinq", "fr") == [{3.5}],
           "a decimal said in words in another language ('tres coma veinticinco') is read", str(sp.numbers("tres coma veinticinco", "es")))
     for cap, say in (("Wait 5 minutes after 5 seconds of idle", "After 5 seconds of idle, wait 5 minutes"),
@@ -2354,6 +2374,13 @@ def test_round28(tmp):
     check(not q.cue_ok(*q.caption_seen("Set total = x + y after checking every item", "Set total = x - y after checking every item"))
           and q.cue_ok(*q.caption_seen("x minus y", "x - y")),
           "a plus on screen as a minus fails the caption; 'minus' drawn as '-' passes")
+    # what Chromium draws in Patrick Hand at 28 px and RapidOCR reads: "x" as "X", "≠" as "±"; "≤" read right
+    for cue, seen in (("The path is valid", "THE PATH IS VALID"), ("Keep x ≥ 5 here", "Keep X ≥ 5 here"),
+                      ("Keep x ≠ y here", "Keep X ± y here"), ("Continue while i ≤ n", "Continue while i ≤ n")):
+        check(q.cue_ok(*q.caption_seen(cue, seen)), f"{seen!r} on screen reads as the caption {cue!r}", str(q.caption_seen(cue, seen)))
+    check(not q.cue_ok(*q.caption_seen("Continue while i < n after each step", "Continue while i <= n after each step"))
+          and not q.cue_ok(*q.caption_seen("The scan takes O(n) time", "The scan takes O(N) time")),
+          "'i <= n' on screen for 'i < n' fails; O(N) for O(n) still fails")
 
 
 def test_captions_on_screen(tmp):

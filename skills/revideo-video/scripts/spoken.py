@@ -400,6 +400,7 @@ KEY_WORDS = {"es": {"no", "nunca", "ni", "jamás", "nada", "más", "menos", "may
              "fr": {"ne", "pas", "non", "jamais", "rien", "plus", "moins", "supérieur", "inférieur"},
              "it": {"non", "mai", "né", "niente", "più", "meno", "maggiore", "minore"},
              "pt": {"não", "nunca", "nem", "nada", "mais", "menos", "maior", "menor"},
+             "hi": {"नहीं", "नही", "न", "मत", "कभी", "ज़्यादा", "ज्यादा", "अधिक", "कम"},
              # one character each (tokens with chars): not, none, most, big, small, more, less, left, right, up, down
              "cmn": set("不没无非未最大小多少左右前后上下零〇一二三四五六七八九十百千万两"),
              "zh": set("不没无非未最大小多少左右前后上下零〇一二三四五六七八九十百千万两"),
@@ -502,8 +503,52 @@ def _forms(code):
 
 
 ARTICLE = {"un", "una", "uno", "une", "um", "uma"}
+# Hindi 0 to 99 (each its own word), the scales, and other spellings (छः for छह, पन्द्रह for पंद्रह)
+HI_WORDS = """शून्य एक दो तीन चार पांच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस इक्कीस बाईस तेईस
+चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस
+इकतालीस बयालीस तैंतालीस चवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन
+सत्तावन अट्ठावन उनसठ साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर
+पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे
+इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे""".split()
+
+
+def _hi_norm(w):
+    """A Hindi word with the spellings that vary taken out: no nukta (हज़ार is हजार), ँ as ं (पाँच is पांच)."""
+    return w.replace("\u093c", "").replace("\u0901", "\u0902")
+
+
+HI_VALUE = {_hi_norm(w): n for n, w in enumerate(HI_WORDS)} | {_hi_norm(w): n for w, n in (
+    ("छः", 6), ("छे", 6), ("पन्द्रह", 15), ("नौं", 9), ("उन्तीस", 29), ("उनचालीस", 39), ("उन्चास", 49), ("इक्यान्वे", 91))}
+HI_SCALE = {"सौ": 100, "हजार": 1000, "लाख": 10 ** 5, "करोड": 10 ** 7}
+
+
+def _hi_runs(ws):
+    """[(start, end, value)] for the Hindi number words in ws: "दो सौ पचास" is 250, "तीन हज़ार" 3000."""
+    out, i = [], 0
+    norm = [_hi_norm(w) for w in ws]
+    while i < len(ws):
+        if norm[i] not in HI_VALUE and norm[i] not in HI_SCALE:
+            i += 1
+            continue
+        total, cur, j, small = 0, 0, i, False
+        while j < len(ws):
+            w = norm[j]
+            if w in HI_VALUE:
+                if small:
+                    break                                               # "पांच छह": two numbers
+                cur, small = cur + HI_VALUE[w], True
+            elif w == "सौ":
+                cur, small = (cur or 1) * 100, False
+            elif w in HI_SCALE:
+                total, cur, small = total + (cur or 1) * HI_SCALE[w], 0, False
+            else:
+                break
+            j += 1
+        out.append((i, j, total + cur))
+        i = j
+    return out
 DECIMAL_WORD = {"es": {"coma", "punto"}, "fr": {"virgule"}, "it": {"virgola"}, "pt": {"vírgula", "virgula"}}  # also "a": counted only before a thousand
-THOUSAND = {"es": {"mil"}, "fr": {"mille", "mil"}, "pt": {"mil"}, "it": {"mille", "mila"}}
+THOUSAND = {"es": {"mil"}, "fr": {"mille", "mil"}, "pt": {"mil"}, "it": {"mille", "mila"}, "hi": {"हज़ार", "हजार"}}
 CONNECT = {"es": set(), "fr": {"et"}, "pt": {"e"}, "it": set()}  # "mil e quinhentos", "mille et un"
 _TABLES = {}
 
@@ -534,6 +579,8 @@ def _it_word(w):
 def number_runs(ws, code):
     """[(start, end, value)] for the number words in ws (lower case words) of language code: "dos mil quinientos"
     is 2500, "vingt et un" 21, "duemilauno" 2001. An article form (un, una, um...) alone is not a number."""
+    if code == "hi":
+        return _hi_runs(ws)
     if code not in THOUSAND:
         return []
     t, out, i = _table(code), [], 0
@@ -810,7 +857,7 @@ def _neg_base(w):
 # nul: "n'est plus", "personne ne sait" are; "il n'y a que deux ... plus un" ("only two") and "n'importe quel" are
 # not; a Spanish "¿no?" ending a line is a tag question)
 NOT_BY_LANG = {"es": {"no", "nunca", "ni", "jamás"}, "fr": {"pas", "non", "jamais", "rien", "aucun", "aucune", "ni"},
-               "it": {"non", "mai", "né"}, "pt": {"não", "nunca", "nem"}}
+               "it": {"non", "mai", "né"}, "pt": {"não", "nunca", "nem"}, "hi": {"नहीं", "नही", "न", "मत"}}
 # comparisons in the other languages, tried in order on the line's words (a match is taken out before the next
 # pattern and before the 'not' is read, so "no más de" is at most, not a 'not')
 LOCAL_COMPARE = {
@@ -861,7 +908,9 @@ MIN_WORDS = {"min", "minimum", "smallest", "lowest", "least"}
 OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min"), ("minus", "plus"), ("pos", "neg"),
             ("inc", "dec"), ("true", "false"), ("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"),
             ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"),
-            ("mul", "div"), ("start", "stop"), ("before", "after"), ("inside", "outside"), ("and", "or"))  # (the
+            ("mul", "div"), ("start", "stop"), ("before", "after"), ("inside", "outside"), ("and", "or"),
+            ("succeed", "fail"), ("univ", "some"), ("if", "unless"),
+            ("gt", "ge"), ("lt", "le"))  # strict against inclusive: "> 5" is not "at least 5"; (the
 # middle two are not meaning() classes: contradiction asks _relations; the speech check and captions use the pairs)
 # order and scope: "Visit the parent before the child" against "after the child"; "inside the loop" against "outside".
 # Only on the same thing: "Retry after a pause" and "Wait five seconds before retrying" say one thing two ways
@@ -902,7 +951,12 @@ ACTION = {cls: _verb_forms(stems) for cls, stems in (
     ("grow", "add insert push append include enqueue"), ("shrink", "subtract remove delete pop/popped exclude dequeue drop/dropped"),
     ("accept", "accept"), ("reject", "reject"), ("open", "open"), ("close", "close"), ("lock", "lock"), ("unlock", "unlock"),
     ("encode", "encode encrypt"), ("decode", "decode decrypt"), ("mul", "multiply/multiplied"), ("div", "divide"),
-    ("start", "start"), ("stop", "stop/stopped"))}
+    ("start", "start"), ("stop", "stop/stopped"), ("succeed", "succeed"), ("fail", "fail"))}
+ACTION |= {"succeed": ACTION["succeed"] | {"success", "successful", "successfully"},
+           "fail": ACTION["fail"] | {"failure", "failures"}}
+# every node against some node: all of them, or not
+QUANT = {"all": "univ", "every": "univ", "each": "univ", "some": "some"}
+QUANT_IDIOM = {("at", "all"), ("of", "all"), ("all", "right"), ("some", "of"), ("each", "other")}  # "first of all"
 # "the start", "start index", "a stop": a thing, not the verb
 ACTION_THING_BEFORE = {"the", "a", "an", "its", "their", "our", "my", "your", "this", "that", "at", "from", "each",
                        "every", "no", "one", "first", "last", "new", "full", "early", "fresh", "quick", "clean", "to"}
@@ -1075,6 +1129,11 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add("ge" if w in GT_WORDS else "le")                         # greater than or equal to
             i += 4
             continue
+        if w == "and" and nxt in ("above", "over", "up", "higher", "more", "beyond", "below", "under", "lower", "less",
+                                  "fewer", "down") and nxt2 != "than" and (prev[:1].isdigit() or prev in NUMBER_WORDS):
+            out.add("ge" if nxt in ("above", "over", "up", "higher", "more", "beyond") else "le")  # 90 and above: ≥ 90
+            i += 2
+            continue
         if w == "or" and nxt in (GT_WORDS | LT_WORDS) and nxt2 != "than":
             out.add("ge" if nxt in GT_WORDS else "le")                       # 5 or more = at least 5
             i += 2
@@ -1118,6 +1177,11 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add(DIRECTION[w])
         elif w in ("and", "or") and _letter(prev) and _letter(nxt):
             out.add(w)                                                       # "A and B" against "A or B": logic
+        elif w in QUANT and (prev, w) not in QUANT_IDIOM and (w, nxt) not in QUANT_IDIOM and not (
+                w == "all" and not nxt):
+            out.add(QUANT[w])
+        elif w == "unless":
+            out.add("not")                                                   # "unless found" is "if not found"
         elif w in ACTION_OF and not (ACTION_OF[w] in ("start", "stop") and (
                 prev in ACTION_THING_BEFORE or nxt in ACTION_THING_AFTER or not nxt)):
             out.add(ACTION_OF[w])
@@ -1136,7 +1200,8 @@ def opposite_words(w):
     classes = [(LT_WORDS, GT_WORDS), (MAX_WORDS, MIN_WORDS), (INC_WORDS, DEC_WORDS), ({"true"}, {"false"}),
                ({"plus"}, {"minus"})]
     ends = {}
-    for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()) + list(RELATION.items()):
+    for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()) + list(RELATION.items()) + list(QUANT.items()) + [
+            ("if", "if"), ("unless", "unless")]:
         ends.setdefault(cls, set()).add(d)
     classes += [(ends[a], ends[b]) for a, b in OPPOSITE if a in ends and b in ends]
     out = set()
@@ -1215,11 +1280,14 @@ def _run_values(run):
     return vals
 
 
+DEVANAGARI_DIGITS = {0x966 + i: 48 + i for i in range(10)}
+
+
 def numbers(text, lang=None):
     """The numbers a line says, in order, each as the set of values it can mean (see _run_values): "787" and "seven
     eighty seven" share 787, "1200" and "twelve hundred" 1200, "2nd" and "second" 2, "21st" and "twenty-first" 21.
     Punctuation ends a number, and so does a digit right after a digit ("one two three" is three numbers)."""
-    t = re.sub(r"(?<![\w.])\.(?=\d)", "0.", str(text))                          # .5 is 0.5
+    t = re.sub(r"(?<![\w.])\.(?=\d)", "0.", str(text).translate(DEVANAGARI_DIGITS))  # .5 is 0.5; ५ is 5
     # 5M, 2.5k: kept whole past spoken() (which reads a decimal on its own) as 5xM1000000, 2p5xk1000. The value is
     # the scaled one; the letter stays as a tag, so "4K" matches "four K" but 5M never matches 5B. A lower-case m or b
     # may be metres, minutes or bits, so "5m" also keeps its bare 5
@@ -1250,7 +1318,9 @@ def numbers(text, lang=None):
         if code in DOT_THOUSANDS:  # "1.000.000": two dots can only be thousands
             t = DOT_GROUPS.sub(lambda m: m.group().replace(".", "") if m.group().count(".") > 1 else m.group(), t)
         # punctuation is kept as a token: it ends a number ("5 mil, 10 mil" is 5000 and 10000)
-        toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x\d+|\d+(?:\.\d+)?|[^\W\d_]+|[^\w\s]", t)
+        # (a Devanagari word keeps its vowel signs, which are not \w: पांच is one word, not प and च)
+        toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x\d+|\d+(?:\.\d+)?|[^\W\d_](?:[^\W\d_]|[\u0900-\u0963\u0970-\u097f])*"
+                          r"|[^\w\s]", t)
         runs = {i: (j, v) for i, j, v in number_runs(toks, code)}
         for i in range(len(toks) - 2):  # "uno coma cinco": the article is the number 1 before a decimal word
             if toks[i] in ARTICLE and i not in runs and toks[i + 1] in DECIMAL_WORD.get(code, ()) and i + 2 in runs:
@@ -1594,7 +1664,8 @@ def _owned(text, lang=None):
 
 
 def _ranges(text, lang=None):
-    """[(start values, end values)] for each "A to B" (also "from A to B", "A through B", "A → B") a line says."""
+    """[(start values, end values)] for each "A to B" (also "from A to B", "A through B", "A → B") a line says, and
+    each "A over B" or "A out of B" (2/3 is "2 over 3")."""
     if not english(lang):
         return []
     num = r"(?:minus\s+|negative\s+)?(?:\d[\d,.]*|(?:" + "|".join(sorted(UNIT_VALUE, key=len, reverse=True)) + \
@@ -1602,7 +1673,8 @@ def _ranges(text, lang=None):
           r"|hundred|thousand|million|billion|point|and))*)"
     t = spoken(text, lang).lower()
     out = []
-    for m in re.finditer(r"(?<![\w.])(" + num + r")\s+(?:to|through|thru|until|till)\s+(" + num + r")(?!\w|\.\d)", t):
+    # (and each part and whole: "2/3" is "2 over 3", "3 out of 4": turned round, it is another fraction)
+    for m in re.finditer(r"(?<![\w.])(" + num + r")\s+(?:to|through|thru|until|till|over|out\s+of)\s+(" + num + r")(?!\w|\.\d)", t):
         a, b = numbers(m.group(1), lang), numbers(m.group(2), lang)
         if len(a) == 1 and len(b) == 1:
             out.append((a[0], b[0]))
