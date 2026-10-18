@@ -515,8 +515,10 @@ def gate_script(pr):
                 tern += r"|\s\?\s[^?]*?\s:\s"
             if re.search(tern, str(ln.get("say", ""))):
                 chars.append("'c ? a : b' (write 'if c then a, else b'; 'a ?? b' as 'a, or b if a is empty')")
-            if re.search(r"[$£€]\d", sp_):  # a price spoken.py could not read ("$1.234")
+            if re.search(r"[$£€¥₹₩₽¢]\d", sp_):  # a price spoken.py could not read ("$1.234", "₹500")
                 chars.append("'$' (write the amount in words)")
+            if re.search(r"[)\]]\?(?=[.;,)\]]|\s+[a-z])|\w\?;", sp_):  # Rust's parse()?; passes the error up: read as a question
+                chars.append("'parse()?' (write 'parse, passing any error up')")
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
         ch = ln.get("chapter")

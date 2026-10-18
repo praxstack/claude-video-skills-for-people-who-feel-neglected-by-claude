@@ -170,16 +170,21 @@ MATH_NAMES = {"sin", "cos", "tan", "sec", "csc", "cot", "sinh", "cosh", "tanh", 
 ARROWS = [("->", " to "), ("=>", " gives "), ("<-", " from ")]
 
 
-CURRENCY = {"$": ("dollar", "cent"), "£": ("pound", "penny"), "€": ("euro", "cent")}
+CURRENCY = {"$": ("dollar", "cent"), "£": ("pound", "penny"), "€": ("euro", "cent"), "¥": ("yen", "sen")}  # ¥ read as yen
+PLURAL = {"penny": "pence", "yen": "yen", "sen": "sen"}
 SCALE = {"k": "thousand", "K": "thousand", "m": "million", "M": "million", "b": "billion", "B": "billion",
          "bn": "billion"}
+
+
+def plural(w):
+    return PLURAL.get(w, w + "s")
 
 
 def money(m):
     """$3.50 -> 3 dollars and 50 cents, £1 -> 1 pound, $0.99 -> 99 cents."""
     unit, sub = CURRENCY[m.group(1)]
     whole, cents = int(m.group(2).replace(",", "")), int(m.group(3) or 0)
-    say = lambda n, w, k=None: f"{k or n} {w if n == 1 else ('pence' if w == 'penny' else w + 's')}"  # noqa: E731
+    say = lambda n, w, k=None: f"{k or n} {w if n == 1 else plural(w)}"  # noqa: E731
     if not cents:
         return say(whole, unit, m.group(2))
     if not whole and cents:
@@ -262,11 +267,11 @@ def spoken(text, lang=None):
         t = re.sub(r"(?<=[\w)\]])\s*" + re.escape(a) + r"(?!=)", b, t)               # x -= 1
     t = re.sub(r"\bis\s*<(?!=)\s*", "is less than ", t)
     t = re.sub(r"\bis\s*>(?!=)\s*", "is greater than ", t)
-    t = re.sub(r"([$£€])(\d+(?:\.\d+)?)\s*(k|K|m|M|b|B|bn|thousand|million|billion|trillion)\b",           # $5M, $5.5 million
-               lambda m: f"{m.group(2)} {SCALE.get(m.group(3), m.group(3))} {CURRENCY[m.group(1)][0]}s", t)
-    t = re.sub(r"([$£€])(\d+)\.(\d)(?![\d.,]?\d|[A-Za-z])", lambda m: f"{m.group(2)} point {DIGIT[int(m.group(3))]} "     # $10.5
-               f"{CURRENCY[m.group(1)][0]}s", t)
-    t = re.sub(r"([$£€])(\d{1,3}(?:,\d{3})+(?!\d|,\d)|\d+(?!\d|,\d))(?:\.(\d\d))?(?![\d.,]?\d|[A-Za-z])", money, t)    # $3.50, $1,299.99
+    t = re.sub(r"([$£€¥])(\d+(?:\.\d+)?)\s*(k|K|m|M|b|B|bn|thousand|million|billion|trillion)\b",           # $5M, $5.5 million
+               lambda m: f"{m.group(2)} {SCALE.get(m.group(3), m.group(3))} {plural(CURRENCY[m.group(1)][0])}", t)
+    t = re.sub(r"([$£€¥])(\d+)\.(\d)(?![\d.,]?\d|[A-Za-z])", lambda m: f"{m.group(2)} point {DIGIT[int(m.group(3))]} "     # $10.5
+               f"{plural(CURRENCY[m.group(1)][0])}", t)
+    t = re.sub(r"([$£€¥])(\d{1,3}(?:,\d{3})+(?!\d|,\d)|\d+(?!\d|,\d))(?:\.(\d\d))?(?![\d.,]?\d|[A-Za-z])", money, t)    # $3.50, $1,299.99
     for a, b in ARROWS:
         # "x<-1" may be "x < -1" or R's "x <- 1": left for the gate
         t = re.sub(re.escape(a) + (r"(?![\d.])" if a == "<-" else ""), b, t)
@@ -356,6 +361,11 @@ NUMBER_WORDS = (set(DIGIT[:1] + DIGIT[2:] + TEENS + TENS[2:]) | SCALE_WORDS
 # words that are maths only next to a number: "zero point five", "1 over 3", "one thousand" (not "key point",
 # "move over")
 NEAR_NUMBER = {"one", "point", "over"}
+# a lost "no" or "never" reverses the line however few words it is ("Use no more than five" heard "Use more than five")
+SPEECH_NOT = {"no", "never", "none", "nothing", "nobody", "neither", "nor"}
+# "second" is the ordinal after these ("the second element"); after "a" only before a noun ("a second node", not
+# "wait a second then"); a length of time otherwise ("every second")
+SECOND_AFTER = {"the", "its", "their", "our", "my", "your", "his", "her", "this", "that"}
 # "one" counts things ("one stop", "only one path") unless it stands for a thing: "the one", "each one of these",
 # "one of the edges", "no one", "one another"
 ONE_NOT_AFTER = {"the", "each", "this", "that", "which", "every", "no", "any", "some", "another", "a", "your", "my",
@@ -371,17 +381,170 @@ KEY_WORDS = {"es": {"no", "nunca", "ni", "jamás", "nada", "más", "menos", "may
              "cmn": set("不没无非未最大小多少左右前后上下零〇一二三四五六七八九十百千万两"),
              "zh": set("不没无非未最大小多少左右前后上下零〇一二三四五六七八九十百千万两"),
              "ja": set("無不非未最大小多少左右前後上下以零〇一二三四五六七八九十百千万")}
-# small numbers as other languages say them, so "2" written and "dos" heard compare alike ("un", "una", "um" are
-# also "a", so 1 is left out: write it as a word)
-SMALL_NUMBER = {code: {w: str(n) for n, w in enumerate(names.split()) if w != "-"} for code, names in (
-    ("es", "cero - dos tres cuatro cinco seis siete ocho nueve diez"),
-    ("fr", "zéro - deux trois quatre cinq six sept huit neuf dix"),
-    ("it", "zero - due tre quattro cinque sei sette otto nove dieci"),
-    ("pt", "zero - dois três quatro cinco seis sete oito nove dez"))}
-SMALL_NUMBER["pt"]["duas"] = "2"
+
+
+# ---- number words in the other languages Kokoro speaks with spaces (Spanish, French, Portuguese, Italian)
+
+
+def _unaccent(s):
+    return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
+
+
+def _forms(code):
+    """Every way the language writes 0 to 999, as {value: {spelling, ...}} (unaccented, hyphens as spaces)."""
+    f = {}
+    if code == "es":
+        u = "cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis " \
+            "diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis " \
+            "veintisiete veintiocho veintinueve".split()
+        for n, w in enumerate(u):
+            f[n] = {w}
+        f[1] |= {"un", "una"}; f[21] |= {"veintiun", "veintiuna"}
+        tens = dict(zip(range(30, 100, 10), "treinta cuarenta cincuenta sesenta setenta ochenta noventa".split()))
+        for t, w in tens.items():
+            f[t] = {w}
+            for k in range(1, 10):
+                f[t + k] = {f"{w} y {x}" for x in f[k]}
+        hund = {1: {"ciento"}, 2: {"doscientos", "doscientas"}, 3: {"trescientos", "trescientas"},
+                4: {"cuatrocientos", "cuatrocientas"}, 5: {"quinientos", "quinientas"}, 6: {"seiscientos", "seiscientas"},
+                7: {"setecientos", "setecientas"}, 8: {"ochocientos", "ochocientas"}, 9: {"novecientos", "novecientas"}}
+        for h, ws in hund.items():
+            f[100 * h] = {"cien"} if h == 1 else set(ws)
+            for r in range(1, 100):
+                f[100 * h + r] = {f"{w} {x}" for w in ws for x in f[r]}
+    elif code == "fr":
+        u = "zero un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize".split()
+        for n, w in enumerate(u):
+            f[n] = {w}
+        f[1] |= {"une"}
+        for k in (7, 8, 9):
+            f[10 + k] = {f"dix {u[k]}"}
+        tens = {20: "vingt", 30: "trente", 40: "quarante", 50: "cinquante", 60: "soixante"}
+        for t, w in tens.items():
+            f[t] = {w}
+            f[t + 1] = {f"{w} et un", f"{w} et une", f"{w} un"}
+            for k in range(2, 10):
+                f[t + k] = {f"{w} {x}" for x in f[k]}
+        for k in range(10, 20):  # soixante-dix ... soixante-dix-neuf
+            f[70 + k - 10] = {f"soixante {x}" for x in f[k]} | ({"soixante et onze"} if k == 11 else set())
+        for k in range(0, 20):
+            f[80 + k] = {f"quatre vingt{'s' if k == 0 else ''} {x}".strip() for x in (f[k] if k else {""})}
+        f[80] |= {"quatre vingt"}  # before mille
+        for t, w in ((70, "septante"), (80, "huitante"), (80, "octante"), (90, "nonante")):  # Belgium, Switzerland
+            f[t] |= {w}
+            for k in range(1, 10):
+                f[t + k] |= {f"{w} {x}" for x in f[k]} | ({f"{w} et un"} if k == 1 else set())
+        for h in range(1, 10):
+            head = "cent" if h == 1 else f"{u[h]} cent"
+            f[100 * h] = {head} | ({head + "s"} if h > 1 else set())
+            for r in range(1, 100):
+                f[100 * h + r] = {f"{head} {x}" for x in f[r]}
+    elif code == "pt":
+        u = "zero um dois tres quatro cinco seis sete oito nove dez onze doze treze catorze quinze dezasseis dezassete " \
+            "dezoito dezanove".split()
+        for n, w in enumerate(u):
+            f[n] = {w}
+        f[1] |= {"uma"}; f[2] |= {"duas"}; f[14] |= {"quatorze"}
+        f[16] |= {"dezesseis"}; f[17] |= {"dezessete"}; f[19] |= {"dezenove"}
+        tens = dict(zip(range(20, 100, 10), "vinte trinta quarenta cinquenta sessenta setenta oitenta noventa".split()))
+        for t, w in tens.items():
+            f[t] = {w}
+            for k in range(1, 10):
+                f[t + k] = {f"{w} e {x}" for x in f[k]}
+        hund = {1: {"cento"}, 2: {"duzentos", "duzentas"}, 3: {"trezentos", "trezentas"}, 4: {"quatrocentos", "quatrocentas"},
+                5: {"quinhentos", "quinhentas"}, 6: {"seiscentos", "seiscentas"}, 7: {"setecentos", "setecentas"},
+                8: {"oitocentos", "oitocentas"}, 9: {"novecentos", "novecentas"}}
+        for h, ws in hund.items():
+            f[100 * h] = {"cem"} if h == 1 else set(ws)
+            for r in range(1, 100):
+                f[100 * h + r] = {f"{w} e {x}" for w in ws for x in f[r]}
+    elif code == "it":
+        u = "zero uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici " \
+            "diciassette diciotto diciannove".split()
+        for n, w in enumerate(u):
+            f[n] = {w}
+        f[1] |= {"un", "una"}
+        tens = dict(zip(range(20, 100, 10), "venti trenta quaranta cinquanta sessanta settanta ottanta novanta".split()))
+        for t, w in tens.items():
+            f[t] = {w}
+            for k in range(1, 10):
+                f[t + k] = {(w[:-1] if k in (1, 8) else w) + u[k]}
+        for h in range(1, 10):
+            head = "cento" if h == 1 else u[h] + "cento"
+            f[100 * h] = {head}
+            for r in range(1, 100):
+                f[100 * h + r] = {head + x for x in f[r] if x not in ("un", "una")} | (
+                    {head[:-1] + x for x in f[r]} if str(r).startswith("8") else set())  # centotto
+    return f
+
+
+ARTICLE = {"un", "una", "uno", "une", "um", "uma"}  # also "a": counted only before a thousand
+THOUSAND = {"es": {"mil"}, "fr": {"mille", "mil"}, "pt": {"mil"}, "it": {"mille", "mila"}}
+CONNECT = {"es": set(), "fr": set(), "pt": {"e"}, "it": set()}
+_TABLES = {}
+
+
+def _table(code):
+    if code not in _TABLES:
+        t = {}
+        for n, ws in _forms(code).items():
+            for w in ws:
+                t[tuple(w.split())] = n
+        _TABLES[code] = t
+    return _TABLES[code]
+
+
+def _it_word(w):
+    """An Italian number written as one word ("duemilatrecentoventuno"): its value, or None."""
+    t = _table("it")
+    if (w,) in t:
+        return t[(w,)]
+    m = re.fullmatch(r"(?:mille|(.+?)mila)(.*)", w)
+    if not m:
+        return None
+    k = t.get((m.group(1),), None) if m.group(1) else 1
+    r = t.get((m.group(2),), None) if m.group(2) else 0
+    return None if k is None or r is None or (m.group(1) and k < 2) else k * 1000 + r
+
+
+def number_runs(ws, code):
+    """[(start, end, value)] for the number words in ws (lower case words) of language code: "dos mil quinientos"
+    is 2500, "vingt et un" 21, "duemilauno" 2001. An article form (un, una, um...) alone is not a number."""
+    if code not in THOUSAND:
+        return []
+    t, out, i = _table(code), [], 0
+    norm = [_unaccent(w) for w in ws]
+    while i < len(ws):
+        if code == "it":
+            v = _it_word(norm[i])
+            if v is not None and not (norm[i] in ARTICLE):
+                out.append((i, i + 1, v))
+            i += 1
+            continue
+
+        def small(j):  # the longest 0-999 spelling at j
+            for L in range(min(7, len(norm) - j), 0, -1):
+                if tuple(norm[j:j + L]) in t:
+                    return L, t[tuple(norm[j:j + L])]
+            return 0, None
+        L, v = small(i)
+        j = i + L
+        if j < len(norm) and norm[j] in THOUSAND[code] and (v is None or v > 0):
+            v, j = (v or 1) * 1000, j + 1
+            k = j + (1 if j < len(norm) and norm[j] in CONNECT[code] else 0)
+            L2, r = small(k)
+            if L2 and r is not None:
+                v, j = v + r, k + L2
+        if v is None or (j - i == 1 and norm[i] in ARTICLE):
+            i += 1
+            continue
+        out.append((i, j, v))
+        i = j
+    return out
 HTML_TAGS = set("a abbr article aside audio b body br button canvas code div em footer form h1 h2 h3 h4 h5 h6 head "
                 "header hr html i iframe img input label li link main meta nav ol option p pre script section select "
                 "small span strong style sub sup svg table tbody td template textarea th thead title tr u ul video".split())
+SOFT = "\x01"  # tags a number said in words in another language (number_runs)
 MARK = "ŉ"  # a letter no English text has, tagging words made from digits (they are numbers, whatever they spell)
 
 
@@ -422,6 +585,18 @@ def tokens(text, lang=None, chars=False):
     # Japanese and Chinese put no spaces between words: for the speech check (chars) each character is a word, so
     # one slip is one error. Captions keep the run whole, so a different sentence is not 70% the same characters
     raw = [p for w in t.split() for p in (re.findall(CJK + "|[^" + CJK[1:-1] + "]+", w) if chars else [w])]
+    code = str(lang).lower().split("-")[0]
+    if not eng and code in THOUSAND:  # "dieciséis" heard for a written 16 is the same number: one word "16"
+        runs, plain = {i: (j, v) for i, j, v in number_runs([w.lstrip(MARK) for w in raw], code)}, []
+        k = 0
+        while k < len(raw):
+            if k in runs and not raw[k].startswith(MARK):
+                plain.append(SOFT + str(runs[k][1]))
+                k = runs[k][0]
+            else:
+                plain.append(raw[k])
+                k += 1
+        raw = plain
     out = []
     for k, w in enumerate(raw):
         num = w.startswith(MARK)
@@ -432,11 +607,10 @@ def tokens(text, lang=None, chars=False):
                 w = "one"                                                       # "a million" is "1 million"
             elif not num:
                 w = HOMOPHONE.get(w, w)
-            num = num or w in NUMBER_WORDS and raw[k] == w  # a folded homophone ("to") is not a number
+            num = num or (w in NUMBER_WORDS or w in SPEECH_NOT) and raw[k] == w  # a folded homophone ("to") is not one
         else:
-            code = str(lang).lower().split("-")[0]
-            if w in SMALL_NUMBER.get(code, {}):  # "dos" heard for a written 2 is the same number
-                w, num = SMALL_NUMBER[code][w], num or "soft"  # "sei" is also "you are": see speechcheck.compare
+            if w.startswith(SOFT):  # a number word ("sei" is also "you are": see speechcheck.compare)
+                w, num = w[1:], "soft"
             num = num or w in KEY_WORDS.get(code, ())
         out.append([w, num])
     if eng:  # "point", "over", "one" are numbers when a number stands next to them
@@ -446,6 +620,9 @@ def tokens(text, lang=None, chars=False):
                                                                      and out[j][0] not in ("a", "i")))
                     for j in (k - 1, k + 1)):
                 out[k][1] = True
+            elif not num and w == "second" and (k == 0 or out[k - 1][0] in SECOND_AFTER or (
+                    out[k - 1][0] == "a" and k + 1 < len(out) and out[k + 1][0] not in A_SECOND_BEFORE)):
+                out[k][1] = True                                                # "the second element", "a second node"
             elif not num and w == "one" and (k == 0 or out[k - 1][0] not in ONE_NOT_AFTER) and (
                     k + 1 >= len(out) or out[k + 1][0] not in ONE_NOT_BEFORE):
                 out[k][1] = True
@@ -459,12 +636,41 @@ def words(text, lang=None):
 
 # ---- what a caption must keep from its voice: meaning words and number values (the script gate, vstate.py)
 NOT_WORDS = {"not", "no", "never", "neither", "nor", "non", "none", "nothing", "nobody"}
+# a word that is its base word's 'not': "invalid" is "not valid", so "The path is invalid" and "The path is not
+# valid" agree and "The path is valid" contradicts both
+NEG_ADJ = set("""invalid unsorted unvisited unbalanced incorrect impossible undefined unreachable unstable unequal unsafe
+unlikely unnecessary incomplete inconsistent unbounded unordered unweighted undirected immutable illegal inactive
+inaccessible unused unchanged irrelevant unmatched unsolved unseen unavailable unsupported disabled disconnected
+unconnected insecure inefficient infeasible invisible unfinished unresolved uncommitted unacceptable unaligned
+unallocated uninitialized unreached unfilled unmarked unchecked unlabeled unlabelled unsafe untrusted""".split())
 # the same 'not' in the other languages KEY_WORDS protects ("La ruta no es válida" against "La ruta es válida")
 # (French "ne" is 'not' when the first of plus, guère, personne or que after it is not que, or after personne or
 # nul: "n'est plus", "personne ne sait" are; "il n'y a que deux ... plus un" ("only two") and "n'importe quel" are
 # not; a Spanish "¿no?" ending a line is a tag question)
 NOT_BY_LANG = {"es": {"no", "nunca", "ni", "jamás"}, "fr": {"pas", "non", "jamais", "rien", "aucun", "aucune", "ni"},
                "it": {"non", "mai", "né"}, "pt": {"não", "nunca", "nem"}}
+# comparisons in the other languages, tried in order on the line's words (a match is taken out before the next
+# pattern and before the 'not' is read, so "no más de" is at most, not a 'not')
+LOCAL_COMPARE = {
+    "es": [(r"(?<= )no (?:mas|más) (?:de|que) ", "le"), (r"(?<= )no menos (?:de|que) ", "ge"),
+           (r"(?<= )(?:al|por lo) menos ", "ge"), (r"(?<= )como (?:minimo|mínimo) ", "ge"),
+           (r"(?<= )(?:como (?:maximo|máximo)|a lo sumo) ", "le"),
+           (r"(?<= )(?:(?:mas|más) (?:de|que)|mayor(?:es)? que|por encima de) ", "gt"),
+           (r"(?<= )(?:menos (?:de|que)|menor(?:es)? que|por debajo de) ", "lt")],
+    "fr": [(r"(?<= )(?:pas plus (?:de|que)|au plus|au maximum) ", "le"),
+           (r"(?<= )(?:pas moins (?:de|que)|au moins|au minimum) ", "ge"),
+           (r"(?<= )(?:plus (?:de|que|grande? que)|sup[ée]rieure?s? (?:à|a|au)|au dessus de) ", "gt"),
+           (r"(?<= )(?:moins (?:de|que)|inf[ée]rieure?s? (?:à|a|au)|au dessous de|en dessous de) ", "lt")],
+    "it": [(r"(?<= )(?:non più (?:di|che)|al massimo|al più) ", "le"),
+           (r"(?<= )(?:non meno (?:di|che)|almeno|come minimo|al minimo) ", "ge"),
+           (r"(?<= )(?:più (?:di|del|dello|della|dei|degli|delle|che)|maggiori? (?:di|del|dello|della|dei|degli|delle)"
+            r"|sopra) ", "gt"),
+           (r"(?<= )(?:meno (?:di|del|dello|della|dei|degli|delle|che)|minori? (?:di|del|dello|della|dei|degli|delle)"
+            r"|sotto) ", "lt")],
+    "pt": [(r"(?<= )(?:não mais (?:de|que|do que)|no máximo) ", "le"),
+           (r"(?<= )(?:não menos (?:de|que|do que)|pelo menos|no mínimo|ao menos) ", "ge"),
+           (r"(?<= )(?:mais (?:de|que|do que)|maior(?:es)? (?:que|do que)|acima de) ", "gt"),
+           (r"(?<= )(?:menos (?:de|que|do que)|menor(?:es)? (?:que|do que)|abaixo de) ", "lt")]}
 LT_WORDS = {"less", "below", "fewer", "under", "smaller", "lower", "beneath"}
 GT_WORDS = {"greater", "above", "more", "bigger", "larger", "higher"}
 MAX_WORDS = {"max", "maximum", "largest", "biggest", "highest", "most"}
@@ -535,18 +741,32 @@ def meaning(text, lang=None, counts=False, unchain=False):
     """The meaning classes a line carries: not, lt (less than), gt, le (at most), ge (at least), max, min, minus,
     plus. Written however the line likes: "never" and "do not" are both not; "≤", "at most", "no more than", "never
     more than", "less than or equal to" and "5 or less" are all le; "below" is lt."""
-    if not english(lang):  # only the 'not' is read in another language
-        nots = NOT_BY_LANG.get(str(lang).lower().split("-")[0], set())
+    if not english(lang):  # the 'not' and the comparisons ("más de", "au moins") in another language
+        code = str(lang).lower().split("-")[0]
+        nots = NOT_BY_LANG.get(code, set())
         ws = words(text, lang)
         ws = ws[:-1] if ws[-1:] == ["no"] and len(ws) > 1 else ws
+        found = _Bag()
+        line = " " + " ".join(ws) + " "
+        for pat, cls in LOCAL_COMPARE.get(code, ()):
+            def take(m, cls=cls):
+                # French "ne ... plus (de)" is "no longer" / "no more", not "more than": "il n'y a plus de place"
+                if cls == "gt" and code == "fr" and m.group().split()[0] == "plus" and re.search(
+                        r"\b(?:ne|n)\b(?:\s+\S+){0,3}\s*$", line[:m.start()]):
+                    return m.group()
+                found.add(cls)
+                return " "
+            line = re.sub(pat, take, line)
+        ws = line.split()
         def ne_not(i):
             if i and ws[i - 1] in ("personne", "nul"):
                 return True
             nxt = next((w for w in ws[i + 1:] if w in ("plus", "guère", "personne", "que", "qu")), None)
             return nxt is not None and nxt not in ("que", "qu")
         ne = any(w in ("ne", "n") and ne_not(i) for i, w in enumerate(ws))
-        found = {"not"} if nots & set(ws) or (ne and str(lang).lower().startswith("fr")) else set()
-        return _Bag(found) if counts else found
+        if nots & set(ws) or (ne and code == "fr"):
+            found.add("not")
+        return found if counts else set(found)
     ws = _unchain(words(text, lang)) if unchain else words(text, lang)
     out, i = _Bag(), 0
     nn = [len(re.findall(r"\bnot\s+not\b", spoken(text, lang), re.I))]  # "not not" side by side, not "or not? Not"
@@ -579,7 +799,7 @@ def meaning(text, lang=None, counts=False, unchain=False):
             nn[0] -= 1
             i += 2
             continue
-        if w in NOT_WORDS:
+        if w in NOT_WORDS or w in NEG_ADJ:
             out.add("not")
         elif w in LT_WORDS:
             out.add("lt")
@@ -687,8 +907,19 @@ def numbers(text, lang=None):
     t = re.sub(r"\b(\d+(?:\.\d+)?)\s?(k|m|b|bn)\b", lambda m: f" {m.group(1)}x{SUFFIX_VALUE[m.group(2)]} ", t)
     toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x\d+|\d{4}s\b|\d+(?:\.\d+)?|[a-z]+|[^\s\w]", t)
     toks = [w[:-3] + "y" if w.endswith("ies") and w[:-3] + "y" in UNIT_VALUE else w for w in toks]  # the nineties
-    if not english(lang):
-        return [{exact(x)} for x in toks if x[0].isdigit() and "x" not in x]
+    if not english(lang):  # digits, and number words ("cinco", "vingt et un", "duemila")
+        toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x\d+|\d+(?:\.\d+)?|[^\W\d_]+", t)
+        runs = {i: (j, v) for i, j, v in number_runs(toks, str(lang).lower().split("-")[0])}
+        out, k = [], 0
+        while k < len(toks):
+            if k in runs:
+                out.append({runs[k][1]})
+                k = runs[k][0]
+                continue
+            if toks[k][0].isdigit() and "x" not in toks[k] and "h" not in toks[k]:
+                out.append({exact(toks[k])})
+            k += 1
+        return out
     unit = lambda w: w.isdigit() or (w in UNIT_VALUE and UNIT_VALUE[w] < 10)  # noqa: E731
     out, run, sign = [], [], [1]
 
@@ -777,6 +1008,72 @@ def _joined(xs, ys):
     return fit(0, 0)
 
 
+OVER_VERB = set("""go goes went going gone look looks looked looking move moves moved moving hand hands handed turn turns
+turned flip flips flipped pass passes passed run runs ran read reads think thinks carry carries carried roll rolls rolled
+jump jumps jumped fall falls fell step steps stepped slide slides slid take takes took hop hops hopped loop loops looped
+iterate iterates iterated walk walks walked come comes came get gets got""".split())
+BOUND = re.compile(r"\b(?:(?:no|not|never)\s+)?(?:(?:less|fewer|smaller|lower|greater|more|bigger|larger|higher)\s+than"
+                   r"(?:\s+or\s+equal\s+to)?|at\s+(?:least|most)|below|above|under|over|beneath)\s+$")
+BOUND_AFTER = re.compile(r"^\s*(?:(?:[a-z]+\s+)?or\s+(?:more|less|fewer|greater|higher|lower|above|below|under|over|so)\b"
+                         r"|(?:[a-z]+\s+)?at\s+(?:most|least)\b"
+                         r"|is\s+(?:(?:less|smaller|lower|greater|more|bigger|larger|higher)\s+than|at\s+(?:most|least)"
+                         r"|below|above|under|over)\b)")  # "5 or more"; "0 is less than x" holds x above 0
+
+
+def _bounded(text, lang=None):
+    """[(values, end)] for each number the line holds to a bound: "at least five", "more than 5", "5 or more"
+    (end: lt, gt, le or ge). "1 over 3" is a fraction, not a bound."""
+    ws = words(text, lang)
+    out, k = [], 0
+    ws = [w if not (w == "two" and k and ws[k - 1] == "equal" and k + 1 < len(ws) and (
+          ws[k + 1][:1].isdigit() or ws[k + 1] in UNIT_VALUE or ws[k + 1] == "minus")) else "to"
+          for k, w in enumerate(ws)]  # "equal to 5" (words() reads "to" as two)
+    isnum = lambda w: w[:1].isdigit() or w in UNIT_VALUE or w in SCALE_VALUE or w in ("point", "minus", "negative")  # noqa: E731
+    while k < len(ws):
+        if not isnum(ws[k]) or ws[k] in ("minus", "negative") and not (k + 1 < len(ws) and isnum(ws[k + 1])):
+            k += 1
+            continue
+        j = k
+        while j < len(ws) and (isnum(ws[j]) or (ws[j] == "and" and j + 1 < len(ws) and isnum(ws[j + 1])
+                                               and ws[j - 1] in SCALE_VALUE)):
+            j += 1
+        vals = numbers(" ".join(ws[k:j]), lang)
+        before, after = " ".join(ws[max(0, k - 6):k]) + " ", " ".join(ws[j:j + 5])
+        m, n = BOUND.search(before), BOUND_AFTER.search(after)
+        # "1 over 3" is a fraction and "go over 3 cases" a verb, not bounds
+        frac = m and m.group().split()[-1] in ("over", "under") and k >= 2 and (
+            isnum(ws[k - 2]) or (ws[k - 2] in OVER_VERB and ws[k - 1] == "over"))
+        label = k and ws[k - 1] in LABEL_BEFORE                                # "Model 2 is below the baseline"
+        cls = None
+        if vals and not label and n:
+            g = n.group().split()
+            if g[0] == "is":                                                    # "0 is less than x": x is above 0
+                w = g[-1] if g[1] == "at" else g[1]
+                cls = {"most": "ge", "least": "le"}.get(w) or ("gt" if w in LT_WORDS | {"below", "under"} else "lt")
+            elif g[-2] == "at":                                                 # "5 stops at most", not "3, at most one"
+                cls = None if j + len(g) < len(ws) and isnum(ws[j + len(g)]) else "le" if g[-1] == "most" else "ge"
+            elif g[-1] != "so":                                                 # "5 or more"; "5 or so" is no bound
+                cls = "ge" if g[-1] in ("more", "greater", "higher", "above", "over") else "le"
+        if vals and not label and not cls and re.search(r"\bbetween\s+$", before):
+            cls = "ge"                                                          # "between 3 and 5" holds both
+        elif vals and not label and not cls and re.search(r"\bbetween\s+(?:\S+\s+){1,4}and\s+$", before):
+            cls = "le"
+        if vals and not label and not cls and m and not frac:
+            phrase = m.group().split()
+            neg = phrase[0] in ("no", "not", "never")
+            head = phrase[1] if neg else phrase[0]
+            if head == "at":
+                cls = "le" if "most" in phrase else "ge"
+            elif head in LT_WORDS | {"below", "beneath", "under"}:
+                cls = "ge" if neg else ("le" if "equal" in phrase else "lt")
+            elif head in GT_WORDS | {"above", "over"}:
+                cls = "le" if neg else ("ge" if "equal" in phrase else "gt")
+        if cls:
+            out.append((vals[0], cls))
+        k = j
+    return out
+
+
 def contradiction(cap, say, lang=None):
     """(what the caption has, what the voice has) when a caption says the opposite of its voice: one side has a
     'not' or a minus the other lacks, the two take opposite ends of a comparison, or each shows a number the other
@@ -797,6 +1094,18 @@ def contradiction(cap, say, lang=None):
         if (ua[x] > ub[x] and ua[y] < ub[y]) or (ua[y] > ub[y] and ua[x] < ub[x]):
             mine |= set(ua) & {x, y}
             theirs |= set(ub) & {x, y}
+    # a bound on one side only, on a number both sides say: "at least 5 retries" against "5 retries"
+    if english(lang):
+        ba, bb = _bounded(cap, lang), _bounded(say, lang)
+        for side, bound, held, text in ((mine, ba, bb, say), (theirs, bb, ba, cap)):
+            rest = numbers(text, lang)
+            for v, cls in bound:
+                if any(v & x for x in rest) and not any(v & x for x, _ in held):
+                    side.add(cls)
+    else:  # the comparisons read in another language ("al menos", "plus de") are all bounds on a number
+        ends = {"lt", "gt", "le", "ge"}
+        if bool(a & ends) != bool(b & ends) and any(x & y for x in numbers(cap, lang) for y in numbers(say, lang)):
+            (mine if a & ends else theirs).update((a | b) & ends)
     # a caption's "Point 2:" is a list label: the voice's "back to point two" is that label, not 0.2
     labels = {int(n) for n in re.findall(r"\bpoint\s+(\d+)\b(?!\.\d)", str(cap), re.I)}
     na = numbers(cap, lang)

@@ -1714,12 +1714,22 @@ def test_speechcheck(tmp):
                         ("It doesn't change.", "It does change."), ("The route has one stop.", "The route has stop."),
                         ("n % 2 is the remainder", "n percent 2 is the remainder"),
                         ("Take the first element of the long sorted array here", "Take the element of the long sorted array here"),
-                        ("It is .5", "It is five")):
-        check(bool(sc_.compare(said, heard)[1]), f"{heard!r} for {said!r} is a number error")
+                        ("It is .5", "It is five"),
+                        ("Use no more than five retries per request.", "Use more than five retries per request."),
+                        ("Never skip the base case.", "Skip the base case."),
+                        ("Select the second element of the array.", "Select the element of the array."),
+                        ("Pick a second node from the queue.", "Pick a node from the queue."),
+                        ("Hay dieciséis rutas.", "Hay diecisiete rutas.")):
+        lang = "es" if said.startswith("Hay") else None
+        check(bool(sc_.compare(said, heard, lang)[1]), f"{heard!r} for {said!r} is a number error")
     for said, heard in (("I want to see it", "I wanna see it"), ("Each one of these", "Each of these"), ("the key point", "the key thing"),
                         ("move over", "move"), ("a million", "1 million"), ("The 1st element", "The first element"),
-                        ("It is not valid.", "It isn't valid."), ("It costs $3.50.", "It costs three dollars and fifty cents.")):
-        check(not sc_.compare(said, heard)[1], f"{heard!r} for {said!r} is not a number error (a plain word slip at most)")
+                        ("It is not valid.", "It isn't valid."), ("It costs $3.50.", "It costs three dollars and fifty cents."),
+                        ("Wait a second, then retry.", "Wait, then retry."), ("Every second counts here.", "Every counts here."),
+                        ("Hay 16 rutas.", "Hay dieciséis rutas."), ("Il y a 21 nœuds.", "Il y a vingt et un nœuds."),
+                        ("Ci sono 2001 passi.", "Ci sono duemilauno passi."), ("São 23 nós.", "São vinte e três nós.")):
+        lang = {"Hay": "es", "Il ": "fr-fr", "Ci ": "it", "São": "pt-br"}.get(said[:3])
+        check(not sc_.compare(said, heard, lang)[1], f"{heard!r} for {said!r} is not a number error (a plain word slip at most)")
     v, pr = voiced_project(tmp, "speech-gate", ["The bias is -0.5.", "y > 0.5 means yes.", "Items 2 to 7."])
     g = v.gate_voice(pr)
     check(failed(g, "every line was listened to"), "the voice gate fails without voice/speech-check.json")
@@ -1912,6 +1922,13 @@ def test_teaching_gates(tmp):
                                            line(4, "It scores +5 points."), line(5, "...and that's why it works."),
                                            line(6, "So, ...what now?"), line(7, "We tried everything (...and failed)."),
                                            line(8, "Pros (+fast) and cons.")]).items if "garble" in m])
+    msg12 = str([m for st, m, _ in script([line(0, "Return parse()? after reading the file."),
+                                           line(1, "Then let n = s.parse()?; runs."), line(2, "It costs ₹500 now."),
+                                           line(3, "Is it sorted? Yes, it is."), line(4, "Is it f(x)?"),
+                                           line(5, "It costs ¥500 now."), line(6, "Why (or why not)? Because it is.")]).items
+                 if "garble" in m])
+    check(all(f"l{i}:" in msg12 for i in range(3)) and not any(f"l{i}:" in msg12 for i in range(3, 7)),
+          "Rust's 'parse()?' and an unread '₹500' fail the gate; a question mark ending a question and '¥500' pass", msg12)
     check(all(f"l{i}:" in msg11 for i in range(3)) and not any(f"l{i}:" in msg11 for i in range(3, 9)),
           "a unary plus ('= +value') and a spread ('fn(...args)', '[...items') fail the gate; an ellipsis and '+5' pass", msg11)
     check(all(f"l{i}:" in msg10 for i in range(4)) and "l4:" not in msg10,
@@ -1956,9 +1973,29 @@ def test_teaching_gates(tmp):
                      ("Mask with 0xff after processing every byte", "Mask with 0xaa after processing every byte"),
                      ("Point 2: use 1 as the rate", "Point two: set the rate to point one."),
                      ("Use id 9007199254740993 after loading every row", "Use id 9007199254740992 after loading every row"),
-                     ("Train on 2.5k rows", "Train on 3500 rows"), ("Pick a second node", "Pick one node")):
+                     ("Train on 2.5k rows", "Train on 3500 rows"), ("Pick a second node", "Pick one node"),
+                     ("Use at least 5 retries", "Use 5 retries"), ("Use 5 retries", "Use at most five retries"),
+                     ("Keep 10 rows or more", "Keep ten rows"), ("Takes 2 s", "takes under two seconds"),
+                     ("The path is valid", "The path is invalid"), ("The array is sorted", "The array is unsorted"),
+                     ("It is possible", "It is impossible"), ("It costs ¥500", "It costs ¥600")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
+    for cap, say, lang in (("Hay cinco rutas", "Hay seis rutas", "es"), ("Hay dieciséis rutas", "Hay 17 rutas", "es"),
+                           ("Il y a vingt et un nœuds", "Il y a 22 nœuds", "fr-fr"), ("Ci sono duemilauno passi", "Ci sono 2002 passi", "it"),
+                           ("Hay más de 5 rutas", "Hay menos de cinco rutas", "es"), ("Plus de 5 nœuds", "Moins de cinq nœuds", "fr-fr"),
+                           ("Più di 5 nodi", "Meno di cinque nodi", "it"), ("Mais de 5 nós", "Menos de cinco nós", "pt-br"),
+                           ("Hay 5 rutas", "Hay al menos cinco rutas", "es")):
+        check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
+    for cap, say, lang in (("Hay 2 rutas", "Hay dos rutas", "es"), ("Il y a 80 arêtes", "Il y a quatre-vingts arêtes", "fr-fr"),
+                           ("No más de 5", "Como máximo cinco", "es"), ("Pas plus de 5", "Au plus cinq", "fr-fr"),
+                           ("Ao menos 5", "Pelo menos cinco", "pt-br"), ("Hay una ruta", "Hay 1 ruta", "es"),
+                           ("Il n'y a plus de place", "Il n'y a plus de place", "fr-fr")):
+        check(not sp.contradiction(cap, say, lang), f"caption {cap!r} agrees with voice {say!r} ({lang})")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
+                     ("The path is invalid", "The path is not valid"), ("Unvisited nodes", "Nodes we have not visited"),
+                     ("3 examples", "Go over three examples"), ("Count to 10", "Count up to ten"), ("5 at most", "At most five"),
+                     ("1/3 of the cars", "one over three of the cars"), ("x ≥ 5", "x is five or more"),
+                     ("Cheapest flight from 0 to 3, at most one stop.", "Cheapest flight from city zero to city three, with at most one stop."),
+                     ("It costs ¥500", "It costs five hundred yen"),
                      ("Point 2: the cache", "Back to point two: the cache."), ("Train on 2.5k rows", "Train on 2500 rows"),
                      ("Wait a second after each retry", "Wait one second after each retry"), ("Wait a second.", "Wait 1 second."),
                      ("Mask with 0x10", "Mask with hex one zero"), ("Use 0b101", "Use binary one oh one"),

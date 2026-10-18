@@ -59,14 +59,14 @@ s". Two steps now stand between `say` and the viewer:
   without spaces; before a word like "and", "which" or "not" it is an em dash. `-x` is "minus x" after `=`, `(`,
   `*` or "equals"/"times"/"plus". `n!` is "n factorial" (a number only before `=` or "is": "part 2!" ending a
   sentence is an exclamation, and "3! ways" fails the gate: write "3 factorial ways"), `x -= 1` "x minus equals 1", `&&` "and", `1e-3` "1 times ten to the minus 3", `$2m` "2 million
-  dollars". A line in another language (`meta.lang`) reaches its engine as written. Whatever is still uncertain
+  dollars", `¥500` "500 yen". A line in another language (`meta.lang`) reaches its engine as written. Whatever is still uncertain
   fails the script gate and asks for words: a `/`, `<`, `>` or `*` left over (`int *p`, `3/15`), a dash it could
   not place ("len - 1", "18 - 25", "2 - 3 times", "5s - 10s", "Step 1 - sort", `max-depth=3`: write "minus",
   "to" or an em dash), `n-k`, a `-g` or `-l` after a word or starting a line (a sign or a flag), a price it could
   not read (`$1.234`), a bare `&` (`a&b`: write "a and b" or "a bitwise and b"), a C++ stream (`cout << x`: write "print x"), a slice `a[1:3]`, `mask^flag` or `idx^1` (XOR?), `a>>>b`, a ternary
   (`c ? a : b`, `a>b?a:b`) or `a ?? b`, `x<-1` (less than minus 1, or R's arrow?), a lone `count--`, `hi-- until`, a `--flag`,
   `A @ B` or `Q@K.T`, a `!!` stuck to a word (`return!!ok`), `-(x)`, Python's `n := len(a)` and `x ??= y`,
-  `A @= B`, Rust's `1..=5`, `fn?.()`, a factorial on a name (`count! = 120`), C++'s `a <=> b`, JavaScript's unary plus (`n = +value`) and spread (`fn(...args)`), and a shell redirect (`echo hi > out.txt`, `2>&1`, `>> run.log`); `(n-1)!` reads "(n minus 1) factorial". `x %= 2` reads "x modulo equals 2".
+  `A @= B`, Rust's `1..=5`, `fn?.()`, a factorial on a name (`count! = 120`), C++'s `a <=> b`, JavaScript's unary plus (`n = +value`) and spread (`fn(...args)`), Rust's `parse()?`, and a shell redirect (`echo hi > out.txt`, `2>&1`, `>> run.log`); `(n-1)!` reads "(n minus 1) factorial". `x %= 2` reads "x modulo equals 2".
   `!!value` reads "not not value", `i++`, `i--;`, `i--.`, `i-- > 0` and `--i > 0` read "plus plus" and "minus minus", `x <<= 1` "x shift left equals
   1" (`m >>= f` fails); a name onto a number inside `[...]` (`dp[amount-1]`) reads "minus", and so does an index or
   size name in a call or after `=` (`f(len-1)`, `j = idx-1`); any other name there (`solve(rows-1)`, `= utf-8`),
@@ -74,14 +74,16 @@ s". Two steps now stand between `say` and the viewer:
   `python3 spoken.py "a line"` prints the spoken form and the comparison words.
 - **speechcheck.py** listens: it transcribes every clip in `voice/lines/` with faster-whisper (offline, CPU,
   installed on first use) and compares it word by word with the spoken form, numbers as words, so "0.5" and "zero
-  point five" match. A line fails when a number, sign, comparison or "not" differs, or when more than a quarter of its
+  point five" match. A line fails when a number, sign, comparison, "not", "no" or "never", or the ordinal "second" ("the second element",
+  not "wait a second") differs, or when more than a quarter of its
   words do (in Japanese and Chinese, every character counts as a word); a slip on an ordinary word that sounds like a number ("to", "for", "one of these") is only a word error.
   It writes `voice/speech-check.json`, and the voice gate needs that report to cover the current clips and words:
   re-run it after any re-voice (`--only id1,id2` re-hears just those). The gate also checks that
   `voice/narration.wav` was built from those same clips and is the file voice.py wrote (`voice/narration.json`): a clip or narration replaced by hand needs
   `voice.py --only-timing` to rebuild the narration. The gate judges each line again from the
   report's evidence and the current `speech_ok`, at 0.25, whatever `--max-wer` a run used. A film in another
-  language is heard with the multilingual `small` model in that language.
+  language is heard with the multilingual `small` model in that language; its number words ("dieciséis",
+  "vingt et un", "duemilauno") compare as the numbers they say, in Spanish, French, Italian and Portuguese.
 
   ```bash
   python3 $SKILL/scripts/speechcheck.py --project .
