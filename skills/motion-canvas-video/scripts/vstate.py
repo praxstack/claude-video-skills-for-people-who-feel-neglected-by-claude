@@ -98,7 +98,8 @@ VIEWER_CLICKS = re.compile(
 # a named button, which only a capital letter tells from narration: "Click Run.", "Tap Next", "Press Enter"
 # Click and Tap name a button before "and", "to", "then"...; Press, Hit and Select also start prose ("Hit Points and
 # Mana drop", "select Kruskal and compare"), so for them only punctuation, the line's end or "button" may follow
-_LEAD_CAP = r"(?:^|[.!?;:,]\s+|\n\s*)(?:(?:[Nn]ow|[Tt]hen|[Ss]o|[Jj]ust|[Nn]ext)\s+)?"
+_LEAD_CAP = (r"(?:^|[.!?;:,]\s+|\n\s*|\b[Yy]ou(?:'ll|'d|\s+(?:can|could|should|will|may|might|must|need\s+to|have\s+to|"
+             r"get\s+to|just|then|now|also))\s+)(?:(?:[Nn]ow|[Tt]hen|[Ss]o|[Jj]ust|[Nn]ext|also|simply)\s+)?")
 NAMED_BUTTON = re.compile(
     _LEAD_CAP + r"(?:[Cc]lick|[Tt]ap)\s+(?:on\s+)?[A-Z][\w-]*(?=\s*(?:[.!?,;:]|$|\s+(?:button|then|and|to|again|now|or)\b))"
     r"|" + _LEAD_CAP + r"(?:[Pp]ress|[Hh]it|[Ss]elect)\s+(?:on\s+)?[A-Z][\w-]*(?=\s*(?:[.!?;:]|$|\s+button\b))"

@@ -221,7 +221,7 @@ re-voices it on a laptop (for example with `en-IN-NeerjaNeural`). Do not claim a
   never through `onUpdate` writes. Each segment starts from a fresh page seeked to its first frame.
 - **Expensive paint halves the speed.** A CSS 3D plane with an animated background cost about half the render time;
   the floor is now a canvas drawn per frame. Avoid `backdrop-filter` and full-frame blur filters.
-- **Unknown line ids throw** (`KIT.L.x9: no line "x9"`) and `K.cue` throws when the phrase is not in `say`; the error
+- **Unknown line ids throw** (`KIT.L.x9: no line "x9"`) and `K.cue` throws when the phrase is not in the line as voiced (`spoken`, else `say`: "zero point five", not "0.5"); the error
   lists what exists. That is deliberate: a silent `NaN` time would drop a whole beat.
 
 ## References

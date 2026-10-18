@@ -247,6 +247,8 @@ SHORT_UNIT = {"s": "second", "sec": "second", "secs": "second", "ms": "milliseco
               "h": "hour", "hr": "hour", "hrs": "hour", "ft": "foot", "yd": "yard", "yds": "yard", "mi": "mile"}
 
 
+# a tree's traversal orders: each is another order than the other two
+TRAVERSAL = {"preorder": "preord", "postorder": "postord", "inorder": "inord"}
 C_TYPE_BEFORE = re.compile(r"\b(?:char|int|void|float|double|long|short|unsigned|signed|const|bool|size_t|"
                            r"struct\s+\w+|[A-Z]\w*_t|\w+_t)\s*$")
 
@@ -429,9 +431,15 @@ def spoken(text, lang=None):
     # a ratio ("a 2:1 split", "16:9", "odds of 3:2") is said with its "to": the voice may drop the colon and say "two
     # one". A clock time ("9:30", "10:05") has two digits after the colon, so it is a ratio only beside a ratio word;
     # a slice ("a[1:3]"), a time with seconds ("1:23:45") and a verse ("John 3:16") are left
-    ratio_word = re.search(r"\b(?:ratios?|aspect|odds|split|mix|proportions?|scale|vs|versus|against)\b", t, re.I)
-    t = re.sub(r"(?<![\w:\[.])(\d{1,3}):(\d{1,3})(?![\d:\]\w]|\.\d)",
-               lambda m: f"{m.group(1)} to {m.group(2)}" if len(m.group(2)) == 1 or ratio_word else m.group(), t)
+    # (the ratio word beside this pair, within two words: "At 9:30, compare the 2:1 ratio" keeps its clock time)
+    rw = r"(?:ratios?|aspect|odds|split|mix|proportions?|scale)"   # ("9:30 vs 10:30" compares times)
+    def ratio(m):
+        if len(m.group(2)) == 1:
+            return f"{m.group(1)} to {m.group(2)}"
+        near = re.search(r"\b" + rw + r"(?:\s+(?:of|is|was|at|ratio))?\s*(?:\S+\s+){0,1}$", t[max(0, m.start() - 30):m.start()], re.I) \
+            or re.match(r"\s*(?:\S+\s+){0,1}" + rw + r"\b", t[m.end():m.end() + 30], re.I)
+        return f"{m.group(1)} to {m.group(2)}" if near else m.group()
+    t = re.sub(r"(?<![\w:\[.])(\d{1,3}):(\d{1,3})(?![\d:\]\w]|\.\d)", ratio, t)
     # a formula written without spaces ("mid=low-high", "max-depth=3", "GPT-4+tools"): its hyphen is a dash to place
     t = re.sub(r"(?<!\S)(?=\S*[=+*/<>])\S+", lambda m: re.sub(r"(?<=[\w)\]])-(?=[\w(])", " - ", m.group()), t)
     t = SPACED_DASH.sub(dash, t)
@@ -519,7 +527,8 @@ SCALE_WORDS = {"hundred", "thousand", "million", "billion", "trillion"}
 # words whose loss or change alters the maths: a diff touching one is a number error, whatever the WER
 NUMBER_WORDS = (set(DIGIT[:1] + DIGIT[2:] + TEENS + TENS[2:]) | SCALE_WORDS
                 | {"half", "quarter", "squared", "cubed", "greater", "less", "least", "most", "not", "equal", "equals",
-                   "minus", "plus", "times", "divided", "percent", "modulo", "power", "positive", "negative", "infinity", "true", "false"}
+                   "minus", "plus", "times", "divided", "percent", "modulo", "power", "positive", "negative", "infinity", "true", "false",
+                   "factorial", "factorials"}
                 | {"first", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "last"}
                 | {"eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth",
                    "nineteenth", "twentieth", "thirtieth", "fortieth", "fiftieth", "sixtieth", "seventieth", "eightieth",
@@ -1102,7 +1111,7 @@ OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min
             ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"),
             ("mul", "div"), ("start", "stop"), ("before", "after"), ("inside", "outside"), ("and", "or"),
             ("succeed", "fail"), ("univ", "some"), ("if", "unless"), ("odd", "even"), ("union", "inter"), ("sub", "sup"), ("bfs", "dfs"),
-            ("fifo", "lifo"), ("gt", "ge"), ("lt", "le"))  # strict against inclusive: "> 5" is not "at least 5"; (the
+            ("fifo", "lifo"), ("preord", "postord"), ("preord", "inord"), ("inord", "postord"), ("gt", "ge"), ("lt", "le"))  # strict against inclusive: "> 5" is not "at least 5"; (the
 # middle two are not meaning() classes: contradiction asks _relations; the speech check and captions use the pairs)
 # order and scope: "Visit the parent before the child" against "after the child"; "inside the loop" against "outside".
 # Only on the same thing: "Retry after a pause" and "Wait five seconds before retrying" say one thing two ways
@@ -1393,6 +1402,8 @@ def meaning(text, lang=None, counts=False, unchain=False):
         elif w in ("fifo", "lifo", "filo") or (w in ("first", "last") and nxt == "in" and at(i + 2) in ("first", "last")
                                                  and at(i + 3) == "out"):
             out.add("fifo" if w in ("fifo", "first") else "lifo")            # a queue's order against a stack's
+        elif w in TRAVERSAL or (w in ("pre", "post") and nxt == "order"):    # ("in order" is mostly plain English)
+            out.add(TRAVERSAL.get(w, {"pre": "preord", "post": "postord"}.get(w)))  # preorder against postorder
         elif w in DIRECTION:
             out.add(DIRECTION[w])
         elif w in ("and", "or") and _letter(prev) and _letter(nxt):
@@ -1468,7 +1479,8 @@ def opposite_words(w):
                ({"plus"}, {"minus"}), ({"odd"}, {"even"}), ({w for w, c in SET_OP.items() if c == "union"},
                                                             {w for w, c in SET_OP.items() if c == "inter"}),
                ({w for w, c in SET_OP.items() if c == "sub"}, {w for w, c in SET_OP.items() if c == "sup"}),
-               ({"breadth", "bfs"}, {"depth", "dfs"}), ({"fifo"}, {"lifo", "filo"})]
+               ({"breadth", "bfs"}, {"depth", "dfs"}), ({"fifo"}, {"lifo", "filo"}),
+               ({"preorder"}, {"postorder", "inorder"}), ({"postorder"}, {"inorder"})]
     ends = {}
     for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()) + list(RELATION.items()) + list(QUANT.items()) + [
             ("if", "if"), ("unless", "unless")]:

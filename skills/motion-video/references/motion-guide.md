@@ -82,7 +82,7 @@ gives the default.
 | `"q2.start"` `"q2.vEnd"` `"q2.end"` | the line's slot start, the end of its voice (`.think` too), the slot end |
 | `"q2:phrase +0.3"` | any of them with an offset in seconds (a space before the sign) |
 
-The phrase is matched in `say`, lower-cased: write the phrase as spoken ("seven hundred", not "700"). A cue
+The phrase is matched in the line as voiced (`spoken`, which spoken.py writes when it changed `say`; else `say`), lower-cased: write the phrase as spoken ("seven hundred", not "700"). A cue
 never fires before its block has landed, so a cue at the line start of the block's own shot waits for the
 entrance; if that wait runs past the moment the block leaves (a busy graph in a short shot), the build stops:
 give the shot more time or carry the block into the next shot. A cue that plays on (a `route`'s hops and chip, a

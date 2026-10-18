@@ -2531,6 +2531,22 @@ def test_round32(tmp):
     c = "Use dual pointers after checking every item in the array"
     check(not q.cue_ok(*q.caption_seen(c, "Use pointers after checking every item in the array"), c)
           and q.cue_ok(*q.caption_seen(c, c), c), "a caption that loses 'dual' fails the cue")
+    # Codex on 8ecb301: a lost "factorial" is a meaning error; a ratio word places only its own pair; preorder against
+    # postorder; a named button after "you can"
+    check(bool(sc.compare("N factorial grows faster than any polynomial after checking every input",
+                          "N grows faster than any polynomial after checking every input")[1]), "a lost 'factorial' is a number error")
+    for x, want in (("At 9:30, compare the 2:1 ratio.", "At 9:30, compare the 2 to 1 ratio."),
+                    ("At 9:30, compare the 16:10 ratio.", "At 9:30, compare the 16 to 10 ratio."),
+                    ("Meet at 9:30 vs 10:30.", "Meet at 9:30 vs 10:30."), ("Odds of 10:30 are bad.", "Odds of 10 to 30 are bad.")):
+        check(sp.spoken(x) == want, f"spoken({x!r}) is {want!r}", sp.spoken(x))
+    c, o = "Process nodes in preorder after checking every edge carefully", "Process nodes in postorder after checking every edge carefully"
+    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]) and not q.cue_ok(*q.caption_seen(c, o), c),
+          "preorder against postorder fails the script, speech and caption checks")
+    check(not sp.contradiction("Store items in order.", "Store items in sorted order."), "'in order' is plain English")
+    for say in ("You can click Run to continue.", "You can tap Next to continue."):
+        check(any("nothing asks the viewer to click" in m for m in gate([(say, say)])), f"{say!r} asks the viewer to click")
+    check(not any("nothing asks the viewer to click" in m for m in gate([("You can see Run turn green.",) * 2])),
+          "'You can see Run turn green' only describes")
     # a diagram's label inside the lower part of a wide frame, above the caption band, does not stand in for its caption
     font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
                  if os.path.isfile(f)), None)
