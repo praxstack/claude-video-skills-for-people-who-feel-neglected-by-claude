@@ -60,7 +60,7 @@ one, and hands over to the tool skill. The ten tool skills:
 | [`motion-video`](skills/motion-video) | GSAP 3.15 + a block library driven by `film.json` | Claude Motion-style clips: Shorts (9:16), data clips from a CSV, 16:9/1:1/4:5, with a visual editor | ~5.5 under load, 11.7 quiet |
 | [`threejs-video`](skills/threejs-video) | Three.js r186 | 3D toy diorama on a desk at night | 0.6 (1.3 at 720p); 20 to 50x faster on a GPU |
 | [`theatrejs-video`](skills/theatrejs-video) | Theatre.js 0.7 | 2.5D neon city diorama, keyframes you can tweak in Studio | 2 to 4 |
-| [`handdrawn-js-video`](skills/handdrawn-js-video) | Canvas 2D, every frame drawn | Hand-drawn short in six styles (see Looks) | 5 to 8 |
+| [`handdrawn-js-video`](skills/handdrawn-js-video) | Canvas 2D, every frame drawn | Hand-drawn short in seven styles (see Looks) | 5 to 8 |
 
 Speeds come from a 4-CPU sandbox that was shared with other renders, so treat them as rough; every skill has a
 `--bench` step that prints the real ETA before a long render. A 6-minute film is about 10,800 frames.

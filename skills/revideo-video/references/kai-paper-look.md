@@ -18,11 +18,11 @@ films made in it look and sound like one series. The starter is in `assets/examp
 | Voice | Kokoro-82M, voice `af_heart`, speed 0.95 (`meta.voice`, `meta.speed`); `lead` 0.3, `pad` 0.45, `sentence_pause` 0.3 |
 | Captions | the kit's caption band: a paper label centred near the bottom, Patrick Hand 42 px (down to 32 to stay within two lines), ink `#24284A`; `cap` is the written form of exactly what `say` says |
 | Sound | `music.py` mood `calm` (`meta.music`), a whoosh before each chapter; `mix.py` ducks the music under speech, loudness -16 LUFS, true peak -1.5 dBTP, AAC 192k |
-| Camera | slow lean-ins on what the line is about (scale 1.0 to 1.05), back out when things grow |
+| Camera | opens framed on the persistent subject (scale 1.12), pulls back to 1.0 when the structure grows above it; slow lean-ins on what the line is about (up to 1.05) |
 
 `kai-paper` changes only the digits: its palette, sizes and textures are `paper`'s, token for token (the selftest
 checks it). Patrick Hand's 7 has a crossbar and its 9 reads like a q, so `kit/type.js` draws 0-9 from JetBrains
-Mono Bold inside hand and brush lettering, scaled to the hand font's digit height. Films that set `paper` render as
+Mono Bold inside hand and brush lettering, scaled to the lettering font's own digit height. Films that set `paper` render as
 before.
 
 ## The script rules that made it work
@@ -36,7 +36,8 @@ before.
   *count* (a pencil steps across cards while a tally ticks), *combine* (a brace joins a pair and a box with its sum
   rises), *build* (numbers fly up and merge into the box above), *answer* (the covering boxes glow in turn and their
   numbers fly into the total).
-- **Short spoken sentences**, 6 to 16 words, each one caption of at most two lines.
+- **Short spoken sentences**, mostly 6 to 16 words (the starter's longest is 19), each one caption of at most two
+  lines.
 - **`say` is plain spoken words** ("items two to seven", "eight plus nine equals seventeen"); `cap` keeps the digits
   and symbols ("items 2 to 7", "8 + 9 = 17"). The script gate enforces both, and `speechcheck.py` listens to every
   line.
@@ -74,7 +75,7 @@ The pilot was checked by eye at 11 s and 30 s. The digit fix is in the kit; the 
 |---|---|
 | At 11 s the lean-in crops the title at the top edge | The title and other fixed furniture ride outside the camera (`screen(...)` layers, not `world(...)`); the title slides out when its corner is needed |
 | At 30 s the tree's connector lines cut through "items 3-4" and "items 7-8" | Span labels go inside their box, left of the number, so the gap between levels holds only connectors |
-| Patrick Hand's 7 has a crossbar and its 9 reads like a q | Done by the `kai-paper` style: every digit on screen, captions included, is JetBrains Mono Bold |
+| Patrick Hand's 7 has a crossbar and its 9 reads like a q | Done by the `kai-paper` style: every digit inside hand or brush lettering, captions included, is JetBrains Mono Bold (code cards were already mono) |
 | The top half sits empty for the first 12 s while the subject lives low | The camera starts framed on the persistent subject (scale 1.12, centred on it) and pulls back to 1.0 when the structure grows above it |
 | The punchline ("4 boxes, not 6 numbers") is small and low-contrast | The punchline is the largest, darkest text in its frame (Caveat Brush 66 px, ink, on its own taped label) and lands as the voice says it |
 | Two warm highlights compete (orange outlines, a gold band, a gold sticky) | One colour per role: accent `S.accent` = the question (the bracket, "items 2 to 7 ?"), `S.good` = counted, gold = the answer (outlines in deep gold, the answer sticky). Stored boxes stay plain paper, so nothing else is gold |
