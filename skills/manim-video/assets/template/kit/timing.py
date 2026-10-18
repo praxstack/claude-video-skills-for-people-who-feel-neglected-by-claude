@@ -36,14 +36,16 @@ class Line:
         # (a whole number or word first: "5" is not the 5 inside "1.5")
         whole = lambda k: not (q[:1].isalnum() and k and (say[k - 1].isalnum() or say[k - 1] == ".")) \
             and not (q[-1:].isalnum() and say[k + len(q):k + len(q) + 1].isalnum())  # noqa: E731
-        j = next((m.start() for m in re.finditer(re.escape(q), say) if whole(m.start())), say.find(q))
-        if j >= 0 and smap:
-            a, b = max(((x, y) for x, y in smap if x <= j), default=(0, 0))
-            at = min(max(0, len(s) - 1), b + (j - a))
         voiced = [m.start() for m in re.finditer(re.escape(q), s)] if q else []
         # (a whole word or number first: "5" is not the 5 in "15")
         whole_v = [k for k in voiced if not (q[:1].isalnum() and k and (s[k - 1].isalnum() or (
             s[k - 1] == "." and s[k - 2:k - 1].isdigit()))) and not (q[-1:].isalnum() and s[k + len(q):k + len(q) + 1].isalnum())]
+        # (a part of a word in `say`, as "1.5" in "1.5s", only when the voice has the phrase nowhere whole: "point" in
+        # "Endpoint returns 0.5" is the voiced "zero point five")
+        j = next((m.start() for m in re.finditer(re.escape(q), say) if whole(m.start())), -1 if whole_v else say.find(q))
+        if j >= 0 and smap:
+            a, b = max(((x, y) for x, y in smap if x <= j), default=(0, 0))
+            at = min(max(0, len(s) - 1), b + (j - a))
         if at < 0:
             i = (whole_v or voiced or [-1])[0]
         else:   # (the voice's own match nearest that place, when there is one close by)

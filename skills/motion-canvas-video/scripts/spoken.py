@@ -289,19 +289,53 @@ BIT_TIME_BEFORE = {"every", "sleep", "sleeps", "slept", "wait", "waits", "waited
                    "timeout", "delay", "pause", "ttl", "expires", "expire"}
 
 
-def bits_pair(t):
-    """Whether a line counts both digits: "1s come after 0s", "Sort so 0s come after 1s", "the zeros and 1s"."""
-    return bool(re.search(r"(?<![\w.])0s\b|\bzeros\b", t, re.I) and re.search(r"(?<![\w.])1s\b", t)
-                or re.search(r"(?<![\w.])0s\b", t) and re.search(r"\bones\b", t, re.I))
+MARK_OBJECT = {"a", "an", "the", "each", "every", "this", "that", "it", "them", "its", "their", "where", "when"}
+
+
+def bits_reading(t, start, end):
+    """How a glued "0s" or "1s" at t[start:end] reads: "count" (the digits: "Flip the 0s to 1s", "all 1s come after
+    0s", "more 1s than 0s"), "time" ("Wait 1s", "the 1s timeout", "Just 1s later"), "ask" (either, so the script gate
+    asks: "After 1s, all 0s become 1s", "Memset writes zeros for 1s", "The zeros settle within 1s"), or None (not a
+    digit's case: the other rules decide, "It takes 1s")."""
+    m = GLUED_S.fullmatch(t[start:end])
+    if not m or m.group(1) or m.group(2) not in ("0", "1"):
+        return None
+    d, rest, before = m.group(2), t[end:], t[max(0, start - 40):start]
+    nxt = re.match(r"\s+([A-Za-z-]+)(\s+[A-Za-z]+)?", rest)
+    ws = re.findall(r"[A-Za-z]+", before)
+    w1, w2 = (ws[-1].lower() if ws else ""), (ws[-2].lower() if len(ws) > 1 else "")
+    if not re.search(r"[A-Za-z]+\s+$", before):
+        w1 = w2 = ""                                    # "After 1s, ..." has "After" right before; "(1s)" has none
+    # a noun that only times comes first ("the 1s timeout", "a 1s delay", "Just 1s later"); "mark" before "a" or
+    # "the" is a verb ("1s after 0s mark a rising edge")
+    if nxt and nxt.group(1).lower() in SECONDS_STRONG and not (
+            nxt.group(1).lower() == "mark" and nxt.group(2) and nxt.group(2).strip().lower() in MARK_OBJECT):
+        return "time"
+    if w1 in BIT_TIME_BEFORE:                           # "Wait 1s then flip the 0s to 1s", "every 1s"
+        return "time"
+    other = "1" if d == "0" else "0"
+    # joined to the other digit, glued or as a word: "0s and 1s", "the zeros and 1s", "Swap 1s for 0s"
+    # ("for" only after a word of swapping: "Swap 1s for 0s"; "Memset writes zeros for 1s" may be a time)
+    swap = re.search(r"\b(?:swap\w*|trad\w+|exchang\w+|replac\w+|substitut\w+|switch\w*)\b", re.split(r"[,;:.!?()]", t[:start])[-1], re.I)
+    join = r"\s*(?:and|or|&|,|to|with|into|than|from" + ("|for" if swap else "") + r")\s*"
+    if re.match(join + r"(?:[01]s\b|zeros\b|ones\b)", rest, re.I) or re.search(r"(?:\b[01]s|\bzeros|\bones)" + join + "$", before, re.I):
+        return "count"
+    partner = any(x.start() != start for x in re.finditer(rf"(?<![\w.]){other}s\b", t))
+    bits = bool(BINARY_WORDS.search(t))
+    if w1 in SECONDS_WEAK | {"after", "within", "before"}:
+        # a place, not a time, when the other digit comes earlier in the same clause: "1s come after 0s", "more 1s
+        # than 0s"; "only" or "just" alone is no time word ("Pad the mask with just 0s"), after one it is ("in just 1s")
+        clause = re.split(r"[,;:.!?()]", t[:start])[-1]
+        if w1 in ("after", "before", "than") and re.search(rf"(?<![\w.]){other}s\b", clause):
+            return "count"
+        if not (w1 in ("only", "just") and w2 not in SECONDS_BEFORE | SECONDS_WEAK):
+            return "ask" if partner or bits else None
+    return "count" if partner or bits else None
 
 
 def bits_unclear(t, start, end):
-    """A 0s or 1s after "after" or "within" in a line about bits that does not count both: a time or a digit ("After
-    1s the mask resets")."""
-    m = GLUED_S.fullmatch(t[start:end])
-    w = re.search(r"([A-Za-z]+)\s+$", t[max(0, start - 20):start])
-    return bool(m and not m.group(1) and m.group(2) in ("0", "1") and w and w.group(1).lower() in ("after", "within")
-                and BINARY_WORDS.search(t) and not bits_pair(t))
+    """A 0s or 1s that may be a time or the digit, left for the script gate ("After 1s the mask resets")."""
+    return bits_reading(t, start, end) == "ask"
 
 
 def count_s(t, start, end):
@@ -315,10 +349,9 @@ def count_s(t, start, end):
         return False
     nxt = re.match(r"\s+([A-Za-z-]+)", t[end:])
     nxt = nxt.group(1).lower() if nxt else ""
-    w = re.search(r"([A-Za-z]+)\s+$", t[max(0, start - 20):start])
-    timed = bool(w and w.group(1).lower() in BIT_TIME_BEFORE)     # "Wait 1s then flip the 0s to 1s": a time
-    if m.group(2) in ("0", "1") and bits_pair(t) and not timed:    # "1s after 0s mark a rising edge": both digits
-        return True
+    r = bits_reading(t, start, end)                # the digits 0 and 1 have their own reading
+    if r:
+        return r == "count"
     if nxt in SECONDS_STRONG:                      # "the 30s timeout", "the 10s delay", "Exactly 5s later"
         return False
     return count_reading(t, start, end) and nxt not in SECONDS_AFTER
@@ -334,14 +367,9 @@ def count_reading(t, start, end):
     w = re.search(r"([A-Za-z]+)\s+$", before)
     if n in ("10", "100") and re.match(r"\s+of\s+(?:[a-z]{2,}[^s\W']s\b|people\b|them\b|us\b)", rest, re.I):
         return True
-    # (a line with both 0s and 1s counts digits: "all 1s come after 0s"; a line about bits too, but not after a word
-    # that only times, "The counter ticks every 1s", "sleep 1s"; after "after" or "within" it may be either, "After
-    # 1s the mask resets", and is left for the script gate: bits_unclear)
-    if n in ("0", "1") and (re.match(r"\s*(?:and|or|&|,|to|with|into|for)\s*[01]s\b", rest)
-                            or re.search(r"\b[01]s\s*(?:and|or|&|,|to|with|into|for)\s*$", before)
-                            or bits_pair(t) and not (w and w.group(1).lower() in BIT_TIME_BEFORE) or (
-                                BINARY_WORDS.search(t) and not (w and w.group(1).lower() in BIT_TIME_BEFORE | {"after", "within"}))):
-        return True
+    r = bits_reading(t, start, end)                     # 0s and 1s: the digits, a time, or asked (bits_reading)
+    if r:
+        return r == "count"
     if re.match(r"\s+(?:and\s+\d+s\s+)?complement\b", rest):            # "2s complement"
         return True
     if re.fullmatch(r"[1-9]0", n) and re.search(r"\b(?:" + "|".join(DECADE_BEFORE) + r")[\s-]+(?:[1-9]0s\s*(?:,|and|or|to|-|–)\s*)*$",
@@ -395,8 +423,8 @@ MEMORY_WORDS = re.compile(r"\b(?:bytes?|bits?|cache|caches|pointers?|memory|ram|
                           r"integers?|ints?|longs?|floats?|doubles?|blocks?|ssds?|hdds?|disks?|drives?|storage|heap|"
                           r"stack|pages?|buffers?|payloads?|uuids?|registers?|alloc\w*|vram|l[123])\b", re.I)
 # the units memory comes in: "4K sectors", "1M chunks" are sizes of one
-MEMORY_UNITS = {"sectors", "chunks", "frames", "slabs", "lines", "words", "segments", "clusters", "extents", "regions",
-                "arenas", "allocations", "partitions", "volumes", "pages", "blocks", "buffers", "stacks", "heaps"}
+MEMORY_UNITS = {"sectors", "chunks", "slabs", "segments", "clusters", "extents", "regions", "arenas", "volumes", "pages",
+                "blocks", "buffers", "stacks", "heaps"}
 # (and for a B or T only: "Keys over 32B are hashed"; "1M keys in the hash table" counts them)
 MEMORY_WORDS_B = re.compile(r"\b(?:keys?|hash\w*|values?|fields?|records?\s+of)\b", re.I)
 # a run with "K" after a word of running ("I ran a 5K", "a 10K race"): the race, said as written
@@ -427,9 +455,11 @@ def scale_kind(t, start, end):
             return "label"
     if re.match(r"\s+(?:pencils?|tape|tapes|lead|grade|knights?|bishops?|pawns?|squares?)\b", t[end:], re.I):
         return "label"
-    if letter == "K" and num in ("2", "4", "5", "6", "8", "16") and re.match(
-            r"\s+(?:video|display|screen|monitor|tv|resolution|footage|stream|streaming|texture|camera)\b", t[end:], re.I):
-        return "label"                         # "4K video", "a 4K monitor": a resolution ("Upload 10K videos" counts)
+    # "4K video", "a 4K monitor", "4K TVs", "8K videos", "2K textures": a resolution ("Upload 10K videos" counts)
+    if letter == "K" and (num in ("2", "4", "5", "6", "8", "16") or num == "1" and re.match(r"\s+textures?\b", t[end:], re.I)) \
+            and re.match(r"\s+(?:videos?|displays?|screens?|monitors?|tvs?|resolutions?|footage|streams?|streaming|textures?|"
+                         r"cameras?|panels?|projectors?|webcams?)\b", t[end:], re.I):
+        return "label"
     # (a chess square: a B after 1 to 8 in a line about chess, "the knight to 3B"; "after 44M games" counts)
     if letter == "B" and num in "12345678" and re.search(r"\b(?:knight|bishop|rook|pawn|chess|chessboard)s?\b", t, re.I):
         return "label"
@@ -452,10 +482,11 @@ def scale_kind(t, start, end):
     if memory:
         # (a plural after an M or K is what it counts, "10M integers in the array", "1M nodes on the heap"; after a
         # B or T it may be a size, "8B pointers")
-        # ("4K pages", "8K buffers", "4K sectors", "1M chunks" are sizes of a unit of memory: asked)
+        # ("4K pages", "8K buffers", "4K sectors", "1M chunks" are sizes of a unit of memory, a power of two: asked;
+        # "10K chunks", "10K lines of code", "1M words" count)
         many = re.match(r"\s+([a-z]{2,}[^s\W']s)\b", t[end:])
         if letter in "MK" and many and many.group(1) not in RESULT_VERBS | {"is", "was", "has", "does", "goes"} \
-                and many.group(1) not in MEMORY_UNITS:
+                and not (many.group(1) in MEMORY_UNITS and num in ("1", "2", "4", "8", "16", "32", "64", "128", "256", "512")):
             return "count"
         return "unclear"
     if letter in "MK":
@@ -657,8 +688,8 @@ def spoken(text, lang=None):
         if scale_kind(t, m.start(), m.end()) != "count":
             return m.group()
         return f"{m.group(1)} {dict(SCALE, T='trillion').get(m.group(2))}"
-    t = re.sub(r"(?<![\w.$£€¥-])(\d+(?:\.\d+)?)(k|K|M|B|T|bn)(?![\w-]|\.\w)(?!\s+(?:video|display|screens?|tv|monitors?|"
-               r"resolution|streams?|footage|runs?|race|textures?)\b)", glued_scale, t)
+    t = re.sub(r"(?<![\w.$£€¥-])(\d+(?:\.\d+)?)(k|K|M|B|T|bn)(?![\w-]|\.\w)(?!\s+(?:video|display|screen|tv|monitor|"
+               r"resolution|stream|footage|runs?|race|texture)\b)", glued_scale, t)
     t = re.sub(r"(?<![A-Za-z])([$£€¥])(\d+)\.(\d)(?![\d.,]?\d|[A-Za-z])", lambda m: f"{m.group(2)} point {DIGIT[int(m.group(3))]} "     # $10.5
                f"{plural(CURRENCY[m.group(1)][0])}", t)
     t = re.sub(r"(?<![A-Za-z])([$£€¥])(\d{1,3}(?:,\d{3})+(?!\d|,\d)|\d+(?!\d|,\d))(?:\.(\d\d))?(?![\d.,]?\d|[A-Za-z])", money, t)    # $3.50, $1,299.99
@@ -748,9 +779,15 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<![\w.])(\d+|[A-Za-z])\.\.(?=[-−]?\d|[A-Za-z]\b)", r"\1 to ", t)  # 0..7 -> 0 to 7
     # a decimal share keeps its sign's word once the decimal is spelt ("3.5% of users" is not "3 point five modulo
     # of users"); "1.5 % 2" is a remainder
-    # ("2.5% a year", "4.5% I think", "2.5% (from 1%)", "3.5% p.a." are shares too: "a", "I", a bracket that opens no sum)
-    t = re.sub(r"(?<![\w.])(\d+\.\d+|\.\d+)\s*%(?![=\w])(?!\s*(?:\d|\((?=\s*[\w.]+\s*[-+*/%])|(?![aAI]\b|p\.a\.)[A-Za-z]\b))",
-               r"\1 percent", t)
+    # ("2.5% a year", "4.5% I think", "3.5% p.a." are shares too: "a" and "I" are words, not operands). Before a bracket
+    # the sign is a share when glued to its number in prose ("2.5% (from 1%)", "4.5% (base + margin)") and a remainder
+    # when spaced or after an "=" ("7.5 % (len - 1)", "r = 2.5%(n-1)")
+    def share(m):
+        if m.group(3).strip() == "(" and (m.group(2) or re.search(r"=|\bequals\b", re.split(r"[.!?;]\s", t[:m.start()])[-1])):
+            return m.group(1) + " modulo ("
+        return m.group(1) + " percent" + m.group(3)
+    t = re.sub(r"(?<![\w.])(\d+\.\d+|\.\d+)(\s*)%(?![=\w])(?!\s*(?:\d|(?![aAI]\b|p\.a\.)[A-Za-z]\b))(\s*\(|)",
+               share, t)
     t = DECIMAL.sub(lambda m: decimal_words(m) + " ", t)
     t = LEAD_DECIMAL.sub(lambda m: ("minus " if m.group(1) else "") + "point " + " ".join(DIGIT[int(c)] for c in m.group(2)) + " ", t)
     t = NEG.sub("minus ", t)
@@ -1174,6 +1211,9 @@ def tokens(text, lang=None, chars=False):
         if chars:  # whisper's "in valid", "un sorted" are the word the voice said
             t = re.sub(r"\b(un|in|im|ir|il|dis)\s+([a-z]+)\b",
                        lambda m: m.group(1) + m.group(2) if m.group(1) + m.group(2) in NEG_ADJ else m.group(), t)
+        if chars:  # a glued "Ns" that counts has a plural, not a unit: "Flip the 0s to 1s" heard "Flip the zero to
+            # one" is a word slip, not two seconds lost
+            t = GLUED_S.sub(lambda m: m.group()[:-1] + " plural_s" if count_s(t, m.start(), m.end()) else m.group(), t)
         if chars:  # whisper's "8 GB", "200 ms", "5 meters" are the voice's "8 gigabytes", "200 milliseconds", "5 metres"
             t = re.sub(r"(\d|\b(?:" + "|".join(NUMBER_WORDS) + r"))\s?(kb|mb|gb|tb|ms|ns|km|kg|mg|cm|mm|s|secs?|mins?|hrs?)\b"
                        r"(?!['\u2019])", lambda m: m.group(1) + " " + UNIT_OF[m.group(2)][1] + "s", t)

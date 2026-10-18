@@ -175,6 +175,9 @@ def compare(expected, heard, lang=None):
                 return f"{m.group(2)} to {m.group(3)} {word}s"
             return m.group()
         heard = re.sub(r"([$£€])(\d[\d,.]*\d|\d)\s+to\s+\1?(\d[\d,.]*\d|\d)(?![\d,.]?\d)", one_sign, heard)
+        # "modulo" is said "MAH-joo-low", and whisper, which does not know the word, writes "majulo" or "medullo"
+        if re.search(r"\bmodulo\b", expected, re.I):
+            heard = re.sub(r"\bm(?!odules?\b)[aeiou]h?(?:d|dj|dg|j)[aeiouy]{0,2}ll?[aeiou]h?w?\b", "modulo", heard, flags=re.I)
         # a sign whisper adds from context ("We raised 5 million" written "$5 million"): the voice says only the
         # line, so a sign whose word the line never says was not heard
         for sign, (word, _) in CURRENCY.items():
@@ -186,7 +189,7 @@ def compare(expected, heard, lang=None):
         glued = {int(g.group(2)) for g in GLUED_S.finditer(expected) if count_s(expected, g.start(), g.end())}
         if glued:
             heard = re.sub(r"\b(" + "|".join(PLURAL_NUMBER) + r")\b",
-                           lambda m: f"{PLURAL_NUMBER[m.group(1).lower()]}s" if PLURAL_NUMBER[m.group(1).lower()] in glued
+                           lambda m: f"{PLURAL_NUMBER[m.group(1).lower()]} plural_s" if PLURAL_NUMBER[m.group(1).lower()] in glued
                            else m.group(), heard, flags=re.I)
     # a file name said with its dot ("main dot o", "stdio dot h"): whisper writes main.o, or base.en main.0, whose
     # zero then runs into the next number

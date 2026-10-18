@@ -2896,6 +2896,71 @@ const t = await import({json.dumps(three)}); const {{ timeline }} = await import
 const T = timeline(window.TIMING), want = {want5};
 console.log(JSON.stringify([Math.abs(t.word('l', '5') - want) < 1e-6, Math.abs(T.word('l', '5') - want) < 1e-6]));""", tmp)
         check(r.stdout.strip() == "[true,true]", "three.js and Theatre: '5' is the whole 5, not the one in 15", r.stdout + r.stderr[-300:])
+    # round 39 cold review: a time noun or a time word beats the 0s-and-1s pair; a lone "zeros" makes no pair; 4K before
+    # a plural screen word is a resolution; a spaced or assigned "%" before a bracket is a remainder, a glued one in
+    # prose a share; only a power-of-two size of a memory unit is asked
+    for x, want in (("The 1s timeout fires when 0s and 1s mismatch.", "The 1 second timeout"),
+                    ("A 1s delay separates the 0s from the 1s.", "A 1 second delay"),
+                    ("Between 0s and 1s there is a 1s pause.", "Between 0s and 1s there is a 1 second pause"),
+                    ("Just 1s later, the 0s are 1s.", "Just 1 second later, the 0s are 1s"),
+                    ("In binary, 1s after 0s mark a rising edge.", "1s after 0s mark"), ("Stop at the 1s mark.", "1 second mark"),
+                    ("Swap 1s for 0s.", "Swap 1s for 0s"), ("Does the row have more 1s than 0s?", "more 1s than 0s"),
+                    ("Most people now own 4K TVs.", "4K TVs"), ("YouTube supports 8K videos now.", "8K videos"),
+                    ("Apple sells 5K displays for designers.", "5K displays"), ("Security teams install 4K cameras.", "4K cameras"),
+                    ("Use 2K textures for props.", "2K textures"), ("Upload 10K videos a day.", "10 thousand videos"),
+                    ("We serve 10K streams.", "10 thousand streams"), ("We have 50K monitors.", "50 thousand monitors"),
+                    ("r = 2.5 % (n - 1)", "five modulo (n minus 1)"), ("The phase is 7.5 % (len - 1).", "five modulo (len"),
+                    ("val = 5.5 % (-k)", "five modulo (minus k)"), ("w = 1.5 % (abs(b))", "five modulo (abs"),
+                    ("r = 2.5%(n-1)", "five modulo (n minus 1)"), ("The rate is 4.5% (base + margin).", "five percent (base plus"),
+                    ("The total fee is 2.5% (1.5 + 1 for the card).", "five percent (1 point five"),
+                    ("It rose 2.5% (from 1%).", "five percent (from 1 percent)"),
+                    ("The repo has 10K lines of code and a small cache.", "10 thousand lines"),
+                    ("We split the file into 10K chunks and cache each one.", "10 thousand chunks"),
+                    ("Kafka keeps 1M partitions on disk.", "1 million partitions")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    for say in ("After 1s, all 0s become 1s.", "Within 1s the 0s turn to 1s.", "Retry after 1s if the 0s and 1s mismatch.",
+                "Each pass over the 0s and 1s takes 1s.", "Hold the button for 1s to clear the 0s and 1s.",
+                "Trailing zeros vanish after 1s.", "The zeros settle within 1s.", "Initialising a million zeros takes 1s.",
+                "Memset writes zeros for 1s.", "Leading zeros are trimmed in under 1s.", "The job finishes in just 1s.",
+                "The disk has 2M sectors.", "The OS splits memory into 4K pages."):
+        got = gate([(say, say)])
+        check(bool(got), f"{say!r} is left for the writer to spell", got)
+    for say in ("In a sorted binary array, all 1s come after 0s.", "Pad the mask with just 0s.", "Replace zeros with 1s.",
+                "The GPU writes 10K frames to the buffer.", "We store 1M words in memory.", "Most people now own 4K TVs.",
+                "The 1s timeout fires when 0s and 1s mismatch."):
+        check(not gate([(say, say)]), f"{say!r} is not asked about", gate([(say, say)]))
+    for say in ("Check tabs to compare.", "Check buttons to enable the feature."):
+        check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
+    for say in ("Check boxes to verify them.", "Check links to make sure they work."):
+        check(not v.viewer_clicks(say), f"{say!r} asks for no click")
+    # the speech check: a counted "0s" or "1s" heard singular ("zero") is a word slip, not seconds lost; another digit
+    # is still a number error. "modulo" written by whisper as it is said ("majulo", "medullo") is modulo
+    for say, heard, ok_ in (("Flip the 0s to 1s.", "Flip the zero to one.", True),
+                            ("The 1s timeout fires when 0s and 1s mismatch.", "The one second timeout fires when zero and ones mismatch.", True),
+                            ("Flip the 0s to 1s.", "Flip the zeros to twos.", False), ("Roll two 6s.", "Roll two fives.", False),
+                            ("In the 80s, games boomed.", "In the nineties, games boomed.", False),
+                            ("x = 7.5 % n", "X equals 7.5 Majulo N.", True), ("r = 2.5 % (n - 1)", "r equals 2.5 medullo, n minus 1.", True),
+                            ("x = 7.5 % n", "X equals 7.5 percent N.", False), ("x = 7.5 % n", "X equals 7.5 module N.", False)):
+        nums = sc.compare(sp.spoken(say), heard)[1]
+        check(not nums if ok_ else bool(nums), f"{say!r} heard {heard!r} is {'no' if ok_ else 'a'} number error", nums)
+    # a phrase `say` has only inside a longer word is timed where the voice says it whole: "point" in "Endpoint
+    # returns 0.5" is the voiced "zero point five"; "1.5" in "1.5s" still maps through sayMap
+    for say, phrase, voiced in (("Endpoint returns 0.5 now.", "point", "point five"), ("Wait 1.5s then go.", "1.5", "1 point five")):
+        ln = {"id": "l", "voiceAt": 0.0, "voiceDur": 10.0, "start": 0, "end": 10, "dur": 10, "think": 0, "chapter": 0,
+              "say": say, "spoken": sp.spoken(say), "sayMap": sp.say_map(say)}
+        want = 10 * ln["spoken"].index(voiced) / len(ln["spoken"])
+        check(abs(mt.Line(dict(ln)).said(phrase) - want) < 1e-6, f"manim: {phrase!r} in {say!r} is timed at {voiced!r}",
+              mt.Line(dict(ln)).said(phrase))
+        if have(exe="node"):
+            tj = json.dumps({"total": 10, "chapters": [], "lines": [ln]})
+            three = os.path.join(ROOT, "skills", "threejs-video", "assets", "template", "src", "kit", "time.js")
+            theatre = os.path.join(ROOT, "skills", "theatrejs-video", "assets", "template", "src", "theatre", "timing.js")
+            r = node(f"""globalThis.window = {{ TIMING: {tj} }};
+const t = await import({json.dumps(three)}); const {{ timeline }} = await import({json.dumps(theatre)});
+const T = timeline(window.TIMING), want = {want};
+console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) < 1e-6, Math.abs(T.word('l', {json.dumps(phrase)}) - want) < 1e-6]));""", tmp)
+            check(r.stdout.strip() == "[true,true]", f"three.js and Theatre: {phrase!r} in {say!r} is timed at {voiced!r}",
+                  r.stdout + r.stderr[-300:])
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")

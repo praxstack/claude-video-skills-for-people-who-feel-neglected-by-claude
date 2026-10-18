@@ -84,13 +84,13 @@ function sayAt(id, phrase, off = 0) {
   if (i >= 0) return l.voiceAt + l.voiceDur * (i / s.length) + off;
   throw new Error(`phrase '${phrase}' is not in line ${id} as the voice reads it: "${l.spoken || l.say}"`);
 }
-function fromSay(l, q, n, end = false) {  // a phrase written as in `say`: its place in `spoken`, by sayMap
+function fromSay(l, q, n, end = false, whole = false) {  // a phrase written as in `say`: its place in `spoken`, by sayMap
   // (a whole number or word first: "5" is not the 5 inside "1.5"; with `end`, where the phrase ends in the voice)
   const say = String(l.say || '').toLowerCase(), w = (c) => /[a-z0-9]/.test(c || '');
   let j = -1;
   for (let k = say.indexOf(q); k >= 0 && j < 0; k = say.indexOf(q, k + 1))
     if (!(w(q[0]) && (w(say[k - 1]) || say[k - 1] === '.')) && !(w(q[q.length - 1]) && w(say[k + q.length]))) j = k;
-  if (j < 0) j = say.indexOf(q);
+  if (j < 0 && !whole) j = say.indexOf(q);   // (with `whole`, a whole match only)
   if (j < 0 || !Array.isArray(l.sayMap)) return -1;
   if (end) { const e = j + q.length; for (const [x, y] of l.sayMap) if (x >= e) return Math.max(0, y - (x - e)); return n; }
   let a = 0, b = 0;
@@ -102,7 +102,7 @@ function fromSay(l, q, n, end = false) {  // a phrase written as in `say`: its p
 // number first ("5" is not the 5 in "15")
 const voicedAt = (l, q, s) => {
   if (!q) return 0;
-  const m = fromSay(l, q, s.length), w = (c) => /[a-z0-9]/.test(c || '');
+  const m = fromSay(l, q, s.length, false, true), w = (c) => /[a-z0-9]/.test(c || '');
   const whole = (k) => !(w(q[0]) && (w(s[k - 1]) || (s[k - 1] === '.' && /\d/.test(s[k - 2] || ''))))
     && !(w(q[q.length - 1]) && w(s[k + q.length]));
   let best = -1, first = -1;
@@ -112,7 +112,9 @@ const voicedAt = (l, q, s) => {
     if (m < 0) return k;
     if (best < 0 || Math.abs(k - m) < Math.abs(best - m)) best = k;
   }
-  if (m < 0) return first;
+  // (a part of a word in `say` too, as "1.5" in "1.5s", only when the voice has the phrase nowhere whole:
+  // "point" in "Endpoint returns 0.5" is the voiced "zero point five")
+  if (m < 0) { const p = fromSay(l, q, s.length); return p >= 0 ? p : first; }
   return best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
 };
 const inLine = (t, id) => t >= L[id].start && t < L[id].end;

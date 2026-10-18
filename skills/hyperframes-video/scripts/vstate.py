@@ -78,9 +78,11 @@ _BARE_UI = rf"{_UI}\b{_BARE_END}"
 # (after check, select or hit, a "to" before "the", "a"... says where controls lead: "Check links to the next node"
 # describes a list; "Hit buttons to start", "Select tabs to compare" are still a click)
 _TO_WHERE = r"(?:the|a|an|its|their|his|her|our|your|my|this|that|these|those|each|every|other|another|next|(?-i:[A-Z])\w*)\b"
-# (and "check" is advice before "to" with several: "Check links to make sure they work", "Check switches to see")
+# (and "check" is advice before "to" and a verb of checking: "Check links to make sure they work", "Check switches
+# to see which is on"; "Check tabs to compare", "Check buttons to enable it" are a click)
+_CHECKING = r"(?:make\s+sure|see|verify|confirm|ensure|find|know|catch|spot|test|tell|learn|check|be\s+sure)\b"
 _BARE_UI_CHECK = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
-                  rf"|(?!links?\b|tabs?\b){_UI_ONE}\b(?=\s+to\b))")
+                  rf"|(?!links?\b|tabs?\b){_UI_ONE}\b(?=\s+to\b)|{_UI}\b(?=\s+to\s+(?!{_TO_WHERE}|{_CHECKING})[a-z]))")
 _BARE_UI_SOFT = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
                  rf"|(?!links?\b|tabs?\b){_UI_ONE}\b(?=\s+to\b)|{_UI}\b(?=\s+to\s+(?!{_TO_WHERE})[a-z]))")
 _ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)\s+(?:{_AT}|(?:on\s+)?{_THING}|"
