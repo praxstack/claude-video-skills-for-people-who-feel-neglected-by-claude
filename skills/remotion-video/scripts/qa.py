@@ -319,6 +319,33 @@ def extra_numbers(cue, seen):
     return out
 
 
+def cue_span(cue, seen):
+    """The part of the OCR text `seen` that reads as the cue: from the first to the last on-screen word that matches
+    one of the cue's words in order, widened over numbers right next to it ("is 500 900") but not past a sentence's
+    end. A kit that wraps a long caption whole puts the next cue's words in the same box ("...is not sorted yet, so
+    we sort it next"): its 'not' and its numbers are not this cue's."""
+    import difflib
+    from spoken import words
+    raw = str(seen).split()
+    if not raw:
+        return str(seen)
+    flat, owner = [], []
+    for i, t in enumerate(raw):
+        for w in words(t):
+            flat.append(w)
+            owner.append(i)
+    blocks = [b for b in difflib.SequenceMatcher(a=words(cue), b=flat, autojunk=False).get_matching_blocks() if b.size]
+    if not blocks:
+        return str(seen)
+    lo, hi = owner[blocks[0].b], owner[blocks[-1].b + blocks[-1].size - 1]
+    isnum = lambda t: re.fullmatch(r"[-+~$£€¥]?\d[\d.,]*[%kKmMbB]?[.,;:!?]?", t)  # noqa: E731
+    while hi + 1 < len(raw) and isnum(raw[hi + 1]) and not re.search(r"[.!?]$", raw[hi]):
+        hi += 1
+    while lo > 0 and isnum(raw[lo - 1]) and not re.search(r"[.!?]$", raw[lo - 1]):
+        lo -= 1
+    return " ".join(raw[lo:hi + 1])
+
+
 def caption_seen(cue, seen, lang=None, extra=True):
     """(share of the cue's words found in the OCR text `seen`, what was not found). Words are compared in
     spoken.words form (numbers as words, punctuation gone) and in order, each on-screen word used once: a label
@@ -388,8 +415,9 @@ def caption_seen(cue, seen, lang=None, extra=True):
             at = j + 1
     # and no number the cue lacks: "The final cost is 500 900" is not the cue's "500" (a label elsewhere in the
     # frame is another OCR box: best_caption_read asks this only of the boxes that carry the caption's words)
+    span = cue_span(cue, seen)
     if extra:
-        lost += ["+" + n for n in extra_numbers(cue, seen)]
+        lost += ["+" + n for n in extra_numbers(cue, span)]
     # a "not" (or never, no...) the cue says must be on screen: "is valid" for "is not valid" is the opposite caption.
     # OCR may run it into a neighbour ("isnot"): that counts when the rest of the run is the cue's own words
     cue_w, seen_w = set(words(cue)), words(seen)
@@ -404,11 +432,14 @@ def caption_seen(cue, seen, lang=None, extra=True):
                 n += 1
         return n
     # each 'not' counts: the cue's "is not valid ... is not safe" with one "not" on screen has lost one
+    # (in the best of the reads: "n0t" with its O read as 0 is a 'not')
+    reads = (seen_w, words(seen_o), words(fold_digits(seen, ocr=True)))
     lost_not = [w for w in sorted({w for w in cue_all if w in negs})
-                if cue_all.count(w) > seen_w.count(w) + glued(w)]
+                if cue_all.count(w) > max(r.count(w) for r in reads) + glued(w)]
     # and a 'not' on screen the cue does not say is the opposite caption ("is not valid" for the cue "is valid"):
-    # the next or the last line's caption, shown at the wrong time
-    lost_not += ["+" + w for w in sorted({w for w in seen_w if w in negs}) if seen_w.count(w) > cue_all.count(w)]
+    # the next or the last line's caption, shown at the wrong time. Only the part of the box that is this cue counts
+    span_w = words(span)
+    lost_not += ["+" + w for w in sorted({w for w in span_w if w in negs}) if span_w.count(w) > cue_all.count(w)]
     # a Chinese or Japanese negation sits inside a run of characters: the cue's 不 must be on screen as often
     lost_not += [c for c in HAN_NEGATION if str(cue).count(c) > str(seen).count(c)]
     # a comparison turned round on screen ("x < 5" for "x > 5", minimum for maximum, false for true) is the opposite
@@ -522,7 +553,7 @@ def best_caption_read(cue, boxes, lang=None):
                 said = set(words_of(cue)) - NUMBER_TALK
                 # only a box that carries the cue's words counts: a "k = 3" label between two lines is not the caption
                 carried = " ".join(box for box in boxes[k:k + n] if set(words_of(box)) & said)
-                missing = missing + ["#+" + x for x in sorted(set(extra_numbers(cue, carried)))]
+                missing = missing + ["#+" + x for x in sorted(set(extra_numbers(cue, cue_span(cue, carried))))]
             # a run of three or four pieces counts only when it is mostly the caption (a split caption, perhaps
             # with one small label inside), not a row of labels that happen to share some words with it
             if n > 2 and (len(words_of(cue)) - len(missing)) < 0.7 * len(words_of(text)):

@@ -529,15 +529,18 @@ def gate_script(pr):
             cur = re.search(r"[$£€¥₹₩₽¢](?=\s?\d)|(?<=\d)\s?¢", sp_)
             if cur:
                 chars.append(f"'{cur.group().strip()}' (write the amount in words)")
-            if re.search(r"[)\]]\?(?=[.;,)\]])|\w\?;|\w\(\)\?\s+[a-z]", sp_):  # Rust's parse()?: passes the error up
+            # Rust's parse()?, File::open(path)?, s.read_line(&mut x)?: passes the error up
+            if re.search(r"[)\]]\?(?=[.;,)\]])|\w\?;|\w\(\)\?\s+[a-z]|(?:::|\.)\w+\([^()]*\)\?(?=\s+[a-z]|$)", sp_):
                 # (a question in prose starts its next sentence with a capital: "What is f(x)? It is five.")
                 chars.append("'parse()?' (write 'parse, passing any error up')")
             # Rust's println!(x), vec![1, 2]: the voice drops the "!" (println!(value) is heard "printlin, value")
             if re.search(r"\b[A-Za-z_]\w*!(?=[(\[{])", sp_):
                 chars.append("'println!(x)' (write 'print line x', or 'the vec macro')")
             # Python's @cache, @classmethod: the voice reads "@cache" as "a cache" and "@classmethod" as "that class method"
+            # (and "@property" as "Market at property"); a handle may come out right ("at Sam") or not, so it is written
+            # out too
             if re.search(r"(?<![\w.@])@[A-Za-z_]\w*", sp_):
-                chars.append("'@cache' (write 'the cache decorator', or 'at cache')")
+                chars.append("'@cache' (write 'the cache decorator', or 'at cache'; a handle '@sam' as 'at sam')")
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
         ch = ln.get("chapter")

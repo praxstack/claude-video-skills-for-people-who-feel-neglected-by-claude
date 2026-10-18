@@ -1724,7 +1724,8 @@ def test_speechcheck(tmp):
                         ("Hay dieciséis rutas.", "Hay diecisiete rutas."),
                         ("It costs $500 today.", "It costs 500 today."), ("Take a second look at it.", "Take a look at it."),
                         ("The error is ±5 percent after every trial", "The error is five percent after every trial"),
-                        ("Hay 5 mil rutas.", "Hay seis mil rutas.")):
+                        ("Hay 5 mil rutas.", "Hay seis mil rutas."), ("It costs £3.50.", "It costs three pounds sixty."),
+                        ("Hay dos mil usuarios.", "Hay 3.000 usuarios."), ("It costs $500.", "It costs 500.")):
         lang = "es" if said.startswith("Hay") else None
         check(bool(sc_.compare(said, heard, lang)[1]), f"{heard!r} for {said!r} is a number error")
     for said, heard in (("I want to see it", "I wanna see it"), ("Each one of these", "Each of these"), ("the key point", "the key thing"),
@@ -1740,7 +1741,11 @@ def test_speechcheck(tmp):
                         ("Know the base case.", "No the base case."), ("Use 50% of nodes.", "Use 50 per cent of nodes."),
                         ("The error is ±5 percent.", "The error is plus or minus 5 percent."),
                         ("Hay 5 mil rutas.", "Hay cinco mil rutas."), ("Il y a 2 000 nœuds.", "Il y a deux mille nœuds."),
-                        ("Ci sono 1500 nodi.", "Ci sono mille cinquecento nodi."), ("Il y a 2² nœuds.", "Il y a 2² nœuds.")):
+                        ("Ci sono 1500 nodi.", "Ci sono mille cinquecento nodi."), ("Il y a 2² nœuds.", "Il y a 2² nœuds."),
+                        ("It costs 500 dollars.", "It costs 500 dollar."), ("It weighs 5 pounds.", "It weighs 5 lbs."),
+                        ("The cent symbol.", "The sent symbol."), ("It costs £3.50.", "It costs three pounds fifty."),
+                        ("Hay dos mil usuarios.", "Hay 2.000 usuarios."), ("Hay tres mil quinientos usuarios.", "Hay 3 mil 500 usuarios."),
+                        ("Ci sono duemila nodi.", "Ci sono 2.000 nodi.")):
         lang = {"Hay": "es", "Il ": "fr-fr", "Ci ": "it", "São": "pt-br"}.get(said[:3])
         check(not sc_.compare(said, heard, lang)[1], f"{heard!r} for {said!r} is not a number error (a plain word slip at most)")
     v, pr = voiced_project(tmp, "speech-gate", ["The bias is -0.5.", "y > 0.5 means yes.", "Items 2 to 7."])
@@ -1951,6 +1956,12 @@ def test_teaching_gates(tmp):
                                            line(4, "What is f(x)? it is five."),
                                            line(5, "Is the answer (a)? or (b)?"), line(6, "Mail me at a@b.com today."),
                                            line(7, "Did it return Ok(v)? then we continue.")]).items if "garble" in m])
+    msg15 = str([m for st, m, _ in script([line(0, "Call File::open(path)? and return the file."),
+                                           line(1, "Then s.read_line(&mut buf)? runs."), line(2, "Follow us @anthropic for news."),
+                                           line(3, "Is it f(x)? it is.")]).items if "garble" in m])
+    check(all(f"l{i}:" in msg15 for i in range(3)) and "l3:" not in msg15 and "as 'at sam'" in msg15.replace("\\'", "'"),
+          "Rust's '?' after a call with arguments fails the gate; a handle is written out too ('@property' came out "
+          "'Market at property'); a question in prose passes", msg15)
     msg14 = str([m for st, m, _ in script([line(0, "It costs CN¥500 now."), line(1, "It costs 50¢ now."), line(2, "It costs ₹ 500 now."),
                                            line(3, "It costs ¥3.50 now."), line(4, "It costs ¥500 now.")]).items if "garble" in m])
     check(all(f"l{i}:" in msg13 for i in range(4)) and not any(f"l{i}:" in msg13 for i in range(4, 8))
@@ -2127,6 +2138,49 @@ def test_teaching_gates(tmp):
                            ('Use retries after checking every response in the queue', 'Use five retries after checking every response in the queue', None),
                            ('Use 2 red nodes and 3 blue nodes after checking every input', 'Use 3 red nodes and 2 blue nodes after checking every input', None)):
         check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
+    # review round 27: a bound word excuses only a bound the same way; counts in words; how zero is said
+    for cap, say, lang in (('3+ retries', 'At least three retries.', None), ('Within 3 steps', 'In at most three steps.', None),
+                           ('If the load exceeds 80%, scale up.', 'If the load is above eighty percent, scale up.', None),
+                           ('Between 3 and 5 items', 'At least three and at most five items.', None),
+                           ('Hasta 3 reintentos por petición', 'A lo sumo tres reintentos por petición.', 'es'),
+                           ('No, it is not valid', 'It is not valid.', None),
+                           ('Neither a nor b is sorted', 'A and b are not sorted.', None),
+                           ('Both pointers move inward.', 'The two pointers move inward.', None),
+                           ('A single pass over the nodes.', 'One pass over the nodes.', None),
+                           ('Split the array in two halves.', 'Split the array into halves.', None),
+                           ('Merge the sorted halves.', 'Merge the two sorted halves.', None), ('Take a step', 'Take one step.', None),
+                           ('Version 2.0 shipped today.', 'Version two point oh shipped today.', None),
+                           ('Set x to 0.', 'Set x to nought.', None),
+                           ('The error is ±5 units.', 'The error is plus or minus five units.', None),
+                           ('Hay 1.500 usuarios en la red.', 'Hay mil quinientos usuarios en la red.', 'es'),
+                           ('Ci sono 2.000 nodi', 'Ci sono duemila nodi.', 'it'),
+                           ('Hay 3 mil 500 usuarios.', 'Hay tres mil quinientos usuarios.', 'es'),
+                           ('An 8 Gb link', 'An eight gigabit link.', None),
+                           ('Il valore è maggiore di 5.', 'Il valore è più grande di cinque.', 'it')):
+        c = sp.contradiction(cap, say, lang)
+        check(not c, f"caption {cap!r} agrees with voice {say!r}", str(c))
+    for cap, say, lang in (('Set the batch size to 32 for this run.', 'Set the batch size above thirty two for this run.', None),
+                           ('Each worker handles up to 8 requests at once.', 'Each worker handles at least eight requests at once.', None),
+                           ('Each worker handles max 8 requests at once.', 'Each worker handles more than eight requests at once.', None),
+                           ('If the load exceeds 80%, scale up.', 'If the load is below eighty percent, scale up.', None),
+                           ('The tree has 3 levels plus the root.', 'The tree has more than three levels plus the root.', None),
+                           ('The loop runs until i reaches 10.', 'The loop runs until i is greater than ten.', None),
+                           ('Usa hasta 3 nodos.', 'Usa más de tres nodos.', 'es'), ("Jusqu'à 3 nœuds.", 'Au moins trois nœuds.', 'fr'),
+                           ('Usa fino a 3 nodi.', 'Usa almeno tre nodi.', 'it'), ('Use até 3 nós.', 'Use pelo menos três nós.', 'pt'),
+                           ('El nodo está a menos de 5 metros.', 'El nodo está a más de cinco metros.', 'es'),
+                           ('Le nœud est à moins de 5 mètres.', 'Le nœud est à plus de cinq mètres.', 'fr'),
+                           ('Il nodo è a meno di 5 metri.', 'Il nodo è a più di cinque metri.', 'it'),
+                           ('Dropout is disabled during inference.', 'Dropout is active during inference.', None),
+                           ('The path is invalid here.', 'The path is correct here.', None),
+                           ('The weights are unequal.', 'The weights are the same.', None),
+                           ('This is invalid and unsorted.', 'This is valid and unsorted.', None),
+                           ('Is it valid? No.', 'Is it valid? Yes.', None),
+                           ('It takes 5 passes, at most.', 'It takes five passes.', None),
+                           ('The error is ±5 units.', 'The error is minus five units.', None),
+                           ('Il valore è maggiore di 5.', 'Il valore è minore di cinque.', 'it'),
+                           ('An 8 Gb link', 'An eight gigabyte link.', None), ('Hay 1.500 usuarios', 'Hay dos mil usuarios.', 'es'),
+                           ('Both pointers move', 'The three pointers move.', None)):
+        check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
             line(3, "new[v] = min(new[v], old[u] + price)", "new of v is the smaller of new of v and old of u plus price")]
@@ -2269,6 +2323,20 @@ def test_captions_on_screen(tmp):
     check(0.6 <= share < 1.0 and "cities" in missing, "a caption clipped to its first line is partly read, the rest listed")
     share, _ = q.caption_seen("Round 1 reaches city 3 for 700.", "LeetCode 787 · C++")
     check(share < 0.6, "other text on screen is not the caption")
+    # a kit that wraps a long caption whole shows the next cue's 'not' and numbers in the same box: not this cue's
+    import textwrap
+    cp_ = load("captions")
+    for cap in ("The left half is already sorted and valid, but the right half is not sorted yet, so we sort it next.",
+                "This array has 5 items in total and we sort all of them now, then 3 of them are removed at the very end."):
+        for width in (40, 70):
+            boxes = textwrap.wrap(cap, width)
+            reads = [q.best_caption_read(c, boxes)[:2] for c in cp_.split(cap)]
+            check(all(q.cue_ok(*r) for r in reads), f"each cue of a caption wrapped whole at {width} reads as itself", str(reads))
+    check(q.cue_ok(*q.caption_seen("The path is not valid.", "The path is n0t valid.")),
+          "a 'not' read with its O as 0 ('n0t') is the cue's 'not'")
+    check(not q.cue_ok(*q.caption_seen("The final cost is 500", "The final cost is 500 900"))
+          and not q.cue_ok(*q.caption_seen("The path is valid.", "The path is not valid.")),
+          "a number right after the cue's own, and a 'not' inside it, still fail")
     check(q.cue_ok(*q.best_caption_read("Wait 7 days", ["Wait days", "7"])[:2]),
           "of two reads as alike, the one that holds the caption's number is taken")
     check(not q.cue_ok(*q.best_caption_read("It costs 700 now", ["It costs 900 now", "700"])[:2])

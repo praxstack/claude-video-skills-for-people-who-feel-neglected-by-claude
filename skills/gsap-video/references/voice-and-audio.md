@@ -74,8 +74,8 @@ s". Two steps now stand between `say` and the viewer:
   `python3 spoken.py "a line"` prints the spoken form and the comparison words.
 - **speechcheck.py** listens: it transcribes every clip in `voice/lines/` with faster-whisper (offline, CPU,
   installed on first use) and compares it word by word with the spoken form, numbers as words, so "0.5" and "zero
-  point five" match. A line fails when a number, sign, comparison, factor ("twice", "double"), unit of money or share ("dollars",
-  "percent"), "not", "no" or "never", or the ordinal "second" ("the second element", not "wait a second" or "in a
+  point five" match. A line fails when a number, sign, comparison, factor ("twice", "double"), unit of money or share next to
+  a number ("500 dollars", "50 percent"; "500 dollar", "5 lbs" and "three pounds fifty" for £3.50 are the same), "not", "no" or "never", or the ordinal "second" ("the second element", not "wait a second" or "in a
   second we") differs, or when more than a quarter of its
   words do (in Japanese and Chinese, every character counts as a word); a slip on an ordinary word that sounds like a number ("to", "for", "one of these") or like "no" ("know") is only a word error, and "no one", "noone" and "no-one" are one word.
   It writes `voice/speech-check.json`, and the voice gate needs that report to cover the current clips and words:
