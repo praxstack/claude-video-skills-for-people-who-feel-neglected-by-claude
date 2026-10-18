@@ -479,6 +479,9 @@ def gate_script(pr):
                 chars.append("'-x' (write 'minus x', or a flag as 'dash l')")
             if re.search(r"[A-Za-z_]\w*--(?=\s*(?:[)\]]|$)|[.,:!?](?:\s|$))|(?<![\w-])--[A-Za-z_]", sp_):  # "count--", "--y": or a dash
                 chars.append("'x--' (write 'x minus minus', a flag as 'dash dash force', or an em dash —)")
+            # solve(rows-1), j = last-1: a minus, or a name like utf-8? spoken.py reads only index names as minus
+            if re.search(r"\w\(\s*[A-Za-z_]\w*-\d|\bequals\s+[A-Za-z_]\w*-\d", sp_):
+                chars.append("'f(rows-1)' (write 'rows minus 1', or a name as said: 'U T F 8')")
             if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
                 chars.append("'3!' (write '3 factorial', or end the sentence)")
             if re.search(r"(?<![\w-])[a-z]-[a-z](?![\w-])", sp_):  # "n-k": the voice drops the hyphen

@@ -214,8 +214,10 @@ def spoken(text, lang=None):
     # i--; count-- > 0; --i > 0. "wait-- no" and "but--" are dashes; "count--" alone may be either: the gate asks
     cmp = r"(?:[<>]=?|[=!]=)\s*[\w(-]"
     t = re.sub(r"\b([A-Za-z_]\w*)--(?=\s*(?:;|" + cmp + "))", r"\1 minus minus ", t)
-    t = re.sub(r"\b([A-Za-z]|[A-Za-z_]\w*[\d_]\w*)--(?=\s*(?:[)\]]|$)|[.,:!?](?:\s|$))", r"\1 minus minus", t)  # i--.
-    t = re.sub(r"\b([b-z])--(?=\s+[a-z])", r"\1 minus minus", t)                       # "i-- decrements it" ("I-- I mean")
+    t = re.sub(r"\b([A-Za-z]|[A-Za-z_]\w*[\d_]\w*)--(?=\s*(?:[)\]]|$))", r"\1 minus minus", t)  # i--, n2--)
+    # i--. and "i-- decrements it"; not "I--, well", "plan A--," or "a or b-- or neither"
+    t = re.sub(r"\b([b-zB-HJ-Z]|[A-Za-z_]\w*[\d_]\w*)--(?=[.,:!?](?:\s|$))", r"\1 minus minus", t)
+    t = re.sub(r"\b([b-z])--(?=\s+(?!(?:or|and|no|not|nor|but)\b)[a-z])", r"\1 minus minus", t)
     t = re.sub(r"(?<![\w-])--(?=[A-Za-z_]\w*\s*(?:;|" + cmp + "))", "minus minus ", t)
     # map<string, int>, vector<int>: a type name before it and nothing straight after ("0<x>y" is two comparisons)
     t = re.sub(r"\b([A-Za-z_]\w*)<([A-Za-z_]\w*(?:,\s*[A-Za-z_]\w*)*)>(s\b)?(?!\w)",       # vector<int>s
@@ -227,10 +229,11 @@ def spoken(text, lang=None):
                or m.group(2).lower() in HTML_TAGS else m.group(), t)
     # "cout << x", "os << x << endl", an ofstream: a stream, left for the gate ("std::sort" alone is no stream)
     if not re.search(r"\b(?:cout|cin|cerr|clog|endl)\b|\b\w*stream\b|operator\s*(?:<<|>>)|\b\w+stream\s*(?:<<|>>)", t):
-        t = re.sub(r"(?<![<>])<<=(?!=)", " shift left equals ", t)                 # x <<= 1, like x += 1
-        t = re.sub(r"(?<![<>])>>=(?!=)", " shift right equals ", t)
-        t = re.sub(r"(?<![<>])<<(?![<>])", " shifted left by ", t)                 # a>>>b is left for the gate
-        t = re.sub(r"(?<![<>])>>(?![<>])", " shifted right by ", t)
+        t = re.sub(r"(?<![<>])<<=(?=\s*\d)", " shift left equals ", t)            # x <<= 1, like x += 1
+        t = re.sub(r"(?<![<>])>>=(?=\s*\d)", " shift right equals ", t)           # (Haskell's m >>= f is left)
+        t = re.sub(r"(?<![<>])<<(?![<>=])", " shifted left by ", t)                 # a>>>b is left for the gate
+        t = re.sub(r"(?<![<>])>>(?![<>=])", " shifted right by ", t)
+    t = t.replace("<<=", "\x02").replace(">>=", "\x03")                       # kept whole for the gate
     t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
     t = re.sub(r"\bis\s*(?:>=|≥)", "is at least", t)
     for a, b in (("+=", " plus equals "), ("-=", " minus equals "), ("*=", " times equals "), ("/=", " divided by equals ")):
@@ -252,7 +255,8 @@ def spoken(text, lang=None):
     # an index or size name onto a number inside brackets, as an argument or after "=" is code: arr[idx-1],
     # f(len-1), j = idx-1. Other names stay: "utf-8", "gpt-4", "top-5", "COVID-19" are names
     ix = r"(?:[A-Z]|" + "|".join(sorted(INDEX_NAMES, key=len, reverse=True)) + r"|[a-z]\w*_\w*)"
-    t = re.sub(r"(?:(?<=\[)|(?<=\w\())(" + ix + r")-(\d+)(?=[\]),])", r"\1 minus \2", t)
+    t = re.sub(r"(?<=\[)((?:[A-Z]|[a-z_]\w*))-(\d+)(?=[\],])", r"\1 minus \2", t)   # dp[amount-1]: any name
+    t = re.sub(r"(?<=\w\()(" + ix + r")-(\d+)(?=[),])", r"\1 minus \2", t)
     t = re.sub(r"(?<==)(\s*)(" + ix + r")-(\d+)(?=\s*[;,)]|\s*$|\s+(?![-+*/=<>]))", r"\1\2 minus \3", t)
     # a formula written without spaces ("mid=low-high", "max-depth=3", "GPT-4+tools"): its hyphen is a dash to place
     t = re.sub(r"(?<!\S)(?=\S*[=+*/<>])\S+", lambda m: re.sub(r"(?<=[\w)\]])-(?=[\w(])", " - ", m.group()), t)
@@ -305,7 +309,7 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<=\w)\s*%", " percent", t)
     t = re.sub(r"(?<=\d)\s*°\s*([CFK])\b", r" degrees \1", t)                    # 10°C
     t = re.sub(r"(?<=\d)\s*°", " degrees", t)
-    t = re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s+", " ", t.replace("\x02", "<<=").replace("\x03", ">>=")).strip()
     return re.sub(r"\s+([.,;:!?])", r"\1", t)
 
 
@@ -448,8 +452,8 @@ class _Bag(collections.Counter):
 def _unchain(ws):
     """The other reading of a written comparison: "0 < x < 10" may be said "x > 0 and x < 10", and "0 < x" "x > 0".
     The first end of a chain, and an end with a number before it and a name after it, count the other way round.
-    contradiction() flags opposite ends only when neither reading of either side agrees, so "0 < x < 10" agrees with
-    "x is greater than zero and less than ten" and with "zero is less than x and x is less than ten"."""
+    contradiction() compares both sides read this way, so "0 < x < 10" agrees with "x is greater than zero and less
+    than ten" and with "zero is less than x and x is less than ten", and "0 < x" contradicts "x is less than zero"."""
     ws, flip = list(ws), {"less": "greater", "greater": "less", "most": "least", "least": "most"}
     down = {"less", "most"}
     num = lambda w: w[:1].isdigit() or w in UNIT_VALUE or w in SCALE_VALUE or w == "point"  # noqa: E731
@@ -689,7 +693,7 @@ def contradiction(cap, say, lang=None):
     does not say. None when they agree. Leaving something else out is not a contradiction (the agreement ratio
     judges that)."""
     ca, cb = meaning(cap, lang, counts=True), meaning(say, lang, counts=True)
-    reads = [(x, y) for x in (ca, meaning(cap, lang, True, True)) for y in (cb, meaning(say, lang, True, True))]
+    ua, ub = meaning(cap, lang, True, True), meaning(say, lang, True, True)  # both read the same way round
     a, b = set(ca), set(cb)
     mine, theirs = set(), set()
     for one in ("not", "minus"):
@@ -700,9 +704,9 @@ def contradiction(cap, say, lang=None):
     for x, y in OPPOSITE:
         # one side has more of one end and less of the other: "< p ... > p" against "> p ... > p", not "true or
         # false" against "true"
-        if all((p[x] > q[x] and p[y] < q[y]) or (p[y] > q[y] and p[x] < q[x]) for p, q in reads):
-            mine |= a & {x, y}
-            theirs |= b & {x, y}
+        if (ua[x] > ub[x] and ua[y] < ub[y]) or (ua[y] > ub[y] and ua[x] < ub[x]):
+            mine |= set(ua) & {x, y}
+            theirs |= set(ub) & {x, y}
     na, nb = numbers(cap, lang), numbers(say, lang)
     lone_a, lone_b = _lone(na, nb), _lone(nb, na)
     if lone_a and lone_b and not _joined(lone_a, lone_b):

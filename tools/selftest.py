@@ -1604,7 +1604,9 @@ def test_spoken(tmp):
                        ("then x <<= 1", "then x shift left equals 1"), ("Pass encoding = utf-8, then read.", "Pass encoding equals utf-8, then read."),
                        ("Call decode(utf-8) first.", "Call decode(utf-8) first."), ("The loop runs i--.", "The loop runs i minus minus."),
                        ("Write i--, then stop.", "Write i minus minus, then stop."), ("i-- decrements it.", "i minus minus decrements it."),
-                       ("I-- I mean it.", "I-- I mean it.")):
+                       ("I-- I mean it.", "I-- I mean it."), ("Then dp[amount-1] holds it.", "Then dp of amount minus 1 holds it."),
+                       ("I--, well, I think so.", "I--, well, I think so."), ("Pick plan A--, the safe one.", "Pick plan A--, the safe one."),
+                       ("Is it a or b-- or neither?", "Is it a or b-- or neither?"), ("Chain them with m >>= f here.", "Chain them with m >>= f here.")):
         got = sp.spoken(text)
         check(got == want, f"spoken({text!r}) is {want!r}", f"got {got!r}")
     check(sp.words("0.5") == sp.words("zero point five") == sp.words("Zero point five.") == ["zero", "point", "five"],
@@ -1848,6 +1850,11 @@ def test_teaching_gates(tmp):
                 line(3, "Its sibling is idx^1."), line(4, "If x<-1 we stop."), line(5, "Wait-- no, it is sorted."),
                 line(6, "Use value?:fallback here."), line(7, "Why?: no reason.")])
     msg3 = str([m for st, m, _ in g.items if "garble" in m])
+    g = script([line(0, "Call solve(rows-1) next."), line(1, "Set j = last-1 now."), line(2, "Then dp[amount-1] holds it."),
+                line(3, "Chain them with m >>= f here.")])
+    msg5 = str([m for st, m, _ in g.items if "garble" in m])
+    check("l0:" in msg5 and "l1:" in msg5 and "l2:" not in msg5 and "l3:" in msg5,
+          "a name onto a number in a call or after = fails the gate unless it is an index name; m >>= f fails", msg5)
     json.dump({"meta": {"title": "t", "chapters": ["Intro"], "lang": "fr"}, "lines": [
         line(0, "Pourquoi ? Voici la raison : le tableau est trié."), line(1, "Et maintenant ? Une règle simple : on avance."),
         line(2, "Il renvoie a>b?a:b ici.")]}, open(pr.p("script.json"), "w"))
@@ -1875,7 +1882,8 @@ def test_teaching_gates(tmp):
                      ("Push the min, then pop the max", "Push the max, then pop the max"),
                      ("Use 1 red node and 23 blue nodes in the final graph", "Use 12 red nodes and 3 blue nodes in the final graph"),
                      ("Move from -5 to 3 after the update", "Move from 5 to -3 after the update"),
-                     ("x < 5", "x is greater than five"), ("3 > 5", "Three is smaller than five.")):
+                     ("x < 5", "x is greater than five"), ("3 > 5", "Three is smaller than five."), ("0 < x", "x is less than zero"),
+                     ("1 ≤ k", "k is at most one")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
