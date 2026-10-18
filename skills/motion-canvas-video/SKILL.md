@@ -213,4 +213,7 @@ re-voices it on a laptop (for example with `en-IN-NeerjaNeural`). Do not claim a
 | `references/voice-and-audio.md` | Voices, languages, music moods, mix levels, blocked TTS |
 | `references/state-machine.md` | Gates, resume, reopening a phase, long renders |
 | `references/environment.md` | Paths, fonts, render speeds, the 2-hour cap, laptop differences |
-| `references/lessons-learned.md` | Once per project: why each rule exists |
+| `references/film-runbook.md` | Before starting any film: the step order, the two reviewer passes, the pilot, when to stop |
+| `references/film-contract.md` | Writing the brief and script, and at each review: every rule and where it is checked |
+| `references/reviewer-checklist.md` | Briefing the independent reviewer (pass 1 on the script, pass 2 on stills) |
+| `references/lessons-learned.md` | When a gate fails or before changing the pipeline: every past mistake, its fix and its guard |

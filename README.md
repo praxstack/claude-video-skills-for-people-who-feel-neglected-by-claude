@@ -15,8 +15,11 @@ videos that did arrive looked far below the Claude-made animations people share 
 effort to become the permanent default, not something you have to fight for.
 
 These skills are that default. Each rule in them comes from something that went wrong
-([lessons-learned.md](shared/references/lessons-learned.md)), and the important ones are enforced by code, not
-by good intentions:
+([lessons-learned.md](shared/references/lessons-learned.md): every mistake so far, how it was caught, the fix and
+the guard that now stops it). A film follows one procedure ([film-runbook.md](shared/references/film-runbook.md)),
+is held to one set of rules ([film-contract.md](shared/references/film-contract.md)) and is checked by a separate
+reviewer ([reviewer-checklist.md](shared/references/reviewer-checklist.md)). The important rules are enforced by
+code, not by good intentions:
 
 - **A video is a video.** The pipeline ends in an H.264 + AAC MP4. Pages and slides are extras.
 - **A natural voice is always tried.** Kokoro offline, then edge-tts, then Piper. A robotic voice, or the claim

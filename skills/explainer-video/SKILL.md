@@ -34,6 +34,10 @@ refuse to deliver anything unchecked. `$SKILL` is this skill's folder.
    Three course films that skipped this were hard to follow even with a good voice.
 8. **Listen to the voice.** `speechcheck.py` transcribes every clip and fails a line the voice said differently;
    "0.5" once went out as "zero five" because nobody heard it. The voice gate needs its report.
+9. **Follow the film runbook** (`references/film-runbook.md`): a fresh session per film, a fresh reviewer on the
+   script before scenes and on the stills before any render (`reviewer-checklist.md`), a 20 to 30 s pilot the
+   person hears before the full render, then one full render. The rules are in `film-contract.md`; why each one
+   exists is in `lessons-learned.md`. Films made without these steps took up to four renders and a remake.
 
 ## Pick the tool
 
@@ -92,5 +96,6 @@ Do not downgrade the deliverable. Build the same thing by hand, in this order:
 
 ## Reference files
 
-`references/quality-bar.md`, `dsa-five-part-format.md`, `script-format.md`, `voice-and-audio.md`,
-`state-machine.md`, `themes.md`, `environment.md`, `lessons-learned.md`.
+`references/film-runbook.md` (start here for any film), `film-contract.md`, `reviewer-checklist.md`,
+`quality-bar.md`, `dsa-five-part-format.md`, `script-format.md`, `voice-and-audio.md`, `state-machine.md`,
+`themes.md`, `environment.md`, `lessons-learned.md` (every past mistake, its fix and the guard that stops it).

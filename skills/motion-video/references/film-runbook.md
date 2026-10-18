@@ -1,0 +1,129 @@
+# Film runbook: one film, right in one or two passes
+
+The standard procedure for making a film with these skills. It runs alongside the tool skill's own steps (the
+state machine in `state-machine.md`) and adds what the gates cannot do: when to ask the reviewer, when the owner
+listens, when to stop. The rules are in `film-contract.md` (C-numbers); why each step exists is in
+`lessons-learned.md` (L-numbers). The order matters: 42 of 43 past redos were catchable before the full render.
+
+```
+ 0 start ─ 1 brief ─ 2 script ─ 3 REVIEW P1 ─ 4 voice ─ 5 stills ─ 6 REVIEW P2 ─ 7 PILOT (owner) ─ 8 render ─ 9 deliver ─ 10 report
+           gate       gate      (script)      gate      gate      (stills)      20-30 s, heard    gates      gate
+```
+
+## 0. Start small and fresh
+
+- **One fresh session per film**, with a short handoff (the course brief, the reference pilot, this runbook). A
+  long session re-reads its whole history on every step; that was 80% of all spend (L60). Don't reuse a session
+  that made another film, and don't leave a big session idle and poke it later.
+- Read only what the film needs: the router (`explainer-video`), the tool skill, this runbook, `film-contract.md`,
+  `kai-paper-look.md` (or the course's look) and the course brief. Read `lessons-learned.md` only when a gate fails
+  or you change the pipeline.
+- **New course, new look, new voice or new sound?** The owner approves a 20 to 30 s pilot of it before any batch
+  (contract "Once per course"). No approved reference yet: make that pilot first (L05, L56).
+- Know the budget. If you hit it, stop, save the brief, script and scenes, and hand off with a short note; the film
+  goes to the next session, not the bin.
+
+## 1. Brief
+
+Write `brief.md` with its `One idea` (one sentence a viewer can repeat), `Picture first` (the everyday picture shown
+before any term), `Persistent subject`, `Format`, `Style` and `Facts`. Facts come from real runs: compile and run
+code, measure, cite (C35). Pass `vstate.py gate brief`.
+
+## 2. Script
+
+Write `script.json`: per line `say` (plain spoken words), `cap` (its written form), `show` (the visible event).
+Pass the script gate, then check what it cannot (L09, L36, L37, L10):
+- every spoken sentence is about 6 to 16 words (C11; take lengths from the `kai-paper` example, not `lc787` or `mini`, which predate the rule);
+- no motion appears twice in a chapter, not just not twice in a row (C21);
+- every number on screen is computed by a small script, and the picture draws what the script counts (C35);
+- a question gets `think: 2`, its answer the next line; no formula is recited (C13).
+
+## 3. Reviewer pass 1 (before scenes)
+
+A fresh reviewer subagent reads the brief and script cold (`reviewer-checklist.md`, pass 1). Fix every blocking
+finding, re-run the script gate. Voicing first is allowed (voice is cheap and keyed on `say`), but scenes wait.
+
+## 4. Voice
+
+Voice every line, run `speechcheck.py` on every clip, pass the voice gate (C14, C15). On a FAIL, read the
+transcript before re-voicing: if Whisper only spelled it differently ("2-7" for "2 to 7"), fold the spelling
+with a regression case (L17); if the voice really misread it, respell `say` ("lib C", "print F") (L15). The speech
+check runs before anyone hears the film, never after.
+
+## 5. Scenes and stills
+
+Build the scenes against `timing.json`. Render stills: one per line, one at each chapter's first voice start (the first line's `voiceAt` in `timing.json`; the standard still sets miss it, so take it yourself), and a strip at
+1 frame per second across the whole film (repeated or looping motion shows up there). Run `legibility.py`, pass the visuals
+gate, and open every still yourself (C29). Look for C22 to C28: cropped furniture, lines through labels, empty half
+frames, punchline size, colour roles, digits.
+
+## 6. Reviewer pass 2 (before the full render)
+
+A fresh reviewer reads the stills sheet, the strip, the transcript and the gate reports (`reviewer-checklist.md`,
+pass 2). **Do not start the full render while pass 2 runs** (a draft render to make stills, as Manim, Motion Canvas and Revideo do, is fine): a parallel render was thrown away when pass 2 found blockers
+(L53). Fix, re-render the stills, pass the visuals gate again.
+
+## 7. Pilot (the owner listens)
+
+Make the pilot as its own small project from the film's first lines (`vstate.py init ... --format general`, since an opening-only script cannot pass the `dsa-5part` chapter checks; copy the brief, take the opening lines of
+`script.json` with the same `meta`, voice, scenes and mix), so its timing and QA cover exactly the pilot; QA on a
+cut of the full film fails duration, voice-sync and captions for the missing part. Send it to the owner with one
+question: keep or change?
+Required for every film until the owner says a course no longer needs it, and always for a new look, voice or
+sound (C16, C31). Claude can't hear; the owner can. Keep building the rest while waiting, but the full render
+waits for the answer.
+
+## 8. Full render
+
+One full render. Pass the render, mix and qa gates (format, loudness, voice sync, captions on screen, moving text,
+chapter entry, which only warns). The gate allows a true peak up to -0.5 dBTP; read the loudness line and re-mix if the peak is
+not under -1 dBTP (C18). A QA failure here means an earlier step missed it: fix it, and add the missed check to the ledger
+if it is new.
+
+## 9. Deliver
+
+Pass the deliver gate. Deliver the MP4, captions (`.srt` and `.vtt`), the contact sheet, `NOTES.md` (contract
+version, voice, limits) and `cost-log.json` beside the film. `package.py` writes the `.srt`; make the `.vtt`
+(`ffmpeg -i captions.srt captions.vtt`) and `cost-log.json` yourself, since the deliver gate does not check them
+yet:
+
+```json
+{"film": "<id>", "contract": 1, "full_renders": 1, "reviewer_passes": 2, "gate_retries": {"script": 0, "voice": 0, "visuals": 0},
+ "redos_before_full_render": {"script": 0, "stills": 0}, "redos_after_owner": 0,
+ "findings": {"pass1": ["<rule id>: <what>"], "pass2": []}, "session_cost_usd": null}
+```
+
+## 10. Report and feedback
+
+Report from `vstate.py report`: lead with what you need from the owner, then what passed, the voice, every limit
+(C30). When feedback comes back, confirm which film and which message it is about before changing anything (L58).
+A new kind of mistake gets a row in `lessons-learned.md` in the same PR as its fix.
+
+## Stop rules
+
+- The same gate rule fails three times: stop and report the rule, the line and what you tried.
+- At most two reviewer passes per film. Pass 2 raises findings only on what changed or what P1 could not see;
+  anything still open after it goes to the owner as one decision.
+- Taste outside the contract: the reviewer proposes it as a new contract rule; the film ships under the current one.
+
+## Batches
+
+- State the batch size before starting, and stop every background job at the end (L63).
+- No batch before the course pilot is approved; a 10-film trial before any batch of hundreds.
+- Queue renders so they resume: render to `.partial`, swap after QA, record each finished film (L52).
+
+## Delivery of large files
+
+Films never go into plain git (L69): use LFS or release assets, check the network allowlist before a large push, and
+keep a second copy outside the repo.
+
+## Pipeline changes (scripts, gates, kits)
+
+- Write the scope and acceptance tests first. A review finding blocks only if it breaks those tests or a contract
+  rule; everything else goes to a backlog issue. At review round 3, stop and ask the owner (C32, L66).
+- Constrain inputs rather than guess at them: a bounded check (plain words in `say`) beats a reader of any text
+  (L64).
+- Every fix ships with "still correct" cases next to the case it fixes, run in `tools/selftest.py` before each
+  push (L65). Check every reviewer claim: reproduce it or answer with evidence (L67).
+- A change to how films are made is announced to every team that vendors these skills before it merges, and they
+  re-vendor after (L62).
