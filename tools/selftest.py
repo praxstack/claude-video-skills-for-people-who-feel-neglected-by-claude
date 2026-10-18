@@ -3040,6 +3040,69 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
     vo = open(os.path.join(S, "voice.py"), encoding="utf-8").read()
     check('meta.get("lang") or voice_lang(getattr(a, "voice", None) or meta.get("voice"))' in vo,
           "voice.py times the lines in the voice's language too")
+    # Codex on 80f92b1: a unit or a word of scope lost from a caption; swipe and pinch; a --lang the script gate never
+    # read; read against write, up against down, activate against deactivate, encrypt against encode
+    okc = lambda cue, seen: q.cue_ok(*q.caption_seen(cue, seen), cue)  # noqa: E731
+    for cue, seen in (("Wait five seconds after checking every item carefully", "Wait five after checking every item carefully"),
+                      ("It needs 8 GB of memory now", "It needs 8 of memory now"),
+                      ("Process every node after checking the input carefully", "Process node after checking the input carefully"),
+                      ("Keep some edges after checking the input carefully", "Keep edges after checking the input carefully"),
+                      ("Activate the cache after checking every input carefully", "Deactivate the cache after checking every input carefully"),
+                      ("Move the pointer up after checking every node carefully", "Move the pointer down after checking every node carefully"),
+                      ("Read the value before checking every item carefully", "Write the value before checking every item carefully")):
+        check(not okc(cue, seen), f"{seen!r} on screen is not the caption {cue!r}")
+    for cue, seen in (("Some edges stay, all others go.", "Some edges stay, alul others go."), ("Wait 5 seconds", "Wait 5 secands"),
+                      ("Process every node", "Process evry node"), ("Look it up in the table", "Look it up in the table")):
+        check(okc(cue, seen), f"{seen!r} on screen is the caption {cue!r} (an OCR slip)")
+    for say in ("Swipe left to continue.", "Pinch to zoom in.", "You can swipe through the cards.", "Try swiping up."):
+        check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer for a gesture")
+    check(not v.viewer_clicks("The user swipes left."), "'The user swipes left.' only describes")
+    for e, h in (("Read the value before checking every item carefully", "Write the value before checking every item carefully"),
+                 ("Move the pointer up after checking every node carefully", "Move the pointer down after checking every node carefully"),
+                 ("Activate the cache after checking every input carefully", "Deactivate the cache after checking every input carefully"),
+                 ("Encrypt the payload after checking every byte carefully", "Encode the payload after checking every byte carefully")):
+        check(bool(sc.compare(e, h)[1]) and bool(sp.contradiction(e, h)), f"{h!r} for {e!r} fails the speech check and the script gate")
+    check(sp.contradiction("Set up the heap", "Break down the heap") is None
+          and sp.contradiction("Read the file and write the result", "Read the file, then write it") is None,
+          "'set up' and 'break down' are no direction; a line with both read and write agrees")
+    lp = os.path.join(tmp, "lang-override")
+    os.makedirs(lp, exist_ok=True)
+    json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": [{"id": "a", "chapter": 0, "cap": "x > 5", "say": "x > 5"}]},
+              open(os.path.join(lp, "script.json"), "w"))
+    r = subprocess.run([sys.executable, os.path.join(S, "voice.py"), "--project", lp, "--lang", "es", "--only-timing"],
+                       capture_output=True, text=True)
+    check(r.returncode != 0 and "script gate" in (r.stderr + r.stdout),
+          "voice.py --lang es on a script the gate read as English stops and asks for the language in script.json",
+          (r.stderr + r.stdout)[-300:])
+    # round 41 on f692bc3..80f92b1: a time after a search word or a finishing one; "After 1s the 0s move"; a fraction
+    # or a signed change in a share's bracket; "an acyclic" for "a cyclic"; "2x" for "2×"; "C+" for "C++"; a hyphen
+    # is no minus; sorting lines with "are before"; "1M allocations"; "each one's"
+    for say in ("The buffer fills in 1s.", "Binary search finds the target in 1s.", "Querying the array returns in 1s.",
+                "Fill the buffer for 1s, then stop.", "Scan the grid for 1s, then pause.", "Test the mask in 1s.",
+                "The grid fills in 1s.", "After 1s the 0s move to the end.", "Before 1s the 0s stay put and then flip.",
+                "Ramp the delay from 0s to 1s, then flip the bit.", "At 0s the dots appear and move after 1s."):
+        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
+    for say in ("Scan the grid for 1s.", "Look for 1s in the mask.", "Fill in 1s along the diagonal.", "After 0s come the 1s.",
+                "In a sorted array all 0s are before 1s.", "We want all 0s to be before 1s.", "Partition so that 0s end before 1s.",
+                "The service makes 1M allocations per second.", "Accuracy = 87.5% (7/8 correct).", "Rate = 0.5% (-0.2 from last week).",
+                "Growth = 4.5 % (year over year)."):
+        check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
+    for x, want in (("Accuracy = 87.5% (7/8 correct).", "percent (7 over 8"), ("Accuracy is 87.5 % (7/8).", "percent (7 over 8"),
+                    ("Growth = 4.5 % (year over year).", "percent (year"), ("x = a + 7.5%(n-1)", "modulo (n minus"),
+                    ("The phase is 7.5 % (len - 1)", "modulo (len minus"), ("y = 2.5 % (count - 1)", "modulo (count minus"),
+                    ("The service makes 1M allocations per second.", "1 million allocations")):
+        check(want in sp.spoken(x), f"spoken({x!r}) has {want!r}", sp.spoken(x))
+    for cue, seen in (("Is this a cyclic graph?", "Is this an acyclic graph?"), ("This is a synchronous API.", "This is an asynchronous API."),
+                      ("Use a well-known trick: 9 - 4 = 5", "Use a well-known trick: 9 4 = 5")):
+        check(not okc(cue, seen), f"{seen!r} on screen is not the caption {cue!r}")
+    for cue, seen in (("A 2× speedup on the GPU.", "A 2x speedup on the GPU."), ("Use a 3×3 kernel here.", "Use a 3x3 kernel here."),
+                      ("C++ is fast.", "C+ is fast."), ("Make a list", "Make alist"), ("a == b", "a = b")):
+        check(okc(cue, seen), f"{seen!r} on screen is the caption {cue!r} (an OCR slip)")
+    check(sp.contradiction("The graph is acyclic.", "The graph is a-cyclic.") is None, "'a-cyclic' respelt for the voice is acyclic")
+    check(not sc.compare("Count the 1s; each one's index matters.", "Count the 1s; each one's index matters.")[2],
+          "'each one's' in a line with a counted 1s is no plural")
+    for say in ("Check checkboxes to delete the old rows.", "Check buttons to download."):
+        check(bool(v.viewer_clicks(say)), f"{say!r} asks for a click")
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")

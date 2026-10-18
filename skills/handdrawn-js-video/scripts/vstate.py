@@ -83,7 +83,8 @@ _TO_WHERE = r"(?:the|a|an|its|their|his|her|our|your|my|this|that|these|those|ea
 # cycles", "Check handles to prevent leaks" are advice)
 _CLICK_FOR = (r"(?:compare|enable|disable|agree|accept|continue|proceed|start|begin|open|close|toggle|select|choose|pick|"
               r"switch|turn|activate|deactivate|show|hide|reveal|expand|collapse|filter|include|exclude|opt|apply|submit|"
-              r"save|subscribe|join|sign|play|pause|view|unlock|add|remove|mark|vote|rate|answer|reply)\b")
+              r"save|subscribe|join|sign|play|pause|view|unlock|add|remove|mark|vote|rate|answer|reply|delete|edit|download|"
+              r"upload|send|share|install|export|print|archive|buy|copy|rename)\b")
 _BARE_UI_CHECK = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
                   rf"|(?!links?\b|tabs?\b){_UI_ONE}\b(?=\s+to\b)|{_UI}\b(?=\s+to\s+{_CLICK_FOR}))")
 _BARE_UI_SOFT = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
@@ -103,7 +104,10 @@ _ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click
         r"|(?:press|hit)\s+the\s+(?:enter|return|space|escape|esc|tab|backspace|delete|shift|ctrl|alt)\s+(?:key|bar)\b"
         r"|press\s+(?:ctrl|cmd|command|alt|option|shift)\b"
         r"|(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)(?=\s*(?:[.!?]|$|to\b|and\b|here\b))|scroll\s+(?:down|up|back\s+up)\b"
-        r"|try\s+(?:clicking|tapping|dragging|scrolling|hovering|toggling|sliding|pressing)\b"
+        r"|try\s+(?:clicking|tapping|dragging|scrolling|hovering|toggling|sliding|pressing|swiping|pinching)\b"
+        # a touch screen's gestures: "Swipe left to continue", "Pinch to zoom in"
+        r"|swipe\s+(?:up|down|left|right|to|through|across|between|away|on|back)\b|swipe(?=\s*(?:[.!?]|$))"
+        r"|pinch\s+(?:to|in|out|the)\b|pinch(?=\s*(?:[.!?]|$))"
         r"|type\s+(?:in|into)\b)")
 # what the viewer is told they can do: here any object counts ("you can drag the point")
 _YOUR_ACT = rf"(?:{_ACT}|drag\s+{_DET}[\w-]+)"

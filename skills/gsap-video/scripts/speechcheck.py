@@ -194,8 +194,12 @@ def compare(expected, heard, lang=None):
         from spoken import GLUED_S, count_s
         glued = {int(g.group(2)) for g in GLUED_S.finditer(expected) if count_s(expected, g.start(), g.end())}
         if glued:
-            # ("2s complement" heard "two's complement": whisper's apostrophe is the same plural)
-            heard = re.sub(r"\b(" + "|".join(sorted({SINGULAR.get(w, w) for w in PLURAL_NUMBER})) + r"|\d+)['\u2019]s\b",
+            # ("2s complement" heard "two's complement": whisper's apostrophe is the same plural, before the word the
+            # count has after it; "each one's index" is no count)
+            nexts = {m.group(1).lower() for g in GLUED_S.finditer(expected) if count_s(expected, g.start(), g.end())
+                     for m in [re.match(r"\s+([A-Za-z]+)", expected[g.end():])] if m}
+            heard = re.sub(r"\b(" + "|".join(sorted({SINGULAR.get(w, w) for w in PLURAL_NUMBER})) + r"|\d+)['\u2019]s\b"
+                           r"(?=\s+(?:" + ("|".join(map(re.escape, sorted(nexts))) or "(?!)") + r")\b)",
                            lambda m: (f"{int(m.group(1))} plural_s" if m.group(1).isdigit() and int(m.group(1)) in glued else
                                       f"{SINGULAR_VALUE[m.group(1).lower()]} plural_s"
                                       if SINGULAR_VALUE.get(m.group(1).lower()) in glued else m.group()), heard, flags=re.I)

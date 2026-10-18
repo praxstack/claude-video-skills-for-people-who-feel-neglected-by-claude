@@ -478,8 +478,12 @@ def caption_seen(cue, seen, lang=None, extra=True):
     # some of the cue's words in a row is those words (in the case it was read in)
     cue_ws = re.findall(r"[^\W_]+", cue.lower())
 
+    from spoken import PAIRED
+
     def unglue(m):
         tok, low = m.group(), m.group().lower()
+        if low in PAIRED:   # "acyclic" on screen is not the cue's "a cyclic"
+            return tok
         for i in range(len(cue_ws)):
             acc, cut = "", []
             for j in range(i, len(cue_ws)):
@@ -490,7 +494,7 @@ def caption_seen(cue, seen, lang=None, extra=True):
                 if acc == low and j > i:
                     return " ".join(tok[a:b] for a, b in zip([0] + cut[:-1], cut))
         return tok
-    seen = re.sub(r"[^\W_]{6,}", unglue, seen)
+    seen = re.sub(r"[^\W_]{4,}", unglue, seen)
     from spoken import NUMBER_WORDS, ONE_NOT_AFTER, ONE_NOT_BEFORE, ORDINAL_VALUE, SCALE_VALUE, UNIT_VALUE, words
     # a number the cue spells out ("eight hundred") must be read as that number: "eighteen hundred" is not it, though
     # an OCR slip ("seyen") still is. "one" counts as a number only next to another number ("one hundred", "one 1"),
@@ -514,8 +518,8 @@ def caption_seen(cue, seen, lang=None, extra=True):
                                           or re.fullmatch(re.escape(w.rstrip("e")) + r"(?:e|i)?(?:th|teen|ty)", h))):
             return False
         if w in h:  # run together ("cheapestflights"), but "invalid" is not "valid" and "unsorted" is not "sorted"
-            k = h.find(w)       # (nor "asynchronous" "synchronous", or "acyclic" "cyclic")
-            return not re.search(r"(?:un|in|im|il|ir|non|dis|mis|anti|counter)$", h[:k]) and h[:k] != "a"
+            k = h.find(w)       # (nor "asynchronous" "synchronous", "acyclic" "cyclic", "deactivate" "activate")
+            return not re.search(r"(?:un|in|im|il|ir|non|dis|mis|anti|counter)$", h[:k]) and h[:k] not in ("a", "de")
         # one OCR slip keeps the first letter ("clty" for "city"); "decrease" for "increase" is another word
         same = lambda c: "l" if c in "il" else c  # noqa: E731  ("Iist" for "list": OCR reads an l as I)
         return same(w[0]) == same(h[:1]) and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ \
@@ -619,13 +623,33 @@ def caption_seen(cue, seen, lang=None, extra=True):
     # into their numbers ("5+3=8", "9-4") or read the times sign as an x, so the signs on screen count as well as the
     # words. "÷" it drops, so that one is not asked
     if not foreign:
-        sign = {"plus": r"[+\uff0b]", "minus": r"[-\u2212\u2013]", "equals": r"[=\uff1d]",
-                "times": r"[×*\uff0a]|(?<![\w.])[xX](?![\w.])", "over": r"/"}
+        # (a run of one sign counts once: "C++" read "C+", "==" read "="; a hyphen between letters, "well-known",
+        # is no minus; OCR reads "2×" and "3×3" as "2x", "3x3")
+        sign = {"plus": "[+＋]+", "minus": "(?:(?<![A-Za-z])[-−–]|[-−–](?![A-Za-z]))+",
+                "equals": "[=＝]+", "times": r"[×*＊]+|(?<![\w.])[xX](?![\w.])", "over": "/"}
         flat = str(seen).translate({0xFF0A: "*", 0xFF0B: "+", 0xFF1D: "="})
         for w, pat in sign.items():
             need = min(cue_all.count(w), len(re.findall(pat, str(cue))))
-            if need and need > max(max(r.count(w) for r in reads), len(re.findall(pat, flat))):
+            got = len(re.findall(pat + (r"|(?<=\d)[xX](?=\d|\b)" if w == "times" else ""), flat))
+            if need and need > max(max(r.count(w) for r in reads), got):
                 lost_not.append(w)
+    # a unit on a number the cue shows must be on screen: "Wait five after" is not "Wait five seconds after", "8 of
+    # memory" not "8 GB of memory" (a unit read in another unit is caption_units'). And a word of scope: "Process node"
+    # is not "Process every node" ("all" read "alul", one letter more or less, is OCR's slip)
+    if not foreign:
+        from spoken import UNIT_OF, _units
+        cue_units = {u for _, _, u in _units(str(cue).lower())}
+        # (only one not on screen at all: a box OCR split off, "Wait days" + "7", reads its words out of order)
+        anywhere = set().union(*map(set, reads))
+        lost_not += [w for w in missing if w in UNIT_OF and UNIT_OF[w][1] in cue_units and w not in anywhere]
+        def near(w):  # a word on screen one letter off it, first letter kept ("alul", "aII", "evry")
+            def one_off(h):
+                if abs(len(h) - len(w)) > 1 or h[:1] != w[:1]:
+                    return False
+                return h.replace("i", "l") == w or difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= 0.75 \
+                    and sum(1 for op in difflib.SequenceMatcher(None, w, h, autojunk=False).get_opcodes() if op[0] != "equal") == 1
+            return any(h not in cue_w and one_off(h) for h in seen_w)
+        lost_not += [w for w in missing if w in ("all", "every", "each", "some") and w not in anywhere and not near(w)]
     # a word on screen in the cue word's place that reads alike but is another word ("Invert" for Insert, "short" for
     # sort, "catch" for cache) names something else: that miss counts in full
     # (a word read in one of the other reads, "stab1e" as "stable", is there; and one letter more or less inside a word

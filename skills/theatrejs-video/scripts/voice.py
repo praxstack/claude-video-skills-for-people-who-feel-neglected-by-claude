@@ -48,7 +48,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402  (pydeps.py ships next to this file)
-from spoken import say_map, spoken, voice_lang  # noqa: E402  (spoken.py ships next to this file; stdlib only)
+from spoken import english, say_map, spoken, voice_lang  # noqa: E402  (spoken.py ships next to this file; stdlib only)
 
 SR = 24000
 KOKORO_FILES = {
@@ -518,6 +518,13 @@ def main():
     speed = a.speed or float(meta.get("speed", 1.0))
     engine_name = a.engine if a.engine != "auto" else meta.get("engine", "auto")
     lang = a.lang or meta.get("lang") or voice_lang(voice)   # a Spanish voice named without --lang narrates Spanish
+    # the script gate read the lines in script.json's language: a --lang or --voice that changes it would voice
+    # lines no gate has read in that language ("x > 5" kept for an English reading, then said "x 5" in Spanish)
+    gate_lang = meta.get("lang") or voice_lang(meta.get("voice"))
+    if (lang or None) != (gate_lang or None) and not (english(lang) and english(gate_lang)):
+        sys.exit(f"--lang/--voice narrate in {lang or 'English'}, but script.json is in {gate_lang or 'English'}: "
+                 f"set \"lang\": \"{lang or 'en-us'}\" (and the voice) in script.json's meta and run the script gate "
+                 "again (vstate.py reopen script, then vstate.py check)")
     cache = os.path.join(root, "voice", "lines")
     os.makedirs(cache, exist_ok=True)
     if not script.get("lines"):

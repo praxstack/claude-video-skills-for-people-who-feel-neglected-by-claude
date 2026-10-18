@@ -311,10 +311,19 @@ MARK_AT = {"at", "by", "past", "until", "till", "before", "after", "around", "ne
 # what a 1s and 0s do when one comes "after" the other as a place ("all 1s come after 0s"); a change of state says
 # when ("Set all 0s to 1s after 1s", "The 0s settle after 1s"), so there it is asked
 ORDER_VERB = re.compile(r"\b(?:come|comes|came|coming|go|goes|went|sit|sits|sat|appear|appears|appeared|follow|follows|"
-                        r"followed|precede|precedes|preceded|lie|lies|stand|stands|sorted|placed|put|moved|move|moves|"
+                        r"followed|precede|precedes|preceded|lie|lies|stand|stands|sorted|placed|moved|move|moves|end|ends|"
                         r"stay\s+(?:before|after)|land|lands|end\s+up)\b", re.I)
 SEARCH_VERB = re.compile(r"\b(?:scan\w*|look\w*|search\w*|check\w*|hunt\w*|find\w*|fill\w*|count\w*|test\w*|probe\w*|"
                          r"seek\w*|query\w*|queries)\b", re.I)
+ORDER_AUX = {"are", "is", "be", "to", "all", "always", "must", "should", "will", "still", "then", "up", "were", "was",
+             "get", "got", "stay", "stays"}
+SEARCH_FOR = re.compile(r"\b(?:look|looks|looking|search|searches|searching|scan|scans|scanning|hunt|hunts|hunting|check|"
+                        r"checks|checking|test|tests|testing|probe|probes|probing|seek|seeks|seeking|query|queries|count|"
+                        r"counts|counting)(?:\s+(?:the|a|an|each|every|this|that|its|their|our|your|all)?\s*[\w-]+){0,2}"
+                        r"\s+for\s*$", re.I)
+FILL_IN = re.compile(r"(?:^|[,;:]|\b(?:then|now|so|next|first|and|we|you|please))\s*fill\s+in\s*$", re.I)
+TIME_CUE = re.compile(r"\b(?:pause\w*|wait\w*|stop\w*|times?\s+out|timeout|timer|finish\w*|complet\w*|returns?|takes?|"
+                      r"took|lasts?|seconds?|delay\w*|sleep\w*|then|later|before\s+it|until)\b", re.I)
 CHANGE_VERB = re.compile(r"\b(?:set|sets|become|becomes|became|flip|flips|flipped|turn|turns|turned|settle|settles|"
                          r"settled|stay|stays|stayed|reset|resets|switch|switches|switched|change|changes|changed|"
                          r"clear|clears|cleared|decay|decays|fade|fades|is|are|was|were|reads|read)\b", re.I)
@@ -366,8 +375,9 @@ def bits_reading(t, start, end):
                                                                                before, re.I)
     if jn:
         # (a range of times: "Ramp the delay from 0s to 1s" may be seconds, so it is asked)
-        sentence = re.split(r"[.!?;]\s", t[:start])[-1] + t[start:].split(". ")[0]
-        if re.search(r"\b(?:to|from)\b", jn.group(), re.I) and TIME_NOUN.search(sentence) and not BINARY_WORDS.search(t):
+        # (in its own clause: "Ramp the delay from 0s to 1s, then flip the bit")
+        own = re.split(r"[,;:.!?()]", t[:start])[-1] + re.split(r"[,;:.!?()]", t[start:])[0]
+        if re.search(r"\b(?:to|from)\b", jn.group(), re.I) and TIME_NOUN.search(own):
             return "ask"
         return "count"
     partner = any(x.start() != start for x in re.finditer(rf"(?<![\w.]){other}s\b", t))
@@ -381,14 +391,23 @@ def bits_reading(t, start, end):
             return "count"                                # "more 1s than 0s"
         # "1s come after 0s", "Sort so 0s go before 1s", "1s after 0s mark a rising edge": a place. "Set all 0s to
         # 1s after 1s", "The 0s settle after 1s" say when: asked. "After 0s come the 1s" has the other digit after
+        # (only the digit's own verb between them counts: "all 0s are before 1s", "0s end before 1s", "We want all 0s
+        # to be before 1s"; "At 0s the dots appear and move after 1s" is a time)
         if w1 in ("after", "before"):
             o = list(re.finditer(rf"(?<![\w.]){other}s\b", clause))
             between = clause[o[-1].end():].rstrip()[:-len(w1)] if o else ""
-            if o and (ORDER_VERB.search(between) or not between.strip() and not CHANGE_VERB.search(clause)) \
-                    or re.search(rf"(?<![\w.]){other}s\b", later) and ORDER_VERB.search(later):
+            bw = re.findall(r"[a-z]+", between.lower())
+            if o and (bw and all(x in ORDER_AUX or ORDER_VERB.fullmatch(x) for x in bw) and any(
+                    ORDER_VERB.fullmatch(x) or x in ("are", "is", "be") for x in bw)
+                      or not bw and not CHANGE_VERB.search(clause)) \
+                    or re.match(rf"\s*{ORDER_VERB.pattern}\s+(?:the\s+|all\s+)?{other}s\b", later, re.I):
                 return "count"
-        # "Scan the grid for 1s", "Look for 1s in the mask", "Fill in 1s along the diagonal": what is looked for
-        if w1 in ("for", "in") and (partner or bits) and SEARCH_VERB.search(clause) and not TIME_NOUN.search(clause):
+        # "Scan the grid for 1s", "Look for 1s in the mask", "Fill in 1s along the diagonal": what is looked for,
+        # by a word of searching right before it ("Binary search finds the target in 1s", "The grid fills in 1s",
+        # "Scan the grid for 1s, then pause" may be a time)
+        if w1 in ("for", "in") and (partner or bits) and (
+                w1 == "for" and SEARCH_FOR.search(clause) or w1 == "in" and FILL_IN.search(clause)) \
+                and not TIME_CUE.search(re.split(r"[.!?;]\s", t[:start])[-1] + t[start:].split(". ")[0]):
             return "count"
         if not (w1 in ("only", "just") and w2 not in SECONDS_BEFORE | SECONDS_WEAK):
             return "ask" if partner or bits else None
@@ -552,7 +571,8 @@ def scale_kind(t, start, end):
         # "10K chunks", "10K lines of code", "1M words" count)
         many = re.match(r"\s+([a-z]{2,}[^s\W']s)\b", t[end:])
         if letter in "MK" and many and many.group(1) not in RESULT_VERBS | {"is", "was", "has", "does", "goes"} \
-                and not (many.group(1) in MEMORY_UNITS and num in ("1", "2", "4", "8", "16", "32", "64", "128", "256", "512")):
+                and not (many.group(1) in MEMORY_UNITS and num in ("1", "2", "4", "8", "16", "32", "64", "128", "256", "512")
+                         and not (num == "1" and many.group(1) in ("frames", "allocations"))):   # "1M allocations per second"
             return "count"
         return "unclear"
     if letter in "MK":
@@ -855,11 +875,17 @@ def spoken(text, lang=None):
             # number is assigned and the sign is spaced, glued to the bracket or before an expression ("x = 7.5 % (n -
             # 1)", "r = 2.5%(n-1)", "w = 1.5 % (abs(b))"). "APR = 4.5% (compounded monthly)", "If n = 100, about 4.5%
             # (roughly 5 people)" and "Accuracy rose to 92.5 % (up from 90)" are shares
+            # (a fraction of counts, "(7/8 correct)", and a signed change, "(-0.2 from last week)", are a share's;
+            # so is "(year over year)". "x = a + 7.5%(n-1)", glued after an "=" in the sentence, is a remainder)
             inner = re.match(r"[^()]*(?:\([^()]*\)[^()]*)*", t[m.end():]).group()
+            code = re.sub(r"\d+(?:\.\d+)?\s*/\s*\d+(?:\.\d+)?", " ", inner)
             expr = re.search(r"(?:[\w)\]%]\s+[-−+*/×]\s+[\w(]|(?:\b[A-Za-z]|\d|\))[-−+*/×](?:\d|[A-Za-z]\b|\()|"
-                             r"[\w)]\s+(?:plus|minus|times|over|divided\s+by|mod|modulo)\s+[\w(]|^\s*[-−]\s*\w)", inner)
+                             r"(?:\b[A-Za-z]\b|\d|\))\s+(?:plus|minus|times|over|divided\s+by|mod|modulo)\s+(?:[A-Za-z]\b|\d|\()|"
+                             r"\b[A-Za-z_]\w*\s+(?:plus|minus|times|mod|modulo)\s+(?:\d|[A-Za-z]\b|\()|"
+                             r"\b[a-z_]\w*\(|^\s*[-−]\s*(?:[A-Za-z_]\w*|\d+(?:\.\d+)?)\s*$)", code)
+            sentence = re.split(r"[.!?;]\s", t[:m.start()])[-1]
             direct = re.search(r"(?:=|\bequals)\s*$", t[:m.start()])
-            if (direct and (m.group(2) or m.group(3) == "(" or expr)) or (m.group(2) and expr):
+            if expr and (direct or m.group(2) or m.group(3) == "(" and re.search(r"=|\bequals\b", sentence)):
                 return m.group(1) + " modulo ("
         return m.group(1) + " percent" + m.group(3)
     t = re.sub(r"(?<![\w.])(\d+\.\d+|\.\d+)(\s*)%(?![=\w])(?!\s*(?:\d|(?![aAI]\b|p\.a\.)[A-Za-z]\b))(\s*\(|)",
@@ -1580,12 +1606,21 @@ OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min
             ("succeed", "fail"), ("univ", "some"), ("if", "unless"), ("odd", "even"), ("union", "inter"), ("sub", "sup"), ("bfs", "dfs"),
             ("fifo", "lifo"), ("preord", "postord"), ("preord", "inord"), ("inord", "postord"), ("gt", "ge"), ("lt", "le"),
             ("grow", "mul"), ("grow", "div"), ("shrink", "mul"), ("shrink", "div"), ("sync", "async"), ("cyclic", "acyclic"),
-            ("sym", "asym"))  # strict against inclusive: "> 5" is not "at least 5"; (the
+            ("sym", "asym"), ("encrypt", "decrypt"), ("encode", "encrypt"), ("decode", "decrypt"), ("encode", "decrypt"),
+            ("decode", "encrypt"), ("activate", "deactivate"), ("read", "write"), ("up", "down"))  # strict against inclusive: "> 5" is not "at least 5"; (the
 # middle two are not meaning() classes: contradiction asks _relations; the speech check and captions use the pairs)
 # the four operations are each other's opposites, not only in pairs: "Multiply the value" heard "Add the value"
 # order and scope: "Visit the parent before the child" against "after the child"; "inside the loop" against "outside".
 # Only on the same thing: "Retry after a pause" and "Wait five seconds before retrying" say one thing two ways
 RELATION = {"before": "before", "after": "after", "inside": "inside", "outside": "outside"}
+# up against down after a word of moving: "Move the pointer up" against "down", "sift up" against "sift down",
+# "round up" against "round down" ("set up", "break down", "look up" are no direction)
+UP_DOWN = {"up": "up", "upward": "up", "upwards": "up", "down": "down", "downward": "down", "downwards": "down"}
+MOTION_VERBS = set("""move moves moved moving shift shifts shifted shifting slide slides slid sliding scroll scrolls
+scrolled scrolling go goes went going sift sifts sifted sifting bubble bubbles bubbled bubbling swim swims climb climbs
+climbed climbing walk walks walked walking travel travels travelled traveled step steps stepped stepping jump jumps
+jumped jumping round rounds rounded rounding count counts counted counting percolate percolates float floats sink
+sinks sank drift drifts rise rises rose fall falls fell""".split())
 # an execution model or a shape and its opposite, one prefix apart: synchronous against asynchronous, a cyclic graph
 # against an acyclic one, a symmetric matrix against an asymmetric one
 PAIRED = {"synchronous": "sync", "synchronously": "sync", "sync": "sync", "asynchronous": "async",
@@ -1627,8 +1662,11 @@ def _verb_forms(stems):
 ACTION = {cls: _verb_forms(stems) for cls, stems in (
     ("grow", "add insert push append include enqueue"), ("shrink", "subtract remove delete pop/popped exclude dequeue drop/dropped"),
     ("accept", "accept"), ("reject", "reject"), ("open", "open"), ("close", "close"), ("lock", "lock"), ("unlock", "unlock"),
-    ("encode", "encode encrypt"), ("decode", "decode decrypt"), ("mul", "multiply/multiplied"), ("div", "divide"),
+    ("encode", "encode"), ("decode", "decode"), ("encrypt", "encrypt"), ("decrypt", "decrypt"),
+    ("activate", "activate"), ("deactivate", "deactivate"), ("mul", "multiply/multiplied"), ("div", "divide"),
     ("start", "start"), ("stop", "stop/stopped"), ("succeed", "succeed"), ("fail", "fail"))}
+# reading against writing: "Read the value" is not "Write the value" (read's past is read)
+ACTION |= {"read": {"read", "reads", "reading"}, "write": {"write", "writes", "wrote", "written", "writing"}}
 ACTION |= {"succeed": ACTION["succeed"] | {"success", "successful", "successfully"},
            "fail": ACTION["fail"] | {"failure", "failures"}}
 # every node against some node: all of them, or not
@@ -1796,6 +1834,8 @@ def meaning(text, lang=None, counts=False, unchain=False):
     # a "plus" after a number is a bound only at a clause's end or before what it counts ("3 plus years"), not in a
     # sum: "1 + α", "10 + bonus"
     plus_end = bool(re.search(r"\bplus\s*(?:[,.;:!?)\u2014]|$)", spoken(text, lang)))
+    # a prefix respelt for the voice is the word: "a-cyclic", "ay-synchronous" say acyclic, asynchronous
+    text = re.sub(r"\ba[yh]?-(?=(?:cyclic|synchronous|synchronously|symmetric)\b)", "a", text, flags=re.I)
     ws = _unchain(words(text, lang)) if unchain else words(text, lang)
     out, i = _Bag(), 0
     nn = [len(re.findall(r"\bnot\s+not\b", spoken(text, lang), re.I))]  # "not not" side by side, not "or not? Not"
@@ -1886,6 +1926,8 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add(TRAVERSAL.get(w, {"pre": "preord", "post": "postord"}.get(w)))  # preorder against postorder
         elif w in PAIRED:
             out.add(PAIRED[w])                                               # synchronous against asynchronous
+        elif w in UP_DOWN and any(x in MOTION_VERBS for x in ws[max(0, i - 4):i]):
+            out.add(UP_DOWN[w])                                              # "Move the pointer up", "sift down"
         elif w in DIRECTION:
             # ("counter-clockwise" and "anti clockwise" come here as two words)
             out.add("ccw" if w == "clockwise" and prev in ("counter", "anti") else DIRECTION[w])
@@ -1963,7 +2005,8 @@ def opposite_words(w):
                                                             {w for w, c in SET_OP.items() if c == "inter"}),
                ({w for w, c in SET_OP.items() if c == "sub"}, {w for w, c in SET_OP.items() if c == "sup"}),
                ({"breadth", "bfs"}, {"depth", "dfs"}), ({"fifo"}, {"lifo", "filo"}),
-               ({"preorder"}, {"postorder", "inorder"}), ({"postorder"}, {"inorder"})]
+               ({"preorder"}, {"postorder", "inorder"}), ({"postorder"}, {"inorder"}),
+               ({"up", "upward", "upwards"}, {"down", "downward", "downwards"})]
     ends = {}
     for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()) + list(RELATION.items()) + list(QUANT.items()) + list(
             PAIRED.items()) + [
