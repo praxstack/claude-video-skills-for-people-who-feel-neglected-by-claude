@@ -353,7 +353,9 @@ def cue_span(cue, seen):
     lo, hi = owner[blocks[0].b], owner[blocks[-1].b + blocks[-1].size - 1]
     # a 'not' just before the match is this cue's, to start a sentence or not: "Not sorted", "Don't use a hash map"
     negs = NEGATION | {"don't", "doesn't", "isn't", "aren't", "can't", "won't", "dont", "doesnt", "isnt", "arent"}
-    while lo > 0 and re.sub(r"[^\w']", "", raw[lo - 1].lower().replace("\u2019", "'")) in negs:
+    # (not one that ends a sentence before it: "Why not? Use a hash map")
+    while lo > 0 and re.sub(r"[^\w']", "", raw[lo - 1].lower().replace("\u2019", "'")) in negs \
+            and not re.search(r"[.!?]$", raw[lo - 1]):
         lo -= 1
     isnum = lambda t: re.fullmatch(r"[-+~$£€¥]?\d[\d.,]*[%kKmMbB]?[.,;:!?]?", t)  # noqa: E731
     while hi + 1 < len(raw) and isnum(raw[hi + 1]) and not re.search(r"[.!?]$", raw[hi]):
@@ -378,12 +380,29 @@ def caption_seen(cue, seen, lang=None, extra=True):
     if "≠" in cue and "±" not in cue:  # OCR reads the kit's "≠" as "±" (Chromium, Patrick Hand at 28 px)
         seen = seen.replace("±", "≠")
     if "O(" in cue:  # OCR's 0 for O in "O(n log n)"
-        seen = re.sub(r"(?<![\w.])0\((?=[^\W\d_])", "O(", seen)
+        seen = re.sub(r"(?<![\w.])0\((?=[^\W_])", "O(", seen)              # O(n), O(1)
     from spoken import english
     foreign = not english(lang)  # another language's number words and negations: "dos" in English is DOS
     # OCR drops the apostrophe ("dont", "isn t"): read it back so "don't" in the cue ("do not") is still found
     seen = re.sub(r"\b(do|does|did|is|are|was|were|has|have|had|could|would|should|must|need|ca|wo)n\s?t\b", r"\1n't",
                   str(seen), flags=re.I)
+    # OCR may run a caption's words together, short ones too ("Itstopswhenoneitemisleft"): a run that is exactly
+    # some of the cue's words in a row is those words (in the case it was read in)
+    cue_ws = re.findall(r"[^\W_]+", cue.lower())
+
+    def unglue(m):
+        tok, low = m.group(), m.group().lower()
+        for i in range(len(cue_ws)):
+            acc, cut = "", []
+            for j in range(i, len(cue_ws)):
+                acc += cue_ws[j]
+                cut.append(len(acc))
+                if not low.startswith(acc):
+                    break
+                if acc == low and j > i:
+                    return " ".join(tok[a:b] for a, b in zip([0] + cut[:-1], cut))
+        return tok
+    seen = re.sub(r"[^\W_]{6,}", unglue, seen)
     from spoken import NUMBER_WORDS, ONE_NOT_AFTER, ONE_NOT_BEFORE, ORDINAL_VALUE, SCALE_VALUE, UNIT_VALUE, words
     # a number the cue spells out ("eight hundred") must be read as that number: "eighteen hundred" is not it, though
     # an OCR slip ("seyen") still is. "one" counts as a number only next to another number ("one hundred", "one 1"),
@@ -478,7 +497,11 @@ def caption_seen(cue, seen, lang=None, extra=True):
     # a bound on a number must be on screen: "Keep five items" for the cue's "Keep up to five items" drops the limit
     from spoken import SPEECH_BOUND, _bounded
     if not foreign and any(c not in ("percent", "near:both") for _, c in _bounded(cue, lang, True)):
-        lost_not += [w for w in missing if w in SPEECH_BOUND and w not in seen_w]
+        # (OCR's "rn" for "m" and a word run into the next are slips, not a lost bound: "rnost", "upto")
+        def slip(w):
+            return any(t.replace("rn", "m") == w or (t != w and w in t and all(
+                not x or x in cue_w for x in t.split(w, 1))) for t in seen_w)
+        lost_not += [w for w in missing if w in SPEECH_BOUND and w not in seen_w and not slip(w)]
     # code keeps its case: "O(N)" on screen for the cue's "O(n)", "SRC" for "src" (OCR reads case reliably in the
     # kits' fonts; its "×" for a small x is an x)
     lost_not += case_changes(cue, seen)
@@ -551,8 +574,9 @@ def case_changes(cue, seen):
         for x, y in zip(a[blk.a:blk.a + blk.size], b[blk.b:blk.b + blk.size]):
             if len(x) >= 3 and x.islower():
                 prose.append(x != y)
-            # (a lone c, o, s, v, w, x or z looks the same in either case: OCR read the kit's "x" as "X" at 28 px)
-            if x != y and x.lower() not in ("a", "i") and not (len(x) == 1 and x.lower() in "cosvwxz") \
+            # (c, o, s, v, w, x and z look the same in either case: OCR read the kit's "x" as "X" at 28 px, and a
+            # short word of them only ("vs", "ox") is no news either)
+            if x != y and x.lower() not in ("a", "i") and not (len(x) <= 3 and set(x.lower()) <= set("cosvwxz")) \
                     and (x.islower() or x.isupper()) and x.swapcase() == y:
                 out.append(f"{x}->{y}")
     # a caption drawn in capitals ("THE PATH IS VALID" for "The path is valid") is the style, not a case change:

@@ -94,6 +94,9 @@ three ideas going at once and showed the same motion all through; viewers came a
   came back "P is not 0.5"), and the speech check fails it.
 - Don't name a value "A" before "and": the voice runs "A and B" into "N, B" (heard so by whisper), and the speech
   check fails it, since "and" against "or" between names is checked. "x and y" or "p and q" come out clean.
+- Short units after a number are said in full ("5 s" -> "5 seconds", "30 min", "4 hrs", "6 ft", "2 mi", "200 ms"):
+  the voice read them as letters or other words ("30 men", "two my"). "5s" run together, "12 in" and a "min"
+  beside "max" are left as written, so write those out.
 - Still spell out what spoken.py leaves: lists (`[0, 1, 100]` -> "zero, one, one hundred"), `∞` in a row of
   numbers, `787` you want read as "seven eighty seven".
 - Code identifiers that are words (`dist`, `next`, `src`) can stay; acronyms that should be spelled get spaces

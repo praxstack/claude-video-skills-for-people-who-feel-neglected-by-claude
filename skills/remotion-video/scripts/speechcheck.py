@@ -25,7 +25,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402
-from spoken import english, opposite_words, spoken, tokens  # noqa: E402
+from spoken import ARTICLE, DECIMAL_WORD, UNIT_OF, english, opposite_words, spoken, tokens  # noqa: E402
 
 # number words in es/fr/it/pt that are also everyday words: dropping one is not a lost number
 SOFT_WORDS = {"un", "une", "una", "uno", "um", "uma", "sei", "neuf"}
@@ -93,12 +93,31 @@ def compare(expected, heard, lang=None):
         # a small number word in another language ("tres", "sei") is a number when both sides hold one: "sei"
         # (you are) heard as "sai" is a word slip, "tres" heard as "dos" a number error
         hard = any(n is True for _, n in ta[i1:i2] + tb[j1:j2])
+        # a logical "and" or "or" between one-letter names is an error when it is heard as the other one, or lost
+        logic = [w for w, n in ta[i1:i2] + tb[j1:j2] if n == "logic"]
+        hard = hard or bool(logic) and (op == "delete" or {"and", "or"} <= set(a[i1:i2] + b[j1:j2]))
         # a number word dropped altogether ("Hay cinco nodos" heard "Hay nodos") is lost, unless it is also a word
         # ("un", "una" are a; "sei" is you are; "neuf" is new)
-        soft = any(n for _, n in ta[i1:i2]) and (any(n for _, n in tb[j1:j2]) or (op == "delete" and any(
-            n and w not in SOFT_WORDS for w, n in ta[i1:i2])))
+        soft = any(n and n != "logic" for _, n in ta[i1:i2]) and (any(n and n != "logic" for _, n in tb[j1:j2]) or (
+            op == "delete" and any(n and n != "logic" and w not in SOFT_WORDS for w, n in ta[i1:i2])))
         # a word heard as its opposite: minimum as maximum, invalid as valid, add as subtract
         opp = any(y in opposite_words(x) for x in a[i1:i2] for y in b[j1:j2]) if english(lang) else False
+        # the same letters with a space more or less ("set up" heard as "setup", "unlock" as "un lock") are one word
+        # written two ways
+        if want.replace(" ", "") == got.replace(" ", ""):
+            continue
+        # and one unit said two ways: "6 ft" heard "6 feet", "5 kg" as "5 kilos", "3 hours" as "3 hour" ("5 seconds"
+        # heard as "5 minutes" is still an error)
+        unit = lambda ws: [UNIT_OF[w][1] if w in UNIT_OF else w for w in ws]  # noqa: E731
+        if any(w in UNIT_OF for w in a[i1:i2] + b[j1:j2]) and unit(a[i1:i2]) == unit(b[j1:j2]):
+            continue
+        # a decimal said in words and written by whisper in digits: "tres coma ciento cuarenta y uno" heard "3,141"
+        # (which whisper's mark makes 3141 here), "cero coma cero cero uno" heard "0,001"
+        if not english(lang):
+            dec = DECIMAL_WORD.get(str(lang).lower().split("-")[0], set())
+            digits = lambda ws: "".join("1" if w in ARTICLE else w for w in ws if w not in dec)  # noqa: E731
+            if (dec & set(a[i1:i2] + b[j1:j2])) and digits(a[i1:i2]).isdigit() and digits(a[i1:i2]) == digits(b[j1:j2]):
+                continue
         if hard or soft or opp:
             nums.append(f"'{want}' heard as '{got}'")
     return (errs / max(1, len(a))), nums, diff

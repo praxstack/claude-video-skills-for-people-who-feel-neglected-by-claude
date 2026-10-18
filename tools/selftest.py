@@ -1983,6 +1983,13 @@ def test_teaching_gates(tmp):
                  if "garble" in m])
     check(all(f"l{i}:" in msg16 for i in range(2)) and not any(f"l{i}:" in msg16 for i in range(2, 5)),
           "Rust's '?' after a call at the end of a line fails the gate; a question ending in a call passes", msg16)
+    msg29q = str([m for st, m, _ in script([line(0, "So why not just call nums.sort()?"), line(1, "But what about list.pop()?"),
+                                            line(2, "Or is it dict.get(k)?"), line(3, "Couldn't we use a.sort()?"),
+                                            line(4, "Aren't we calling x.len()?"), line(5, "So we call it.parse()?")]).items
+                  if "garble" in m])
+    check("l5:" in msg29q and not any(f"l{i}:" in msg29q for i in range(5)),
+          "a question in prose that opens with so, but or or, or with a 'n't' word, may end in a call; Rust's '?' still fails",
+          msg29q)
     msg29 = str([m for st, m, _ in script([line(0, "Choose option b! Then go on."), line(1, "So n! grows fast."),
                                            line(2, "Compute n!"), line(3, "Then we stop."), line(4, "Plan B! Go.")]).items
                  if "garble" in m])
@@ -2291,9 +2298,74 @@ def test_round29(tmp):
                      ("Not even once", "Never"), ("The odd one out", "The odd one out"), ("Even so, it works", "Still, it works")):
         check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
     # a lone small letter with "!" is a factorial only in a sum or when the sentence goes on
+    # round 29: comma pairs and "uno" in other languages, bounds after a number, units by their words, a second 'not'
+    for cap, say, lang in (("x en [0,1]", "x entre cero y uno", "es"), ("x dans [0,1]", "x entre zéro et un", "fr"),
+                           ("El punto (3,5)", "El punto tres, cinco", "es"), ("f(1,2)", "f de uno y dos", "es"),
+                           ("Los nodos 1,2 y 3", "Los nodos uno, dos y tres", "es"), ("A = (1,0)", "A es uno, cero", "es"),
+                           ("Vale 3,1", "Vale tres coma uno", "es"), ("Vale 0,1", "Vale cero coma una", "es"),
+                           ("Vale 2,1", "Vaut deux virgule un", "fr"), ("Vale 2,1", "Vale dois vírgula um", "pt"),
+                           ("Vale 3,15", "Vale tres coma uno cinco", "es"),
+                           ("The array is unsorted", "The array is out of order", None),
+                           ("Invalid index", "The index is out of range", None),
+                           ("Retry after 5 s, give up after 5 min", "Give up after five minutes, retry after five seconds", None),
+                           ("5 seconds per epoch, 5 minutes total", "The whole run takes five minutes, and each epoch five seconds", None),
+                           ("Move up 3 and over 2", "Go up three, then over two", None),
+                           ("Count to 10 and down to 0", "Count to ten, then down to zero", None),
+                           ("Age 18 or older", "Age eighteen and over", None), ("Ages 18+", "Ages eighteen and up", None),
+                           ("Charge: −", "The charge is negative", None), ("Press − to zoom out", "Press minus to zoom out", None),
+                           ("10 − 3", "ten minus three", None), ("x = 3 - 1", "x is three minus one", None),
+                           ("Divide by n", "Multiply by one over n", None), ("Divide by A", "Multiply by A inverse", None),
+                           ("Count points inside the circle",
+                            "Points outside the circle are thrown away; we count the ones inside", None)):
+        c = sp.contradiction(cap, say, lang)
+        check(not c, f"caption {cap!r} agrees with voice {say!r} ({lang})", str(c))
+    for cap, say, lang in (("Vale 3,5", "Vale tres coma seis", "es"), ("The array is unsorted", "The array is in order", None),
+                           ("Invalid index", "The index is within bounds", None),
+                           ("That step is unnecessary", "That step is extra important", None),
+                           ("Not valid and not safe", "Not valid but safe", None),
+                           ("Do not add it, do not remove it", "Do not add it; remove it", None),
+                           ("The loss doesn't drop and doesn't rise", "The loss doesn't drop; it rises", None),
+                           ("Wait 5 seconds, then 5 minutes", "Wait 5 minutes, then 5 seconds", None),
+                           ("Age 18 or older", "Age eighteen or younger", None), ("Multiply by 2", "Divide by 2", None),
+                           ("Visit the parent before the child", "Visit the parent after the child", None)):
+        check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
+    check(sp.numbers("Tengo dos y un perro", "es") == [{2}], "an article before a noun is not the number one", str(sp.numbers("Tengo dos y un perro", "es")))
+    try:
+        sp.numbers("point point out of 1.000.000 B before")
+        check(True, "a number with two dots before a scale letter does not crash numbers()")
+    except ValueError as e:
+        check(False, "a number with two dots before a scale letter does not crash numbers()", str(e))
+    sc_ = load("speechcheck")
+    for say, heard, lang in (("Set up three servers.", "Setup three servers.", None), ("Look up the five nodes.", "Look at the five nodes.", None),
+                             ("We get 100 Mbps.", "We get 100 megabits per second.", None), ("Speed is 60 mph.", "Speed is 60 miles per hour.", None),
+                             ("A 6 ft wall.", "A six foot wall.", None), ("It is 12 inches.", "It is 12 in.", None),
+                             ("It weighs 5 kg.", "It weighs 5 kilos.", None), ("A 16 GB card.", "A 16 gig card.", None),
+                             ("Wait 3 hours.", "Wait 3 hour.", None), ("a and b", "a in b", None), ("A pair of pointers.", "A pear of pointers.", None),
+                             ("Unlock it.", "Un lock it.", None), ("Go up 3 and over 2.", "Go up 3 over 2.", None),
+                             ("Vale tres coma ciento cuarenta y uno.", "Vale 3,141.", "es"), ("Vale cero coma cero cero uno.", "Vale 0,001.", "es")):
+        nums = sc_.compare(sp.spoken(say, lang), heard, lang)[1]
+        check(not nums, f"{say!r} heard as {heard!r} is no number error", str(nums))
+    for say, heard, lang in (("Keep up to five items.", "Keep five items.", None), ("Wait 5 seconds.", "Wait 5 minutes.", None),
+                             ("a and b", "a or b", None), ("Scores of ninety and above pass.", "Scores of 90 pass.", None),
+                             ("Five or more retries.", "Five more retries.", None), ("Age 18 or older.", "Age 18.", None),
+                             ("Vale tres coma ciento cuarenta y uno.", "Vale 3,142.", "es")):
+        nums = sc_.compare(sp.spoken(say, lang), heard, lang)[1]
+        check(bool(nums), f"{say!r} heard as {heard!r} is a number error")
+    for cue, seen in (("O(1) lookup", "0(1) lookup"), ("Keep at most 5 items", "Keep at rnost 5 items"),
+                      ("No more than 5", "No rnore than 5"), ("x vs y", "x VS y"), ("Use a hash map", "Why not? Use a hash map"),
+                      ("It stops when one item is left.", "Itstopswhenoneitemisleft")):
+        sh, miss = q.caption_seen(cue, seen)
+        check(q.cue_ok(sh, miss, cue), f"caption {cue!r} read as {seen!r} passes", str(miss))
+    for cue, seen in (("Keep at most 5 items", "Keep 5 items"), ("It is not valid", "Itisvalid")):
+        sh, miss = q.caption_seen(cue, seen)
+        check(not q.cue_ok(sh, miss, cue), f"caption {cue!r} read as {seen!r} fails", str(miss))
     for t, want in (("Choose option b! Then continue.", "Choose option b! Then continue."), ("Press a!", "Press a!"),
                     ("So n! grows fast.", "So n factorial grows fast."), ("Compute n!", "Compute n factorial"),
-                    ("x = k!", "x equals k factorial"), ("There are n! ways.", "There are n factorial ways.")):
+                    ("x = k!", "x equals k factorial"), ("There are n! ways.", "There are n factorial ways."),
+                    ("Wait 5 s.", "Wait 5 seconds."), ("Wait 1 s.", "Wait 1 second."), ("It takes 30 min.", "It takes 30 minutes."),
+                    ("Drive 2 mi.", "Drive 2 miles."), ("A 1 ft gap", "A 1 foot gap"), ("It took 4 hrs.", "It took 4 hours."),
+                    ("10ms", "10 milliseconds"), ("A 5s timeout", "A 5s timeout"), ("The 80s", "The 80s"),
+                    ("3 min, 5 max", "3 min, 5 max"), ("Press − to zoom out", "Press minus to zoom out")):
         check(sp.spoken(t) == want, f"{t!r} is read {want!r}", sp.spoken(t))
 
 

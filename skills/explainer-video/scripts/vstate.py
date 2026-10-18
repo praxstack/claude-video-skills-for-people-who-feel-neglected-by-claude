@@ -540,9 +540,11 @@ def gate_script(pr):
             # ("Why not just call nums.sort()?", "Is it list.index(x)?")
             end_q = re.search(r"(?:^|[.!?]\s+)((?:[^.!?]|\.(?=\S))*?)(?:::|\.)\w+\([^()]*\)\?\s*$", sp_)
             if re.search(r"[)\]]\?(?=[.;,)\]])|\w\?;|\w\(\)\?\s+[a-z]|(?:::|\.)\w+\([^()]*\)\?(?=\s+[a-z])", sp_) or (
-                    end_q and not re.match(r"\s*(?:what|why|how|is|are|was|were|does|do|did|can|could|should|would|will|"
-                                           r"which|who|where|when|have|has|shall|may|might|isn't|doesn't|don't)\b",
-                                           end_q.group(1), re.I)):
+                    end_q and not re.match(r"\s*(?:(?:so|but|and|or|then|now|okay|ok|well)\b,?\s*)?"  # "So why not ...?"
+                                           r"(?:what|why|how|is|are|was|were|does|do|did|can|could|should|would|will|"
+                                           r"which|who|where|when|have|has|shall|may|might|"
+                                           r"(?:is|are|was|were|does|do|did|can|could|should|would|will|have|has)n['\u2019]?t|"
+                                           r"won['\u2019]?t|can['\u2019]?t)\b", end_q.group(1), re.I)):
                 # (a question in prose starts its next sentence with a capital: "What is f(x)? It is five.")
                 chars.append("'parse()?' (write 'parse, passing any error up')")
             # Rust's println!(x), vec![1, 2]: the voice drops the "!" (println!(value) is heard "printlin, value")
