@@ -108,7 +108,7 @@ All times are in seconds. `lib/timing.ts` turns them into frames:
 | `f('p3')`, `f('p3', 0.4)` | the voice starting line p3 (plus 0.4 s) |
 | `fSaid('q1')` | the voice finishing q1 (its `think` pause starts here) |
 | `fThink('q1')` | `[start, end]` of q1's think pause |
-| `fPhrase('p4', 'seven hundred', -0.2)` | the voice reaching that phrase. It is estimated from the character position in the voiced text (`spoken`, or `say` when nothing was spelled out), so write the phrase as voiced (a phrase as written in `say`, "700", is placed by the line's `sayMap`); it is good to about 0.2 s and throws if the phrase is missing. |
+| `fPhrase('p4', 'seven hundred', -0.2)` | the voice reaching that phrase. It is estimated from the character position in the voiced text (`spoken`, or `say` when nothing was spelled out), so write the phrase as in `say` or as voiced (a phrase `say` has, "700", is placed at its spot there by the line's `sayMap`; one only the voice has, "seven hundred", is its first match); it is good to about 0.2 s and throws if the phrase is missing. |
 | `fStart('p1')`, `fEnd('p1')` | the line's whole slot: lead-in, voice, pad and think |
 | `chapterStart(2)`, `chapterEnd(2)` | chapter boundaries (the sting plays in the gap between `chapterEnd(1)` and `chapterStart(2)`; start new content at `chapterStart` or later) |
 | `sec(0.6)` | a duration in frames |

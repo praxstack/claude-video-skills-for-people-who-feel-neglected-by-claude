@@ -22,6 +22,18 @@ const fromSay = (l, q, n, end = false) => {
   for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
   return Math.min(Math.max(0, n - 1), b + (j - a));
 };
+// where the voice says `q` (s: the voiced text, in lower case): at the place `say` has it, through sayMap ("five"
+// in "5 then five" is the second one), else the first place the voice has it ("zero point five")
+const voicedAt = (l, q, s) => {
+  if (!q) return 0;
+  const m = fromSay(l, q, s.length);
+  let best = -1;
+  for (let k = s.indexOf(q); k >= 0; k = s.indexOf(q, k + 1)) {
+    if (m < 0) return k;
+    if (best < 0 || Math.abs(k - m) < Math.abs(best - m)) best = k;
+  }
+  return m < 0 ? -1 : best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
+};
 export function timeline(TIMING) {
   const byId = new Map(TIMING.lines.map((l) => [l.id, l]));
   const line = (id) => {
@@ -40,8 +52,7 @@ export function timeline(TIMING) {
     think: (id) => ({ t: line(id).voiceAt + line(id).voiceDur, dur: line(id).think || 0 }),
     word(id, phrase) {
       const l = line(id), say = String(l.spoken || l.say).toLowerCase();  // as voiced
-      let i = say.indexOf(phrase.toLowerCase());
-      if (i < 0) i = fromSay(l, phrase.toLowerCase(), say.length);   // written as in `say`: "0.5"
+      const i = voicedAt(l, phrase.toLowerCase(), say);   // as in `say` ("0.5") or as voiced
       if (i < 0) throw new Error(`shots: T.word: "${phrase}" is not in the say text of ${id} as voiced: "${l.spoken || l.say}"`);
       return l.voiceAt + l.voiceDur * (i / Math.max(1, say.length));
     },

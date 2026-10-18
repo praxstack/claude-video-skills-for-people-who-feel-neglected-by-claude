@@ -2822,6 +2822,26 @@ console.log(JSON.stringify([Math.abs(t.word('l', '0.5', 1) - t.word('l', 'zero p
   Math.abs(t.word('l', '5') - at(' 5 more') - 10 / sp.length) < 0.05]));""", tmp)
         check(r.stdout.strip() == "[true,true]", "three.js: frac spans the phrase as voiced, and '5' is the whole 5, not the one in 1.5",
               r.stdout + r.stderr[-300:])
+    # Codex on c8b20da: a phrase `say` has is timed at its place there ("five" in "5 then five" is the second one)
+    say = "Take 5 then five more, and p = 0.5 now."
+    ln = {"id": "l", "voiceAt": 0.0, "voiceDur": 10.0, "start": 0, "end": 10, "dur": 10, "think": 0, "chapter": 0,
+          "say": say, "spoken": sp.spoken(say), "sayMap": sp.say_map(say)}
+    sv = ln["spoken"]
+    second = 10 * sv.index("five", sv.index("then")) / len(sv)
+    mline = mt.Line(dict(ln))
+    check(abs(mline.said("five") - second) < 1e-6 and mline.said("zero point five") == mline.said("0.5"),
+          "manim: a word `say` has twice is timed where `say` has it", (mline.said("five"), second))
+    if have(exe="node"):
+        tj = json.dumps({"total": 10, "chapters": [], "lines": [ln]})
+        three = os.path.join(ROOT, "skills", "threejs-video", "assets", "template", "src", "kit", "time.js")
+        theatre = os.path.join(ROOT, "skills", "theatrejs-video", "assets", "template", "src", "theatre", "timing.js")
+        r = node(f"""globalThis.window = {{ TIMING: {tj} }};
+const t = await import({json.dumps(three)}); const {{ timeline }} = await import({json.dumps(theatre)});
+const T = timeline(window.TIMING), want = {second};
+console.log(JSON.stringify([Math.abs(t.word('l', 'five') - want) < 1e-6, Math.abs(T.word('l', 'five') - want) < 1e-6,
+  t.word('l', '5') < t.word('l', 'then'), t.word('l', 'zero point five') === t.word('l', '0.5')]));""", tmp)
+        check(r.stdout.strip() == "[true,true,true,true]", "three.js and Theatre: a word `say` has twice is timed where `say` has it",
+              r.stdout + r.stderr[-300:])
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")

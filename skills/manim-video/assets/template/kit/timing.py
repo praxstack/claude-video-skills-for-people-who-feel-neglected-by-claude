@@ -28,18 +28,24 @@ class Line:
         return self.voiceAt + self.voiceDur * frac
 
     def said(self, phrase, after=0.0):
-        """Estimated time the voice reaches `phrase` (searched in `say`, case-insensitive)."""
+        """Estimated time the voice reaches `phrase`, written as in `say` ("0.5") or as voiced ("zero point five"),
+        case-insensitive. A phrase `say` has is timed at its place there, through the line's sayMap ("five" in "5 then
+        five" is the second one); one only the voice has is its first match."""
         s = (getattr(self, "spoken", None) or self.say).lower()  # the text as voiced: spoken.py spells out numbers
-        i = s.find(phrase.lower())
-        if i < 0:   # written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
-            q, say, smap = phrase.lower(), self.say.lower(), getattr(self, "sayMap", None)
-            # (a whole number or word first: "5" is not the 5 inside "1.5")
-            whole = lambda k: not (q[:1].isalnum() and k and (say[k - 1].isalnum() or say[k - 1] == ".")) \
-                and not (q[-1:].isalnum() and say[k + len(q):k + len(q) + 1].isalnum())  # noqa: E731
-            j = next((m.start() for m in re.finditer(re.escape(q), say) if whole(m.start())), say.find(q))
-            if j >= 0 and smap:
-                a, b = max(((x, y) for x, y in smap if x <= j), default=(0, 0))
-                i = min(max(0, len(s) - 1), b + (j - a))
+        q, say, smap, at = phrase.lower(), self.say.lower(), getattr(self, "sayMap", None), -1
+        # (a whole number or word first: "5" is not the 5 inside "1.5")
+        whole = lambda k: not (q[:1].isalnum() and k and (say[k - 1].isalnum() or say[k - 1] == ".")) \
+            and not (q[-1:].isalnum() and say[k + len(q):k + len(q) + 1].isalnum())  # noqa: E731
+        j = next((m.start() for m in re.finditer(re.escape(q), say) if whole(m.start())), say.find(q))
+        if j >= 0 and smap:
+            a, b = max(((x, y) for x, y in smap if x <= j), default=(0, 0))
+            at = min(max(0, len(s) - 1), b + (j - a))
+        voiced = [m.start() for m in re.finditer(re.escape(q), s)] if q else []
+        if at < 0:
+            i = voiced[0] if voiced else -1
+        else:   # (the voice's own match nearest that place, when there is one close by)
+            near = min(voiced, key=lambda k: abs(k - at), default=-1)
+            i = near if near >= 0 and abs(near - at) <= max(6, len(q)) else at
         if i < 0:
             raise KeyError(f"'{phrase}' is not in the spoken text of {self.id}: {s!r}")
         return self.voiceAt + self.voiceDur * i / max(1, len(s)) + after

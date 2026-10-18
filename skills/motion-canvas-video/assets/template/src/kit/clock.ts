@@ -49,12 +49,23 @@ const fromSay = (l: any, q: string, n: number, end = false): number => {
   for (const [x, y] of l.sayMap as [number, number][]) if (x <= j) { a = x; b = y; }
   return Math.min(Math.max(0, n - 1), b + (j - a));
 };
+// where the voice says `q` (s: the voiced text, in lower case): at the place `say` has it, through sayMap ("five"
+// in "5 then five" is the second one), else the first place the voice has it ("zero point five")
+const voicedAt = (l: any, q: string, s: string): number => {
+  if (!q) return 0;
+  const m = fromSay(l, q, s.length);
+  let best = -1;
+  for (let k = s.indexOf(q); k >= 0; k = s.indexOf(q, k + 1)) {
+    if (m < 0) return k;
+    if (best < 0 || Math.abs(k - m) < Math.abs(best - m)) best = k;
+  }
+  return m < 0 ? -1 : best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
+};
 /** When the voice reaches `phrase` inside line `id` (estimated from the character position in the voiced text, `spoken` or else `say`). */
 export function cueTime(id: string, phrase: string) {
   const l = line(id);
   const s = String((l as any).spoken || l.say);  // the text as voiced: spoken.py spells out numbers
-  let i = s.toLowerCase().indexOf(phrase.toLowerCase());
-  if (i < 0) i = fromSay(l, phrase.toLowerCase(), s.length);   // written as in `say`: "0.5"
+  const i = voicedAt(l, phrase.toLowerCase(), s.toLowerCase());   // as in `say` ("0.5") or as voiced
   if (i < 0) throw new Error(`phrase '${phrase}' is not in the say text of line '${id}' as voiced: "${s}"`);
   return l.voiceAt + (l.voiceDur * i) / Math.max(1, s.length);
 }

@@ -73,7 +73,7 @@ notes, bursts), `#chrome` (header, chapter tag, pips), `#fx` (grain, vignette, s
 | `L.p3.start` / `L.p3.end` | the line's slot (includes its lead-in and think pause) |
 | `L.p3.voiceAt` / `L.p3.voiceEnd` | the voice starts / stops |
 | `L.q1.thinkEnd` | end of the think pause after a question |
-| `K.cue(L.p4, 'the answer', 0.1)` | when a phrase is spoken (character-proportional, within ~0.3 s). The phrase is looked up in the line as voiced (`spoken`, which spoken.py writes when it changed `say`; else `say`): write it as said, `'zero point five'`; a phrase as written in `say` (`'0.5'`) is placed by the line's `sayMap`. Throws if the phrase is in neither |
+| `K.cue(L.p4, 'the answer', 0.1)` | when a phrase is spoken (character-proportional, within ~0.3 s). The phrase is looked up in the line as voiced (`spoken`, which spoken.py writes when it changed `say`; else `say`): write it as in `say` (`'0.5'`) or as said (`'zero point five'`). One `say` has is placed at its spot there by the line's `sayMap`; one only the voice has is its first match. Throws if the phrase is in neither |
 | `K.frac(L.p4, 0.5)` | halfway through the spoken part |
 | `K.chapter(2).start` / `.end`, `K.chapters` | chapter slots (`n`, `name`) |
 | `K.SC.ex1.start` | scene slots (the `scene` field of the script) |

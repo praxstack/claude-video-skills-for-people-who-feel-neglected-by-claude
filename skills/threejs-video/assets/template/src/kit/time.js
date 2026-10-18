@@ -43,13 +43,23 @@ const fromSay = (l, q, n, end = false) => {
   for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
   return Math.min(Math.max(0, n - 1), b + (j - a));
 };
+// where the voice says `q` (s: the voiced text, in lower case): at the place `say` has it, through sayMap ("five"
+// in "5 then five" is the second one), else the first place the voice has it ("zero point five")
+const voicedAt = (l, q, s) => {
+  if (!q) return 0;
+  const m = fromSay(l, q, s.length);
+  let best = -1;
+  for (let k = s.indexOf(q); k >= 0; k = s.indexOf(q, k + 1)) {
+    if (m < 0) return k;
+    if (best < 0 || Math.abs(k - m) < Math.abs(best - m)) best = k;
+  }
+  return m < 0 ? -1 : best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
+};
 export function word(id, phrase, f = 0) {
   const l = line(id), s = String(l.spoken || l.say);  // the text as voiced: spoken.py spells out numbers
-  let i = s.toLowerCase().indexOf(phrase.toLowerCase()), n = phrase.length;   // (n: the phrase as voiced, for f)
-  if (i < 0) {   // written as in `say`: "0.5"
-    i = fromSay(l, phrase.toLowerCase(), s.length);
-    if (i >= 0) n = Math.max(1, fromSay(l, phrase.toLowerCase(), s.length, true) - i);
-  }
+  const q = phrase.toLowerCase(), i = voicedAt(l, q, s.toLowerCase());   // as in `say` ("0.5") or as voiced
+  // (n: the phrase's length as voiced, for f)
+  const n = i >= 0 && !s.toLowerCase().startsWith(q, i) ? Math.max(1, fromSay(l, q, s.length, true) - i) : q.length;
   if (i < 0) throw new Error(`"${phrase}" is not in the say text of ${id} as voiced: "${s}"`);
   return l.voiceAt + l.voiceDur * (i + f * n) / Math.max(1, s.length);
 }

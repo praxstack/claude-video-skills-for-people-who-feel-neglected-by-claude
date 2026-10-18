@@ -63,6 +63,18 @@
     for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
     return Math.min(Math.max(0, n - 1), b + (j - a));
   };
+  // where the voice says `q` (s: the voiced text, in lower case): at the place `say` has it, through sayMap ("five"
+  // in "5 then five" is the second one), else the first place the voice has it ("zero point five")
+  const voicedAt = (l, q, s) => {
+    if (!q) return 0;
+    const m = fromSay(l, q, s.length);
+    let best = -1;
+    for (let k = s.indexOf(q); k >= 0; k = s.indexOf(q, k + 1)) {
+      if (m < 0) return k;
+      if (best < 0 || Math.abs(k - m) < Math.abs(best - m)) best = k;
+    }
+    return m < 0 ? -1 : best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
+  };
   const lines = T.lines.map((l, i) => ({ ...l, i }));
   lines.forEach((l, i) => {
     l.next = lines[i + 1] || null;
@@ -71,12 +83,9 @@
     l.p = (f) => l.voiceAt + l.voiceDur * f;
     l.at = (phrase, frac = 0) => {
       const s = String(l.spoken || l.say).toLowerCase();  // the text as voiced: spoken.py spells out numbers
-      let j = s.indexOf(String(phrase).toLowerCase());
-      let n = String(phrase).length;   // (the phrase's length as voiced, for frac)
-      if (j < 0) {   // written as in `say`: "0.5"
-        j = fromSay(l, String(phrase).toLowerCase(), s.length);
-        if (j >= 0) n = Math.max(1, fromSay(l, String(phrase).toLowerCase(), s.length, true) - j);
-      }
+      const q = String(phrase).toLowerCase(), j = voicedAt(l, q, s);   // as in `say` ("0.5") or as voiced
+      // (the phrase's length as voiced, for frac)
+      const n = j >= 0 && !s.startsWith(q, j) ? Math.max(1, fromSay(l, q, s.length, true) - j) : q.length;
       if (j < 0) throw new Error(`line ${l.id}: the phrase "${phrase}" is not in its say text as voiced: "${l.spoken || l.say}"`);
       return l.voiceAt + (l.voiceDur * (j + frac * n)) / s.length;
     };

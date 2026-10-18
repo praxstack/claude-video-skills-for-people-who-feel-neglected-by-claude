@@ -75,14 +75,12 @@ const lStart = (id) => L[id].start, lEnd = (id) => L[id].end;        // the line
 // estimated moment a phrase is spoken inside a line (character position; lands within a few hundred ms)
 // The position is measured in the words the voice actually read (`spoken`, when voice.py spelled numbers or symbols
 // out): "8 + 9" is read "8 plus 9", so a phrase late in a line of sums lands later than its place in `say` suggests.
-// Write the phrase as the voice reads it (`spoken`; it is `say` when nothing was spelled out). The first match wins,
-// so "plus" finds the "+" spelled out before a "plus" written later in the line: pass a longer phrase to pin it. A
-// phrase written as in `say` ("0.5") is timed at its place in the voice by the line's sayMap (voice.py writes it
-// beside `spoken`).
+// Write the phrase as in `say` or as the voice reads it (`spoken`). A phrase `say` has is timed at its place there,
+// through the line's sayMap (voice.py writes it beside `spoken`): "five" in "5 then five" is the second one, "0.5"
+// is where the voice says "zero point five". A phrase only the voice has ("zero point five") is its first match.
 function sayAt(id, phrase, off = 0) {
   const l = L[id], q = String(phrase).toLowerCase(), s = String(l.spoken || l.say || '').toLowerCase();
-  let i = s.indexOf(q);
-  if (i < 0) i = fromSay(l, q, s.length);
+  const i = voicedAt(l, q, s);
   if (i >= 0) return l.voiceAt + l.voiceDur * (i / s.length) + off;
   throw new Error(`phrase '${phrase}' is not in line ${id} as the voice reads it: "${l.spoken || l.say}"`);
 }
@@ -99,6 +97,18 @@ function fromSay(l, q, n, end = false) {  // a phrase written as in `say`: its p
   for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
   return Math.min(Math.max(0, n - 1), b + (j - a));
 }
+// where the voice says `q` (s: the voiced text, in lower case): at the place `say` has it, through sayMap ("five"
+// in "5 then five" is the second one), else the first place the voice has it ("zero point five")
+const voicedAt = (l, q, s) => {
+  if (!q) return 0;
+  const m = fromSay(l, q, s.length);
+  let best = -1;
+  for (let k = s.indexOf(q); k >= 0; k = s.indexOf(q, k + 1)) {
+    if (m < 0) return k;
+    if (best < 0 || Math.abs(k - m) < Math.abs(best - m)) best = k;
+  }
+  return m < 0 ? -1 : best >= 0 && Math.abs(best - m) <= Math.max(6, q.length) ? best : m;
+};
 const inLine = (t, id) => t >= L[id].start && t < L[id].end;
 function lineAt(t) { for (const l of TIMING_.lines) if (t >= l.start && t < l.end) return l; return null; }
 function chapterAt(t) { let c = null; for (const ch of TIMING_.chapters) if (t >= ch.start - 0.8) c = ch; return c; }
