@@ -319,11 +319,18 @@ ORDER_AUX = {"are", "is", "be", "to", "all", "always", "must", "should", "will",
              "get", "got", "stay", "stays"}
 SEARCH_FOR = re.compile(r"\b(?:look|looks|looking|search|searches|searching|scan|scans|scanning|hunt|hunts|hunting|check|"
                         r"checks|checking|test|tests|testing|probe|probes|probing|seek|seeks|seeking|query|queries|count|"
-                        r"counts|counting)(?:\s+(?:the|a|an|each|every|this|that|its|their|our|your|all)?\s*[\w-]+){0,4}"
-                        r"\s+for\s*$", re.I)
+                        r"counts|counting)(?:\s+(?:the|a|an|each|every|this|that|its|their|our|your|all)?\s*[\w-]+){0,2}"
+                        r"(?:\s+of\s+(?:the|a|an|each|every|this|that|its|their)?\s*[\w-]+)?\s+for\s*$", re.I)
+# (a word of state or a clause in that gap gives "for" to its own verb: "Check the bits stay set for 1s", "Test that
+# each bit holds for 1s", "Count how many bits flip for 1s")
+SEARCH_GAP_VERB = re.compile(r"\b(?:stay\w*|hold\w*|remain\w*|keep\w*|is|are|be|been|was|were|flip\w*|toggle\w*|that|"
+                             r"whether|if|how|high|low|set|stable|on|off|lit|live|run\w*)\s+(?:\w+\s+)*?for\s*$", re.I)
 FILL_IN = re.compile(r"(?:^|[,;:]|\b(?:then|now|so|next|first|and|we|you|please))\s*fill\s+in\s*$", re.I)
 TIME_CUE = re.compile(r"\b(?:pause\w*|wait\w*|times?\s+out|timeout|timer|takes?|took|lasts?|seconds?|delay\w*|sleep\w*|"
-                      r"later|before\s+it|(?:stop|finish|complete)(?:s|es|ed|d|ing|ping|ped)?(?=\s*(?:[.!?,;]|$)))\b", re.I)
+                      r"later|before\s+it|(?:stop|finish|complete)(?:s|es|ed|d|ing|ping|ped)?(?=\s*(?:[.!?,;]|$))|"
+                      r"then(?!\s+(?:count|sum|flip|mark|toggle|clear|swap|replace|invert|add|total|record|print|"
+                      r"return\s+(?:the\s+|their\s+|its\s+)?(?:count|sum|total|number|index|indices|positions?|"
+                      r"result|answer|list))\b)|until(?!\s+the\s+(?:end|last|edge|border|boundary)\b))\b", re.I)
 CHANGE_VERB = re.compile(r"\b(?:set|sets|become|becomes|became|flip|flips|flipped|turn|turns|turned|settle|settles|"
                          r"settled|stay|stays|stayed|reset|resets|switch|switches|switched|change|changes|changed|"
                          r"clear|clears|cleared|decay|decays|fade|fades|is|are|was|were|reads|read)\b", re.I)
@@ -380,7 +387,8 @@ def bits_reading(t, start, end):
         own = re.split(r"[,;:.!?()]", t[:start])[-1] + re.split(r"[,;:.!?()]", t[start:])[0]
         whole = re.split(r"[.!?]\s", t[:start])[-1] + re.split(r"[.!?](?:\s|$)", t[start:])[0]
         if re.search(r"\b(?:to|from)\b", jn.group(), re.I) and (
-                TIME_NOUN.search(own) or TIME_NOUN.search(whole) and not BINARY_WORDS.search(own)):
+                TIME_NOUN.search(own) or TIME_NOUN.search(whole) and not BINARY_WORDS.search(own) and not re.search(
+                    r"\b(?:change\w*|map\w*|convert\w*|turn\w*|swap\w*|replac\w+|flip\w*|set|sets|rewrite\w*)\b", own, re.I)):
             return "ask"
         return "count"
     partner = any(x.start() != start for x in re.finditer(rf"(?<![\w.]){other}s\b", t))
@@ -409,7 +417,8 @@ def bits_reading(t, start, end):
         # by a word of searching right before it ("Binary search finds the target in 1s", "The grid fills in 1s",
         # "Scan the grid for 1s, then pause" may be a time)
         if w1 in ("for", "in") and (partner or bits) and (
-                w1 == "for" and SEARCH_FOR.search(clause) or w1 == "in" and FILL_IN.search(clause)) \
+                w1 == "for" and SEARCH_FOR.search(clause) and not SEARCH_GAP_VERB.search(clause)
+                or w1 == "in" and FILL_IN.search(clause)) \
                 and not TIME_CUE.search(re.split(r"[.!?;]\s", t[:start])[-1] + t[start:].split(". ")[0]):
             return "count"
         if not (w1 in ("only", "just") and w2 not in SECONDS_BEFORE | SECONDS_WEAK):
@@ -2600,6 +2609,14 @@ def contradiction(cap, say, lang=None):
     'not' or a minus the other lacks, the two take opposite ends of a comparison, or each shows a number the other
     does not say. None when they agree. Leaving something else out is not a contradiction (the agreement ratio
     judges that)."""
+    # (a decimal's "%" spoken() leaves for the script gate, "r = 1.5 % (size)", is the sign the other side says, or
+    # "percent" when it says neither: "r = 1.5 (size)" has lost it)
+    def settle(t, other):
+        if english(lang) and re.search(r"[a-z] %\s*\(", spoken(t, lang)):
+            word = "modulo" if re.search(r"\bmodulo\b", spoken(other, lang)) else "percent"
+            return re.sub(r"(?<![\w.])(\d+\.\d+|\.\d+)\s*%(?=\s*\()", r"\1 " + word, str(t))
+        return t
+    cap, say = settle(cap, say), settle(say, cap)
     ca, cb = meaning(cap, lang, counts=True), meaning(say, lang, counts=True)
     ua, ub = meaning(cap, lang, True, True), meaning(say, lang, True, True)  # both read the same way round
     if english(lang):

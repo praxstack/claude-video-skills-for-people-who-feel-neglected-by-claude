@@ -85,9 +85,9 @@ _CLICK_FOR = (r"(?:compare|enable|disable|agree|accept|continue|proceed|start|be
               r"switch|turn|activate|deactivate|show|hide|reveal|expand|collapse|filter|include|exclude|opt|apply|submit|"
               r"save|subscribe|join|sign|play|pause|view|unlock|add|remove|mark|vote|rate|answer|reply|delete|edit|download|"
               r"upload|send|share|install|export|print|archive|buy|copy|rename)\b"
-              r"(?!\s+(?:are|is|was|were|work|works|still|stay|stays|appear|appears|show|shows|look|looks|have|has|get|"
-              r"gets)\b|\s+(?:in|for|on|when|while|before|after|under|with)\s+(?:the|a|an|this|that|each|every|all|both|"
-              r"dark|light|keyboard|mobile|release|production|\w+ing)\b)")
+              r"(?!\s+(?:are|is|was|were|works|stay|stays|appear|appears|shows|looks|have|has|gets)\b|"
+              r"\s+(?:in|for|on|when|while|before|after|under|with)\s+(?:dark|light|keyboard|mobile|release|production|"
+              r"\w+ing)\b)")
 _BARE_UI_CHECK = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
                   rf"|(?!links?\b|tabs?\b){_UI_ONE}\b(?=\s+to\b)|{_UI}\b(?=\s+to\s+{_CLICK_FOR}))")
 _BARE_UI_SOFT = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
@@ -699,7 +699,7 @@ def gate_script(pr):
                              " or the date in words: 'March the first')")
             # a decimal share or remainder before a bracket spoken.py could not tell apart ("r = 7.5 % (hi - lo)",
             # "Accuracy = 87.5% (top-1)"): left with its sign
-            if re.search(r"%\s*\(", sp_):
+            if english(film_lang) and re.search(r"[a-z] %\s*\(", sp_):
                 chars.append("'N.N% (…)' (write 'percent' for a share, 'modulo' for a remainder)")
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")

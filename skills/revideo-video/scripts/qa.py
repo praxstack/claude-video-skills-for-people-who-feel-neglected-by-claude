@@ -635,9 +635,11 @@ def caption_seen(cue, seen, lang=None, extra=True):
         for w, pat in sign.items():
             need = min(cue_all.count(w), len(re.findall(pat, str(cue))))
             got = len(re.findall(pat + (r"|(?<=\d)[xX](?=\d|\b)" if w == "times" else ""), flat))
-            if w == "minus":   # (OCR reads the minus sign of "x−y" as a hyphen: one between letters stands in for it)
-                got += min(len(re.findall(r"(?<=[A-Za-z])-(?=[A-Za-z])", flat)),
-                           len(re.findall(r"(?<=[A-Za-z])[−–](?=[A-Za-z])", str(cue))))
+            if w == "minus":   # (OCR reads the minus sign of "x−y" as a hyphen: one between letters more than the
+                # cue's own hyphens, "well-known", stands in for it)
+                got += min(len(re.findall(r"(?<=[A-Za-z])[−–](?=[A-Za-z])", str(cue))),
+                           max(0, len(re.findall(r"(?<=[A-Za-z])-(?=[A-Za-z])", flat))
+                               - len(re.findall(r"(?<=[A-Za-z])-(?=[A-Za-z])", str(cue)))))
             if need and need > max(max(r.count(w) for r in reads), got):
                 lost_not.append(w)
     # a unit on a number the cue shows must be on screen: "Wait five after" is not "Wait five seconds after", "8 of
@@ -656,7 +658,7 @@ def caption_seen(cue, seen, lang=None, extra=True):
         lost_not += [w for w in missing if w in UNIT_OF and UNIT_OF[w][1] in cue_units and w not in anywhere]
         def near(w):  # a word on screen one letter off it, first letter kept ("alul", "aII", "evry")
             def one_off(h):
-                if w == "all" and re.fullmatch(r"a[li1|!u]{1,3}", h):   # Patrick Hand's "all": "au", "alu", "aul"
+                if w == "all" and re.fullmatch(r"a(?:[l1|!][li1|!u]{0,2}|ul?)", h):   # Patrick Hand's "all": "au", "alu", "aul" ("ai" is AI)
                     return True
                 if abs(len(h) - len(w)) > 1 or h[:1] != w[:1] and {h[:1], w[:1]} != {"c", "e"}:   # "cvery", "cach"
                     return False

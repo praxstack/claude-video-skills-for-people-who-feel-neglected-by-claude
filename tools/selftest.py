@@ -3139,6 +3139,27 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
                            capture_output=True, text=True)
         check("script gate" not in (r.stderr + r.stdout), f"--lang {flag} over a script in {meta_lang!r} is the same language",
               (r.stderr + r.stdout)[-300:])
+    # round 43 on d99240c..2cc4c1a: a state held "for 1s" after a search verb, and "then"/"until" with a real time,
+    # are asked; a "%" left for the gate is still a sign beside the voice; "AI" is not "all"; a cue's own hyphens do
+    # not stand in for its minus sign; a control's purpose with "on the"/"in a" is still a click; French "50 % (…)"
+    for say in ("Check the bits stay set for 1s.", "Test that each bit holds for 1s.", "Count how many bits flip for 1s.",
+                "Probe the bus bits for 1s, then return to idle.", "Check the bits for 1s until the watchdog fires.",
+                "Sample the line and check the bit for 1s, then latch the value."):
+        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
+    for say in ("Check the grid for 1s, then return the count.", "Search the array for 1s until the end.",
+                "Look for 1s in each row, then sum them.", "When the timer fires, change the 0s to 1s."):
+        check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
+    for cap, say in (("r = 1.5 % (size).", "r = 1.5 (size)."), ("r = 7.5 % (hi - lo).", "r is 7.5 (hi minus lo).")):
+        check(bool(sp.contradiction(cap, say)), f"caption {cap!r} keeps a sign voice {say!r} drops")
+    check(sp.contradiction("r = 7.5 % (hi - lo).", "r = 7.5 modulo (hi minus lo).") is None, "a left '%' agrees with 'modulo'")
+    for cue, seen in (("Train all models on the data.", "Train AI models on the data."),
+                      ("Compute x−y with a well-known trick.", "Compute x/y with a well-known trick.")):
+        check(not okc(cue, seen), f"{seen!r} on screen is not the caption {cue!r}")
+    check(okc("Compute x−y with a well-known trick.", "Compute x-y with a well-known trick."), "'x-y' on screen is OCR's 'x−y'")
+    for say in ("Check checkboxes to turn on the features you want.", "Check buttons to open in a new tab.", "Check toggles to show still frames."):
+        check(bool(v.viewer_clicks(say)), f"{say!r} asks for a click")
+    check(not any("N.N%" in m for m in gate([("La marge est de 50 % (en gros).",) * 2], "fr")),
+          "French spaces its percent sign: '50 % (en gros)' is not asked")
     # a diagram's label inside the lower part of a wide frame, above the caption band, does not stand in for its caption
     font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
                  if os.path.isfile(f)), None)
