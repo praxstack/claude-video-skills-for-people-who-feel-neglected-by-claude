@@ -266,6 +266,11 @@ SECONDS_AFTER = {"timeout", "timeouts", "later", "delay", "delays", "pause", "wa
                  "per", "interval", "window", "backoff", "cooldown", "mark", "ttl", "timer", "budget", "clip", "clips",
                  "video", "ad", "spot", "segment", "intro", "countdown", "gap", "lag", "latency", "limit", "burst",
                  "sleep", "poll", "heartbeat", "deadline", "slot", "rest", "break", "warmup", "warm-up"}
+# the ones that only time things: "the 30s timeout" is a time even after "the"; "the 80s video game" may be a decade,
+# so there the run is left and the script gate asks
+SECONDS_STRONG = {"timeout", "timeouts", "later", "delay", "delays", "pause", "wait", "ago", "interval", "window",
+                  "backoff", "cooldown", "mark", "ttl", "timer", "countdown", "latency", "heartbeat", "deadline",
+                  "warmup", "warm-up"}
 # a glued "Ns" that counts rather than times ("10s of hours", "1s and 0s", "the 80s", "two 6s", "Boeing 747s"):
 # left as written and heard as a plural. Any other one left is asked about by the script gate
 GLUED_S = re.compile(r"(?<![\w.$£€¥'’-])(?:(\d{1,3}(?:\.\d+)?)\s*[-–]\s*)?(\d{1,3}(?:\.\d+)?)s\b(?![\w'\u2019-]|\.\w)")
@@ -276,7 +281,7 @@ DECADE_BEFORE = {"the", "his", "her", "their", "my", "your", "our", "its", "earl
 COUNT_WORDS = {"two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "both",
                "pair", "double", "triple"}   # (not "all", "few": "Wait for all 30s" is a time)
 # a line about bits: its "0s" and "1s" are digits ("Flip the 0s to 1s", "Count the 1s in the array")
-BINARY_WORDS = re.compile(r"\b(?:bits?|binary|flip\w*|count\w*|sum|fill\w*|pad\w*|arrays?|matrix|matrices|masks?|"
+BINARY_WORDS = re.compile(r"\b(?:bits?|binary|flip\w*|count(?:s|ed|ing)?|sum|fill\w*|pad\w*|arrays?|matrix|matrices|masks?|"
                           r"strings?|bitstrings?|bytes?|zeros|ones|digits?|grid|row|rows|columns?|complement)\b", re.I)
 
 
@@ -284,39 +289,54 @@ def count_s(t, start, end):
     """Whether the glued "Ns" at t[start:end] (a GLUED_S match) counts something rather than timing it: tens or
     hundreds of things ("10s of hours", "100s of users"; "10s of video" is ten seconds of it), ones and zeros, a
     decade ("the 80s", "in his 20s", "the 80s and 90s"), a count of a digit ("two 6s") or a model after its maker
-    ("Boeing 747s")."""
+    ("Boeing 747s"). Before a word that only times things it is a time ("the 30s timeout"); before one that may
+    ("the 80s video game", "two 6s each turn") it is neither, and is left for the script gate to ask about."""
+    m = GLUED_S.fullmatch(t[start:end])
+    if m is None or m.group(1) or "." in m.group(2):
+        return False
+    nxt = re.match(r"\s+([A-Za-z-]+)", t[end:])
+    nxt = nxt.group(1).lower() if nxt else ""
+    if nxt in SECONDS_STRONG:                      # "the 30s timeout", "the 10s delay", "Exactly 5s later"
+        return False
+    return count_reading(t, start, end) and nxt not in SECONDS_AFTER
+
+
+def count_reading(t, start, end):
+    """Whether the glued "Ns" at t[start:end] reads as a count by what comes before it and after ("the 80s", "two
+    6s", "10s of hours"), whatever word follows it (count_s weighs that)."""
     m = GLUED_S.fullmatch(t[start:end])
     if m is None or m.group(1) or "." in m.group(2):
         return False
     n, before, rest = m.group(2), t[max(0, start - 40):start], t[end:]
-    # (before what it times it is a time: "the 30s timeout", "the 10s delay", "Exactly 5s later")
-    nxt = re.match(r"\s+([A-Za-z-]+)", rest)
-    if nxt and nxt.group(1).lower() in SECONDS_AFTER:
-        return False
+    w = re.search(r"([A-Za-z]+)\s+$", before)
     if n in ("10", "100") and re.match(r"\s+of\s+(?:[a-z]{2,}[^s\W']s\b|people\b|them\b|us\b)", rest, re.I):
         return True
+    # (a line about bits makes them digits, but not after a word that times: "The counter ticks every 1s", "sleep 1s")
     if n in ("0", "1") and (re.match(r"\s*(?:and|or|&|,|to|with|into|for)\s*[01]s\b", rest)
-                            or re.search(r"\b[01]s\s*(?:and|or|&|,|to|with|into|for)\s*$", before) or BINARY_WORDS.search(t)):
+                            or re.search(r"\b[01]s\s*(?:and|or|&|,|to|with|into|for)\s*$", before) or (
+                                BINARY_WORDS.search(t) and not (w and w.group(1).lower() in SECONDS_BEFORE | SECONDS_WEAK))):
         return True
     if re.match(r"\s+(?:and\s+\d+s\s+)?complement\b", rest):            # "2s complement"
         return True
     if re.fullmatch(r"[1-9]0", n) and re.search(r"\b(?:" + "|".join(DECADE_BEFORE) + r")[\s-]+(?:[1-9]0s\s*(?:,|and|or|to|-|–)\s*)*$",
                                                 before, re.I):
         return True
-    w = re.search(r"([A-Za-z]+)\s+$", before)
     if w and w.group(1).lower() in COUNT_WORDS:
         return True
     # (a maker's name before a model number of three digits, not a word that opens a sentence about time or size:
-    # "Under 18s", "Exactly 5s later", "Give Chrome 5s"; a round number after a sentence's first word is a time,
-    # "Spend 120s on it")
-    if w and len(n) == 3 and re.fullmatch(r"[A-Z][a-z]+", w.group(1)) \
-            and w.group(1).lower() not in SECONDS_BEFORE | SECONDS_WEAK | NOT_MAKER \
-            and (n[-1] not in "05" or not re.search(r"(?:^|[.!?:]\s+)[A-Z][a-z]+\s+$", t[:start])):
-        return True                                         # "Boeing 747s", "the Airbus 320s"
+    # "Under 18s", "Exactly 5s later", "Give Chrome 5s"; a round number may be a time, "Give Kafka 120s", "Spend
+    # 120s on it", so it is asked about: "Airbus 320s")
+    if w and len(n) == 3 and n[-1] not in "05" and re.fullmatch(r"[A-Z][a-z]+", w.group(1)) \
+            and w.group(1).lower() not in SECONDS_BEFORE | SECONDS_WEAK | NOT_MAKER:
+        return True                                         # "Boeing 747s", "the Cessna 172s"
     return False
 
 
 SECONDS_ADVERB = {"later", "ago", "left", "long", "each", "per", "rest", "break"}
+# words after a run that a list of times goes on through ("after 1s, 2s, 4s before giving up", "wait 5s or 10s then")
+CHAIN_GOES_ON = {"before", "then", "and", "or", "to", "until", "till", "if", "when", "unless", "so", "but", "while",
+                 "between", "at", "in", "on", "for", "of", "the", "a", "an", "it", "we", "you", "they", "is", "are",
+                 "was", "were", "max", "maximum", "min", "minimum", "total", "apart", "each", "per"}
 SHORT_UNIT = {"s": "second", "sec": "second", "secs": "second", "ms": "millisecond", "min": "minute", "mins": "minute",
               "h": "hour", "hr": "hour", "hrs": "hour", "ft": "foot", "yd": "yard", "yds": "yard", "mi": "mile"}
 
@@ -336,6 +356,11 @@ SCALE_THING = {"model", "models", "parameter", "parameters", "param", "params", 
                "dollar", "dollars", "user", "users", "people", "budget", "valuation", "deal", "fund", "company",
                "market", "record", "records", "request", "requests", "dataset", "corpus", "network", "rows", "views",
                "downloads", "visits", "transactions", "weights", "neurons", "examples", "images", "documents"}
+# a word that names many of a thing, which counts even in a line about memory ("7B parameters in 14 GB of memory")
+SCALE_MANY = {w for w in SCALE_THING if w.endswith("s")} | {"model", "llm", "people"}
+# money: "raised 5B", "worth 2T" count whatever else the line is about
+SCALE_MONEY = {"raised", "raise", "raising", "raises", "worth", "valued", "revenue", "revenues", "funding", "earned",
+               "earns"}   # (not "costs": "Each pointer costs 8B of memory" is bytes)
 SCALE_SIZE = {"about", "over", "nearly", "around", "roughly", "almost", "than", "approximately", "raised", "raise",
               "raising", "raises", "worth", "cost", "costs", "valued", "revenue", "revenues", "funding", "spent", "spend",
               "spends", "earned", "earns", "lost", "loses", "budget", "reached", "hit", "hits", "passed", "topped",
@@ -373,6 +398,9 @@ def scale_kind(t, start, end):
             return "label"
     if re.match(r"\s+(?:pencils?|tape|tapes|lead|grade|knights?|bishops?|pawns?|squares?)\b", t[end:], re.I):
         return "label"
+    if letter == "K" and re.match(r"\s+(?:video|videos|display|displays|screens?|monitors?|tvs?|resolution|footage|"
+                                  r"streams?|streaming|textures?|camera|cameras)\b", t[end:], re.I):
+        return "label"                                         # "4K video", "a 4K monitor": a resolution
     # (a chess square: a B after 1 to 8 in a line about chess, "the knight to 3B"; "after 44M games" counts)
     if letter == "B" and num in "12345678" and re.search(r"\b(?:knight|bishop|rook|pawn|chess|chessboard)s?\b", t, re.I):
         return "label"
@@ -381,10 +409,22 @@ def scale_kind(t, start, end):
     # (what it counts named after it wins: "7B parameters in 14 GB of memory")
     thing = re.match(r"(?:(?:\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or|to)\s+|\s*[-–]\s*)\d+(?:\.\d+)?(?:B|T|bn|K|M)\b)*"
                      r"\s+([A-Za-z]+)(?:[\s-]+([A-Za-z]+))?", t[end:])
-    if thing and any(w and w.lower() in SCALE_THING for w in thing.groups()):
+    memory = MEMORY_WORDS.search(t) or letter in "BT" and MEMORY_WORDS_B.search(t)
+    # (in a line about memory only a count that plainly counts, many of a thing or a model: "64B user record" and
+    # "64K per token" may be bytes)
+    if thing and any(w and w.lower() in SCALE_THING and (not memory or w.lower() in SCALE_MANY) for w in thing.groups()):
+        return "count"
+    first = re.search(r"\b([A-Za-z]+)\s+(?:\d+(?:\.\d+)?(?:B|T|bn)\s*(?:,\s*(?:(?:and|or)\s+)?|\s(?:and|or|to)\s|[-–])\s*)*$",
+                      t[max(0, start - 60):start])
+    if first and first.group(1).lower() in SCALE_MONEY:        # "The company raised 5B and stores data on disks"
         return "count"
     # a line about memory or storage: "64B" may be bytes, "4K" a page, "2T" a drive ("64K of RAM", "the 1T SSD")
-    if MEMORY_WORDS.search(t) or letter in "BT" and MEMORY_WORDS_B.search(t):
+    if memory:
+        # (a plural after an M or K is what it counts, "10M integers in the array", "1M nodes on the heap"; after a
+        # B or T it may be a size, "8B pointers")
+        many = re.match(r"\s+([a-z]{2,}[^s\W']s)\b", t[end:])
+        if letter in "MK" and many and many.group(1) not in RESULT_VERBS | {"is", "was", "has", "does", "goes"}:
+            return "count"
         return "unclear"
     if letter in "MK":
         return "count"
@@ -469,14 +509,19 @@ def spoken(text, lang=None):
         sep = r"(?:\s*,\s*(?:(?:and|or|to|then)\s+)?|\s*[-–]\s*|\s+(?:to|or|and|then)\s+)"
         chain = re.search(r"\b([A-Za-z]+)\s+\d+(?:\.\d+)?s(?:" + sep + r"\d+(?:\.\d+)?s)*" + sep + "$",
                           t[max(0, m.start() - 60):m.start()])
-        chain = chain is not None and chain.group(1).lower() in SECONDS_BEFORE
+        # (a list stops at a run before a thing it may count: "Wait 5s, then 80s music kicks in" is asked about)
+        chain = chain is not None and chain.group(1).lower() in SECONDS_BEFORE and not (
+            after and after.group(1).lower() not in SECONDS_AFTER | CHAIN_GOES_ON and re.match(r"\s+[a-z]", rest))
+        if after and after.group(1).lower() in SECONDS_AFTER - SECONDS_STRONG and count_reading(t, m.start(), m.end()):
+            return m.group()                         # "the 80s video game", "two 6s each": a decade or a time
         if "." in n or (lo and "." in lo) or (before and before.group(1).lower() in SECONDS_BEFORE) or chain \
                 or (after and after.group(1).lower() in SECONDS_AFTER):
             # (one second, and before what it times: "a 30s timeout", "the 10s delay" are a 30 second timeout and a 10
             # second delay; "5s later", "10s ago", "5s each" stay seconds)
             one = n == "1" and not lo or (re.search(r"\b(?:a|an)\s+$", t[max(0, m.start() - 4):m.start()], re.I)
                                            and re.match(r"\s+[a-z]", rest)) \
-                or (after and after.group(1).lower() in SECONDS_AFTER - SECONDS_ADVERB)
+                or (after and after.group(1).lower() in SECONDS_AFTER - SECONDS_ADVERB
+                    and not (before and before.group(1).lower() in SECONDS_BEFORE))    # "Every 5s poll the queue"
             return f"{lo + ' to ' if lo else ''}{n} {'second' if one else 'seconds'}"
         return m.group()
     t = GLUED_S.sub(glued_s, t)
@@ -664,6 +709,9 @@ def spoken(text, lang=None):
     for _ in range(3):                                                          # a[i] -> a of i; dp[i][j] too
         t = re.sub(r"(\b[A-Za-z]\w*|\))\[([^\[\]:]+)\]", r"\1 of \2", t)  # a slice a[1:3] is left for the gate
     t = re.sub(r"(?<![\w.])(\d+|[A-Za-z])\.\.(?=[-−]?\d|[A-Za-z]\b)", r"\1 to ", t)  # 0..7 -> 0 to 7
+    # a decimal share keeps its sign's word once the decimal is spelt ("3.5% of users" is not "3 point five modulo
+    # of users"); "1.5 % 2" is a remainder
+    t = re.sub(r"(?<![\w.])(\d+\.\d+|\.\d+)\s*%(?![=\w])(?!\s*(?:\d|\(|[A-Za-z]\b))", r"\1 percent", t)
     t = DECIMAL.sub(lambda m: decimal_words(m) + " ", t)
     t = LEAD_DECIMAL.sub(lambda m: ("minus " if m.group(1) else "") + "point " + " ".join(DIGIT[int(c)] for c in m.group(2)) + " ", t)
     t = NEG.sub("minus ", t)
@@ -762,14 +810,21 @@ def say_map(say, lang=None):
     at its place in the voice ("zero point five")."""
     full, out = spoken(say, lang), [[0, 0]]
     for m in re.finditer(r"\S+", say):
-        # (the line up to this word's end, read as the voice reads it, ends with this word as read alone: "p = 0.5"
-        # ends with "zero point five")
-        upto, alone = spoken(say[:m.end()], lang), spoken(m.group(), lang).rstrip(".,;:!?")
-        upto = upto.rstrip(".,;:!?")
-        if alone and full.startswith(upto) and upto.endswith(alone):
-            at = len(upto) - len(alone)
-            if at >= out[-1][1] and m.start() > out[-1][0]:
-                out.append([m.start(), at])
+        if not m.start():
+            continue
+        # (the line before this word, read as the voice reads it, is the start of the whole line's reading: the word
+        # starts after it, "Retry after 2s, 4s," before "8s")
+        pre = spoken(say[:m.start()].rstrip(), lang).rstrip()
+        at = len(pre) + 1 if pre and full.startswith(pre) and full[len(pre):len(pre) + 1] == " " else None
+        if at is None:
+            # (or the line up to this word's end ends with this word as read alone: "p = 0.5" ends with "zero point
+            # five")
+            upto, alone = spoken(say[:m.end()], lang), spoken(m.group(), lang).rstrip(".,;:!?")
+            upto = upto.rstrip(".,;:!?")
+            if alone and full.startswith(upto) and upto.endswith(alone):
+                at = len(upto) - len(alone)
+        if at is not None and at >= out[-1][1] and m.start() > out[-1][0]:
+            out.append([m.start(), at])
     return out
 
 HOMOPHONE = {"to": "two", "too": "two", "for": "four", "won": "one", "ate": "eight", "oh": "zero", "nought": "zero"}

@@ -12,6 +12,7 @@ Line fields: id, chapter, scene, start, voiceAt, voiceDur, voiceEnd, think, end,
 """
 import json
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TIMING_PATH = os.path.join(os.path.dirname(HERE), "timing.json")
@@ -31,7 +32,11 @@ class Line:
         s = (getattr(self, "spoken", None) or self.say).lower()  # the text as voiced: spoken.py spells out numbers
         i = s.find(phrase.lower())
         if i < 0:   # written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
-            j, smap = self.say.lower().find(phrase.lower()), getattr(self, "sayMap", None)
+            q, say, smap = phrase.lower(), self.say.lower(), getattr(self, "sayMap", None)
+            # (a whole number or word first: "5" is not the 5 inside "1.5")
+            whole = lambda k: not (q[:1].isalnum() and k and (say[k - 1].isalnum() or say[k - 1] == ".")) \
+                and not (q[-1:].isalnum() and say[k + len(q):k + len(q) + 1].isalnum())  # noqa: E731
+            j = next((m.start() for m in re.finditer(re.escape(q), say) if whole(m.start())), say.find(q))
             if j >= 0 and smap:
                 a, b = max(((x, y) for x, y in smap if x <= j), default=(0, 0))
                 i = min(max(0, len(s) - 1), b + (j - a))

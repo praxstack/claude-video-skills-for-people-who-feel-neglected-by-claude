@@ -62,9 +62,15 @@ export function* when(t: number, task: ThreadGenerator, label = ''): ThreadGener
 export const voiceEnd = (id: string) => L[id].voiceAt + L[id].voiceDur;
 
 // a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
-const fromSay = (l: any, q: string, n: number): number => {
-  const j = String(l.say || '').toLowerCase().indexOf(q);
+const fromSay = (l: any, q: string, n: number, end = false): number => {
+  // (a whole number or word first: "5" is not the 5 inside "1.5"; with `end`, where the phrase ends in the voice)
+  const say = String(l.say || '').toLowerCase(), w = (c?: string) => /[a-z0-9]/.test(c || '');
+  let j = -1;
+  for (let k = say.indexOf(q); k >= 0 && j < 0; k = say.indexOf(q, k + 1))
+    if (!(w(q[0]) && (w(say[k - 1]) || say[k - 1] === '.')) && !(w(q[q.length - 1]) && w(say[k + q.length]))) j = k;
+  if (j < 0) j = say.indexOf(q);
   if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+  if (end) { const e = j + q.length; for (const [x, y] of l.sayMap as [number, number][]) if (x >= e) return Math.max(0, y - (x - e)); return n; }
   let a = 0, b = 0;
   for (const [x, y] of l.sayMap as [number, number][]) if (x <= j) { a = x; b = y; }
   return Math.min(Math.max(0, n - 1), b + (j - a));

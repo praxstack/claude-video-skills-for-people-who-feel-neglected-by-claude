@@ -58,28 +58,32 @@ CAP_AGREE = 0.6
 # calculator" all pass. Caught: click/tap/hover over/mouse over something; drag, press, hit, select or toggle a
 # control (slider, button, checkbox ...); press play/enter; scroll down; type into; "Click Run" (a named button);
 # anything the viewer is told they "can" or "will" do to a thing on screen; and any use of a slider.
-_UI = (r"(?:slider|button|handle|knob|toggle|switch|checkbox|check\s+box|dropdown|drop-down|menu|icon|link|tab|"
-       r"scrollbar|text\s*box|input\s+field|cursor|mouse|screen)s?")
+_UI_ONE = (r"(?:slider|button|handle|knob|toggle|switch|checkbox|check\s+box|dropdown|drop-down|menu|icon|link|tab|"
+           r"scrollbar|text\s*box|input\s+field|cursor|mouse|screen)")
+_UI = _UI_ONE + r"(?:es|s)?"                                       # ("switches", "text boxes")
 # a word after an initialism that names on with it ("the U.S. Army", "the U.K. Parliament")
 ORG_NEXT = (r"(?:Army|Navy|Air|Marine|Marines|Census|Senate|Congress|Government|Department|Bureau|Court|Supreme|"
             r"Treasury|Postal|State|States|House|Federal|National|Open|Dollar|Dollars|Embassy|Constitution|Capitol|Mint|"
             r"Coast|Patent|Office|Forces|Military|Steel|Bank|Highway|Route|Interstate|Space|Chamber|President|Attorney|"
             r"Secretary|Ambassador|Senator|Agency|Division|Parliament|Prime|Minister|Ministry|Crown|Royal|Pound|Food|Customs|"
-            r"Border|Health|Energy|Labor|Justice|Defense|Postal)")
+            r"Border|Health|Energy|Labor|Justice|Defense|Postal|Commission|Council|Central|Security|General|Assembly|"
+            r"Union|Court|Member|Members)")
 _DET = r"(?:the|this|that|these|those|a|an|any|each|every|your|one\s+of\s+the)\s+(?:[\w-]+\s+){0,2}"
 _AT = r"(?:on\s+|over\s+)?(?:the|this|that|these|those|it|them|a|an|each|every|any|here|anywhere|there)\b"
 _THING = r"(?:node|point|cell|edge|vertex|bar|box|square|circle|dot|card|item|row|column|tile|arrow|leaf|slice)s?\b"
 # (a control needs no "the" before it where the instruction ends there or says where: "Click button.", "Drag
 # slider right.", "Toggle switch.", "Tap screen to start"; "Check links before you ship" is advice)
 _BARE_UI = rf"{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:to|then|left|right|up|down|again|once|twice|now)\b))"
-# (after check, select or hit, "to" says where only after one control: "Check links to the next node" describes a
-# list; "Click links to open them" is still a click)
+# (after check, select or hit, a "to" before "the", "a"... says where controls lead: "Check links to the next node"
+# describes a list; "Hit buttons to start", "Select tabs to compare" are still a click)
+_TO_WHERE = r"(?:the|a|an|its|their|his|her|our|your|my|this|that|these|those|each|every|other|another|next|(?-i:[A-Z])\w*)\b"
 _BARE_UI_SOFT = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
-                 rf"|(?!links?\b|tabs?\b){_UI[:-2]}\b(?=\s+to\b))")
+                 rf"|(?!links?\b|tabs?\b){_UI_ONE}\b(?=\s+to\b)|{_UI}\b(?=\s+to\s+(?!{_TO_WHERE})[a-z]))")
 _ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)\s+(?:{_AT}|(?:on\s+)?{_THING}|"
         rf"(?:on\s+)?{_BARE_UI})"
         r"|(?:hover|mouse)\s+(?:over|on)\b"
-        rf"|(?:drag|press|toggle|tick|untick|uncheck|grab)\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI})"
+        rf"|(?:drag|press|toggle|tick|untick|uncheck)\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI})"
+        rf"|grab\s+(?:on\s+)?{_DET}{_UI}\b"                     # ("Grab handles to carry the pot" are a pot's)
         rf"|(?:hit|select|check)\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI_SOFT})"
         r"|press\s+(?:play|pause|enter|return|space(?:bar)?|escape)\b|press\s+any\s+key\s+to\b"
         r"|press\s+(?:ctrl|cmd|command|alt|option|shift)\b"
@@ -377,7 +381,9 @@ def gate_brief(pr):
                 # (and before a name that goes on with a verb: "designed in the U.S. Taiwan builds them"; not
                 # "the U.S. Army is", whose next word is part of the name)
                 # (after "the": a person's initials, "C.A.R. Hoare showed", are never a place)
-                flat = re.sub(r"(?<=\b[Tt]he\s)(?:[A-Za-z]\.){2,}(?=\s+(?!" + ORG_NEXT + r"\b)[A-Z][a-z]+\s+(?!(?:and|of|for|&)\s+[A-Z])[a-z])", "_.", flat)
+                # (a name that goes on with "and" goes on only into another capital: "the U.S. Food and Drug
+                # Administration"; "the U.S. Apple and Google design" ends at U.S.; a capital's "D.C." needs no "the")
+                flat = re.sub(r"(?:(?<=\b[Tt]he\s)(?:[A-Za-z]\.){2,}|\bD\.C\.)(?=\s+(?!" + ORG_NEXT + r"\b)[A-Z][a-z]+\s+(?!(?:and|of|for|&)\s+[A-Z][a-z]*\s+[A-Z])[a-z])", "_.", flat)
                 flat = re.sub(r"\b(?:[A-Za-z]\.){2,}", "_", flat)
                 # (and the short forms of units and titles: "3.5 pct. in a year"; an ellipsis before a small letter
                 # goes on: "Wait... the stack grows down")
@@ -649,13 +655,19 @@ def gate_script(pr):
             # voice may say "five S" or "fives", and the speech check hears both as "five s". A count ("10s of
             # hours", "1s and 0s", "two 6s", "the 80s", "Boeing 747s") is fine
             from spoken import GLUED_S, count_s, scale_kind
-            if any(not count_s(sp_, gm.start(), gm.end()) for gm in GLUED_S.finditer(sp_)):
-                chars.append("'10s' (write '10 seconds', or 'tens' if it is a count of them)")
+            glued = [gm.group() for gm in GLUED_S.finditer(sp_) if not count_s(sp_, gm.start(), gm.end())]
+            if glued:
+                x = glued[0]
+                chars.append(f"'{x}' (write '{x[:-1]} seconds', or the plural in words if it counts: 'the eighties', 'two sixes')")
             # a B or T glued to a number that does not plainly count ("64B", "the 1T SSD"): bytes and a terabyte read
             # alike, and the voice says "sixty-four B"
-            if any(scale_kind(sp_, gm.start(), gm.end()) == "unclear"
-                   for gm in re.finditer(r"(?<![\w.$£€¥-])\d+(?:\.\d+)?[KMBT](?![\w-]|\.\w)", sp_)):
-                chars.append("'64B' (write '64 billion', or the unit in words: '64 bytes', '64 kilobytes', '1 terabyte')")
+            unclear = [gm.group() for gm in re.finditer(r"(?<![\w.$£€¥-])\d+(?:\.\d+)?[KMBT](?![\w-]|\.\w)", sp_)
+                       if scale_kind(sp_, gm.start(), gm.end()) == "unclear"]
+            if unclear:
+                x = unclear[0]
+                word = {"K": "thousand", "M": "million", "B": "billion", "T": "trillion"}[x[-1]]
+                unit = {"K": "kilobytes", "M": "megabytes", "B": "bytes", "T": "terabytes"}[x[-1]]
+                chars.append(f"'{x}' (write '{x[:-1]} {word}', or the unit in words: '{x[:-1]} {unit}')")
             if re.search(r"\d\s*/\s*\d", sp_):  # "1/3" left: a date beside it, or not a one-digit bottom
                 chars.append(" ('1/3' was left as written: it may be a date here; write 'one third' or 'one over three',"
                              " or the date in words: 'March the first')")

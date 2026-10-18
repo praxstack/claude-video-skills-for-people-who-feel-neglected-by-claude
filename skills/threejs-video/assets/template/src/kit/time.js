@@ -30,19 +30,28 @@ export const end = (id) => line(id).end;
 export const dur = (id) => line(id).dur;
 export const think = (id) => { const l = line(id); return [l.voiceAt + l.voiceDur, l.voiceAt + l.voiceDur + (l.think || 0)]; };
 // a phrase written as in `say` ("0.5"): its place in the voice ("zero point five"), by the line's sayMap
-const fromSay = (l, q, n) => {
-  const j = String(l.say || '').toLowerCase().indexOf(q);
+const fromSay = (l, q, n, end = false) => {
+  // (a whole number or word first: "5" is not the 5 inside "1.5"; with `end`, where the phrase ends in the voice)
+  const say = String(l.say || '').toLowerCase(), w = (c) => /[a-z0-9]/.test(c || '');
+  let j = -1;
+  for (let k = say.indexOf(q); k >= 0 && j < 0; k = say.indexOf(q, k + 1))
+    if (!(w(q[0]) && (w(say[k - 1]) || say[k - 1] === '.')) && !(w(q[q.length - 1]) && w(say[k + q.length]))) j = k;
+  if (j < 0) j = say.indexOf(q);
   if (j < 0 || !Array.isArray(l.sayMap)) return -1;
+  if (end) { const e = j + q.length; for (const [x, y] of l.sayMap) if (x >= e) return Math.max(0, y - (x - e)); return n; }
   let a = 0, b = 0;
   for (const [x, y] of l.sayMap) if (x <= j) { a = x; b = y; }
   return Math.min(Math.max(0, n - 1), b + (j - a));
 };
 export function word(id, phrase, f = 0) {
   const l = line(id), s = String(l.spoken || l.say);  // the text as voiced: spoken.py spells out numbers
-  let i = s.toLowerCase().indexOf(phrase.toLowerCase());
-  if (i < 0) i = fromSay(l, phrase.toLowerCase(), s.length);   // written as in `say`: "0.5"
+  let i = s.toLowerCase().indexOf(phrase.toLowerCase()), n = phrase.length;   // (n: the phrase as voiced, for f)
+  if (i < 0) {   // written as in `say`: "0.5"
+    i = fromSay(l, phrase.toLowerCase(), s.length);
+    if (i >= 0) n = Math.max(1, fromSay(l, phrase.toLowerCase(), s.length, true) - i);
+  }
   if (i < 0) throw new Error(`"${phrase}" is not in the say text of ${id} as voiced: "${s}"`);
-  return l.voiceAt + l.voiceDur * (i + f * phrase.length) / Math.max(1, s.length);
+  return l.voiceAt + l.voiceDur * (i + f * n) / Math.max(1, s.length);
 }
 export function lineAt(t) { let c = LINES[0]; for (const l of LINES) if (l.start <= t) c = l; return c; }
 export function chapterAt(t) { let c = CHAPTERS[0]; for (const ch of CHAPTERS) if (ch.start - 0.8 <= t) c = ch; return c; }

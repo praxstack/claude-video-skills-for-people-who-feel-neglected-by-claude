@@ -61,6 +61,7 @@ import json
 import time
 import os
 import pathlib
+import re
 import shlex
 import shutil
 import subprocess
@@ -2590,8 +2591,8 @@ def test_round32(tmp):
     for x, want in (("Wait 10s before trying again carefully", "10 seconds"), ("Wait 1.5s now.", "point five seconds"),
                     ("Set a 30s timeout.", "30 second timeout"), ("It was big in the 1990s.", "1990s"), ("in his 20s", "20s")):
         check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
-    check(any("'10s'" in m for m in gate([("It takes 5s.",) * 2])), "a '5s' left after a word that may time it is asked about")
-    check(not any("'10s'" in m for m in gate([("It was big in the 80s.",) * 2])), "a decade is not asked about")
+    check(any("'5s' (write" in m for m in gate([("It takes 5s.",) * 2])), "a '5s' left after a word that may time it is asked about")
+    check(not any(re.search(r"'\d+s' \(write", m) for m in gate([("It was big in the 80s.",) * 2])), "a decade is not asked about")
     c, o = "Rotate clockwise after checking every point carefully", "Rotate counterclockwise after checking every point carefully"
     check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]) and not q.cue_ok(*q.caption_seen(c, o), c),
           "clockwise against counterclockwise fails the script, speech and caption checks")
@@ -2640,7 +2641,7 @@ def test_round32(tmp):
         bad = [m for st_, m, _ in v.gate_brief(pr).items if st_ == "FAIL" and "One idea" in m]
         check(not bad if ok_ else bool(bad), f"One idea {idea!r} {'passes' if ok_ else 'is three sentences'}", bad)
     for say in ("Flip the 1s and 0s.", "Roll two 6s in a row.", "In the 80s and 90s it grew.", "Boeing 747s fly far."):
-        check(not any("'10s'" in m for m in gate([(say, say)])), f"{say!r} is not asked about '10s'")
+        check(not any(re.search(r"'\d+s' \(write", m) for m in gate([(say, say)])), f"{say!r} is not asked about '10s'")
     for e, h in (("It costs 2.5k per month.", "It costs 2,500 per month."), ("We have 1.5M users.", "We have 1,500,000 users."),
                  ("Rotate it anticlockwise now please.", "Rotate it counterclockwise now please."),
                  ("A computer stores only 1s and 0s.", "A computer stores only ones and zeros."),
@@ -2677,7 +2678,7 @@ def test_round32(tmp):
                 "The 1T SSD is full.", "Llama 2 comes in 7B, 13B and 70B.", "Every 2-3 tree keeps all its leaves level."):
         check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
     for say in ("Terminal 2B is closed.", "It is worth 5B.", "a 7B model is small.", "It took 10s of hours."):
-        check(not any("'64B'" in m or "'10s'" in m for m in gate([(say, say)])), f"{say!r} is not asked about")
+        check(not any(re.search(r"'\d+[KMBT]' \(write", m) or re.search(r"'\d+s' \(write", m) for m in gate([(say, say)])), f"{say!r} is not asked about")
     for e, h in (("After 30s of inactivity, the screen locks.", "After thirties of inactivity, the screen locks."),
                  ("The default timeout is 30s.", "The default timeout is thirties.")):
         check(bool(sc.compare(sp.spoken(e), h)[1]), f"{h!r} heard for {e!r} is an error")
@@ -2716,7 +2717,7 @@ def test_round32(tmp):
                 "Each node holds two 8B pointers.", "The SSD holds about 2T.", "It has 64K of RAM.", "Allocate 4M for the heap."):
         check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
     for say in ("Flip the 0s to 1s.", "Count the 1s in the array.", "Use 2s complement.", "Boeing 747s fly far."):
-        check(not any("'10s'" in m for m in gate([(say, say)])), f"{say!r} is not asked about '10s'")
+        check(not any(re.search(r"'\d+s' \(write", m) for m in gate([(say, say)])), f"{say!r} is not asked about '10s'")
     for say in ("Click link to open it.", "Click links to open them.", "Tap tab to go back.", "Drag sliders to compare."):
         check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
     check(not sc.compare(sp.spoken("Meet at 9:30."), "Meet at 9.30.")[1], "'9.30.' ending a sentence is the clock time said")
@@ -2768,6 +2769,59 @@ console.log(JSON.stringify(out));""", tmp)
         check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
     for say in ("Let's add the node.", "Let's see what happens."):
         check(not v.viewer_clicks(say), f"{say!r} asks for no click")
+    # round 37 cold review: a 1s after a time word in a line about bits; a decade before a word that may time;
+    # a decimal percent; sizes before a singular in a line about memory; a round number after a name; say_map gaps
+    for x, want in (("The counter ticks every 1s.", "every 1 second"), ("The bits flip every 1s.", "every 1 second"),
+                    ("After 1s the mask resets.", "After 1 second"), ("Fill the buffer, then sleep 1s.", "sleep 1 second"),
+                    ("About 3.5% of users churn.", "3 point five percent of users"), ("The service has 99.9% uptime.", "nine percent uptime"),
+                    ("Compute 1.5 % 2 here.", "five modulo 2"), ("Every 5s poll the queue.", "5 seconds poll"),
+                    ("Retry after 2s, 4s and 8s before giving up.", "8 seconds before"), ("a 30s clip", "30 second clip"),
+                    ("There are 10M integers in the array.", "10 million integers"), ("The heap holds 1M nodes.", "1 million nodes"),
+                    ("The company raised 5B and stores data on disks.", "5 billion"), ("A 4K video frame takes 24 MB of memory.", "4K video"),
+                    ("Flip the 0s to 1s.", "0s to 1s"), ("The 30s timeout kills the job.", "30 second timeout")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    for say in ("The 80s video game crash taught a lesson.", "The 70s ad campaigns used jingles.", "The 80s left a mark on music.",
+                "In our 20s each of us moved.", "Roll two 6s each turn.", "Wait 5s, then 80s music kicks in.",
+                "The 2T dataset fits on one SSD.", "Each 64B user record fits in one cache line.", "The KV cache stores 64K per token.",
+                "A 512B request header fits in one packet.", "Give Kafka 120s to rebalance.", "Let Chrome 120s pass."):
+        got = gate([(say, say)])
+        check(bool(got), f"{say!r} is left for the writer to spell", got)
+    for say in ("There are 10M integers in the array.", "Stack Overflow has 20M questions.", "A 4K video frame takes 24 MB of memory.",
+                "The company raised 5B and stores data on disks.", "The counter ticks every 1s."):
+        check(not gate([(say, say)]), f"{say!r} is not asked about", gate([(say, say)]))
+    check(any("'2T' (write '2 trillion'" in m for m in gate([("The 2T dataset fits on one SSD.",) * 2])) and any(
+        "'64K' (write '64 thousand'" in m for m in gate([("The KV cache stores 64K per token.",) * 2])), "the gate names the size it asks about")
+    for say in ("Hit buttons to start.", "Select tabs to compare.", "Hit links to jump.", "Toggle switches to compare."):
+        check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
+    for say in ("Grab handles to carry the pot.", "Then, grab handles to lift the lid.", "Check links to the next node.", "Select items to compare."):
+        check(not v.viewer_clicks(say), f"{say!r} asks for no click")
+    for idea, ok_ in (("The grid is huge. Most of it is run from Washington D.C. Engineers there watch the frequency.", False),
+                      ("Made in the U.S. Apple and Google design chips. Others build them.", False),
+                      ("The E.U. Commission sets limits. Firms follow them.", True)):
+        pathlib.Path(pr.p("brief.md")).write_text("".join(f"## {x}\n{x} with enough words to count as written.\n\n" for x in secs)
+                                                  + f"## One idea\n{idea}\n")
+        bad = [m for st_, m, _ in v.gate_brief(pr).items if st_ == "FAIL" and "One idea" in m]
+        check(not bad if ok_ else bool(bad), f"One idea {idea!r} {'passes' if ok_ else 'is three sentences'}", bad)
+    # say_map places every word: "8s" in "Retry after 2s, 4s, 8s." at its place in the voice
+    for say, phrase, voiced in (("Retry after 2s, 4s, 8s.", "8s", "8 seconds."), ("We retry after 1s, 2s, 4s, or 8s.", "4s", "4 seconds,"),
+                                ("x² - 2x + 1", "+", "plus 1"), ("0.1 + 0.2 > 0.3", ">", "is greater")):
+        full, smap, j = sp.spoken(say), sp.say_map(say), say.index(phrase)
+        a, b = max((x, y) for x, y in smap if x <= j)
+        check(full[b + (j - a):].startswith(voiced), f"say_map places {phrase!r} of {say!r} where the voice says it", (smap, full))
+    if have(exe="node"):
+        say = "Wait 1.5 s, then 5 more, and p = 0.5 now."
+        ln = {"id": "l", "voiceAt": 0.0, "voiceDur": 10.0, "start": 0, "end": 10, "dur": 10, "think": 0, "chapter": 0,
+              "say": say, "spoken": sp.spoken(say), "sayMap": sp.say_map(say)}
+        tj = json.dumps({"total": 10, "chapters": [], "lines": [ln]})
+        three = os.path.join(ROOT, "skills", "threejs-video", "assets", "template", "src", "kit", "time.js")
+        r = node(f"""globalThis.window = {{ TIMING: {tj} }};
+const t = await import({json.dumps(three)});
+const sp = {json.dumps(ln["spoken"])};
+const at = (p) => 10 * sp.indexOf(p) / sp.length;
+console.log(JSON.stringify([Math.abs(t.word('l', '0.5', 1) - t.word('l', 'zero point five', 1)) < 0.05,
+  Math.abs(t.word('l', '5') - at(' 5 more') - 10 / sp.length) < 0.05]));""", tmp)
+        check(r.stdout.strip() == "[true,true]", "three.js: frac spans the phrase as voiced, and '5' is the whole 5, not the one in 1.5",
+              r.stdout + r.stderr[-300:])
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")
