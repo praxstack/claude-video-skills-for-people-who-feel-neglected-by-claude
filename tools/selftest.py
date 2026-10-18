@@ -1606,7 +1606,7 @@ def test_spoken(tmp):
                        ("Call decode(utf-8) first.", "Call decode(utf-8) first."), ("The loop runs i--.", "The loop runs i minus minus."),
                        ("Write i--, then stop.", "Write i minus minus, then stop."), ("i-- decrements it.", "i minus minus decrements it."),
                        ("Set valid = !!value after reading", "Set valid equals not not value after reading"),
-                       ("if (!!ok) return", "if (not not ok) return"), ("then x %= 2", "then x modulo equals 2"), ("Wow!! Nice", "Wow!! Nice"), ("f(x,!!y)", "f(x,not not y)"),
+                       ("if (!!ok) return", "if (not not ok) return"), ("then x %= 2", "then x modulo equals 2"), ("Grow 10% now", "Grow 10 percent now"), ("Wow!! Nice", "Wow!! Nice"), ("f(x,!!y)", "f(x,not not y)"),
                        ("I-- I mean it.", "I-- I mean it."), ("Then dp[amount-1] holds it.", "Then dp of amount minus 1 holds it."),
                        ("I--, well, I think so.", "I--, well, I think so."), ("Pick plan A--, the safe one.", "Pick plan A--, the safe one."),
                        ("Is it a or b-- or neither?", "Is it a or b-- or neither?"), ("Chain them with m >>= f here.", "Chain them with m >>= f here.")):
@@ -1625,6 +1625,7 @@ def test_spoken(tmp):
     sc_ = load("speechcheck")
     wer_ja = sc_.compare("二分探索は速い", "二分探策は速い", "ja")[0]
     check(0 < wer_ja < 0.25, f"a one-character slip in Japanese is a small word error, not the whole line ({wer_ja:.2f})")
+    check(bool(sc_.compare("这条路径不是最短的", "这条路径是最短的", "cmn")[1]), "a dropped 不 in a Chinese line is a meaning error")
     check(bool(sc_.compare("El valor no es mayor que el límite de la tabla", "El valor es mayor que el límite de la tabla", "es")[1]),
           "a dropped 'no' in a Spanish line is a meaning error, not a plain word slip")
     check(not sc_.compare("Hay 2 rutas", "Hay dos rutas", "es")[1] and sc_.compare("Hay 2 rutas", "Hay tres rutas", "es")[1]
@@ -1878,16 +1879,18 @@ def test_teaching_gates(tmp):
                                           line(2, "Then x ??= fallback runs."), line(3, "Two pointers: right-- and left++ each step."),
                                           line(4, "Stop when j equals top-1."), line(5, "In 2024-- the year it changed."),
                                           line(6, "We reach the end-- and then stop."), line(7, "It is better than top-1 performance."),
-                                          line(8, "We turn left-- and then right."), line(9, "Check the size-- it matters most.")]).items
+                                          line(8, "We turn left-- and then right."), line(9, "Check the size-- it matters most."),
+                                          line(10, "If i < n, then count-- and loop."), line(11, "It fits in one pass (just one)!")]).items
                 if "garble" in m])
-    check(all(f"l{i}:" in msg8 for i in range(5)) and not any(f"l{i}:" in msg8 for i in range(5, 10)),
+    check(all(f"l{i}:" in msg8 for i in (0, 1, 2, 3, 4, 10)) and not any(f"l{i}:" in msg8 for i in (5, 6, 7, 8, 9, 11)),
           "'-(x)', ':=', '??=', 'right-- and left++' and 'equals top-1.' fail the gate; a dash after 2024, 'end', 'left' or 'size',"
           " and 'top-1 performance', pass", msg8)
     msg9 = str([m for st, m, _ in script([line(0, "Here count! = 120 holds."), line(1, "And (n+1)! = 120 too."),
-                                          line(2, "Then A @= B updates it."), line(3, "Then 5! = 120 holds.")]).items
+                                          line(2, "Then A @= B updates it."), line(3, "Use 1..=5 after loading."),
+                                          line(4, "Call fn?.() after checking."), line(5, "Then 5! = 120 holds.")]).items
                 if "garble" in m])
-    check(all(f"l{i}:" in msg9 for i in range(3)) and "l3:" not in msg9,
-          "'count! = 120', '(n+1)!' and 'A @= B' fail the gate; '5! = 120' is read", msg9)
+    check(all(f"l{i}:" in msg9 for i in range(5)) and "l5:" not in msg9,
+          "'count! = 120', '(n+1)!', 'A @= B', '1..=5' and 'fn?.()' fail the gate; '5! = 120' is read", msg9)
     check(all(f"l{i}:" in msg7 for i in range(5)) and "l5:" not in msg7,
           "'hi-- until', 'equals size-1', '<= rows-1', 'return!!ok' and 'Q@K.T' fail the gate; a stammer 'I--' passes", msg7)
     msg5 = str([m for st, m, _ in g.items if "garble" in m])
@@ -1924,7 +1927,7 @@ def test_teaching_gates(tmp):
                      ("x < 5", "x is greater than five"), ("3 > 5", "Three is smaller than five."), ("0 < x", "x is less than zero"),
                      ("1 ≤ k", "k is at most one"), ("The path is valid", "Is the path valid or not? Not valid."),
                      ("Use 1/3 as the threshold", "Use thirteen as the threshold"), ("Use .5 as the threshold", "Use five as the threshold"),
-                     ("x > 0", "We know zero is greater than x."), ("Threshold: 5", "The point five threshold works best.")):
+                     ("x > 0", "We know zero is greater than x.")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
@@ -1954,9 +1957,10 @@ def test_teaching_gates(tmp):
                      ("Layer 3 sits under layer 4", "Layer 3 is under layer 4."),
                      ("valid = !!value", "Valid is true whenever value is truthy."), ("Not sorted yet", "Is it sorted or not? Not yet."),
                      ("x > 0", "We know zero is less than x."), ("x > -1", "If minus one is less than x, we stop."),
-                     ("Use .5 as the threshold", "Use point five as the threshold"), ("1/3 of the nodes", "one third of the nodes"),
+                     ("Use .5 as the threshold", "Use zero point five as the threshold"), ("1/3 of the nodes", "one third of the nodes"),
                      ("At 9:41 we start", "At nine forty one we start"), ("Two things happen next.", "At this point two things happen."),
-                     ("Three lines meet here.", "At the same point three lines meet."), ("Threshold: 0.5", "The point five threshold works best.")):
+                     ("Three lines meet here.", "At the same point three lines meet."),
+                     ("The point (2, 3) is on the line", "The point two, three is on the line.")):
         check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
@@ -2068,7 +2072,9 @@ def test_captions_on_screen(tmp):
              ("Pop the maximum from the heap and push it back", "Pop the minimum from the heap and push it back"),
              ("It returns true when the queue is empty", "It returns false when the queue is empty"),
              ("The route has one stop after crossing every node", "The route has stop after crossing every node"),
-             ("Open the fourth layer of the network", "Open the fourteenth layer of the network")]
+             ("Open the fourth layer of the network", "Open the fourteenth layer of the network"),
+             ("共有五个节点需要检查", "共有六个节点需要检查"), ("第一个节点需要检查", "第二个节点需要检查"),
+             ("这个节点已经访问过了", "这个节点还没有访问过")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))

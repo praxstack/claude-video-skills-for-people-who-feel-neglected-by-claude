@@ -78,7 +78,7 @@ def compare(expected, heard, lang=None):
     """Word-level diff of two texts in comparison form. Returns (wer, number_errors, diff) where diff lists the
     differing spans as 'said X, heard Y'. A span is a number error when a number, sign or comparison word sits in it
     on either side (spoken.tokens marks them; "to" heard as "wanna" is not one, "zero point five" as "zero five" is)."""
-    ta, tb = tokens(expected, lang), tokens(heard, lang)
+    ta, tb = tokens(expected, lang, chars=True), tokens(heard, lang, chars=True)
     a, b = [w for w, _ in ta], [w for w, _ in tb]
     sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
     errs, nums, diff = 0, [], []

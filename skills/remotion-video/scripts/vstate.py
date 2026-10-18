@@ -481,7 +481,7 @@ def gate_script(pr):
                          r"|\b[A-Za-z]--\s+(?:or|and|no|not|nor|but)\b|\b(?:[ijkmnpq]|hi|lo|mid|idx|cnt|len|cur|curr|ptr|pos|num"
                          r"|[A-Za-z_]\w*[\d_]\w*)--\s+[a-z]", sp_) or (  # a whole word ("right--") only beside code
                     re.search(r"\b(?:index|count|length|size|depth|offset|row|col|left|right|width|height)--\s+[a-z]", sp_)
-                    and re.search(r"plus plus|minus minus|[<>]=?|==", sp_)):  # "count--", "--y", "i-- and", "hi-- until"; "Wait-- no" is a dash
+                    and (re.search(r"plus plus|minus minus", sp_) or re.search(r"[<>]=?|==|\+\+", str(ln.get("say", ""))))):  # "count--", "--y", "i-- and", "hi-- until"; "Wait-- no" is a dash
                 chars.append("'x--' (write 'x minus minus', a flag as 'dash dash force', or an em dash —)")
             if re.search(r"(?<=[\w)\]])\s+@\s+(?=[\w(])|(?<=[\w)\]])@(?=\()|\b[A-Z]\w*@[A-Z]|\w\s*@=", sp_):  # A @ B, Q@K.T, A @= B
                 chars.append("'A @ B' (write 'A matrix times B', or 'at')")
@@ -492,8 +492,10 @@ def gate_script(pr):
             if re.search(r"\w\(\s*[A-Za-z_]\w*-\d|\b(?:equals|than|most|least|equal to)\s+(?:(?!top-)[a-z_]\w*-\d|top-\d+(?=\s*(?:[.,;:)!?]|$)|\s+(?:and|or|then)\b))", sp_) \
                     or any(re.search(r"\bequals\s+" + re.escape(x), sp_) for x in after_eq):
                 chars.append("'f(rows-1)' (write 'rows minus 1', or a name as said: 'U T F 8')")
-            if re.search(r"[\w)]!\s*=(?!=)|\)!|[A-Za-z_]\w+!(?=\s*[*/×÷])", sp_):  # count! = 120, (n+1)!
+            if re.search(r"[\w)]!\s*=(?!=)|[A-Za-z_)]\w*!(?=\s*[*/×÷])", sp_):  # count! = 120, (n+1)!
                 chars.append("'n!' (write 'count factorial')")
+            if re.search(r"[\w)\]]\.\.=", sp_):  # Rust's 1..=5: an inclusive range
+                chars.append("'1..=5' (write '1 to 5, including 5')")
             if ":=" in sp_:  # Python's walrus: n := len(a)
                 chars.append("':=' (write 'n, set to len of a,' or 'assign len of a to n')")
             if re.search(r"!!(?=[A-Za-z_(])", sp_):  # f(x,!!y), return!!ok: JavaScript's to-boolean, or a shout
@@ -504,7 +506,7 @@ def gate_script(pr):
                 chars.append("'n-k' (write 'n minus k', 'n to k', or a name as words: 'the x y plane')")
             # c ? a : b, a>b?a:b, a ?: b, a ?? b, a?.b: English prose puts no space before "?" or ":" ("Why? Because: ..."
             # is fine); French prose does ("Pourquoi ? Voici la raison : ..."), so there only the unspaced forms count
-            tern = r"\s\?\?\s|\w\?\?\w|\?\?=|\w\?\.(?=[A-Za-z_])|[\w)\]]\?[\w(-][^\s?]*:[\w(-]|[\w)\]]\?:[\w(-]|\s\?:\s"  # a?:b
+            tern = r"\s\?\?\s|\w\?\?\w|\?\?=|\w\?\.(?=[A-Za-z_(\[])|[\w)\]]\?[\w(-][^\s?]*:[\w(-]|[\w)\]]\?:[\w(-]|\s\?:\s"  # a?:b
             if not str(meta.get("lang") or "").lower().startswith("fr"):
                 tern += r"|\s\?\s[^?]*?\s:\s"
             if re.search(tern, str(ln.get("say", ""))):

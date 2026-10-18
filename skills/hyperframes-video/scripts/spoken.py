@@ -304,7 +304,7 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<=[\w)])\s*\+\s*(?=[\w(−-])", " plus ", t)
     # a * b and 2*3 are times; "int *p" and "*p = 5" are C pointers, left for the script gate to ask about
     t = re.sub(r"(?<=[\w)])\s+\*\s+(?=[\w(−-])|(?:(?<=\d)|(?<=\b[A-Za-z])|(?<=\)))\*(?=\d|[A-Za-z]\b|\()", " times ", t)
-    t = re.sub(r"(?<=[\w)\]])\s*%=\s*", " modulo equals ", t)                    # x %= 2
+    t = re.sub(r"(?<=[A-Za-z_)\]])\s*%=\s*", " modulo equals ", t)                    # x %= 2
     # n % 2 and i % width are the remainder; "50 % of people" and 2.5% stay a share
     t = re.sub(r"(?<=[\w)\]])(?:%|\s+%\s+)(?=\d|\(|[A-Za-z]\b|[A-Za-z_]\w*[\d_])", " modulo ", t)
     t = re.sub(r"(?<=\d)\s*%", " percent", t)
@@ -341,7 +341,10 @@ ONE_NOT_BEFORE = {"of", "another", "day"}
 KEY_WORDS = {"es": {"no", "nunca", "ni", "jamás", "nada", "más", "menos", "mayor", "menor"},
              "fr": {"ne", "pas", "non", "jamais", "rien", "plus", "moins", "supérieur", "inférieur"},
              "it": {"non", "mai", "né", "niente", "più", "meno", "maggiore", "minore"},
-             "pt": {"não", "nunca", "nem", "nada", "mais", "menos", "maior", "menor"}}
+             "pt": {"não", "nunca", "nem", "nada", "mais", "menos", "maior", "menor"},
+             # one character each (tokens with chars): not, none, most, big, small, more, less, left, right, up, down
+             "cmn": set("不没无非未最大小多少左右前后上下"), "zh": set("不没无非未最大小多少左右前后上下"),
+             "ja": set("無不非未最大小多少左右前後上下以")}
 # small numbers as other languages say them, so "2" written and "dos" heard compare alike ("un", "una", "um" are
 # also "a", so 1 is left out: write it as a word)
 SMALL_NUMBER = {code: {w: str(n) for n, w in enumerate(names.split()) if w != "-"} for code, names in (
@@ -363,7 +366,7 @@ def ordinal_words(n):
     return " ".join(w)
 
 
-def tokens(text, lang=None):
+def tokens(text, lang=None, chars=False):
     """[(word, is_number)] in comparison form: spoken, lower case, every number as words, punctuation gone,
     homophones of digits folded ("to" heard for "2"). is_number marks the words a number error is made of."""
     eng = english(lang)
@@ -390,8 +393,9 @@ def tokens(text, lang=None):
         kept.append(c if c.isalnum() or c == "_" or c.isspace() or (mark and kept and (kept[-1].isalpha()
                     or unicodedata.category(kept[-1])[0] == "M")) else " ")
     t = "".join(kept)
-    # Japanese and Chinese put no spaces between words: each character is a word, so one slip is one error
-    raw = [p for w in t.split() for p in re.findall(CJK + "|[^" + CJK[1:-1] + "]+", w)]
+    # Japanese and Chinese put no spaces between words: for the speech check (chars) each character is a word, so
+    # one slip is one error. Captions keep the run whole, so a different sentence is not 70% the same characters
+    raw = [p for w in t.split() for p in (re.findall(CJK + "|[^" + CJK[1:-1] + "]+", w) if chars else [w])]
     out = []
     for k, w in enumerate(raw):
         num = w.startswith(MARK)
@@ -448,11 +452,6 @@ DEC_WORDS = {"decrease", "decreases", "decreased", "decreasing"}
 MORE_IDIOM = {"once", "one", "any", "learn", "read", "see"}  # "once more", "one more time", "learn more"
 NO_THAN = {"below", "under", "beneath", "above"}  # "x is below 5"; "is less" needs its "than" ("is less expensive")
 CJK = "[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]"  # kana and Han characters
-# "at this point two things happen" is not 0.2; "use .5" (point five) is
-POINT_NOUN = {"this", "that", "some", "any", "each", "every", "which", "what", "key", "main", "no", "one", "same", "next",
-              "exact", "very", "starting", "turning", "end", "data", "single", "fixed", "floating", "boiling", "high",
-              "low", "mid", "focal", "check", "vantage", "sticking", "pain", "lowest", "highest"}
-POINT_AFTER = {"at", "from", "by", "to"}  # "at the same point three lines meet"; "set it to point five" is 0.5
 # a number after one of these is a label, not an operand: "Plan 2 is less expensive", "Layer 3 is under layer 4"
 LABEL_BEFORE = {"plan", "model", "step", "layer", "day", "version", "option", "round", "level", "phase", "part", "chapter",
                 "case", "test", "stage", "week", "month", "year", "page", "figure", "table", "lesson", "unit", "module",
@@ -623,7 +622,7 @@ def numbers(text, lang=None):
     """The numbers a line says, in order, each as the set of values it can mean (see _run_values): "787" and "seven
     eighty seven" share 787, "1200" and "twelve hundred" 1200, "2nd" and "second" 2, "21st" and "twenty-first" 21.
     Punctuation ends a number, and so does a digit right after a digit ("one two three" is three numbers)."""
-    t = spoken(text, lang).lower()
+    t = spoken(re.sub(r"(?<![\w.])\.(?=\d)", "0.", str(text)), lang).lower()  # .5 is 0.5
     t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
     t = re.sub(r"(\d+)(?:st|nd|rd|th)\b", r" \1 ", t)
     t = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", t)                                 # twenty-five
@@ -668,7 +667,7 @@ def numbers(text, lang=None):
             run.append(DIGIT[ORDINAL_VALUE[tok]])                            # twenty-first
             close()
             continue
-        numeric = (tok[0].isdigit() or tok in UNIT_VALUE or tok in SCALE_VALUE or (tok == "point" and (run or (unit(nxt) and prev not in POINT_NOUN and not POINT_AFTER & set(toks[max(0, k - 3):k - 1]))))
+        numeric = (tok[0].isdigit() or tok in UNIT_VALUE or tok in SCALE_VALUE or (tok == "point" and run)
                    or (tok == "a" and nxt in SCALE_VALUE))
         if numeric:
             if run and unit(tok) and unit(run[-1]) and "point" not in run and "oh" not in run[-1:]:

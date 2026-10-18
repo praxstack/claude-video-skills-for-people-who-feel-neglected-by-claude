@@ -373,6 +373,14 @@ def caption_seen(cue, seen):
     # a comparison turned round on screen ("x < 5" for "x > 5", minimum for maximum, false for true) is the opposite
     # caption: the cue's word is missing and its opposite, which the cue does not say, is there
     lost_not += [w for w in missing if any(o in seen_w and o not in cue_w for o in opposites(w))]
+    # Chinese numerals must be on screen in the cue's order, like digits: 五 for 六, 第一 for 第二
+    han, at = [c for c in str(seen) if c in HAN_NUMBER], 0
+    for c in (c for c in cue if c in HAN_NUMBER):
+        j = next((j for j in range(at, len(han)) if han[j] == c), None)
+        if j is None:
+            lost.append(c)
+        else:
+            at = j + 1
     return share, missing + ["#" + n for n in lost] + ["#" + w for w in missing if w in spelt] + ["#" + w for w in lost_not]
 
 
@@ -387,6 +395,7 @@ def opposites(w):
     return set()
 
 
+HAN_NUMBER = set("零〇一二三四五六七八九十百千万亿两")
 NEGATION = {"not", "never", "no", "none", "nothing", "nobody", "neither", "nor"}
 
 
