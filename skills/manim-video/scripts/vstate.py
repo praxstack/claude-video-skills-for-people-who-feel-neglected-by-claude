@@ -358,9 +358,10 @@ def gate_brief(pr):
                 # LIFO.", "`Stacks` push"), not after an abbreviation (vs., e.g., i.e., Dr., 9 a.m.)
                 flat = re.sub(r"\b(?:vs|e\.g|i\.e|etc|cf|Dr|Mr|Ms|Mrs|St|approx|no|a\.m|p\.m|et al|fig|eq)\.", "_",
                               " ".join(body.split()), flags=re.I)
-                # ("U.S.", "e.g." written any way; before a capital it may end the sentence too: "made in the U.S.
-                # Then it ships")
-                flat = re.sub(r"\b(?:[A-Za-z]\.){2,}(?=\s+[A-Z])", "_.", flat)
+                # ("U.S.", "e.g." written any way; before a word that starts sentences it may end one too: "made in
+                # the U.S. Then it ships"; "the U.S. Census Bureau" goes on)
+                flat = re.sub(r"\b(?:[A-Za-z]\.){2,}(?=\s+(?:The|It|Its|This|That|These|Those|Then|We|You|They|He|She|"
+                              r"There|Here|So|But|And|Now|In|On|At|If|When|Each|Every|Our|Your|Their|A|An)\b)", "_.", flat)
                 flat = re.sub(r"\b(?:[A-Za-z]\.){2,}", "_", flat)
                 # (and the short forms of units and titles: "3.5 pct. in a year"; an ellipsis before a small letter
                 # goes on: "Wait... the stack grows down")
@@ -476,8 +477,9 @@ def teaching_lines(g, lines, lang=None):
     blank = [str(ln.get("id")) for ln in lines if not norm(ln.get("show"))]
     # the motion itself, without its articles and path words: "the cursor walks through cells" is "cursor walks cells"
     # (a capital letter is a name: the "A" in "from A to B" is not the article)
-    shows = [" ".join(words(" ".join(w for w in re.findall(r"[^\W_]+", ln["show"])
-                                     if w.lower() not in SHOW_FILLER or (len(w) == 1 and w.isupper()))))
+    # (a lone capital is a name, "node A", but not as the first word: "A cursor walks cells" is "a cursor ...")
+    shows = [" ".join(words(" ".join(w for i, w in enumerate(re.findall(r"[^\W_]+", ln["show"]))
+                                     if w.lower() not in SHOW_FILLER or (len(w) == 1 and w.isupper() and i > 0))))
              if isinstance(ln.get("show"), str) else "" for ln in lines]
     g.ok(not blank, "every line says what moves (`show`)" + (f" (missing: {', '.join(blank[:6])})" if blank else ""),
          "give each line \"show\": one short phrase naming the visible event its animation performs, matching what is "
@@ -627,11 +629,14 @@ def gate_script(pr):
             # out too
             if re.search(r"(?<![\w.@])@[A-Za-z_]\w*", sp_):
                 chars.append("'@cache' (write 'the cache decorator', or 'at cache'; a handle '@sam' as 'at sam')")
-            # "10s" left run together (spoken.py says it as seconds only beside a time word): the voice may say "ten
-            # S" or "tens", and the speech check hears both as "ten s" (a decade, "the 80s", "in his 20s", is fine)
-            if re.search(r"(?<![\w.$£€¥-])(?<!\bthe )(?<!\bhis )(?<!\bher )(?<!\btheir )(?<!\bmy )(?<!\byour )(?<!\bour )"
-                         r"(?<!\bearly )(?<!\blate )(?<!\bmid )(?<!\bmid-)\d{1,3}s\b(?![\w'\u2019-])", sp_, re.I):
-                chars.append("'10s' (write '10 seconds', or 'tens' if it is a count of them)")
+            # "10s" left run together after a word that may time it ("It takes 5s."): the voice may say "five S" or
+            # "fives", and the speech check hears both as "five s". A count ("10s of hours", "1s and 0s", "two 6s",
+            # the 80s) is fine
+            from spoken import SECONDS_WEAK
+            for gm in re.finditer(r"\b([A-Za-z]+)\s+\d{1,3}s\b(?![\w'\u2019-])(?!\s+(?:of|and|or)\b)", sp_):
+                if gm.group(1).lower() in SECONDS_WEAK:
+                    chars.append("'10s' (write '10 seconds', or 'tens' if it is a count of them)")
+                    break
             if re.search(r"\d\s*/\s*\d", sp_):  # "1/3" left: a date beside it, or not a one-digit bottom
                 chars.append(" ('1/3' was left as written: it may be a date here; write 'one third' or 'one over three',"
                              " or the date in words: 'March the first')")

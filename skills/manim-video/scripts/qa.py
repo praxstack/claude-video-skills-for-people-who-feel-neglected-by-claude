@@ -434,13 +434,18 @@ def ocr_slip(w, h):
     return True
 
 
+TURN_WORDS = {"clockwise", "counterclockwise", "anticlockwise"}
+
+
 def one_more_or_less(w, h):
-    """Whether h is w with one letter added or dropped inside it (not its first or last letter), in a word of 5
-    letters or more: OCR's "smaull" for small, "suare" for square. A last letter more or less is another word
-    ("costs" for cost). (One inside can be another word too, "stale" for stable: only a dictionary tells.)"""
+    """Whether h is w with one letter added or dropped (not its first), in a word of 5 letters or more: OCR's
+    "smaull" for small, "suare" for square, "stac" for stack, "sorte" for sorted. A last s more or less is another
+    word ("costs" for cost). (One inside can be another word too, "stale" for stable: only a dictionary tells.)"""
     if len(w) < 5 or abs(len(w) - len(h)) != 1:
         return False
     long_, short = (w, h) if len(w) > len(h) else (h, w)
+    if long_[:-1] == short:
+        return long_[-1] != "s"
     return any(long_[:k] + long_[k + 1:] == short for k in range(1, len(long_) - 1))
 
 
@@ -571,7 +576,8 @@ def caption_seen(cue, seen, lang=None, extra=True):
     lost_not += [c for c in HAN_NEGATION if str(cue).count(c) > str(seen).count(c)]
     # a comparison turned round on screen ("x < 5" for "x > 5", minimum for maximum, false for true) is the opposite
     # caption: the cue's word is missing and its opposite, which the cue does not say, is there
-    lost_not += [w for w in missing if any(o in seen_w and o not in cue_w for o in opposites(w))]
+    # (a turn is left to the meaning check below: "counter clockwise" read for "counterclockwise" is the same turn)
+    lost_not += [w for w in missing if w not in TURN_WORDS and any(o in seen_w and o not in cue_w for o in opposites(w))]
     # a comparison on screen of another kind than the cue's: "i <= n" for "i < n" is an off-by-one loop. Only one that
     # is read counts: OCR drops "≤" and "≥" altogether in the kits' fonts, so a comparison not read is no news
     if not foreign:

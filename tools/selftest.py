@@ -1573,7 +1573,7 @@ def test_spoken(tmp):
                        ("The rate is .5e-3 now", "The rate is point five times ten to the minus 3 now"),
                        ("Welcome to part 2!", "Welcome to part 2!"), ("Plan B!", "Plan B!"), ("5! = 120", "5 factorial equals 120"),
                        ("We train 2 - 3 times a week.", "We train 2 - 3 times a week."), ("age = 18 - 25 here", "age equals 18 - 25 here"),
-                       ("a 2x - 3x speedup", "a 2x - 3x speedup"), ("it takes 5s - 10s", "it takes 5 seconds - 10 seconds"),
+                       ("a 2x - 3x speedup", "a 2x - 3x speedup"), ("it takes 5s - 10s", "it takes 5s - 10s"),
                        ("pass max-depth=3", "pass max - depth equals 3"), ("GPT-4+tools", "GPT - 4 plus tools"),
                        ("It has n-1 edges.", "It has n minus 1 edges."), ("f(n)-1", "f(n) minus 1"), ("then x -= 1", "then x minus equals 1"),
                        ("set lr = 0.01 - small enough", "set lr equals zero point zero one - small enough"),
@@ -2590,7 +2590,7 @@ def test_round32(tmp):
     for x, want in (("Wait 10s before trying again carefully", "10 seconds"), ("Wait 1.5s now.", "point five seconds"),
                     ("Set a 30s timeout.", "30 second timeout"), ("It was big in the 1990s.", "1990s"), ("in his 20s", "20s")):
         check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
-    check(any("'10s'" in m for m in gate([("He rolled 5s twice.",) * 2])), "a '5s' left run together is asked about")
+    check(any("'10s'" in m for m in gate([("It takes 5s.",) * 2])), "a '5s' left after a word that may time it is asked about")
     check(not any("'10s'" in m for m in gate([("It was big in the 80s.",) * 2])), "a decade is not asked about")
     c, o = "Rotate clockwise after checking every point carefully", "Rotate counterclockwise after checking every point carefully"
     check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]) and not q.cue_ok(*q.caption_seen(c, o), c),
@@ -2618,6 +2618,43 @@ def test_round32(tmp):
         check(any("nothing asks the viewer to click" in m for m in gate([(say, say)])), f"{say!r} asks the viewer to click")
     for say in ("Check links before you ship.", "Check tabs and spaces.", "Select menu items from the list."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)])), f"{say!r} only advises")
+    # round 34 cold review: counts are not seconds; verbs are not counted nouns; scales convert unless a label; a
+    # decimal said in words still scales; a ratio word beats a clock word; a number on the right of ** is a power
+    for x, want in (("It took 10s of hours to train.", "10s of hours"), ("A computer stores only 1s and 0s.", "1s and 0s"),
+                    ("Under 18s need consent.", "18s"), ("Over 50s get a discount.", "50s"), ("Wait 5s or 10s.", "5 seconds or 10 seconds"),
+                    ("Retry after 2s, 4s, 8s.", "2 seconds, 4 seconds, 8 seconds"), ("Expect a 5-10s delay.", "5 to 10 second delay"),
+                    ("Then 3-7 gives negative 4.", "3-7 gives"), ("So 2-5 equals minus 3.", "2-5 equals"),
+                    ("Chapters 3-5 cover trees.", "3 to 5"), ("Steps 2-4 split the array in half.", "2 to 4"),
+                    ("5G networks now serve 10M users.", "10 million users"), ("We raised 5M.", "5 million"),
+                    ("Llama 2 comes in 7B, 13B and 70B.", "7 billion, 13 billion and 70 billion"), ("2B and 2C", "2B and 2C"),
+                    ("a 2B pencil", "2B pencil"), ("Move the knight to 3B.", "3B"), ("Step 5k", "5k"),
+                    ("Compute variance ** 0.5 now.", "to the power zero point five"), ("Velocity ** 2 sets the energy.", "Velocity squared"),
+                    ("Change the aspect ratio from 16:10 to 16:9.", "from 16 to 10"), ("The ratio is around 16:10.", "16 to 10"),
+                    ("Meet at 9:30 now.", "9:30"), ("Logs are kept until 1/5.", "1/5"), ("Wait until 1/3 remains.", "1 over 3")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    secs = ["Topic", "Audience", "Picture first", "Format", "Persistent subject", "Style", "Facts", "Output"]
+    for idea, ok_ in (("The U.S. Census Bureau counts people every ten years. It shapes the map.", True),
+                      ("It is made in the U.S. Then it ships. It sells.", False)):
+        pathlib.Path(pr.p("brief.md")).write_text("".join(f"## {x}\n{x} with enough words to count as written.\n\n" for x in secs)
+                                                  + f"## One idea\n{idea}\n")
+        bad = [m for st_, m, _ in v.gate_brief(pr).items if st_ == "FAIL" and "One idea" in m]
+        check(not bad if ok_ else bool(bad), f"One idea {idea!r} {'passes' if ok_ else 'is three sentences'}", bad)
+    for say in ("Flip the 1s and 0s.", "Roll two 6s in a row.", "In the 80s and 90s it grew.", "Boeing 747s fly far."):
+        check(not any("'10s'" in m for m in gate([(say, say)])), f"{say!r} is not asked about '10s'")
+    for e, h in (("It costs 2.5k per month.", "It costs 2,500 per month."), ("We have 1.5M users.", "We have 1,500,000 users."),
+                 ("Rotate it anticlockwise now please.", "Rotate it counterclockwise now please."),
+                 ("A computer stores only 1s and 0s.", "A computer stores only ones and zeros."),
+                 ("It took 10s of hours.", "It took tens of hours."), ("We raised 5M.", "We raised $5 million.")):
+        check(not sc.compare(sp.spoken(e), h)[1], f"{h!r} heard for {e!r} is the same", sc.compare(sp.spoken(e), h))
+    for e, h in (("It costs 2.5k per month.", "It costs 2,600 per month."), ("It takes 21 hours.", "It takes 20 an hours."),
+                 ("He rolled 5s twice.", "He rolled sixes twice."), ("It costs $5.", "It costs $6.")):
+        check(bool(sc.compare(sp.spoken(e), h)[1]), f"{h!r} heard for {e!r} is an error")
+    c = "Rotate the tree counterclockwise to fix it"
+    check(q.cue_ok(*q.caption_seen(c, "Rotate the tree counter clockwise to fix it"), c), "'counter clockwise' on screen is the same turn")
+    check(q.one_more_or_less("stack", "stac") and q.one_more_or_less("sorted", "sorte") and not q.one_more_or_less("costs", "cost"),
+          "a dropped last letter is an OCR slip, a dropped plural s is not")
+    check(not shows_fail(["A cursor walks cells", "cursor walks cells", "counter ticks to 6", "pair boxes rise", "boxes merge",
+                          "the answer glows"]) == [], "'A cursor walks cells' then 'cursor walks cells' is one motion twice")
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")

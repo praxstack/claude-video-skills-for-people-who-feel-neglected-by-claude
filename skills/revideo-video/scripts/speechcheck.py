@@ -26,7 +26,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402
-from spoken import AND_DOWN, AND_UP, ARTICLE, CURRENCY, DECIMAL_WORD, NOT_IN_TEXT, SCALE_VALUE, UNIT_OF, english, opposite_words, spoken, tokens  # noqa: E402
+from spoken import AND_DOWN, AND_UP, ARTICLE, CURRENCY, DECIMAL_WORD, DIRECTION, NOT_IN_TEXT, SCALE_VALUE, UNIT_OF, english, opposite_words, spoken, tokens  # noqa: E402
 
 # number words in es/fr/it/pt that are also everyday words: dropping one is not a lost number
 SOFT_WORDS = {"un", "une", "una", "uno", "um", "uma", "sei", "neuf"}
@@ -78,6 +78,9 @@ def sha_file(path):
 
 
 # words whisper spells another way for the same sound (one key per sound)
+PLURAL_NUMBER = {"zeros": 0, "zeroes": 0, "ones": 1, "twos": 2, "threes": 3, "fours": 4, "fives": 5, "sixes": 6,
+                 "sevens": 7, "eights": 8, "nines": 9, "tens": 10, "twenties": 20, "thirties": 30, "forties": 40,
+                 "fifties": 50, "sixties": 60, "seventies": 70, "eighties": 80, "nineties": 90, "hundreds": 100}
 SAME_SOUND = {"main": "main", "maine": "main", "mane": "main"}
 
 
@@ -129,8 +132,12 @@ def digits_as_said(expected, heard):
         k = max(j, k + 1)
     # and a count in digits with its scale said as a word ("2.5 thousand", from "2.5k"): whisper may write 2,500
     from decimal import Decimal
-    for m in re.finditer(r"(?<![\w.,])(\d+(?:\.\d+)?)\s+(hundred|thousand|million|billion|trillion)\b", expected.lower()):
-        v = Decimal(m.group(1)) * SCALE_VALUE[m.group(2)]
+    # (spoken.py writes "2.5k" as "2 point five thousand": a digit, then the decimal in words)
+    dig = "|".join(f"{d}" for d in ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"))
+    for m in re.finditer(rf"(?<![\w.,])(\d+)(?:\.(\d+)|\s+point((?:\s+(?:{dig}))+))?\s+(hundred|thousand|million|billion|trillion)\b",
+                         expected.lower()):
+        frac = m.group(2) or "".join(str(UNIT_VALUE[w]) for w in (m.group(3) or "").split())
+        v = Decimal(m.group(1) + ("." + frac if frac else "")) * SCALE_VALUE[m.group(4)]
         if v == int(v):
             runs.append(({int(v)}, m.group()))
     used = set()
@@ -165,6 +172,17 @@ def compare(expected, heard, lang=None):
                 return f"{m.group(2)} to {m.group(3)} {word}s"
             return m.group()
         heard = re.sub(r"([$£€])(\d[\d,.]*\d|\d)\s+to\s+\1?(\d[\d,.]*\d|\d)(?![\d,.]?\d)", one_sign, heard)
+        # a sign whisper adds from context ("We raised 5 million" written "$5 million"): the voice says only the
+        # line, so a sign whose word the line never says was not heard
+        for sign, (word, _) in CURRENCY.items():
+            if sign in heard and not re.search(rf"\b{word}s?\b|{re.escape(sign)}", expected, re.I):
+                heard = re.sub(re.escape(sign) + r"(?=\d)", "", heard)
+        # a count of a digit said as its plural ("1s and 0s" heard "ones and zeros", "10s of hours" as "tens of")
+        glued = {int(g) for g in re.findall(r"(?<![\w.])(\d{1,3})s\b", expected)}
+        if glued:
+            heard = re.sub(r"\b(" + "|".join(PLURAL_NUMBER) + r")\b",
+                           lambda m: f"{PLURAL_NUMBER[m.group(1).lower()]}s" if PLURAL_NUMBER[m.group(1).lower()] in glued
+                           else m.group(), heard, flags=re.I)
     # a file name said with its dot ("main dot o", "stdio dot h"): whisper writes main.o, or base.en main.0, whose
     # zero then runs into the next number
     said = " " + " ".join(re.findall(r"[^\W_]+", expected.lower())) + " "
@@ -204,8 +222,13 @@ def compare(expected, heard, lang=None):
         if want.replace(" ", "") == got.replace(" ", "") or (want in SAME_SOUND and SAME_SOUND[want] == SAME_SOUND.get(got)):
             continue
         # "1 hour" heard "an hour", "a hundred" heard "one hundred": one said as the article before a unit or a scale
+        # one direction said in two words: "anticlockwise" heard "counterclockwise", "forwards" as "forward"
+        if english(lang) and want in DIRECTION and got in DIRECTION and DIRECTION[want] == DIRECTION[got]:
+            continue
+        # (the "one" alone, not the end of a number: "21 hours" heard "20 an hours" is an error)
         if {want, got} in ({"one", "an"}, {"one", "a"}) and i2 < len(a) and j2 < len(b) and a[i2] == b[j2] \
-                and (a[i2] in UNIT_OF or a[i2] in SCALE_VALUE):
+                and (a[i2] in UNIT_OF or a[i2] in SCALE_VALUE) \
+                and not (i1 and ta[i1 - 1][1] is True) and not (j1 and tb[j1 - 1][1] is True):
             continue
         # and one unit said two ways: "6 ft" heard "6 feet", "5 kg" as "5 kilos", "3 hours" as "3 hour" ("5 seconds"
         # heard as "5 minutes" is still an error)
