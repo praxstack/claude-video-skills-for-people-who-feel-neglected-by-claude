@@ -33,7 +33,7 @@ approved pilot is the course's reference; later films match it. [L05, L56]
 | C8. Picture or analogy first, the term after; a problem before a term. [L06] | gate `brief` (Picture first section); P1 |
 | C9. One persistent subject on screen; new structure grows out of it, and it stays visible when the scale changes. [L33] | gate `brief` (section); P2 |
 | C10. The cost of the slow way is visible, and the payoff is a comparison readable at a glance (4 vs 6). | P1, P2 |
-| C11. Short spoken sentences, 6 to 16 words, one caption each. [L09] | P1 (no gate yet) |
+| C11. Short spoken sentences, about 6 to 16 words (the owner-approved kai-paper starter goes to 19); a label such as "Question." counts with the sentence it opens, but a bare "Just one." fails. The `lc787` and `mini` examples predate this rule: take sentence length from the `kai-paper` example. One caption each. [L09] | P1 (no gate yet) |
 | C12. No interactive-page wording: slider, click, try it, drag. [L07] | gate `script` |
 | C13. Explain formulas; never recite them. [L11] | gate `script` (plain-words `say`); P1 |
 | C35. Every fact comes from a real run, and every number on screen is computed by a script; the picture draws what the script counts. [L10] | gate `brief` (Facts); P1, P2 |

@@ -33,7 +33,7 @@ code, measure, cite (C35). Pass `vstate.py gate brief`.
 
 Write `script.json`: per line `say` (plain spoken words), `cap` (its written form), `show` (the visible event).
 Pass the script gate, then check what it cannot (L09, L36, L37, L10):
-- every spoken sentence is 6 to 16 words (C11);
+- every spoken sentence is about 6 to 16 words (C11; take lengths from the `kai-paper` example, not `lc787` or `mini`, which predate the rule);
 - no motion appears twice in a chapter, not just not twice in a row (C21);
 - every number on screen is computed by a small script, and the picture draws what the script counts (C35);
 - a question gets `think: 2`, its answer the next line; no formula is recited (C13).
@@ -52,20 +52,20 @@ check runs before anyone hears the film, never after.
 
 ## 5. Scenes and stills
 
-Build the scenes against `timing.json`. Render stills: one per line, each chapter's first frame, and a strip at
+Build the scenes against `timing.json`. Render stills: one per line, one at each chapter's first voice start (the first line's `voiceAt` in `timing.json`; the standard still sets miss it, so take it yourself), and a strip at
 1 frame per second across the whole film (repeated or looping motion shows up there). Run `legibility.py`, pass the visuals
 gate, and open every still yourself (C29). Look for C22 to C28: cropped furniture, lines through labels, empty half
 frames, punchline size, colour roles, digits.
 
-## 6. Reviewer pass 2 (before any render)
+## 6. Reviewer pass 2 (before the full render)
 
 A fresh reviewer reads the stills sheet, the strip, the transcript and the gate reports (`reviewer-checklist.md`,
-pass 2). **Do not start a render while pass 2 runs**: a parallel render was thrown away when pass 2 found blockers
+pass 2). **Do not start the full render while pass 2 runs** (a draft render to make stills, as Manim, Motion Canvas and Revideo do, is fine): a parallel render was thrown away when pass 2 found blockers
 (L53). Fix, re-render the stills, pass the visuals gate again.
 
 ## 7. Pilot (the owner listens)
 
-Make the pilot as its own small project from the film's first lines (copy the brief, take the opening lines of
+Make the pilot as its own small project from the film's first lines (`vstate.py init ... --format general`, since an opening-only script cannot pass the `dsa-5part` chapter checks; copy the brief, take the opening lines of
 `script.json` with the same `meta`, voice, scenes and mix), so its timing and QA cover exactly the pilot; QA on a
 cut of the full film fails duration, voice-sync and captions for the missing part. Send it to the owner with one
 question: keep or change?

@@ -81,8 +81,8 @@ caught before the full render, 22 of them before a single frame was drawn.
 |---|---|---|---|---|
 | L36 | One motion looped all film: a red bracket re-drew itself every ~3 s, because the export re-drew every mark at each caption chunk. | owner | Each line's `show` names its own visible event. | gate `script` (show on every line, never twice in a row, none on over a third of the film); `qa` static warns |
 | L37 | The same motion came back later in the same chapter (not adjacent, so the gate passed it). | reviewer | No motion twice in a chapter. | review C21; **gate: none yet** |
-| L38 | Animation times were guessed and drifted from the voice. | owner | Voice first; the picture reads `timing.json`. | gate `visuals` (timing hash); `qa` voice-sync |
-| L39 | The kit timed cues on the written words; once speech was spelled out ("8 + 9" said "eight plus nine"), cues landed late or never. | making session | The kit's `sayAt()` searches the spoken text. | gate `qa` (voice-sync) |
+| L38 | Animation times were guessed and drifted from the voice. | owner | Voice first; the picture reads `timing.json`. | gate `visuals` (timing hash) |
+| L39 | The kit timed cues on the written words; once speech was spelled out ("8 + 9" said "eight plus nine"), cues landed late or never. | making session | The kit's `sayAt()` searches the spoken text. | kit; P2 (still per line); **gate: none yet** (`qa` voice-sync checks the narration, not the picture) |
 | L40 | Undrawn lines showed arrowheads; z-order jumped; single-frame flickers. | review | Undrawn things are invisible; tweens never fight. | gate `qa` (flicker) |
 
 ## G. Voice and sound
