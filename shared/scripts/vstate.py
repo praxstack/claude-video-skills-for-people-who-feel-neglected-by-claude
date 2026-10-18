@@ -678,12 +678,16 @@ def gate_voice(pr):
     g.ok(not short, "no empty voice clips" + (f" ({short[:5]})" if short else ""))
     g.ok(os.path.exists(pr.p("voice", "narration.wav")), "voice/narration.wav exists")
     try:
-        made = json.load(open(pr.p("voice", "narration.json"), encoding="utf-8"))["clips"]
-    except (OSError, ValueError, KeyError, TypeError):
-        made = None
+        nj = json.load(open(pr.p("voice", "narration.json"), encoding="utf-8"))
+        made, made_nar = nj["clips"], nj.get("narration")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        made = made_nar = None
     old = [ln["id"] for ln in lines if made is None or not os.path.exists(pr.p("voice", "lines", f"{ln['id']}.wav"))
            or made.get(ln["id"]) != sha(pr.p("voice", "lines", f"{ln['id']}.wav"))]
     g.ok(not old, "voice/narration.wav was made from the current clips" + (f" (not: {', '.join(old[:5])})" if old else ""),
+         "run voice.py again (with --only-timing it reuses the clips and only rebuilds the narration)")
+    nar_now = os.path.exists(pr.p("voice", "narration.wav")) and sha(pr.p("voice", "narration.wav"))
+    g.ok(made_nar is not None and made_nar == nar_now, "voice/narration.wav is the one voice.py made from them",
          "run voice.py again (with --only-timing it reuses the clips and only rebuilds the narration)")
     g.ok(float(t.get("total", 0)) > 5, f"total length {float(t.get('total', 0)):.1f} s")
     speech_heard(pr, g)

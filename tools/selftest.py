@@ -1687,8 +1687,8 @@ def voiced_project(tmp, name, says):
         json.dump({"engine": "kokoro", "voice": "af_heart", "speed": 1.0, "lang": None, "say": ln["say"]},
                   open(pr.p("voice", "lines", f"{ln['id']}.wav.key"), "w"))
     write_wav(pr.p("voice", "narration.wav"), [0.0] * 16000)
-    json.dump({"clips": {ln["id"]: v.sha(pr.p("voice", "lines", f"{ln['id']}.wav")) for ln in lines}},
-              open(pr.p("voice", "narration.json"), "w"))
+    json.dump({"clips": {ln["id"]: v.sha(pr.p("voice", "lines", f"{ln['id']}.wav")) for ln in lines},
+               "narration": v.sha(pr.p("voice", "narration.wav"))}, open(pr.p("voice", "narration.json"), "w"))
     json.dump({"script_hash": v.sha(pr.p("script.json")), "engine": "kokoro", "total": 9.0,
                "lines": [{"id": ln["id"], "voiceDur": 1.0} for ln in lines]}, open(pr.p("timing.json"), "w"))
     return v, pr
@@ -1733,6 +1733,10 @@ def test_speechcheck(tmp):
     nj = json.load(open(pr.p("voice", "narration.json")))
     nj["clips"]["l1"] = v.sha(pr.p("voice", "lines", "l1.wav"))
     json.dump(nj, open(pr.p("voice", "narration.json"), "w"))
+    write_wav(pr.p("voice", "narration.wav"), [0.3] * 16000)  # replaced by hand: the clips still match
+    check(failed(v.gate_voice(pr), "narration.wav is the one voice.py made"),
+          "a narration.wav replaced after voice.py made it fails the voice gate")
+    write_wav(pr.p("voice", "narration.wav"), [0.0] * 16000)
     speech_report(pr, ok=False)
     check(failed(v.gate_voice(pr), "every line says what the script says"), "a line the voice misread fails the voice gate")
     speech_report(pr)
@@ -1893,6 +1897,12 @@ def test_teaching_gates(tmp):
                 if "garble" in m])
     check(all(f"l{i}:" in msg9 for i in (0, 2, 3, 4)) and "l1:" not in msg9 and "l5:" not in msg9,
           "'count! = 120', 'A @= B', '1..=5' and 'fn?.()' fail the gate; '(n+1)! = 120' and '5! = 120' are read", msg9)
+    msg10 = str([m for st, m, _ in script([line(0, "Compare a <=> b after loading both values."),
+                                           line(1, "Run echo hi > output.txt after it finishes."),
+                                           line(2, "Then cmd 2>&1 shows every error."), line(3, "Append it with >> run.log here."),
+                                           line(4, "Keep y > 0.5 after each step.")]).items if "garble" in m])
+    check(all(f"l{i}:" in msg10 for i in range(4)) and "l4:" not in msg10,
+          "'a <=> b' and a shell redirect ('> output.txt', '2>&1', '>> run.log') fail the gate; 'y > 0.5' is read", msg10)
     check(all(f"l{i}:" in msg7 for i in range(5)) and "l5:" not in msg7,
           "'hi-- until', 'equals size-1', '<= rows-1', 'return!!ok' and 'Q@K.T' fail the gate; a stammer 'I--' passes", msg7)
     msg5 = str([m for st, m, _ in g.items if "garble" in m])
@@ -2055,6 +2065,9 @@ def test_captions_on_screen(tmp):
               ("Only one path survives the pruning step", "Only 0ne path survives the pruning step"),
               ("The 0th element is the root", "The 0th element is the root"), ("It takes 0ms per call", "It takes 0ms per call"),
               ("Mask it with 0xff now", "Mask it with 0xff now"), ("二分查找很快", "ニ分查找很快")]
+    slips += [("Hay tres nodos activos ahora", "Hay tres nodos activos ahora"), ("A rota não é válida agora", "A rota não é válida agora"),
+              ("La route n’est pas valide après le contrôle", "La route n’est pas valide après le contrôle"),
+              ("这条路不是有效的", "这条路不是有效的"), ("It is due tomorrow at noon", "It is due tomorrow at noon")]
     bad = [c for c, s in slips if not ok_(c, s)]
     wrong = [("Round 1 ends", "Round 1O ends"), ("It costs 70 now", "It costs 70O now"), ("Take 2 steps", "Take l2 steps"),
              ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps"),
@@ -2077,7 +2090,10 @@ def test_captions_on_screen(tmp):
              ("The route has one stop after crossing every node", "The route has stop after crossing every node"),
              ("Open the fourth layer of the network", "Open the fourteenth layer of the network"),
              ("共有五个节点需要检查", "共有六个节点需要检查"), ("第一个节点需要检查", "第二个节点需要检查"),
-             ("这个节点已经访问过了", "这个节点还没有访问过"), ("共有十个节点需要检查", "共有十五个节点需要检查")]
+             ("这个节点已经访问过了", "这个节点还没有访问过"), ("共有十个节点需要检查", "共有十五个节点需要检查"),
+             ("Hay cinco nodos activos ahora", "Hay seis nodos activos ahora"), ("Ci sono tre nodi attivi ora", "Ci sono sei nodi attivi ora"),
+             ("La route n’est pas valide après le contrôle", "La route est valide après le contrôle"),
+             ("A rota não é válida agora", "A rota é válida agora"), ("这条路不是有效的", "这条路是有效的")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))

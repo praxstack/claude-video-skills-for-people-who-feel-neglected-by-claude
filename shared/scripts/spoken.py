@@ -200,6 +200,12 @@ def spoken(text, lang=None):
         return t
     for a, b in SLASH_WORDS:
         t = re.sub(a, b, t)
+    # "a <=> b" (C++20, PHP) and a shell redirect ("echo hi > out.txt", "2>&1", ">> run.log", "< in.csv") compare
+    # nothing: kept whole for the script gate, which asks for words
+    t = t.replace("<=>", "\x04")
+    t = re.sub(r"(?<![<>=-])(?:>>?|<)(?=\s*(?:&\d|/dev/|[\w./~-]*\.(?:txt|log|csv|tsv|json|jsonl|out|err|md|py|sh|html|xml"
+               r"|ya?ml|toml|ini|cfg|conf|dat|tmp|bin|gz|tgz|zip|wav|mp3|mp4|png|jpe?g|svg|pdf)\b))",
+               lambda m: m.group().replace(">", "\x05").replace("<", "\x06"), t)
     t = re.sub(r"(?<![\w.])(\d+(?:\.\d+)?|\.\d+)[eE]([-+−]?)(\d+)\b",              # 1e-3, 2.5E+6, .5e-3
                lambda m: f"{m.group(1)} times ten to the {'minus ' if m.group(2) in '-−' and m.group(2) else ''}"
                f"{m.group(3)}", t)
@@ -313,7 +319,8 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<=\w)\s*%", " percent", t)
     t = re.sub(r"(?<=\d)\s*°\s*([CFK])\b", r" degrees \1", t)                    # 10°C
     t = re.sub(r"(?<=\d)\s*°", " degrees", t)
-    t = re.sub(r"\s+", " ", t.replace("\x02", "<<=").replace("\x03", ">>=")).strip()
+    t = t.translate({2: "<<=", 3: ">>=", 4: "<=>", 5: ">", 6: "<"})
+    t = re.sub(r"\s+", " ", t).strip()
     return re.sub(r"\s+([.,;:!?])", r"\1", t)
 
 

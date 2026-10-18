@@ -66,7 +66,7 @@ s". Two steps now stand between `say` and the viewer:
   not read (`$1.234`), a bare `&` (`a&b`: write "a and b" or "a bitwise and b"), a C++ stream (`cout << x`: write "print x"), a slice `a[1:3]`, `mask^flag` or `idx^1` (XOR?), `a>>>b`, a ternary
   (`c ? a : b`, `a>b?a:b`) or `a ?? b`, `x<-1` (less than minus 1, or R's arrow?), a lone `count--`, `hi-- until`, a `--flag`,
   `A @ B` or `Q@K.T`, a `!!` stuck to a word (`return!!ok`), `-(x)`, Python's `n := len(a)` and `x ??= y`,
-  `A @= B`, Rust's `1..=5`, `fn?.()`, and a factorial on a name (`count! = 120`); `(n-1)!` reads "(n minus 1) factorial". `x %= 2` reads "x modulo equals 2".
+  `A @= B`, Rust's `1..=5`, `fn?.()`, a factorial on a name (`count! = 120`), C++'s `a <=> b`, and a shell redirect (`echo hi > out.txt`, `2>&1`, `>> run.log`); `(n-1)!` reads "(n minus 1) factorial". `x %= 2` reads "x modulo equals 2".
   `!!value` reads "not not value", `i++`, `i--;`, `i--.`, `i-- > 0` and `--i > 0` read "plus plus" and "minus minus", `x <<= 1` "x shift left equals
   1" (`m >>= f` fails); a name onto a number inside `[...]` (`dp[amount-1]`) reads "minus", and so does an index or
   size name in a call or after `=` (`f(len-1)`, `j = idx-1`); any other name there (`solve(rows-1)`, `= utf-8`),
@@ -78,7 +78,7 @@ s". Two steps now stand between `say` and the viewer:
   words do (in Japanese and Chinese, every character counts as a word); a slip on an ordinary word that sounds like a number ("to", "for", "one of these") is only a word error.
   It writes `voice/speech-check.json`, and the voice gate needs that report to cover the current clips and words:
   re-run it after any re-voice (`--only id1,id2` re-hears just those). The gate also checks that
-  `voice/narration.wav` was built from those same clips (`voice/narration.json`): a clip replaced by hand needs
+  `voice/narration.wav` was built from those same clips and is the file voice.py wrote (`voice/narration.json`): a clip or narration replaced by hand needs
   `voice.py --only-timing` to rebuild the narration. The gate judges each line again from the
   report's evidence and the current `speech_ok`, at 0.25, whatever `--max-wer` a run used. A film in another
   language is heard with the multilingual `small` model in that language.

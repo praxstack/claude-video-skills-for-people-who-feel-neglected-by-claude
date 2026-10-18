@@ -315,8 +315,8 @@ def caption_seen(cue, seen):
     # a number the cue spells out ("eight hundred") must be read as that number: "eighteen hundred" is not it, though
     # an OCR slip ("seyen") still is. "one" counts as a number only next to another number ("one hundred", "one 1"),
     # not in "each one"
-    num = lambda t: t in UNIT_VALUE or t in SCALE_VALUE  # noqa: E731
-    toks = re.findall(r"[a-z]+|\d+", cue.lower())
+    num = lambda t: t in UNIT_VALUE or t in SCALE_VALUE or t in FOREIGN_NUMBER  # noqa: E731
+    toks = re.findall(r"[^\W\d_]+|\d+", cue.lower())
     # "one" is a count ("one stop"), not a thing ("each one", "one of these")
     spelt = {t for k, t in enumerate(toks) if num(t) and (t != "one" or not (
         toks[k - 1:k] and toks[k - 1] in ONE_NOT_AFTER or toks[k + 1:k + 2] and toks[k + 1] in ONE_NOT_BEFORE))}
@@ -371,7 +371,9 @@ def caption_seen(cue, seen):
             if k >= 0 and all(not x or x in cue_w for x in (t[:k], t[k + len(w):])):
                 return True
         return False
-    lost_not = [w for w in missing if w in NEGATION and not glued(w)]
+    lost_not = [w for w in missing if (w in NEGATION or w in FOREIGN_NEGATION) and not glued(w)]
+    # a Chinese or Japanese negation sits inside a run of characters: the cue's 不 must be on screen as often
+    lost_not += [c for c in HAN_NEGATION if str(cue).count(c) > str(seen).count(c)]
     # a comparison turned round on screen ("x < 5" for "x > 5", minimum for maximum, false for true) is the opposite
     # caption: the cue's word is missing and its opposite, which the cue does not say, is there
     lost_not += [w for w in missing if any(o in seen_w and o not in cue_w for o in opposites(w))]
@@ -401,6 +403,15 @@ def opposites(w):
 HAN_NUMBER = set("零〇一二三四五六七八九十百千万亿两")
 HAN_LOOKALIKE = str.maketrans({"ニ": "二", "ー": "一", "—": "一", "ハ": "八", "○": "〇"})
 NEGATION = {"not", "never", "no", "none", "nothing", "nobody", "neither", "nor"}
+# the same for Kokoro's other Latin-letter languages (es, fr, it, pt). "un", "uno", "una", "um", "uma" are also "a",
+# and "due" and "cent" English words, so they are left out
+FOREIGN_NUMBER = {"cero", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "cien", "mil",
+                  "zéro", "deux", "trois", "quatre", "cinq", "sept", "huit", "neuf", "dix", "mille",
+                  "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "cento",
+                  "dois", "duas", "três", "sete", "oito", "dez", "cem"}
+FOREIGN_NEGATION = {"pas", "jamais", "rien", "aucun", "aucune", "non", "nunca", "nada", "nadie", "ninguno", "ninguna",
+                    "ningún", "tampoco", "niente", "nessuno", "nessuna", "mai", "não", "nenhum", "nenhuma", "nem"}
+HAN_NEGATION = "不没沒无無未非别別"
 
 
 def _number_talk():
