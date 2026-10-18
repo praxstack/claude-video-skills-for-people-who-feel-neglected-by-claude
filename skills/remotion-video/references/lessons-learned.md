@@ -12,7 +12,7 @@ making session itself. *Stops it now* names the guard, strongest first:
 
 Rows marked **gate: none yet** are the open gaps; turning them into checks is tracked in the repo's backlog issues.
 The pattern behind all of them: the first time a rule appears it costs a batch of films; after that, the only
-question is whether a gate checks it at the right stage. 42 of the 43 film redos logged so far could have been
+question is whether a gate checks it at the right stage. 42 of the 43 redos logged so far could have been
 caught before the full render, 22 of them before a single frame was drawn.
 
 ## A. What a film is
@@ -22,7 +22,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 | L01 | Asked for an explainer video, the person got interactive click-through pages, three times. | owner | A "video" is a rendered MP4 with voice and music baked in; pages are extras, offered after. | gate `render`/`mix` (H.264 + AAC file); C1 |
 | L02 | The film skipped the problem statement and jumped to the algorithm; the person never understood the question. | owner | Decode every input, term, output and example before any approach. | gate `script` (dsa-5part: problem chapter of 4+ lines) |
 | L03 | The first narrated coding film only decoded the problem; the five-part format came after. | owner | `dsa-five-part-format.md`: decode, brute force, intuition by questions, every approach with complexity, C++ with a dry run. | gate `script` (questions with think pauses, O(...) in captions, dry run) and `brief` (Facts hold real outputs) |
-| L04 | Films looked like slides, far below the Claude-made animations people share. The house look was found by rejection over 12 days (8 tools, 30 themes). | owner | `quality-bar.md`; the house look `kai-paper`, picked from a 31 s pilot the owner called perfect. | router default (kai-paper); review C5, C6, C28 |
+| L04 | Films looked like slides, far below the Claude-made animations people share. The house look was found by rejection over 12 days (8 tools, 30 themes). | owner | `quality-bar.md`; the house look `kai-paper`, picked from a 31 s pilot the owner approved as the house style. | router default (kai-paper); review C5, C6, C28 |
 | L05 | Taste only the owner can judge (what a video is, the format, the look, the sound) was discovered each time by rejecting a finished film. | audit | One style, voice and sound pilot per course, approved before any batch. | runbook step 0 |
 
 ## B. Teaching and script
@@ -33,7 +33,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 | L07 | Narration copied from an interactive lesson page reached a film: "Try it with the slider", "check by setting b". | owner | Say what the film does ("watch the curve as k grows"). | gate `script` (no click, drag, scroll or slider wording) |
 | L08 | Lesson-page text was voiced as written: paragraph captions, raw formulas, page instructions. One cause behind L07, L11, L12, L18, L19 and L36. | making session, from transcripts | `script.json` holds `say`, `cap` and `show` per line, written for speech. | gate `script` (every line has cap, say and show) |
 | L09 | A sentence of two words ("Just one.") and others outside 6 to 16 words. | reviewer | Rewrite to 6 to 16 spoken words. | review C11; **gate: none yet** |
-| L10 | A number on screen was wrong (the C film's code size: 213 bytes where `size` had added other sections; the real figure was 91). | making session | Every fact comes from a real run; every number on screen is computed by a small script and the picture draws what the script counts. | gate `brief` (Facts, verified outputs for coding films); review C35; runbook step 2 |
+| L10 | A number nearly reached the screen wrong (the C film's code size: 213 bytes, where `size` had added other sections; the real figure was 91). | making session | Every fact comes from a real run; every number on screen is computed by a small script and the picture draws what the script counts. | gate `brief` (Facts, verified outputs for coding films); review C35; runbook step 2 |
 | L11 | Formulas were read aloud ("Y equals 1 slash 1 plus E minus S", a whole Pythagoras formula). | owner | Explain a formula; don't recite it. | gate `script` (plain-words `say` refuses the symbols); review C13 |
 
 ## C. Speech and numbers
@@ -60,10 +60,10 @@ caught before the full render, 22 of them before a single frame was drawn.
 
 | # | What went wrong | Caught by | Fix | Stops it now |
 |---|---|---|---|---|
-| L22 | Text under 26 px and under 4.5:1 contrast everywhere (89 to 209 failing texts per kit); the rule sat in `quality-bar.md` with no check. | reviewer (audit) | `legibility.py` with no tolerance. | gate `visuals` (legibility on stills) and `qa` (moving-text) |
+| L22 | Text under 26 px and under 4.5:1 contrast everywhere (64 to 108 failing texts per kit or film); the rule sat in `quality-bar.md` with no check. | reviewer (audit) | `legibility.py` with no tolerance. | gate `visuals` (legibility on stills) and `qa` (moving-text) |
 | L23 | Faint labels in the C film were found at the full render; two re-renders. | gate, but late | Run legibility on stills before the render. | gate `visuals` must pass before gate `render` |
-| L24 | Chapter cards stayed ~0.8 s over the content while it drew. | reviewer (frames) | Cards clear before the voice starts. | gate `qa` (chapter-entry); review C33 |
-| L25 | The subject was not on screen when the voice started talking about it. | reviewer | A chapter lead; the subject is placed before its line. | gate `qa` (chapter-entry) |
+| L24 | Chapter cards stayed ~0.8 s over the content while it drew. | reviewer (frames) | Cards clear before the voice starts. | review C33; `qa` chapter-entry warns (not blocking) |
+| L25 | The subject was not on screen when the voice started talking about it. | reviewer | A chapter lead; the subject is placed before its line. | review C33; `qa` chapter-entry warns (not blocking) |
 | L26 | A camera lean-in cropped the title at 11 s. | design team | Fixed furniture (the title) rides outside the camera. | review C22; **gate: none yet** (layout lint) |
 | L27 | Tree connector lines cut through the labels "items 3-4" and "items 7-8". | design team | Labels sit inside or beside what they name. | review C23; **gate: none yet** (layout lint) |
 | L28 | The hand font's 7 had a crossbar and its 9 read as q. | design team | Every digit in JetBrains Mono Bold. | the kai-paper kit draws digits that way by construction |
@@ -79,7 +79,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 
 | # | What went wrong | Caught by | Fix | Stops it now |
 |---|---|---|---|---|
-| L36 | One motion looped all film: a red bracket re-drew itself every ~3 s, because the export re-drew every mark at each caption chunk. | owner | Each line's `show` names its own visible event. | gate `script` (show on every line, never twice in a row, none on over a third of the film) and `qa` (static) |
+| L36 | One motion looped all film: a red bracket re-drew itself every ~3 s, because the export re-drew every mark at each caption chunk. | owner | Each line's `show` names its own visible event. | gate `script` (show on every line, never twice in a row, none on over a third of the film); `qa` static warns |
 | L37 | The same motion came back later in the same chapter (not adjacent, so the gate passed it). | reviewer | No motion twice in a chapter. | review C21; **gate: none yet** |
 | L38 | Animation times were guessed and drifted from the voice. | owner | Voice first; the picture reads `timing.json`. | gate `visuals` (timing hash); `qa` voice-sync |
 | L39 | The kit timed cues on the written words; once speech was spelled out ("8 + 9" said "eight plus nine"), cues landed late or never. | making session | The kit's `sayAt()` searches the spoken text. | gate `qa` (voice-sync) |
@@ -93,8 +93,8 @@ caught before the full render, 22 of them before a single frame was drawn.
 | L42 | The browser's robotic speechSynthesis voiced the first version. | owner | Natural neural voices only (Kokoro, edge-tts, Piper). | gate `voice` (natural engine) |
 | L43 | Pen and chalk sounds were placed by estimate over the first 45% of each scene: "annoying and always out of sync". 19 films were remade voice-only. | owner (ear) | Effects only on real event times, recorded, and off until a sample is approved. | `music.py` puts each effect's hit on its event; runbook step 7 (pilot) |
 | L44 | Effects were synthesized beeps. | reviewer | Seven CC0 recordings, SHA-pinned (`tools/build_sfx.py`). | gate `script` (cues are ones `music.py` makes) |
-| L45 | The chapter whoosh covered the first 150 ms of a word ("Brute force" heard as "Route force"). | reviewer (speech-to-text) | The whoosh peaks on the cut and moves earlier if it would hit the first word. | `music.py`; gate `voice` backstop |
-| L46 | AAC at 128k pushed the true peak over 0 dBTP. | gate | Measure the exported file; AAC 192k, true peak -1.5 dBTP. | `mix.py`; gate `qa` (loudness and peak on the final MP4) |
+| L45 | The chapter whoosh covered the first 150 ms of a word ("Brute force" heard as "Route force"). | reviewer (speech-to-text) | The whoosh peaks on the cut and moves earlier if it would hit the first word. | `music.py`; owner pilot; **gate: none yet** (the speech check hears clips before the mix) |
+| L46 | AAC encoding pushed the true peak over the -1 dBTP limit (a 128k test reached +4.3). | gate | Measure the exported file; AAC 192k, true peak -1.5 dBTP. | `mix.py`; gate `qa` (loudness, and peak at most -0.5 dBTP on the final MP4); runbook step 8 (under -1) |
 
 ## H. Render, state and checkers
 
@@ -115,7 +115,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 | # | What went wrong | Caught by | Fix | Stops it now |
 |---|---|---|---|---|
 | L56 | Nobody heard the voice or the sound until 19 films (about 67 render jobs) were finished. | owner | A 20 to 30 s pilot of every new film, look, voice or sound goes to the owner before the full render. | runbook step 7 |
-| L57 | A worker's "clean" was relayed as checked; a second audit found 22 issues. | owner | Look at frames yourself; proof over adjectives. | gates `visuals`/`qa` (written attestation of what was looked at; review-images) |
+| L57 | A worker's "clean" was relayed as checked; the owner reviewed the audit's 22 findings and a second audit round followed. | owner | Look at frames yourself; proof over adjectives. | gates `visuals`/`qa` (written attestation of what was looked at; review-images) |
 | L58 | The owner's feedback on the course films reached the C-film thread and a rework started on the wrong film. | making session | Confirm which film and which message feedback is about. | runbook step 10 |
 | L59 | The final message said less, or more, than what was delivered. | owner | Report from `vstate.py report`: what passed, the voice, every limit and warning. | gate `deliver` |
 | L60 | One long session made a whole film and its fixes, re-reading 130k to 615k tokens on every step; 80% of all spend was context. | audit | A fresh, small session per film with a short handoff, and a budget. | runbook step 0; `cost-log.json` |
@@ -131,7 +131,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 | L65 | Fixes written too broadly broke neighbouring good lines about 17 times. | reviewers | Every fix ships with "still correct" cases next to the case it fixes. | gate CI `selftest.py` |
 | L66 | Review had no stopping rule: 46 rounds at about $10 each. | owner | Bounded review: a finding blocks only if it breaks the change's acceptance tests or a written rule; the rest goes to a backlog issue; at round 3, stop and ask the owner. | project rule; `film-runbook.md` "Pipeline changes" |
 | L67 | Reviewer comments were sometimes taken as orders. | owner | Reproduce it, write a failing test or cite the line; otherwise answer with evidence. | steward skill §4 |
-| L68 | Rebuild steps passed in the sandbox and failed on a clean machine (31 + 15 review rounds). | reviewers | CI on a clean runner, Python 3.10 and 3.12. | gate CI `check.yml` |
+| L68 | Rebuild steps passed in the sandbox and failed on a clean machine (31 + 15 review rounds). | reviewers | CI on a clean runner (compile on Python 3.10 and 3.12, tests on 3.12). | gate CI `check.yml` |
 | L69 | Large video files were committed to git several times; 1.5 GB of sample films sat blocked for a week when the LFS host was not allowed. | making session | Films go through LFS or release assets; check the network allowlist before a large push; keep a second copy elsewhere. | runbook "Delivery"; `environment.md` |
 
 ## How to talk about mistakes

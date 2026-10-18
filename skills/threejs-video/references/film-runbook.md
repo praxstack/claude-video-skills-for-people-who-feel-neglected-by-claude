@@ -38,7 +38,7 @@ Pass the script gate, then check what it cannot (L09, L36, L37, L10):
 - every number on screen is computed by a small script, and the picture draws what the script counts (C35);
 - a question gets `think: 2`, its answer the next line; no formula is recited (C13).
 
-## 3. Reviewer pass 1 (before voicing)
+## 3. Reviewer pass 1 (before scenes)
 
 A fresh reviewer subagent reads the brief and script cold (`reviewer-checklist.md`, pass 1). Fix every blocking
 finding, re-run the script gate. Voicing first is allowed (voice is cheap and keyed on `say`), but scenes wait.
@@ -53,7 +53,7 @@ check runs before anyone hears the film, never after.
 ## 5. Scenes and stills
 
 Build the scenes against `timing.json`. Render stills: one per line, each chapter's first frame, and a strip at
-1 frame per second of the opening 30 s (repeated motion shows up there). Run `legibility.py`, pass the visuals
+1 frame per second across the whole film (repeated or looping motion shows up there). Run `legibility.py`, pass the visuals
 gate, and open every still yourself (C29). Look for C22 to C28: cropped furniture, lines through labels, empty half
 frames, punchline size, colour roles, digits.
 
@@ -65,7 +65,10 @@ pass 2). **Do not start a render while pass 2 runs**: a parallel render was thro
 
 ## 7. Pilot (the owner listens)
 
-Render and mix the first 20 to 30 s, run QA on it, and send it to the owner with one question: keep or change?
+Make the pilot as its own small project from the film's first lines (copy the brief, take the opening lines of
+`script.json` with the same `meta`, voice, scenes and mix), so its timing and QA cover exactly the pilot; QA on a
+cut of the full film fails duration, voice-sync and captions for the missing part. Send it to the owner with one
+question: keep or change?
 Required for every film until the owner says a course no longer needs it, and always for a new look, voice or
 sound (C16, C31). Claude can't hear; the owner can. Keep building the rest while waiting, but the full render
 waits for the answer.
@@ -73,13 +76,16 @@ waits for the answer.
 ## 8. Full render
 
 One full render. Pass the render, mix and qa gates (format, loudness, voice sync, captions on screen, moving text,
-chapter entry). A QA failure here means an earlier step missed it: fix it, and add the missed check to the ledger
+chapter entry, which only warns). The gate allows a true peak up to -0.5 dBTP; read the loudness line and re-mix if the peak is
+not under -1 dBTP (C18). A QA failure here means an earlier step missed it: fix it, and add the missed check to the ledger
 if it is new.
 
 ## 9. Deliver
 
 Pass the deliver gate. Deliver the MP4, captions (`.srt` and `.vtt`), the contact sheet, `NOTES.md` (contract
-version, voice, limits) and `cost-log.json` beside the film:
+version, voice, limits) and `cost-log.json` beside the film. `package.py` writes the `.srt`; make the `.vtt`
+(`ffmpeg -i captions.srt captions.vtt`) and `cost-log.json` yourself, since the deliver gate does not check them
+yet:
 
 ```json
 {"film": "<id>", "contract": 1, "full_renders": 1, "reviewer_passes": 2, "gate_retries": {"script": 0, "voice": 0, "visuals": 0},

@@ -9,7 +9,7 @@ run; the reviewer checks what no gate can, and never re-argues a gate that passe
 | Pass | When | Inputs |
 |---|---|---|
 | P1 | after the script gate, before scenes | `brief.md`, `script.json`, the gate output |
-| P2 | after the visuals gate, before any render | the stills (one per line, chapter starts), the 1 fps strip of the opening 30 s, the contact sheet, the speech-check transcript, `legibility` report, `script.json` |
+| P2 | after the visuals gate, before any render | the stills (one per line, chapter starts), the 1 fps strip of the whole film, the contact sheet, the speech-check transcript, `legibility` report, `script.json` |
 
 Brief the reviewer with this file, `film-contract.md` and the inputs above, nothing else. It is read-only: it
 writes `review-p1.md` or `review-p2.md` beside the film and changes nothing.
@@ -23,7 +23,7 @@ writes `review-p1.md` or `review-p2.md` beside the film and changes nothing.
 - C11: every spoken sentence is 6 to 16 words (count them; "Just one." fails).
 - C13: no formula is read out; it is explained.
 - C21: every `show` differs from every other `show` in its chapter, not only from its neighbour.
-- C35: every number in `cap` and on screen is consistent with the Facts (recompute a few).
+- C35: every number in `cap` is consistent with the Facts (recompute a few); numbers drawn only by scene code are checked in pass 2.
 - C2 for coding films: each part of the five-part format is there and in order.
 
 ## Pass 2: stills
@@ -34,13 +34,16 @@ Open every still and the strip. For each, check:
 - C25: no empty half frame; the camera starts framed on the subject. C9: the subject stays visible when the scale
   changes.
 - C26: the punchline is the largest, darkest text in its frame.
-- C27: colour by role only (orange question, green counted, gold answer, teal new term); chapter badges ink on
-  paper; nothing decorative in a role colour.
-- C24: digits in the mono face, no 7 or 9 that could be misread. C34: no ligatures in code.
+- C27: colour by role only, nothing decorative in a role colour (kai-paper: orange question, green counted, gold
+  answer, teal new term; chapter badges ink on paper).
+- C24: no 7 or 9 that could be misread (kai-paper: digits in the mono face). C34: no ligatures in code.
+- C35: every number visible in a still matches the Facts and what the picture counts.
 - C19: captions sit on the bottom label, never over the subject; punctuation is clean.
 - C21: the strip shows a different motion per line, no mark re-drawing itself.
 - C33: chapter cards are gone before the voice starts.
-- C4, C5, C28: every visual explains something; the frame looks made by hand, warm and calm.
+- C4, C5, C28: every visual explains something; the frame is calm and, in kai-paper, looks made by hand.
+- The paper-specific parts of C24, C27 and C28 apply only to kai-paper films; a look the person named is judged
+  by its own palette and lettering.
 - The transcript: numbers and code words heard as written (C15).
 
 ## Writing findings
