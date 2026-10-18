@@ -49,7 +49,8 @@ SYMBOLS = [
     ("·", " dot "), ("√", " square root of "), ("∑", " the sum of "), ("Σ", " the sum of "), ("∈", " in "),
     ("θ", " theta "), ("λ", " lambda "), ("σ", " sigma "), ("μ", " mu "), ("π", " pi "), ("Δ", " delta "),
     ("∂", " partial "), ("ŷ", " y hat "), ("…", ", "), ("±", " plus or minus "), ("∓", " minus or plus "),
-    ("∪", " union "), ("∩", " intersect "),
+    ("∪", " union "), ("∩", " intersect "), ("⊆", " is a subset of "), ("⊇", " is a superset of "),
+    ("⊂", " is a proper subset of "), ("⊃", " is a proper superset of "),
 ]
 
 
@@ -257,7 +258,7 @@ def spoken(text, lang=None):
         one = re.fullmatch(r"[-+−]?1(?:\.0+)?", n) or (re.search(r"\b(?:a|an)\s+$", before, re.I)
                                                        and re.match(r"\s+[a-z]", rest))   # "a 6 ft wall"
         return f"{n} {name if one else (name + 's' if name != 'foot' else 'feet')}"
-    t = re.sub(r"(?<![\w.])([-+−]?\d+(?:[.,]\d+)*)(?:\s+|(?<=\d)(?=(?:ms|min|mins|hrs?|ft|yds?|mi|sec|secs)\b))"
+    t = re.sub(r"(?<![\w.])([-+−]?\d+(?:[.,]\d+)*)(?:\s+|(?<=\d)(?=(?:ms|min|mins|hrs?|h|ft|yds?|mi|sec|secs)\b))"
                r"(s|sec|secs|ms|min|mins|h|hr|hrs|ft|yd|yds|mi)\b(\.(?=\s+[a-z]))?(?![\w'\u2019-]|\.\w)", unit_name, t)
     # "a <=> b" (C++20, PHP) and a shell redirect ("echo hi > out.txt", "2>&1", ">> run.log", "< in.csv",
     # "python gen.py > data.bin") compare nothing: kept whole for the script gate, which asks for words. Into a
@@ -368,6 +369,12 @@ def spoken(text, lang=None):
     # date ("2026-10-18") is left
     t = re.sub(r"(?<![\w.\-/:=+*^<>(])(\d{1,4})-(\d{1,4})(?![\w\-/:]|\.\d|\s*[=+*/^<>])",
                lambda m: f"{m.group(1)} to {m.group(2)}" if int(m.group(1)) < int(m.group(2)) else m.group(), t)
+    # a ratio ("a 2:1 split", "16:9", "odds of 3:2") is said with its "to": the voice may drop the colon and say "two
+    # one". A clock time ("9:30", "10:05") has two digits after the colon, so it is a ratio only beside a ratio word;
+    # a slice ("a[1:3]"), a time with seconds ("1:23:45") and a verse ("John 3:16") are left
+    ratio_word = re.search(r"\b(?:ratios?|aspect|odds|split|mix|proportions?|scale|vs|versus|against)\b", t, re.I)
+    t = re.sub(r"(?<![\w:\[.])(\d{1,3}):(\d{1,3})(?![\d:\]\w]|\.\d)",
+               lambda m: f"{m.group(1)} to {m.group(2)}" if len(m.group(2)) == 1 or ratio_word else m.group(), t)
     # a formula written without spaces ("mid=low-high", "max-depth=3", "GPT-4+tools"): its hyphen is a dash to place
     t = re.sub(r"(?<!\S)(?=\S*[=+*/<>])\S+", lambda m: re.sub(r"(?<=[\w)\]])-(?=[\w(])", " - ", m.group()), t)
     t = SPACED_DASH.sub(dash, t)
@@ -1021,7 +1028,7 @@ OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min
             ("inc", "dec"), ("true", "false"), ("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"),
             ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"),
             ("mul", "div"), ("start", "stop"), ("before", "after"), ("inside", "outside"), ("and", "or"),
-            ("succeed", "fail"), ("univ", "some"), ("if", "unless"), ("odd", "even"), ("union", "inter"), ("bfs", "dfs"),
+            ("succeed", "fail"), ("univ", "some"), ("if", "unless"), ("odd", "even"), ("union", "inter"), ("sub", "sup"), ("bfs", "dfs"),
             ("gt", "ge"), ("lt", "le"))  # strict against inclusive: "> 5" is not "at least 5"; (the
 # middle two are not meaning() classes: contradiction asks _relations; the speech check and captions use the pairs)
 # order and scope: "Visit the parent before the child" against "after the child"; "inside the loop" against "outside".
@@ -1329,7 +1336,7 @@ def meaning(text, lang=None, counts=False, unchain=False):
 # "even if", "even faster", "not even once"
 # a set's union against its intersection (∪ is said "union", ∩ "intersect")
 SET_OP = {"union": "union", "unions": "union", "intersection": "inter", "intersections": "inter", "intersect": "inter",
-          "intersects": "inter"}
+          "intersects": "inter", "subset": "sub", "subsets": "sub", "superset": "sup", "supersets": "sup"}
 PARITY_NOUN = {"number", "numbers", "index", "indices", "indexes", "position", "positions", "length", "lengths", "row",
                "rows", "column", "columns", "digit", "digits", "sum", "count", "entries", "entry", "term", "terms",
                "place", "places", "slot", "slots", "level", "levels", "step", "steps", "ones", "one", "values", "value",
@@ -1378,6 +1385,7 @@ def opposite_words(w):
     classes = [(LT_WORDS, GT_WORDS), (MAX_WORDS, MIN_WORDS), (INC_WORDS, DEC_WORDS), ({"true"}, {"false"}),
                ({"plus"}, {"minus"}), ({"odd"}, {"even"}), ({w for w, c in SET_OP.items() if c == "union"},
                                                             {w for w, c in SET_OP.items() if c == "inter"}),
+               ({w for w, c in SET_OP.items() if c == "sub"}, {w for w, c in SET_OP.items() if c == "sup"}),
                ({"breadth", "bfs"}, {"depth", "dfs"})]
     ends = {}
     for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()) + list(RELATION.items()) + list(QUANT.items()) + [

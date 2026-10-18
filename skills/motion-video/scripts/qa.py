@@ -245,7 +245,7 @@ SCALE_SPELT = {"half", "halves", "halved", "quarter", "quarters", "squared", "cu
 # bottom 430 px (from about 0.68)
 CAPTION_BAND_TOP = 0.55
 CAPTION_SOON = 0.5    # a cue longer than CAPTION_SOON_CUE is read this long after it starts, too
-CAPTION_SOON_CUE = 1.6
+CAPTION_SOON_CUE = 1.0  # (a 1.2 s cue whose caption turns up at 0.55 s was missing for half its line)
 CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
 CAPTION_FADE = 0.5    # a caption may fade out over the end of its cue: when the first read fails, read again this early
 

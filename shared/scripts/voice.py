@@ -613,11 +613,12 @@ def main():
     else:
         os.replace(new, nar)
 
-    # which clips narration.wav was made from (a clip replaced later, and listened to again, is not in it), and
-    # narration.wav's own hash: a narration.wav replaced by hand is not the one made from them
+    # which clips narration.wav was made from (a clip replaced later, and listened to again, is not in it),
+    # narration.wav's own hash (a narration.wav replaced by hand is not the one made from them) and the timing it was
+    # laid out by (a run stopped between this file and timing.json leaves cue times the narration does not follow)
     write_if_changed(os.path.join(root, "voice", "narration.json"), json.dumps(
         {"clips": {ln["id"]: sha256_of(os.path.join(cache, f"{ln['id']}.wav"))[:16] for ln in timing["lines"]},
-         "narration": sha256_of(nar)[:16]}, indent=1))
+         "narration": sha256_of(nar)[:16], "timing": h}, indent=1))
     write_if_changed(os.path.join(root, "timing.json"), json.dumps(timing, ensure_ascii=False, indent=1))
     chapters = meta.get("chapters", [])
     tl = [{"id": ln["id"], "start": ln["voiceAt"], "dur": round(ln["end"] - ln["voiceAt"], 3),

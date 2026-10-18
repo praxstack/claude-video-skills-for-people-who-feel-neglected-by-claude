@@ -108,9 +108,38 @@ NAMED_BUTTON = re.compile(
     r"upload|install|deploy|tab|edit|login|open|close|refresh|retry|confirm|accept|copy|paste)(?=\s*(?:[.!?]|$))")
 
 
-def viewer_clicks(text):
-    """The phrase in `text` that asks the viewer to interact (click, drag, use the slider ...), or None."""
+# the same asked in the other languages Kokoro speaks: the viewer told to click, tap, drag or use a slider
+# ("Haz clic en el botón", "Cliquez sur", "Trascina il punto", "ボタンをクリックして", "点击按钮", "बटन पर क्लिक करें")
+FOREIGN_CLICKS = {
+    # (only a form that is told to the viewer, or a verb on a control: "El algoritmo selecciona el mínimo" and "O
+    # usuário toca na tela" describe; "Toque final" is a noun)
+    "es": r"\b(?:haz|hagan?|den?)\s+(?:clic|click|doble\s+clic)\b|\b(?:pulsa|pulse|presiona|presione|toca|toque|arrastra|"
+          r"arrastre|desliza|deslice|selecciona|seleccione|usa|use|mueve|mueva)\s+(?:en\s+|sobre\s+)?(?:el|la|este|esta|"
+          r"ese|esa)\s+(?:control\s+deslizante|deslizador|slider|bot[oó]n|enlace|icono|casilla|men[uú])\b|"
+          r"\b(?:pulsa|pulse|toca|toque|haz\s+clic)\s+aqu[ií]\b",
+    "fr": r"\b(?:cliquez|appuyez|touchez|glissez|faites\s+glisser|s[ée]lectionnez|d[ée]placez)\b|"
+          r"\b(?:clique|appuie|touche|fais\s+glisser|utilise|utilisez|bouge|bougez)\s+(?:sur\s+)?(?:le|la|ce|cette)\s+"
+          r"(?:curseur|bouton|lien|ic[oô]ne|case|menu|slider)\b",
+    "it": r"\b(?:fai|fate)\s+clic\b|\b(?:cliccate|premete|toccate|trascinate|selezionate)\b|"
+          r"\b(?:clicca|premi|tocca|trascina|seleziona|usa|sposta)\s+(?:su\s+)?(?:il|lo|la|questo|questa)\s+"
+          r"(?:cursore|pulsante|bottone|link|icona|casella|men[uù]|slider)\b|\b(?:clicca|tocca|premi)\s+qui\b",
+    "pt": r"\b(?:cliquem|toquem|arrastem|pressionem)\b|\b(?:clique|clica|toque|toca|arraste|arrasta|pressione|pressiona|"
+          r"selecione|seleciona|use|usa|mova|move)\s+(?:em\s+|no\s+|na\s+)?(?:o\s+|a\s+|este\s+|esta\s+)?"
+          r"(?:controle\s+deslizante|cursor|bot[aã]o|link|[ií]cone|caixa|menu|slider)\b|\b(?:clique|toque)\s+aqui\b",
+    "ja": r"(?:クリック|タップ|ドラッグ|スワイプ|押)して(?:ください|みて)|スライダーを(?:動かして|ドラッグして)",
+    "zh": r"(?:请|請)(?:点击|點擊|单击|單擊|点一下|拖动|拖動|拖拽)|(?:点击|點擊|单击|單擊|拖动|拖動)(?:这里|這裡|此处|此處|"
+          r"按钮|按鈕|下方|下面|屏幕|滑块|滑塊)",
+    "hi": r"(?:क्लिक|टैप|ड्रैग)\s+(?:करें|करो|कीजिए)|स्लाइडर\s+को\s+(?:खिसकाएं|खिसकाओ|हिलाएं)",
+}
+
+
+def viewer_clicks(text, lang=None):
+    """The phrase in `text` that asks the viewer to interact (click, drag, use the slider ...), or None. A film in
+    another language is read for that language's phrases too."""
     m = VIEWER_CLICKS.search(str(text or "")) or NAMED_BUTTON.search(str(text or ""))
+    code = str(lang or "").lower().split("-")[0]
+    if not m and code in FOREIGN_CLICKS:
+        m = re.search(FOREIGN_CLICKS[code], str(text or ""), re.I)
     return m.group(0).strip(" \n\"“(.!?;:,") if m else None
 
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))  # hints print runnable paths
@@ -405,7 +434,7 @@ def teaching_lines(g, lines, lang=None):
         if excuse(ln, "ui_ok"):
             continue
         for k in ("say", "cap"):
-            hit = viewer_clicks(text(ln, k))
+            hit = viewer_clicks(text(ln, k), lang)
             if hit:
                 clicks.append(f"{ln.get('id')}.{k}: \"{hit}\"")
     g.ok(not clicks, "nothing asks the viewer to click, drag, scroll or use a slider" + (f" ({', '.join(clicks[:5])})" if clicks else ""),
@@ -725,17 +754,19 @@ def gate_voice(pr):
     g.ok(os.path.exists(pr.p("voice", "narration.wav")), "voice/narration.wav exists")
     try:
         nj = json.load(open(pr.p("voice", "narration.json"), encoding="utf-8"))
-        made, made_nar = nj["clips"], nj.get("narration")
+        made, made_nar, made_t = nj["clips"], nj.get("narration"), nj.get("timing")
         if not isinstance(made, dict):  # a list or a string is a broken record: made again by voice.py
-            made = made_nar = None
+            made = made_nar = made_t = None
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        made = made_nar = None
+        made = made_nar = made_t = None
     old = [ln["id"] for ln in lines if made is None or not os.path.exists(pr.p("voice", "lines", f"{ln['id']}.wav"))
            or made.get(ln["id"]) != sha(pr.p("voice", "lines", f"{ln['id']}.wav"))]
     g.ok(not old, "voice/narration.wav was made from the current clips" + (f" (not: {', '.join(old[:5])})" if old else ""),
          "run voice.py again (with --only-timing it reuses the clips and only rebuilds the narration)")
     nar_now = os.path.exists(pr.p("voice", "narration.wav")) and sha(pr.p("voice", "narration.wav"))
     g.ok(made_nar is not None and made_nar == nar_now, "voice/narration.wav is the one voice.py made from them",
+         "run voice.py again (with --only-timing it reuses the clips and only rebuilds the narration)")
+    g.ok(made_t is not None and made_t == t.get("hash"), "voice/narration.wav was laid out by the current timing.json",
          "run voice.py again (with --only-timing it reuses the clips and only rebuilds the narration)")
     g.ok(float(t.get("total", 0)) > 5, f"total length {float(t.get('total', 0)):.1f} s")
     speech_heard(pr, g)

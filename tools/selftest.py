@@ -1693,8 +1693,8 @@ def voiced_project(tmp, name, says):
                   open(pr.p("voice", "lines", f"{ln['id']}.wav.key"), "w"))
     write_wav(pr.p("voice", "narration.wav"), [0.0] * 16000)
     json.dump({"clips": {ln["id"]: v.sha(pr.p("voice", "lines", f"{ln['id']}.wav")) for ln in lines},
-               "narration": v.sha(pr.p("voice", "narration.wav"))}, open(pr.p("voice", "narration.json"), "w"))
-    json.dump({"script_hash": v.sha(pr.p("script.json")), "engine": "kokoro", "total": 9.0,
+               "narration": v.sha(pr.p("voice", "narration.wav")), "timing": "t1"}, open(pr.p("voice", "narration.json"), "w"))
+    json.dump({"hash": "t1", "script_hash": v.sha(pr.p("script.json")), "engine": "kokoro", "total": 9.0,
                "lines": [{"id": ln["id"], "voiceDur": 1.0} for ln in lines]}, open(pr.p("timing.json"), "w"))
     return v, pr
 
@@ -2388,6 +2388,48 @@ def test_round30(tmp):
           "a short caption drawn all in capitals is the style; O(N) beside lower case is still a case change")
 
 
+def test_round32(tmp):
+    print("review round 32")
+    if not have("numpy"):
+        return skip("review round 32 loads qa.py, which needs numpy")
+    sp, q, sc = load("spoken"), load("qa"), load("speechcheck")
+    v, pr = make_project(tmp, "r32")
+
+    def gate(pairs, lang=None):
+        pad = [("We look at the array.",) * 2, ("The pointer moves right.",) * 2, ("Each step halves the range.",) * 2,
+               ("The loop ends there.",) * 2, ("Then we return the answer.",) * 2, ("That is the whole idea.",) * 2,
+               ("Try it on a small case.",) * 2, ("It works every time.",) * 2]
+        lines = [{"id": f"l{i}", "chapter": 0, "cap": c, "say": s, "show": f"event number {i}"}
+                 for i, (c, s) in enumerate(list(pairs) + ([] if lang else pad))]
+        meta = {"title": "t", "chapters": ["Intro"], **({"lang": lang} if lang else {})}
+        json.dump({"meta": meta, "lines": lines}, open(pr.p("script.json"), "w"))
+        return [m for st, m, _ in v.gate_script(pr).items if st == "FAIL"]
+    # Codex on a2e076d: "1h" said in full, a ratio said with its "to", subset against superset
+    for x, want in (("It takes 1h", "It takes 1 hour"), ("Use a 2:1 ratio here", "Use a 2 to 1 ratio here"),
+                    ("16:9 screens", "16 to 9 screens"), ("Meet at 9:30 today", "Meet at 9:30 today"),
+                    ("a[1:3] slice", "a[1:3] slice"), ("At 1:23:45 it ends", "At 1:23:45 it ends")):
+        check(sp.spoken(x) == want, f"spoken({x!r}) is {want!r}", sp.spoken(x))
+    check(bool(sc.compare(sp.spoken("Use a 2:1 ratio after checking every item"), "Use a two one ratio after checking every item")[1]),
+          "a ratio heard without its 'to' is a number error")
+    c, o = "A is a proper subset of B after checking every item carefully", "A is a proper superset of B after checking every item carefully"
+    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]) and not q.cue_ok(*q.caption_seen(c, o), c),
+          "subset against superset fails the script, speech and caption checks")
+    # a narration laid out by another timing (voice.py stopped before it wrote timing.json) fails the voice gate
+    v2, vp = voiced_project(tmp, "r32-voice", ["The bias is -0.5.", "Items 2 to 7."])
+    check(not failed(v2.gate_voice(vp), "laid out by the current timing.json"), "a narration made with the current timing passes")
+    t = json.load(open(vp.p("timing.json")))
+    t["hash"] = "t2"
+    json.dump(t, open(vp.p("timing.json"), "w"))
+    check(failed(v2.gate_voice(vp), "laid out by the current timing.json"), "a narration made with another timing fails the voice gate")
+    # telling the viewer to click, in the film's own language; describing a click is not that
+    for say, lang in (("Haz clic en el botón para continuar.", "es"), ("Cliquez sur le bouton pour continuer.", "fr"),
+                      ("Clicca il pulsante per continuare.", "it"), ("Clique no botão para continuar.", "pt-br"),
+                      ("ボタンをクリックしてください。", "ja"), ("请点击下一步。", "zh"), ("बटन पर क्लिक करें।", "hi")):
+        check(any("nothing asks the viewer to click" in m for m in gate([(say, say)], lang)), f"{say!r} ({lang}) asks the viewer to click")
+    for say, lang in (("El algoritmo selecciona el mínimo.", "es"), ("O usuário toca na tela.", "pt-br"), ("点击事件会冒泡。", "zh")):
+        check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], lang)), f"{say!r} ({lang}) only describes")
+
+
 def test_round31(tmp):
     print("review round 31")
     if not have("numpy"):
@@ -2956,6 +2998,18 @@ def test_captions_on_screen(tmp):
     rows = q.captions_on_screen(os.path.join(soon, "build", "silent-captioned.mp4"), said) if r2.returncode == 0 else []
     check(len(rows) == 2 and all(r["ok"] for r in rows), "a caption held back a quarter second (a chapter card) passes",
           json.dumps(rows)[:400] + r2.stderr[-200:])
+    # a medium line (1.2 s) is read half a second in too: drawn from 0.6 s it fails, held back a quarter second it passes
+    said2 = json.loads(json.dumps(said))
+    said2["lines"][1].update(voiceAt=2.9, voiceDur=1.0, end=4.1)
+    for late_by, ok in ((0.6, False), (0.25, True)):
+        shown = json.loads(json.dumps(said2))
+        shown["lines"][1].update(voiceAt=2.9 + late_by, voiceDur=1.0 - late_by)
+        json.dump(shown, open(os.path.join(soon, "timing.json"), "w"))
+        r2 = subprocess.run([sys.executable, os.path.join(S, "captions.py"), "--project", soon, "--burn", "build/silent.mp4"],
+                            capture_output=True, text=True)
+        rows = q.captions_on_screen(os.path.join(soon, "build", "silent-captioned.mp4"), said2) if r2.returncode == 0 else []
+        check(len(rows) == 2 and rows[0]["ok"] and rows[1]["ok"] == ok,
+              f"a 1.2 s line's caption drawn {late_by} s late {'passes' if ok else 'fails'}", json.dumps(rows)[:400] + r2.stderr[-200:])
     short = os.path.join(proj, "build", "short.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", burned, "-t", "5.4", "-c", "copy", short], check=True)
     rows = q.captions_on_screen(short, tm, duration=5.4, fps=30.0)
@@ -3014,7 +3068,7 @@ def main():
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
                   test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_examples_teach, test_teaching_gates,
-                  test_captions_on_screen, test_round28, test_round29, test_round30, test_round31):
+                  test_captions_on_screen, test_round28, test_round29, test_round30, test_round31, test_round32):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)

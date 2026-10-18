@@ -83,7 +83,7 @@ s". Two steps now stand between `say` and the viewer:
   words do (in Japanese and Chinese, every character counts as a word); a slip on an ordinary word that sounds like a number ("to", "for", "one of these") or like "no" ("know") is only a word error, and "no one", "noone" and "no-one" are one word.
   It writes `voice/speech-check.json`, and the voice gate needs that report to cover the current clips and words:
   re-run it after any re-voice (`--only id1,id2` re-hears just those). The gate also checks that
-  `voice/narration.wav` was built from those same clips and is the file voice.py wrote (`voice/narration.json`): a clip or narration replaced by hand needs
+  `voice/narration.wav` was built from those same clips, by the current timing.json, and is the file voice.py wrote (`voice/narration.json`): a clip or narration replaced by hand, or a run stopped before timing.json was written, needs
   `voice.py --only-timing` to rebuild the narration. The gate judges each line again from the
   report's evidence and the current `speech_ok`, at 0.25, whatever `--max-wer` a run used. A film in another
   language is heard with the multilingual `small` model in that language; its number words ("dieciséis",
