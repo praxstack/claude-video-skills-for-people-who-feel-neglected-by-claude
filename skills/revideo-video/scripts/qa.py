@@ -271,7 +271,7 @@ CAPTION_SOON_CUE = 1.0  # (a 1.2 s cue whose caption turns up at 0.55 s was miss
 CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
 CAPTION_FADE = 0.5    # a caption may fade out over the end of its cue: when the first read fails, read again this early
 CAPTION_AGAIN = 0.1   # OCR's text finder now and then skips a caption box that is plainly drawn (the segtree pilot's
-#                       17.47 s frame): a read that misses looks once more this much later
+#                       17.47 s frame): a read that misses looks once more this far away (captions_on_screen.look)
 
 
 def cue_ok(share):
@@ -422,7 +422,7 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
     """One row per caption cue: {start, end, at, text, share, missing, read, ok}. A cue is read just before its end
     (again a little earlier when a fade-out hides it there), when longer than 0.6 s in its middle too, and when longer
     than CAPTION_SOON_CUE half a second after it starts: it must be on screen in each (cue_ok: shown, not what it
-    says). A read that finds no caption looks once more CAPTION_AGAIN later. Frames wider than `width` are scaled down
+    says). A read that finds no caption looks once more CAPTION_AGAIN away (look). Frames wider than `width` are scaled down
     to it first (OCR at 1280 px skipped a plain caption in 6 of 50 frames of a 1080p film; at 1920 in none). A cue is
     read no later than the film's last frame (a film may end a little before its timing does)."""
     import shutil
@@ -512,11 +512,14 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
         for k, (a, b, text) in enumerate(cues):
             def look(t, tag):
                 """(at, boxes, share, missing, seen, run) read at t, no later than the film's last frame; when OCR
-                finds no caption there, read once more CAPTION_AGAIN later (still inside the cue) and keep the better."""
+                finds no caption there, read once more CAPTION_AGAIN away and keep the better: later for the end reads
+                (still inside the cue), earlier for the mid and soon reads (no sooner than CAPTION_IN after the cue
+                starts), so a second look never lets a caption that turns up late pass."""
                 t = t if last is None else max(0.0, min(t, last))
                 r = (t, *best(text, t, f"{k}{tag}" if tag else k, k))   # (label() looks up the end read by k)
                 if not cue_ok(r[2]):
-                    t2 = min(t + CAPTION_AGAIN, b) if last is None else max(0.0, min(t + CAPTION_AGAIN, b, last))
+                    t2 = min(t + CAPTION_AGAIN, b) if tag in ("", "e") else max(a + CAPTION_IN, t - CAPTION_AGAIN)
+                    t2 = t2 if last is None else max(0.0, min(t2, last))
                     r2 = (t2, *best(text, t2, f"{k}{tag}+", k))
                     r = r2 if r2[2] > r[2] else r
                 return r

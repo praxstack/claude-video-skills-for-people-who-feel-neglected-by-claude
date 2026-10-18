@@ -548,23 +548,29 @@ def teaching_lines(g, lines, lang=None):
 # what `say` may hold: letters and marks of any script, spaces and the punctuation a voice reads as a pause. A digit
 # or a symbol is written as the word the voice should say ("seven", "plus", "O of n"): text-to-speech engines read
 # them each their own way ("0.5" as "zero. five", ">" dropped), and guessing what a writer meant by one never ended
-SAY_PUNCT = set(" ,.'\u2019\u2018\"\u201c\u201d?!:;\u2014\u2013-()\u00bf\u00a1\u00ab\u00bb\u300c\u300d\u300e\u300f\u3001\u3002"
+SAY_PUNCT = set(" ,.'\u2019\u2018\"\u201c\u201d\u201e\u201a\u2039\u203a?!:;\u2014\u2013-()\u00bf\u00a1\u00ab\u00bb"
+                "\u300c\u300d\u300e\u300f\u3001\u3002\u3008\u3009\u300a\u300b\uff08\uff09"
                 "\uff0c\uff01\uff1f\uff1a\uff1b\u30fb\u0964\u0965\u060c\u061f")
 
 
 def not_plain(say):
     """What in `say` is not a plain spoken word, as a short note for the gate ("" when it is all words): a digit, a
-    symbol, a bracket right after a word ("f(x)": write "f of x"), or a hyphen that does not join two words of two
-    letters or more ("n-k", "x-axis", "a - b": write "n minus k", "x axis", "a, b" or an em dash)."""
+    symbol, a bracket right after a word ("f(x)": write "f of x"), or a hyphen that does not join words ("a - b",
+    "--") or joins single letters only ("n-k", "a-b-c": write "n minus k", or an em dash). Letters and marks of any
+    script count ("बार-बार", "c'est-à-dire", "a-t-il" and "well-known" are words), and so does any kind of space."""
     import unicodedata
-    odd = sorted({c for c in say if not (unicodedata.category(c)[0] in "LM" or c in SAY_PUNCT)})
+    word = lambda c: unicodedata.category(c)[0] in "LM"  # noqa: E731
+    odd = sorted({c for c in say if not (word(c) or c in SAY_PUNCT or unicodedata.category(c) == "Zs")})
     call = re.search(r"[^\W\d_]\(", say)   # a bracket right after a word is code: "parse()", "f(x)"
     if call:
         odd.append(repr(say[max(0, call.start() - 5):call.end() + 3].strip()))
-    for m in re.finditer("-", say):   # ("well-known" is two words; "n-k", "x-axis", "a - b", "--" are not)
-        if not (re.fullmatch(r"[^\W\d_]{2}", say[max(0, m.start() - 2):m.start()])
-                and re.fullmatch(r"[^\W\d_]{2}", say[m.end():m.end() + 2])):
-            odd.append(repr(say[max(0, m.start() - 3):m.end() + 3].strip()))
+    edge = "".join(SAY_PUNCT - {"-"})
+    for tok in say.split():
+        if "-" not in tok:
+            continue
+        parts = [p.replace("'", "").replace("\u2019", "") for p in tok.strip(edge).split("-")]
+        if not all(p and all(word(c) for c in p) for p in parts) or all(sum(map(word, p)) == 1 for p in parts):
+            odd.append(repr(tok))
             break
     return " ".join(repr(c) if len(c) == 1 else c for c in odd)
 

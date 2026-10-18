@@ -1914,7 +1914,7 @@ def test_teaching_gates(tmp):
     # naming the line and what to write; `cap` keeps the written form
     bad = ["The gap is high - low.", "So we step in the direction -g.", "Declare int *p as a pointer.", "It costs $1.234.",
            "Items 2 to 7 cost 28.", "Use n-k here.", "Count the 1s.", "r = x % (n)", "Call parse()? here.", "Use @cache.",
-           "Rate is 0.5 now.", "a[i] is the item.", "Then C++ wins.", "x ≥ 5 here.", "Plot it on the x-axis."]
+           "Rate is 0.5 now.", "a[i] is the item.", "Then C++ wins.", "x ≥ 5 here.", "Use a-b-c here.", "Wait -- then go."]
     g = script([line(n, "Caption.", s_) for n, s_ in enumerate(bad)])
     msg = str([m for st, m, _ in g.items if "plain spoken words" in m])
     check(failed(g, "`say` is plain spoken words") and all(f"l{n}:" in msg for n in range(6)),
@@ -1922,7 +1922,10 @@ def test_teaching_gates(tmp):
     check(all(v.not_plain(s_) for s_ in bad), "every one of them is named", str([s_ for s_ in bad if not v.not_plain(s_)]))
     good = ["The trick — and it is a good one — is simple.", "A well-known idea: items two to seven cost twenty-eight.",
             "Is it O of n? Yes, it's linear.", "Wait... then count the ones.", "¿Qué es esto?", "Pourquoi ? Voici la raison : on avance.",
-            "これは何ですか。", "यह क्या है।", "It costs one dollar, e.g. this one.", "x is at least five (here)."]
+            "これは何ですか。", "यह क्या है।", "It costs one dollar, e.g. this one.", "x is at least five (here).",
+            # (a hyphen joining words of any script, one-letter French words too, and other languages' spaces and marks)
+            "बार-बार देखो।", "C’est-à-dire, non.", "Y a-t-il une solution\u00a0?", "Der „Trick“ ist einfach.",
+            "（注意）这里很简单。", "《红楼梦》很长。", "Plot it on the x-axis."]
     check(not any(v.not_plain(s_) for s_ in good), "plain words in any script pass, with their punctuation",
           str([(s_, v.not_plain(s_)) for s_ in good if v.not_plain(s_)]))
     check(not failed(script([line(n, "Items 2 to 7 cost 28.", s_) for n, s_ in enumerate(good[:3])]), "`say` is plain spoken words"),
@@ -3002,6 +3005,23 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
                     "-pix_fmt", "yuv420p", os.path.join(d, "build", "short.mp4")], check=True)
     rows = q.captions_on_screen(os.path.join(d, "build", "short.mp4"), tmS)
     check([r["ok"] for r in rows] == [False, True], "a 0.6 s cue whose caption shows only at its end fails; one shown throughout passes",
+          json.dumps(rows)[:400])
+    # bounded review of 54a99fe: the second look after a missed read must not let a late caption pass (the mid and
+    # soon reads look again earlier, the end reads later)
+    d = os.path.join(tmp, "late")
+    os.makedirs(os.path.join(d, "build"))
+    casesL = [("Binary search halves it.", 1.0, 1.6, 0.36), ("Then compare the middle.", 3.0, 3.8, 0.45),
+              ("Each flight has a price.", 5.0, 6.2, 0.55), ("The cheapest path wins here.", 7.5, 9.5, 0.0)]
+    tmL = {"width": 1280, "height": 720, "total": 10.0,
+           "lines": [{"id": f"l{n}", "cap": c, "voiceAt": a, "voiceDur": e - a, "end": e} for n, (c, a, e, _) in enumerate(casesL)]}
+    cuesL = list(load("captions").cues(tmL))
+    draw = ",".join(f"drawtext=fontfile={font}:text='{c}':x=250:y=630:fontsize=44:fontcolor=white:enable='between(t,{a + late:.3f},{b:.3f})'"
+                    for (a, b, c), (_, _, _, late) in zip(cuesL, casesL))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=10:r=30", "-vf", draw,
+                    "-pix_fmt", "yuv420p", os.path.join(d, "build", "late.mp4")], check=True)
+    rows = q.captions_on_screen(os.path.join(d, "build", "late.mp4"), tmL, duration=10.0)
+    check([r["ok"] for r in rows] == [False, False, False, True],
+          "a caption that turns up 0.36 to 0.55 s into its cue fails even with the second look; one shown throughout passes",
           json.dumps(rows)[:400])
     # Codex on 5d0dbbb: a question line's caption on its question card (mid-frame, the GSAP kit hides the bottom one)
     # is its caption; any other line's words mid-frame are not
