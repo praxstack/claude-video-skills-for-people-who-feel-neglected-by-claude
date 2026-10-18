@@ -2301,6 +2301,16 @@ def test_round28(tmp):
                            ("Give the client 2 nodes and the server 3 nodes", "Give the client 3 nodes and the server 2 nodes", None),
                            ("Require A and B", "Require A or B", None)):
         check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
+    for cap, say, lang in (("The sign is + or −", "Either a plus or a minus.", None), ("18 años o más", "Dieciocho años o más.", "es"),
+                           ("5 nodos o menos", "Como máximo cinco nodos.", "es"),
+                           ("Tasa 0,001", "Tasa de cero coma cero cero uno.", "es"), ("A 100 Mbps link", "A one hundred megabit link.", None)):
+        check(not sp.contradiction(cap, say, lang), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say, lang)))
+    for cap, say, lang in (("Tiene 18 años o más", "Tiene dieciocho años.", "es"), ("5 nodos o menos", "5 nodos o más.", "es"),
+                           ("Tasa 0,002", "Tasa de cero coma cero cero uno.", "es"), ("Error ±5", "Error minus five.", None),
+                           ("A 100 Mbps link", "A one hundred megabyte link.", None)):
+        check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
+    check(sp.numbers("tres coma veinticinco", "es") == [{3.25}] and sp.numbers("trois virgule cinq", "fr") == [{3.5}],
+          "a decimal said in words in another language ('tres coma veinticinco') is read", str(sp.numbers("tres coma veinticinco", "es")))
     for cap, say in (("Wait 5 minutes after 5 seconds of idle", "After 5 seconds of idle, wait 5 minutes"),
                      ("Before we sort, check the size", "Check the size before we sort"),
                      ("Give the client 2 nodes", "The client gets two nodes")):

@@ -200,6 +200,10 @@ def english(lang):
     return not lang or str(lang).lower().startswith("en")
 
 
+LONE_MINUS = re.compile(r"(?:(?<=\s)|^)\u2212(?=\s*(?:$|[.,;:!?)])|\s+(?:or|and|o|y|ou|et|e)\b)"
+                        r"|(?<=\bor )-(?=\s*(?:$|[.,;:!?)]))|(?<=\band )-(?=\s*(?:$|[.,;:!?)]))")  # "+ or −": the sign itself
+
+
 def spoken(text, lang=None):
     """The words the voice engine should read for `text` (see the module docstring). `lang` is the narration's
     Kokoro language (meta.lang); a non-English line is returned as written."""
@@ -208,6 +212,7 @@ def spoken(text, lang=None):
         return t
     for a, b in SLASH_WORDS:
         t = re.sub(a, b, t)
+    t = LONE_MINUS.sub("minus", t)
     # "a <=> b" (C++20, PHP) and a shell redirect ("echo hi > out.txt", "2>&1", ">> run.log", "< in.csv",
     # "python gen.py > data.bin") compare nothing: kept whole for the script gate, which asks for words. Into a
     # data file it is always a redirect; into any other file name only after a path or a command ("total > stats.bin"
@@ -496,7 +501,8 @@ def _forms(code):
     return f
 
 
-ARTICLE = {"un", "una", "uno", "une", "um", "uma"}  # also "a": counted only before a thousand
+ARTICLE = {"un", "una", "uno", "une", "um", "uma"}
+DECIMAL_WORD = {"es": {"coma", "punto"}, "fr": {"virgule"}, "it": {"virgola"}, "pt": {"vírgula", "virgula"}}  # also "a": counted only before a thousand
 THOUSAND = {"es": {"mil"}, "fr": {"mille", "mil"}, "pt": {"mil"}, "it": {"mille", "mila"}}
 CONNECT = {"es": set(), "fr": {"et"}, "pt": {"e"}, "it": set()}  # "mil e quinhentos", "mille et un"
 _TABLES = {}
@@ -978,9 +984,20 @@ def _local_line(text, lang):
     return line.split()
 
 
+LOCAL_AFTER = {"es": ({"o", "u"}, {"más", "mas"}, {"menos"}), "fr": ({"ou"}, {"plus"}, {"moins"}),
+               "it": ({"o"}, {"più", "piu"}, {"meno"}), "pt": ({"ou"}, {"mais"}, {"menos"})}
+
+
 def _local_bounded(text, lang):
-    """[(values, class)] for each number a comparison phrase in another language holds: "al menos 5"."""
+    """[(values, class)] for each number a comparison phrase in another language holds: "al menos 5", and "18 años
+    o más" (a bound after the number and its noun)."""
     ws, out = _local_line(text, lang), []
+    ors, more, less = LOCAL_AFTER.get(str(lang).lower().split("-")[0], (set(), set(), set()))
+    for i in range(1, len(ws) - 1):
+        if ws[i] in ors and (ws[i + 1] in more or ws[i + 1] in less) and (i + 2 >= len(ws) or ws[i + 2] not in ("de", "que", "di", "che")):
+            vals = numbers(" ".join(ws[max(0, i - 2):i]), lang)
+            if vals:
+                out.append((vals[-1], "ge" if ws[i + 1] in more else "le"))
     for i, w in enumerate(ws):
         if w.startswith(CMP):
             nxt = []
@@ -1210,7 +1227,8 @@ def numbers(text, lang=None):
                lambda m: f"{m.group(1)}{'p' + m.group(2) if m.group(2) else ''}x{m.group(3)}{SUFFIX_VALUE[m.group(3).lower()]}", t)
     t = re.sub(r"x([kmb]n?)(?=\d)", r"x_\1", spoken(t, lang))   # the lower-case letters, before the case is lost
     t = t.lower()
-    t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
+    if english(lang):
+        t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
     # 0xff is 255, 0b101 is 5; one said digit by digit ("hex one zero", "binary one oh one") is that value too
     t = re.sub(r"\b0x([0-9a-f]+)\b|\b0b([01]+)\b", lambda m: f" {int(m.group(1), 16) if m.group(1) else int(m.group(2), 2)}"
                + (f"h{m.group(1) or m.group(2)} " if (m.group(1) or m.group(2)).isdigit() else " "), t)
@@ -1225,16 +1243,33 @@ def numbers(text, lang=None):
     if not english(lang):  # digits, and number words ("cinco", "vingt et un", "duemila")
         code = str(lang).lower().split("-")[0]
         t = THOUSANDS_SPACE.sub(lambda m: re.sub(r"\D", "", m.group()), t)        # French "2 000" is 2000
+        # a comma is the decimal mark ("0,001", "3,5"); "1,000,000" can only be thousands, and "1,500" is read both
+        # ways below, as "1.500" is
+        t = re.sub(r"(?<![\d.,])[1-9]\d{0,2}(?:,\d{3}){2,}(?![\d.,]\d|\d)", lambda m: m.group().replace(",", ""), t)
+        t = re.sub(r"(?<![\d.,])(\d+),(\d+)(?![\d.,]\d|\d)", r"\1.\2", t)
         if code in DOT_THOUSANDS:  # "1.000.000": two dots can only be thousands
             t = DOT_GROUPS.sub(lambda m: m.group().replace(".", "") if m.group().count(".") > 1 else m.group(), t)
         # punctuation is kept as a token: it ends a number ("5 mil, 10 mil" is 5000 and 10000)
         toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x\d+|\d+(?:\.\d+)?|[^\W\d_]+|[^\w\s]", t)
         runs = {i: (j, v) for i, j, v in number_runs(toks, code)}
+        for i in range(len(toks) - 2):  # "uno coma cinco": the article is the number 1 before a decimal word
+            if toks[i] in ARTICLE and i not in runs and toks[i + 1] in DECIMAL_WORD.get(code, ()) and i + 2 in runs:
+                runs[i] = (i + 1, 1)
         out, k = [], 0
         while k < len(toks):
             if k in runs:
-                out.append({runs[k][1]})
-                k = runs[k][0]
+                v, k = runs[k][1], runs[k][0]
+                # "tres coma cinco" is 3.5; "cero coma cero cero uno" 0.001 (digit by digit), "coma veinticinco" .25
+                if k + 1 < len(toks) and toks[k] in DECIMAL_WORD.get(code, ()) and k + 1 in runs and v == int(v):
+                    frac, j = [], k + 1
+                    while j in runs or (frac and j < len(toks) and toks[j] in ARTICLE):  # "... cero uno": a digit
+                        frac.append(runs[j][1] if j in runs else 1)
+                        j = runs[j][0] if j in runs else j + 1
+                    if len(frac) > 1 and all(0 <= f <= 9 for f in frac):
+                        v, k = float(f"{int(v)}." + "".join(str(int(f)) for f in frac)), j
+                    elif len(frac) == 1:
+                        v, k = float(f"{int(v)}.{int(frac[0])}"), j
+                out.append({v})
                 continue
             if toks[k][0] in "0123456789" and "x" not in toks[k] and "h" not in toks[k]:  # not a superscript (2²)
                 if k + 1 in runs and toks[k + 1] in THOUSAND.get(code, ()):    # "5 mil" is 5000, "2 mille 500" 2500
@@ -1244,7 +1279,7 @@ def numbers(text, lang=None):
                         v, k = v + int(toks[k]), k + 1
                     out.append({v})
                     continue
-                if code in DOT_THOUSANDS and DOT_GROUPS.fullmatch(toks[k]):    # "1.500": 1500, or code's 1.5
+                if DOT_GROUPS.fullmatch(toks[k]):                              # "1.500": 1500, or code's 1.5
                     out.append({exact(toks[k]), int(toks[k].replace(".", ""))})
                     k += 1
                     continue
@@ -1450,8 +1485,8 @@ for _fam, _names in (("time", {"nanosecond": "ns", "microsecond": "us µs", "mil
                                "minute": "min mins", "hour": "h hr hrs", "day": "", "week": "wk wks", "month": "",
                                "year": "yr yrs"}),
                      ("size", {"bit": "", "byte": "", "kilobyte": "kb kib", "megabyte": "mb mib", "gigabyte": "gb gib",
-                               "terabyte": "tb tib", "kilobit": "kbit", "megabit": "mbit", "gigabit": "gbit",
-                               "terabit": "tbit"}),
+                               "terabyte": "tb tib", "kilobit": "kbit kbps", "megabit": "mbit mbps", "gigabit": "gbit gbps",
+                               "terabit": "tbit tbps"}),
                      ("length", {"millimetre": "mm millimeter millimeters", "centimetre": "cm centimeter centimeters",
                                  "metre": "meter meters", "kilometre": "km kilometer kilometers", "inch": "in inches",
                                  "foot": "ft feet", "yard": "yd yds", "mile": "mi"}),
@@ -1586,6 +1621,8 @@ def contradiction(cap, say, lang=None):
     for one in ("not", "minus", "pm"):
         if one == "minus" and "dash" in a | b:
             continue
+        if one == "pm" and ("pm" in a) != ("pm" in b) and {"plus", "minus"} <= (b if "pm" in a else a):
+            continue                                                    # "+ or −" against "a plus or a minus"
         if one == "not" and english(lang):
             if ca["not"] == cb["not"]:
                 continue
@@ -1604,8 +1641,9 @@ def contradiction(cap, say, lang=None):
                 # palindrome, since the ends don't match") is not
                 more.add("not")
             continue
-        if (one in a) != (one in b):
-            (mine if one in a else theirs).add(one)
+        pa, pb = ("pm" in a and one == "minus"), ("pm" in b and one == "minus")  # ± holds its minus
+        if (one in a or pa) != (one in b or pb):
+            (mine if one in a or pa else theirs).add(one)
     for x, y in OPPOSITE:
         # one side has more of one end and less of the other: "< p ... > p" against "> p ... > p", not "true or
         # false" against "true"
@@ -1637,8 +1675,11 @@ def contradiction(cap, say, lang=None):
         ha, hb = _local_held(cap, lang), _local_held(say, lang)
         for side, bound, held, text in ((mine, ba, hb, say), (theirs, bb, ha, cap)):
             rest = numbers(text, lang)
+            same = bb if bound is ba else ba
             for v, cls in bound:
-                if any(v & x for x in rest) and not any(v & x and cls in NEAR_FITS[way] for x, way in held):
+                # held by a bound word beside it, or by the same bound ("18 años o más" against "dieciocho años o más")
+                if any(v & x for x in rest) and not any(v & x and cls in NEAR_FITS[way] for x, way in held) \
+                        and not any(v & x and c == cls for x, c in same):
                     side.add(cls)
     # a homophone of a number in place of the word: the voice's "two the server" for the caption's "to the server" is
     # read as the number (the speech check folds them, since they sound alike; the written lines must not)
