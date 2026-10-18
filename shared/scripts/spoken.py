@@ -219,7 +219,11 @@ def spoken(text, lang=None):
 
     def redirect(m):
         return m.group().replace(">", "\x05").replace("<", "\x06")
+    t = re.sub(r"(?:(?<=\s)|^)&>>?(?=\s*[\w/.~-])", redirect, t)                              # bash's &>log
     t = re.sub(r"(?<![<>=-])(?:>>?|<)(?=\s*(?:&\d|/dev/|" + data_file + "))", redirect, t)
+    # after a command in the same sentence, a redirect into any file name, with or without an extension: echo hi > out
+    t = re.sub(r"(?<=\S)(?<![<>=-])\s*(?:>>?|<)(?=\s*[A-Za-z_~/][\w./~-]*(?![\w(\[]))",
+               lambda m: redirect(m) if re.search(command, re.split(r"[.!?]\s", t[:m.start() + 1])[-1]) else m.group(), t)
     t = re.sub(r"(?<=\S)(?<![<>=-])\s*(?:>>?|<)(?=\s*" + file_name + ")",
                lambda m: redirect(m) if re.search(after_path + r"$|" + command, t[:m.start() + 1]) else m.group(), t)
     t = re.sub(r"(?<![\w.])(\d+(?:\.\d+)?|\.\d+)[eE]([-+−]?)(\d+)\b",              # 1e-3, 2.5E+6, .5e-3
@@ -363,6 +367,9 @@ NUMBER_WORDS = (set(DIGIT[:1] + DIGIT[2:] + TEENS + TENS[2:]) | SCALE_WORDS
 NEAR_NUMBER = {"one", "point", "over"}
 # a lost "no" or "never" reverses the line however few words it is ("Use no more than five" heard "Use more than five")
 SPEECH_NOT = {"no", "never", "none", "nothing", "nobody", "neither", "nor"}
+# a lost factor changes the amount: "Use twice the memory" heard "Use the memory"
+SPEECH_FACTOR = {"twice", "thrice", "double", "doubles", "doubled", "doubling", "triple", "triples", "tripled",
+                 "quadruple", "halve", "halves", "halved", "halving"}
 # "second" is the ordinal after these ("the second element"); after "a" only before a noun ("a second node", not
 # "wait a second then"); a length of time otherwise ("every second")
 SECOND_AFTER = {"the", "its", "their", "our", "my", "your", "his", "her", "this", "that"}
@@ -607,7 +614,7 @@ def tokens(text, lang=None, chars=False):
                 w = "one"                                                       # "a million" is "1 million"
             elif not num:
                 w = HOMOPHONE.get(w, w)
-            num = num or (w in NUMBER_WORDS or w in SPEECH_NOT) and raw[k] == w  # a folded homophone ("to") is not one
+            num = num or (w in NUMBER_WORDS or w in SPEECH_NOT or w in SPEECH_FACTOR) and raw[k] == w  # a folded homophone ("to") is not one
         else:
             if w.startswith(SOFT):  # a number word ("sei" is also "you are": see speechcheck.compare)
                 w, num = w[1:], "soft"
@@ -864,6 +871,8 @@ def _run_values(run):
     for tok in run:
         if tok == "point":
             frac = ""
+        elif frac is not None and tok in SCALE_VALUE:                         # "one point five million"
+            total, cur, frac = total + scaled(f"{cur}p{frac or 0}", SCALE_VALUE[tok]), 0, None
         elif frac is not None:
             frac += tok if tok.isdigit() else str(UNIT_VALUE.get(tok, 0))
         elif re.fullmatch(r"\d+(?:\.\d+)?", tok):
@@ -894,18 +903,21 @@ def numbers(text, lang=None):
     eighty seven" share 787, "1200" and "twelve hundred" 1200, "2nd" and "second" 2, "21st" and "twenty-first" 21.
     Punctuation ends a number, and so does a digit right after a digit ("one two three" is three numbers)."""
     t = re.sub(r"(?<![\w.])\.(?=\d)", "0.", str(text))                          # .5 is 0.5
-    # 2.5k, 1.5M: kept whole past spoken() (which reads the decimal on its own) as 2p5x1000
-    t = re.sub(r"(?<![\w.])(\d+)\.(\d+)\s?(k|K|m|M|b|B|bn)\b",
-               lambda m: f"{m.group(1)}p{m.group(2)}x{SUFFIX_VALUE[m.group(3).lower()]}", t)
-    t = spoken(t, lang).lower()
+    # 5M, 2.5k: kept whole past spoken() (which reads a decimal on its own) as 5xM1000000, 2p5xk1000. The value is
+    # the scaled one; the letter stays as a tag, so "4K" matches "four K" but 5M never matches 5B. A lower-case m or b
+    # may be metres, minutes or bits, so "5m" also keeps its bare 5
+    t = re.sub(r"(?<![\w.])(\d+)(?:\.(\d+))?\s?(k|K|m|M|b|B|bn)\b",
+               lambda m: f"{m.group(1)}{'p' + m.group(2) if m.group(2) else ''}x{m.group(3)}{SUFFIX_VALUE[m.group(3).lower()]}", t)
+    t = re.sub(r"x([kmb]n?)(?=\d)", r"x_\1", spoken(t, lang))   # the lower-case letters, before the case is lost
+    t = t.lower()
     t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
     # 0xff is 255, 0b101 is 5; one said digit by digit ("hex one zero", "binary one oh one") is that value too
     t = re.sub(r"\b0x([0-9a-f]+)\b|\b0b([01]+)\b", lambda m: f" {int(m.group(1), 16) if m.group(1) else int(m.group(2), 2)}"
                + (f"h{m.group(1) or m.group(2)} " if (m.group(1) or m.group(2)).isdigit() else " "), t)
     t = re.sub(r"(\d+)(?:st|nd|rd|th)\b", r" \1 ", t)
     t = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", t)                                 # twenty-five
-    t = re.sub(r"\b(\d+(?:\.\d+)?)\s?(k|m|b|bn)\b", lambda m: f" {m.group(1)}x{SUFFIX_VALUE[m.group(2)]} ", t)
-    toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x\d+|\d{4}s\b|\d+(?:\.\d+)?|[a-z]+|[^\s\w]", t)
+    t = re.sub(r"\b(\d+(?:\.\d+)?)\s?(k|m|b|bn)\b", lambda m: f" {m.group(1)}x_{m.group(2)}{SUFFIX_VALUE[m.group(2)]} ", t)
+    toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x_?[kmb]n?\d+|\d{4}s\b|\d+(?:\.\d+)?|[a-z]+|[^\s\w]", t)
     toks = [w[:-3] + "y" if w.endswith("ies") and w[:-3] + "y" in UNIT_VALUE else w for w in toks]  # the nineties
     if not english(lang):  # digits, and number words ("cinco", "vingt et un", "duemila")
         toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x\d+|\d+(?:\.\d+)?|[^\W\d_]+", t)
@@ -938,11 +950,17 @@ def numbers(text, lang=None):
             close()
             out.append({int(x) for x in tok.split("h")})
             continue
-        if re.fullmatch(r"\d+(?:[.p]\d+)?x\d+", tok):
-            n, scale = tok.split("x")
+        if re.fullmatch(r"\d+(?:[.p]\d+)?x_?[kmb]n?\d+", tok):
+            n, rest = tok.split("x")
+            low, letter, scale = rest.startswith("_"), re.match(r"_?([kmb]n?)", rest).group(1), re.sub(r"\D", "", rest)
             sg = 1 if run else sign[0]
             close()
-            out.append({sg * exact(n.replace("p", ".")), sg * scaled(n, int(scale))})
+            v = {sg * scaled(n, int(scale)), f"{'-' if sg < 0 else ''}{n.replace('p', '.')}{letter[0]}"}
+            out.append(v | ({sg * exact(n.replace("p", "."))} if low and letter in ("m", "b") else set()))
+            continue
+        if tok in ("k", "m", "b", "bn") and run:                              # "seven B" said for 7B: its tag
+            close()
+            out[-1] |= {f"{int(x) if x == int(x) else x:g}{tok[0]}" for x in out[-1] if not isinstance(x, str)}
             continue
         if tok == "one" and not run and (prev in ONE_NOT_AFTER or nxt in ONE_NOT_BEFORE):
             close()
@@ -994,7 +1012,7 @@ def _joined(xs, ys):
     if not xs or not ys or len(xs) > 4 or len(ys) > 4 or len(xs) == len(ys):
         return False
     a, b = (xs, ys) if len(xs) > len(ys) else (ys, xs)
-    digits = lambda v: {str(int(x)) for x in v if x == int(x)}  # noqa: E731
+    digits = lambda v: {str(int(x)) for x in v if not isinstance(x, str) and x == int(x)}  # noqa: E731
 
     # the side with more pieces splits, in order, into runs that each read as the other side's next number: 9|41
     # and 10|15 for "nine forty one and ten fifteen"; "1 red and 23 blue" has no such split against "12 and 3"
@@ -1022,7 +1040,7 @@ BOUND_AFTER = re.compile(r"^\s*(?:(?:[a-z]+\s+)?or\s+(?:more|less|fewer|greater|
 
 def _bounded(text, lang=None):
     """[(values, end)] for each number the line holds to a bound: "at least five", "more than 5", "5 or more"
-    (end: lt, gt, le or ge). "1 over 3" is a fraction, not a bound."""
+    (end: lt, gt, le or ge), and (values, "percent") for each percentage. "1 over 3" is a fraction, not a bound."""
     ws = words(text, lang)
     out, k = [], 0
     ws = [w if not (w == "two" and k and ws[k - 1] == "equal" and k + 1 < len(ws) and (
@@ -1070,7 +1088,25 @@ def _bounded(text, lang=None):
                 cls = "le" if neg else ("ge" if "equal" in phrase else "gt")
         if cls:
             out.append((vals[0], cls))
+        if vals and (ws[j:j + 1] == ["percent"] or ws[j:j + 2] == ["per", "cent"]):  # a percentage is its own unit
+            out.append((vals[-1], "percent"))
         k = j
+    return out
+
+
+def _ranges(text, lang=None):
+    """[(start values, end values)] for each "A to B" (also "from A to B", "A through B", "A → B") a line says."""
+    if not english(lang):
+        return []
+    num = r"(?:minus\s+|negative\s+)?(?:\d[\d,.]*|(?:" + "|".join(sorted(UNIT_VALUE, key=len, reverse=True)) + \
+          r"|hundred|thousand|million|billion|point|and)(?:[\s-]+(?:" + "|".join(sorted(UNIT_VALUE, key=len, reverse=True)) + \
+          r"|hundred|thousand|million|billion|point|and))*)"
+    t = spoken(text, lang).lower()
+    out = []
+    for m in re.finditer(r"(?<![\w.])(" + num + r")\s+(?:to|through|thru|until|till)\s+(" + num + r")(?![\w.])", t):
+        a, b = numbers(m.group(1), lang), numbers(m.group(2), lang)
+        if len(a) == 1 and len(b) == 1:
+            out.append((a[0], b[0]))
     return out
 
 
@@ -1100,12 +1136,19 @@ def contradiction(cap, say, lang=None):
         for side, bound, held, text in ((mine, ba, bb, say), (theirs, bb, ba, cap)):
             rest = numbers(text, lang)
             for v, cls in bound:
-                if any(v & x for x in rest) and not any(v & x for x, _ in held):
-                    side.add(cls)
+                if any(v & x for x in rest) and not any(v & x for x, c in held if (c == "percent") == (cls == "percent")):
+                    side.add(cls)                                       # "50 percent" against "50"; "at least 5" against "5"
     else:  # the comparisons read in another language ("al menos", "plus de") are all bounds on a number
         ends = {"lt", "gt", "le", "ge"}
         if bool(a & ends) != bool(b & ends) and any(x & y for x in numbers(cap, lang) for y in numbers(say, lang)):
             (mine if a & ends else theirs).update((a | b) & ends)
+    # a range turned round: "from 2 to 4" against "from 4 to 2"
+    ra, rb = _ranges(cap, lang), _ranges(say, lang)
+    for a1, b1 in ra:
+        if not any(a1 & a2 and b1 & b2 for a2, b2 in rb) and any(a1 & b2 and b1 & a2 and not a1 & b1 for a2, b2 in rb):
+            show = lambda v: "/".join(f"{int(x):,}" if x == int(x) else f"{x:g}" for x in sorted(x for x in v if not isinstance(x, str)))  # noqa: E731
+            mine.add(f"{show(a1)} to {show(b1)}")
+            theirs.add(f"{show(b1)} to {show(a1)}")
     # a caption's "Point 2:" is a list label: the voice's "back to point two" is that label, not 0.2
     labels = {int(n) for n in re.findall(r"\bpoint\s+(\d+)\b(?!\.\d)", str(cap), re.I)}
     na = numbers(cap, lang)
@@ -1116,7 +1159,7 @@ def contradiction(cap, say, lang=None):
     over = lambda t: re.search(r"(?:\d|\b(?:" + "|".join(UNIT_VALUE) + r"))\s+over\s+(?:\d|(?:" + "|".join(UNIT_VALUE) + r")\b)",  # noqa: E731
                                " ".join(words(t, lang)))
     if lone_a and lone_b and (over(cap) or over(say) or not _joined(lone_a, lone_b)):
-        show = lambda v: "/".join(f"{int(x):,}" if x == int(x) else f"{x:g}" for x in sorted(v))  # noqa: E731
+        show = lambda v: "/".join(f"{int(x):,}" if x == int(x) else f"{x:g}" for x in sorted(x for x in v if not isinstance(x, str)))  # noqa: E731
         mine |= {show(v) for v in lone_a}
         theirs |= {show(v) for v in lone_b}
     return (sorted(mine), sorted(theirs)) if mine or theirs else None

@@ -1719,6 +1719,7 @@ def test_speechcheck(tmp):
                         ("Never skip the base case.", "Skip the base case."),
                         ("Select the second element of the array.", "Select the element of the array."),
                         ("Pick a second node from the queue.", "Pick a node from the queue."),
+                        ("Use twice the memory after sorting every array", "Use the memory after sorting every array"),
                         ("Hay dieciséis rutas.", "Hay diecisiete rutas.")):
         lang = "es" if said.startswith("Hay") else None
         check(bool(sc_.compare(said, heard, lang)[1]), f"{heard!r} for {said!r} is a number error")
@@ -1841,7 +1842,9 @@ def test_teaching_gates(tmp):
                  "Mouse over a cell.", "To see more, click the node.", "Click Run.", "Tap Next.",
                  "Click submit.", "Tap next.", "Now press enter.", "Click cancel.", "Press tab.",
                  "Click to reveal the answer.", "Click and drag the box.", "Press any key to continue.", "Click.",
-                 "Double-click to open.", "Right-click the file.", "Press Ctrl+C to stop."):
+                 "Double-click to open.", "Right-click the file.", "Press Ctrl+C to stop.",
+                 "Choose an option from the dropdown.", "Use the dropdown to choose a value.", "Open the menu.",
+                 "Tick the checkbox to compare."):
         check(v.viewer_clicks(text), f"{text!r} is caught as an instruction to click")
     for text in ("Drag slows the ball down.", "Air drag grows with speed.", "If you drag a box across the floor, friction pushes back.",
                  "The drone hovers above the field.", "The lock clicks shut.", "Brute force would try every route.",
@@ -1858,7 +1861,9 @@ def test_teaching_gates(tmp):
                  "You can grab the max in O(1).", "Hit Points drop to zero.", "Tap Root is a plant.",
                  "Then Press Release shipped.", "Hit Points and Mana both drop.", "Next, select Kruskal and compare.",
                  "The keys click.", "Each tap counts.",
-                 "Next, press on.", "Then press harder.", "Just press firmly.", "Then tap lightly.", "Tap dance.", "Click bait."):
+                 "Next, press on.", "Then press harder.", "Just press firmly.", "Then tap lightly.", "Tap dance.", "Click bait.",
+                 "Pick a dish from the menu of the day.", "Imagine a restaurant menu with eight dishes.",
+                 "You open the menu at a restaurant and read it.", "A dropdown of choices would hide the data."):
         check(not v.viewer_clicks(text), f"{text!r} is not an instruction to click", str(v.viewer_clicks(text)))
     walk = [line(0, "Click Settings, then Deploy."), line(1, "Done."), line(2, "Next.")]
     check(failed(script(walk), "nothing asks the viewer to click"), "'Click Settings' (a named button) is caught")
@@ -1915,7 +1920,8 @@ def test_teaching_gates(tmp):
     msg10 = str([m for st, m, _ in script([line(0, "Compare a <=> b after loading both values."),
                                            line(1, "Run echo hi > output.txt after it finishes."),
                                            line(2, "Then cmd 2>&1 shows every error."), line(3, "Append it with >> run.log here."),
-                                           line(4, "Keep y > 0.5 after each step.")]).items if "garble" in m])
+                                           line(4, "Keep y > 0.5 after each step."), line(5, "Run echo hi 2>out after it."),
+                                           line(6, "If 2>x, stop.")]).items if "garble" in m])
     msg11 = str([m for st, m, _ in script([line(0, "Set coerced = +value after reading it."),
                                            line(1, "Call fn(...args) after loading every value."),
                                            line(2, "Copy it with [...items, x] here."), line(3, "Wait... then it stops."),
@@ -1931,8 +1937,9 @@ def test_teaching_gates(tmp):
           "Rust's 'parse()?' and an unread '₹500' fail the gate; a question mark ending a question and '¥500' pass", msg12)
     check(all(f"l{i}:" in msg11 for i in range(3)) and not any(f"l{i}:" in msg11 for i in range(3, 9)),
           "a unary plus ('= +value') and a spread ('fn(...args)', '[...items') fail the gate; an ellipsis and '+5' pass", msg11)
-    check(all(f"l{i}:" in msg10 for i in range(4)) and "l4:" not in msg10,
-          "'a <=> b' and a shell redirect ('> output.txt', '2>&1', '>> run.log') fail the gate; 'y > 0.5' is read", msg10)
+    check(all(f"l{i}:" in msg10 for i in (0, 1, 2, 3, 5)) and "l4:" not in msg10 and "l6:" not in msg10,
+          "'a <=> b' and a shell redirect ('> output.txt', '2>&1', '>> run.log', 'echo hi 2>out') fail the gate; "
+          "'y > 0.5' and 'If 2>x' are read", msg10)
     check(all(f"l{i}:" in msg7 for i in range(5)) and "l5:" not in msg7,
           "'hi-- until', 'equals size-1', '<= rows-1', 'return!!ok' and 'Q@K.T' fail the gate; a stammer 'I--' passes", msg7)
     msg5 = str([m for st, m, _ in g.items if "garble" in m])
@@ -1977,7 +1984,10 @@ def test_teaching_gates(tmp):
                      ("Use at least 5 retries", "Use 5 retries"), ("Use 5 retries", "Use at most five retries"),
                      ("Keep 10 rows or more", "Keep ten rows"), ("Takes 2 s", "takes under two seconds"),
                      ("The path is valid", "The path is invalid"), ("The array is sorted", "The array is unsorted"),
-                     ("It is possible", "It is impossible"), ("It costs ¥500", "It costs ¥600")):
+                     ("It is possible", "It is impossible"), ("It costs ¥500", "It costs ¥600"),
+                     ("Move from 2 to 4 after checking every value", "Move from 4 to 2 after checking every value"),
+                     ("The model has 5M parameters", "The model has 5B parameters"),
+                     ("Use 50 percent after checking every result", "Use 50 after checking every result")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say, lang in (("Hay cinco rutas", "Hay seis rutas", "es"), ("Hay dieciséis rutas", "Hay 17 rutas", "es"),
                            ("Il y a vingt et un nœuds", "Il y a 22 nœuds", "fr-fr"), ("Ci sono duemilauno passi", "Ci sono 2002 passi", "it"),
@@ -1995,7 +2005,9 @@ def test_teaching_gates(tmp):
                      ("3 examples", "Go over three examples"), ("Count to 10", "Count up to ten"), ("5 at most", "At most five"),
                      ("1/3 of the cars", "one over three of the cars"), ("x ≥ 5", "x is five or more"),
                      ("Cheapest flight from 0 to 3, at most one stop.", "Cheapest flight from city zero to city three, with at most one stop."),
-                     ("It costs ¥500", "It costs five hundred yen"),
+                     ("It costs ¥500", "It costs five hundred yen"), ("Llama 7B", "Llama seven B"), ("4K video", "four K video"),
+                     ("Run 5m", "Run five minutes"), ("Train on 1.5M images", "Train on one point five million images"),
+                     ("Items 2 to 7", "items two through seven"), ("Use 50%", "Use fifty per cent"),
                      ("Point 2: the cache", "Back to point two: the cache."), ("Train on 2.5k rows", "Train on 2500 rows"),
                      ("Wait a second after each retry", "Wait one second after each retry"), ("Wait a second.", "Wait 1 second."),
                      ("Mask with 0x10", "Mask with hex one zero"), ("Use 0b101", "Use binary one oh one"),

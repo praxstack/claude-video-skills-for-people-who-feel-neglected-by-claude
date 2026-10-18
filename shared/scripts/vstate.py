@@ -80,7 +80,13 @@ VIEWER_CLICKS = re.compile(
     rf"|\byou(?:'ll|'d|\s+{_MODAL})(?:\s+(?:also|just|then|now|simply))?\s+{_YOUR_ACT}"  # you can drag the point
     rf"|\b(?:as|when|if|once|while)\s+you\s+{_ACT}"                      # as you drag the slider
     r"|\b(?:use|move|drag|slide|grab|adjust|with|using|turn|push|pull|set|change)\s+(?:the|this|that|a|each|your)\s+"
-    r"(?:[\w-]+\s+)?slider\b",                                             # with the slider
+    r"(?:[\w-]+\s+)?slider\b"                                              # with the slider
+    # a control nothing else is called: "Use the dropdown to choose", "Open the dropdown", "Tick the checkbox"
+    r"|\b(?:use|open|close|expand|choose|pick|select|fill\s+in|type\s+in|tick|untick|check|uncheck|scroll)\s+"
+    r"(?:the|this|that|a|each|your)\s+(?:[\w-]+\s+)?(?:dropdown|drop-down|checkbox|check\s+box|text\s*box|input\s+field"
+    r"|scrollbar)s?\b"
+    r"|\b(?:choose|pick|select)\b[^.!?]{0,40}?\bfrom\s+(?:the|this|that|a)\s+(?:[\w-]+\s+)?(?:dropdown|drop-down)\b"
+    rf"|{_SENT}{_LEAD}(?:open|use)\s+the\s+(?:[\w-]+\s+)?menu(?=\s*(?:[.!?]|$|\s+(?:to|and|then)\b))",  # "Open the menu."
     re.I)
 # a named button, which only a capital letter tells from narration: "Click Run.", "Tap Next", "Press Enter"
 # Click and Tap name a button before "and", "to", "then"...; Press, Hit and Select also start prose ("Hit Points and
