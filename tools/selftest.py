@@ -3108,6 +3108,37 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")
     check(any("nothing asks the viewer to click" in m for m in gate([("Cliquez ici pour continuer.",) * 2], "fr")),
           "'Cliquez ici' asks the viewer to click")
+    # round 42 on 80f92b1..d99240c: a range of times in the next clause; "% (hi - lo)" and "= 87.5% (top-1)" asked;
+    # "x−y" read "x/y"; °C, µs and Patrick Hand's "all" as OCR reads them; searches ending "then return"; a control
+    # tested, not clicked; the same language spelt two ways; "the 0s." heard "zero's"; "ay-cyclic"
+    for say in ("For the timeout, try values from 0s to 1s.", "Sweep the latency, from 0s to 1s.", "Raise the timeout: from 0s to 1s.",
+                "r = 7.5 % (hi - lo)", "r = 1.5 % (size)", "Accuracy = 87.5% (top-1).", "Tax = 7.5% (state + local).",
+                "Scan the grid for 1s, then stop."):
+        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
+    for say in ("Check the grid for 1s, then return the count.", "Search the array for 1s until the end.", "Scan each row of the grid for 1s.",
+                "Hunt for 1s, then flip them.", "The timeout fires; flip 0s to 1s.", "x = 7.5 % (base + step)",
+                "Margin = 12.5% (revenue minus cost)", "Check buttons to send are disabled while loading.",
+                "Next, check tabs to edit for keyboard focus."):
+        check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
+    for cue, seen in (("The difference is x−y here.", "The difference is x/y here."), ("Heat it to 20°C first.", "Heat it to 20°F first."),
+                      ("Visit all neighbours first.", "Visit neighbours first."), ("It takes 5 µs per call.", "It takes 5 ms per call.")):
+        check(not okc(cue, seen), f"{seen!r} on screen is not the caption {cue!r}")
+    for cue, seen in (("The difference is x−y here.", "The difference is x-y here."), ("Heat it to 20°C first.", "Heat it to 20'C first."),
+                      ("Heat it to 20°C first.", "Heat it to 20°c first."), ("It takes 5 µs per call.", "It takes 5 μs per call."),
+                      ("All nodes are visited.", "Au nodes are visited."), ("Visit all neighbours first.", "Visit aul neighbours first."),
+                      ("Wait 5 ms here.", "Wait 5 rns here."), ("Wait five seconds after.", "Wait five se conds after."),
+                      ("Process every node now.", "Process cvery node now.")):
+        check(okc(cue, seen), f"{seen!r} on screen is the caption {cue!r} (an OCR slip)")
+    check(bool(v.viewer_clicks("Swipe the card away.")), "'Swipe the card away.' asks for a gesture")
+    check(not sc.compare("Flip the 0s.", "Flip the zero's.")[2] and not sc.compare("The graph is ay-cyclic.", "The graph is acyclic.")[1],
+          "'zero's' for a counted 0s at a clause end, and 'acyclic' for the voice's 'ay-cyclic', are heard right")
+    for meta_lang, flag in (("fr", "fr-fr"), ("pt", "pt-br"), ("es", "ES")):
+        json.dump({"meta": {"title": "t", "chapters": ["Intro"], "lang": meta_lang},
+                   "lines": [{"id": "a", "chapter": 0, "cap": "x", "say": "x"}]}, open(os.path.join(lp, "script.json"), "w"))
+        r = subprocess.run([sys.executable, os.path.join(S, "voice.py"), "--project", lp, "--lang", flag, "--only-timing"],
+                           capture_output=True, text=True)
+        check("script gate" not in (r.stderr + r.stdout), f"--lang {flag} over a script in {meta_lang!r} is the same language",
+              (r.stderr + r.stdout)[-300:])
     # a diagram's label inside the lower part of a wide frame, above the caption band, does not stand in for its caption
     font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
                  if os.path.isfile(f)), None)

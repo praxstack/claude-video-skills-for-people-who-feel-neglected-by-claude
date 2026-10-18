@@ -84,7 +84,10 @@ _TO_WHERE = r"(?:the|a|an|its|their|his|her|our|your|my|this|that|these|those|ea
 _CLICK_FOR = (r"(?:compare|enable|disable|agree|accept|continue|proceed|start|begin|open|close|toggle|select|choose|pick|"
               r"switch|turn|activate|deactivate|show|hide|reveal|expand|collapse|filter|include|exclude|opt|apply|submit|"
               r"save|subscribe|join|sign|play|pause|view|unlock|add|remove|mark|vote|rate|answer|reply|delete|edit|download|"
-              r"upload|send|share|install|export|print|archive|buy|copy|rename)\b")
+              r"upload|send|share|install|export|print|archive|buy|copy|rename)\b"
+              r"(?!\s+(?:are|is|was|were|work|works|still|stay|stays|appear|appears|show|shows|look|looks|have|has|get|"
+              r"gets)\b|\s+(?:in|for|on|when|while|before|after|under|with)\s+(?:the|a|an|this|that|each|every|all|both|"
+              r"dark|light|keyboard|mobile|release|production|\w+ing)\b)")
 _BARE_UI_CHECK = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
                   rf"|(?!links?\b|tabs?\b){_UI_ONE}\b(?=\s+to\b)|{_UI}\b(?=\s+to\s+{_CLICK_FOR}))")
 _BARE_UI_SOFT = (rf"(?:{_UI}\b(?=\s*(?:[.!?,;:]|$|\s+(?:then|left|right|up|down|again|once|twice|now)\b))"
@@ -107,6 +110,7 @@ _ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click
         r"|try\s+(?:clicking|tapping|dragging|scrolling|hovering|toggling|sliding|pressing|swiping|pinching)\b"
         # a touch screen's gestures: "Swipe left to continue", "Pinch to zoom in"
         r"|swipe\s+(?:up|down|left|right|to|through|across|between|away|on|back)\b|swipe(?=\s*(?:[.!?]|$))"
+        r"|swipe\s+(?:the|this|that|a|an|it|each|every|any)\b(?:\s+[\w-]+){0,2}\s+(?:away|left|right|up|down|off|aside)\b"
         r"|pinch\s+(?:to|in|out|the)\b|pinch(?=\s*(?:[.!?]|$))"
         r"|type\s+(?:in|into)\b)")
 # what the viewer is told they can do: here any object counts ("you can drag the point")
@@ -693,6 +697,10 @@ def gate_script(pr):
             if re.search(r"\d\s*/\s*\d", sp_):  # "1/3" left: a date beside it, or not a one-digit bottom
                 chars.append(" ('1/3' was left as written: it may be a date here; write 'one third' or 'one over three',"
                              " or the date in words: 'March the first')")
+            # a decimal share or remainder before a bracket spoken.py could not tell apart ("r = 7.5 % (hi - lo)",
+            # "Accuracy = 87.5% (top-1)"): left with its sign
+            if re.search(r"%\s*\(", sp_):
+                chars.append("'N.N% (…)' (write 'percent' for a share, 'modulo' for a remainder)")
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
         ch = ln.get("chapter")

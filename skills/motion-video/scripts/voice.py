@@ -521,7 +521,11 @@ def main():
     # the script gate read the lines in script.json's language: a --lang or --voice that changes it would voice
     # lines no gate has read in that language ("x > 5" kept for an English reading, then said "x 5" in Spanish)
     gate_lang = meta.get("lang") or voice_lang(meta.get("voice"))
-    if (lang or None) != (gate_lang or None) and not (english(lang) and english(gate_lang)):
+    # (the same language spelt two ways is the same: "fr" and "fr-fr", "pt" and "pt-br", "es" and "ES", "zh" and "cmn")
+    def base(code):
+        code = str(code or "").lower().replace("_", "-").split("-")[0]
+        return {"cmn": "zh"}.get(code, code) or None
+    if base(lang) != base(gate_lang) and not (english(lang) and english(gate_lang)):
         sys.exit(f"--lang/--voice narrate in {lang or 'English'}, but script.json is in {gate_lang or 'English'}: "
                  f"set \"lang\": \"{lang or 'en-us'}\" (and the voice) in script.json's meta and run the script gate "
                  "again (vstate.py reopen script, then vstate.py check)")

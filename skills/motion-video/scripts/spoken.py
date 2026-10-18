@@ -319,11 +319,11 @@ ORDER_AUX = {"are", "is", "be", "to", "all", "always", "must", "should", "will",
              "get", "got", "stay", "stays"}
 SEARCH_FOR = re.compile(r"\b(?:look|looks|looking|search|searches|searching|scan|scans|scanning|hunt|hunts|hunting|check|"
                         r"checks|checking|test|tests|testing|probe|probes|probing|seek|seeks|seeking|query|queries|count|"
-                        r"counts|counting)(?:\s+(?:the|a|an|each|every|this|that|its|their|our|your|all)?\s*[\w-]+){0,2}"
+                        r"counts|counting)(?:\s+(?:the|a|an|each|every|this|that|its|their|our|your|all)?\s*[\w-]+){0,4}"
                         r"\s+for\s*$", re.I)
 FILL_IN = re.compile(r"(?:^|[,;:]|\b(?:then|now|so|next|first|and|we|you|please))\s*fill\s+in\s*$", re.I)
-TIME_CUE = re.compile(r"\b(?:pause\w*|wait\w*|stop\w*|times?\s+out|timeout|timer|finish\w*|complet\w*|returns?|takes?|"
-                      r"took|lasts?|seconds?|delay\w*|sleep\w*|then|later|before\s+it|until)\b", re.I)
+TIME_CUE = re.compile(r"\b(?:pause\w*|wait\w*|times?\s+out|timeout|timer|takes?|took|lasts?|seconds?|delay\w*|sleep\w*|"
+                      r"later|before\s+it|(?:stop|finish|complete)(?:s|es|ed|d|ing|ping|ped)?(?=\s*(?:[.!?,;]|$)))\b", re.I)
 CHANGE_VERB = re.compile(r"\b(?:set|sets|become|becomes|became|flip|flips|flipped|turn|turns|turned|settle|settles|"
                          r"settled|stay|stays|stayed|reset|resets|switch|switches|switched|change|changes|changed|"
                          r"clear|clears|cleared|decay|decays|fade|fades|is|are|was|were|reads|read)\b", re.I)
@@ -376,8 +376,11 @@ def bits_reading(t, start, end):
     if jn:
         # (a range of times: "Ramp the delay from 0s to 1s" may be seconds, so it is asked)
         # (in its own clause: "Ramp the delay from 0s to 1s, then flip the bit")
+        # (or in the sentence, when its own clause says nothing of bits: "For the timeout, try values from 0s to 1s")
         own = re.split(r"[,;:.!?()]", t[:start])[-1] + re.split(r"[,;:.!?()]", t[start:])[0]
-        if re.search(r"\b(?:to|from)\b", jn.group(), re.I) and TIME_NOUN.search(own):
+        whole = re.split(r"[.!?]\s", t[:start])[-1] + re.split(r"[.!?](?:\s|$)", t[start:])[0]
+        if re.search(r"\b(?:to|from)\b", jn.group(), re.I) and (
+                TIME_NOUN.search(own) or TIME_NOUN.search(whole) and not BINARY_WORDS.search(own)):
             return "ask"
         return "count"
     partner = any(x.start() != start for x in re.finditer(rf"(?<![\w.]){other}s\b", t))
@@ -885,8 +888,15 @@ def spoken(text, lang=None):
                              r"\b[a-z_]\w*\(|^\s*[-−]\s*(?:[A-Za-z_]\w*|\d+(?:\.\d+)?)\s*$)", code)
             sentence = re.split(r"[.!?;]\s", t[:m.start()])[-1]
             direct = re.search(r"(?:=|\bequals)\s*$", t[:m.start()])
-            if expr and (direct or m.group(2) or m.group(3) == "(" and re.search(r"=|\bequals\b", sentence)):
+            eq = direct or re.search(r"=|\bequals\b", sentence)
+            # (two names or one, "r = 7.5 % (hi - lo)", "r = 1.5 % (size)", may be code or a share's note, "Rate =
+            # 1.5 % (annual)": asked. Glued in an assignment, then a space, "Accuracy = 87.5% (top-1)", "Tax = 7.5%
+            # (state + local)", is most often a share and now and then code: asked too)
+            names = re.fullmatch(r"\s*[A-Za-z_]\w*(?:\s+(?:plus|minus|times|[-−+*×])\s+[A-Za-z_]\w*)?\s*", code)
+            if expr and (m.group(2) or m.group(3) == "(" and eq):
                 return m.group(1) + " modulo ("
+            if expr and direct or names and m.group(2) and eq:
+                return m.group(1) + " \x07" + m.group(3)
         return m.group(1) + " percent" + m.group(3)
     t = re.sub(r"(?<![\w.])(\d+\.\d+|\.\d+)(\s*)%(?![=\w])(?!\s*(?:\d|(?![aAI]\b|p\.a\.)[A-Za-z]\b))(\s*\(|)",
                share, t)
@@ -976,7 +986,7 @@ def spoken(text, lang=None):
     # 10°C is "10 degrees Celsius": a scale said in full, which the speech check holds beside its number
     t = re.sub(r"(?<=\d)\s*°\s*([CFK])\b", lambda m: " degrees " + {"C": "Celsius", "F": "Fahrenheit", "K": "kelvin"}[m.group(1)], t)
     t = re.sub(r"(?<=\d)\s*°", " degrees", t)
-    t = t.translate({14: "<<=", 15: ">>=", 4: "<=>", 5: ">", 6: "<"})
+    t = t.translate({14: "<<=", 15: ">>=", 4: "<=>", 5: ">", 6: "<", 7: "%"})   # (a % left: percent or modulo, asked)
     t = re.sub(r"\s+", " ", t).strip()
     return re.sub(r"\s+(?!\.{1,2}/)([.,;:!?])", r"\1", t)                     # not "./a.out"
 

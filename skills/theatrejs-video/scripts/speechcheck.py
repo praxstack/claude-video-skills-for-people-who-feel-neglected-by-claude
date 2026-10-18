@@ -168,6 +168,8 @@ def compare(expected, heard, lang=None):
         expected, heard = (re.sub(r"無(?=[いく])", "な", s) for s in (expected, heard))
     heard = unglue(expected, heard)
     if english(lang):
+        # a prefix respelt for the voice ("ay-cyclic") is the word whisper writes ("acyclic")
+        expected = re.sub(r"\ba[yh]?-(?=(?:cyclic|synchronous|synchronously|symmetric)\b)", "a", expected, flags=re.I)
         heard = digits_as_said(expected, heard)
         # a clock time the line leaves as written ("at 9:30"): whisper writes it "9.30"
         for hh, mm in set(re.findall(r"(?<![\d:.])(\d{1,2}):(\d\d)(?![\d:])", expected)):
@@ -198,8 +200,12 @@ def compare(expected, heard, lang=None):
             # count has after it; "each one's index" is no count)
             nexts = {m.group(1).lower() for g in GLUED_S.finditer(expected) if count_s(expected, g.start(), g.end())
                      for m in [re.match(r"\s+([A-Za-z]+)", expected[g.end():])] if m}
+            # (or at the end of a clause, as the count is: "Flip the 0s." heard "Flip the zero's.")
+            ends = any(count_s(expected, g.start(), g.end()) and re.match(r"\s*(?:[.,;:!?)]|$)", expected[g.end():])
+                       for g in GLUED_S.finditer(expected))
             heard = re.sub(r"\b(" + "|".join(sorted({SINGULAR.get(w, w) for w in PLURAL_NUMBER})) + r"|\d+)['\u2019]s\b"
-                           r"(?=\s+(?:" + ("|".join(map(re.escape, sorted(nexts))) or "(?!)") + r")\b)",
+                           r"(?=\s+(?:" + ("|".join(map(re.escape, sorted(nexts))) or "(?!)") + r")\b"
+                           + (r"|\s*(?:[.,;:!?)]|$)" if ends else "") + ")",
                            lambda m: (f"{int(m.group(1))} plural_s" if m.group(1).isdigit() and int(m.group(1)) in glued else
                                       f"{SINGULAR_VALUE[m.group(1).lower()]} plural_s"
                                       if SINGULAR_VALUE.get(m.group(1).lower()) in glued else m.group()), heard, flags=re.I)

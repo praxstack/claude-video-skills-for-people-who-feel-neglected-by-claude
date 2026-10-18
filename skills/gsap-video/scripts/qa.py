@@ -467,6 +467,10 @@ def caption_seen(cue, seen, lang=None, extra=True):
     cue, seen = unaccent(cue), unaccent(seen)
     if "≠" in cue and "±" not in cue:  # OCR reads the kit's "≠" as "±" (Chromium, Patrick Hand at 28 px)
         seen = seen.replace("±", "≠")
+    # OCR reads the micro sign µ as Greek μ, and "20°C" as "20'C", "20°c" or "20 C"
+    cue, seen = str(cue).replace("\u03bc", "\u00b5"), str(seen).replace("\u03bc", "\u00b5")
+    if re.search(r"\d\s*°\s*[CF]\b", cue):
+        seen = re.sub(r"(?<=\d)\s*[°'’\"“”º*]?\s*([CFcf])\b", lambda m: "°" + m.group(1).upper(), seen)
     if "O(" in cue:  # OCR's 0 for O in "O(n log n)"
         seen = re.sub(r"(?<![\w.])0\((?=[^\W_])", "O(", seen)              # O(n), O(1)
     from spoken import english
@@ -624,13 +628,16 @@ def caption_seen(cue, seen, lang=None, extra=True):
     # words. "÷" it drops, so that one is not asked
     if not foreign:
         # (a run of one sign counts once: "C++" read "C+", "==" read "="; a hyphen between letters, "well-known",
-        # is no minus; OCR reads "2×" and "3×3" as "2x", "3x3")
-        sign = {"plus": "[+＋]+", "minus": "(?:(?<![A-Za-z])[-−–]|[-−–](?![A-Za-z]))+",
+        # is no minus, but the minus sign is: "x−y" read "x/y" is another formula; OCR reads "2×" and "3×3" as "2x", "3x3")
+        sign = {"plus": "[+＋]+", "minus": "(?:(?<![A-Za-z])-|-(?![A-Za-z])|[−–])+",
                 "equals": "[=＝]+", "times": r"[×*＊]+|(?<![\w.])[xX](?![\w.])", "over": "/"}
         flat = str(seen).translate({0xFF0A: "*", 0xFF0B: "+", 0xFF1D: "="})
         for w, pat in sign.items():
             need = min(cue_all.count(w), len(re.findall(pat, str(cue))))
             got = len(re.findall(pat + (r"|(?<=\d)[xX](?=\d|\b)" if w == "times" else ""), flat))
+            if w == "minus":   # (OCR reads the minus sign of "x−y" as a hyphen: one between letters stands in for it)
+                got += min(len(re.findall(r"(?<=[A-Za-z])-(?=[A-Za-z])", flat)),
+                           len(re.findall(r"(?<=[A-Za-z])[−–](?=[A-Za-z])", str(cue))))
             if need and need > max(max(r.count(w) for r in reads), got):
                 lost_not.append(w)
     # a unit on a number the cue shows must be on screen: "Wait five after" is not "Wait five seconds after", "8 of
@@ -641,12 +648,19 @@ def caption_seen(cue, seen, lang=None, extra=True):
         cue_units = {u for _, _, u in _units(str(cue).lower())}
         # (only one not on screen at all: a box OCR split off, "Wait days" + "7", reads its words out of order)
         anywhere = set().union(*map(set, reads))
+        # (read with a slip: "rns" for ms, "30S", "G8" for GB, a word split in two, "se conds", "e very")
+        slipped = re.sub(r"(?<=\d)S\b", "s", re.sub(r"(?<=[A-Z])8\b", "B", str(seen))).replace("rn", "m")
+        anywhere |= set(words(slipped))
+        raw = re.findall(r"[^\W_]+", str(seen))
+        anywhere |= {a.lower() + b.lower() for a, b in zip(raw, raw[1:])}
         lost_not += [w for w in missing if w in UNIT_OF and UNIT_OF[w][1] in cue_units and w not in anywhere]
         def near(w):  # a word on screen one letter off it, first letter kept ("alul", "aII", "evry")
             def one_off(h):
-                if abs(len(h) - len(w)) > 1 or h[:1] != w[:1]:
+                if w == "all" and re.fullmatch(r"a[li1|!u]{1,3}", h):   # Patrick Hand's "all": "au", "alu", "aul"
+                    return True
+                if abs(len(h) - len(w)) > 1 or h[:1] != w[:1] and {h[:1], w[:1]} != {"c", "e"}:   # "cvery", "cach"
                     return False
-                return h.replace("i", "l") == w or difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= 0.75 \
+                return h.replace("i", "l") == w or h[1:] == w[1:] or difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= 0.75 \
                     and sum(1 for op in difflib.SequenceMatcher(None, w, h, autojunk=False).get_opcodes() if op[0] != "equal") == 1
             return any(h not in cue_w and one_off(h) for h in seen_w)
         lost_not += [w for w in missing if w in ("all", "every", "each", "some") and w not in anywhere and not near(w)]
