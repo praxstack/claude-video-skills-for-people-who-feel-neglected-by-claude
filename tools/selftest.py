@@ -2290,6 +2290,8 @@ def test_teaching_gates(tmp):
 
 def test_round30(tmp):
     print("review round 30")
+    if not have("numpy"):
+        return skip("review round 30 loads qa.py, which needs numpy")
     sp, q, sc = load("spoken"), load("qa"), load("speechcheck")
     # Python's ** is a power; **kwargs and markdown bold are not
     for x, want in (("Use 2**3 items", "2 cubed"), ("n**k grows", "n to the power k"), ("len(xs)**2 pairs", "squared"),
@@ -2388,6 +2390,8 @@ def test_round30(tmp):
 
 def test_round31(tmp):
     print("review round 31")
+    if not have("numpy"):
+        return skip("review round 31 loads qa.py, which needs numpy")
     sp, q, sc, v = load("spoken"), load("qa"), load("speechcheck"), load("vstate")
     v, pr = make_project(tmp, "r31")
 
@@ -2485,9 +2489,24 @@ def test_round31(tmp):
         check(failed(brief(idea), "'One idea' is one idea"), f"One idea {idea!r} is more than one idea")
     check(not failed(brief("Meet at 9 a.m. and a queue serves people in the order they came."), "'One idea' is one idea"),
           "'9 a.m.' does not end a sentence")
+    # Codex on 870ea76: only an environment's speech limit waives the listening; a broken clips record is stale, not a crash
+    v2, vp = voiced_project(tmp, "r31-voice", ["The bias is -0.5.", "Items 2 to 7."])
+    vp.s["limits"] = [{"what": "chose not to run whisper", "tried": ["a", "b"], "kind": "speech", "env": False}]
+    vp.save()
+    check(failed(v2.gate_voice(vp), "every line was listened to"), "a speech limit recorded with --not-env does not waive the speech check")
+    vp.s["limits"][0]["env"] = True
+    vp.save()
+    g = v2.gate_voice(vp)
+    check(not failed(g, "every line was listened to") and any(st == "WARN" and "not listened" in m for st, m, _ in g.items),
+          "an environment's speech limit turns the speech check into a warning")
+    json.dump({"clips": ["l0", "l1"], "narration": "x"}, open(vp.p("voice", "narration.json"), "w"))
+    check(failed(v2.gate_voice(vp), "narration.wav was made from the current clips"),
+          "a clips record that is a list fails the voice gate instead of crashing it")
     # a scene's words shown only during a cue, above the caption band, do not stand in for its caption
     font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
                  if os.path.isfile(f)), None)
+    if not have(exe="ffmpeg"):
+        return skip("the cue-local label film needs ffmpeg")
     if not font:
         return skip("the cue-local label film needs the DejaVu Sans font", optional=True)
     caps3 = ["We halve the range each step.", "Binary search.", "Then we compare the middle item."]
@@ -2511,6 +2530,8 @@ def test_round31(tmp):
 
 def test_round29(tmp):
     print("review round 29")
+    if not have("numpy"):
+        return skip("review round 29 loads qa.py, which needs numpy")
     sp, q = load("spoken"), load("qa")
     # units pair up in order on screen: both units there, each on the other number, is a swap
     check(q.caption_units("wait 5 seconds then 5 minutes", "wait 5 minutes then 5 seconds")

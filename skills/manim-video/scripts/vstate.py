@@ -726,6 +726,8 @@ def gate_voice(pr):
     try:
         nj = json.load(open(pr.p("voice", "narration.json"), encoding="utf-8"))
         made, made_nar = nj["clips"], nj.get("narration")
+        if not isinstance(made, dict):  # a list or a string is a broken record: made again by voice.py
+            made = made_nar = None
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         made = made_nar = None
     old = [ln["id"] for ln in lines if made is None or not os.path.exists(pr.p("voice", "lines", f"{ln['id']}.wav"))
@@ -747,7 +749,10 @@ def speech_heard(pr, g):
     import speechcheck as _sc  # noqa: E402  (ships next to this file; heavy imports happen only when it runs)
     from spoken import spoken as _spoken  # noqa: E402
     hint = f"python3 {SCRIPTS}/speechcheck.py --project .   (fix each FAIL line's `say`, re-voice, check again)"
-    if any(L.get("kind") == "speech" for L in pr.s.get("limits", [])):
+    # only the environment waives it (faster-whisper cannot be installed here, after two tries): a limit recorded
+    # with --not-env is a choice not to listen, and the clips must still be heard
+    if any(L.get("kind") == "speech" and L.get("env", True) is not False and len(L.get("tried") or []) >= 2
+           for L in pr.s.get("limits", [])):
         g.warn(False, "the voice was not listened to (a speech limit is recorded); a misread number can reach the viewer")
         return
     path = pr.p("voice", "speech-check.json")
