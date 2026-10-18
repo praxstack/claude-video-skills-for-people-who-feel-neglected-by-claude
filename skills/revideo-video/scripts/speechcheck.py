@@ -38,8 +38,8 @@ WHISPER_LANG = {"es": "es", "fr-fr": "fr", "it": "it", "pt-br": "pt", "ja": "ja"
 
 
 def film_lang(root, script):
-    """The language the clips were voiced in: what voice.py recorded in the clips' keys (it honours --lang), else
-    meta.lang. None means English."""
+    """The language the clips were voiced in: what voice.py recorded in the first readable clip key (it honours
+    --lang), else meta.lang. None means English."""
     for ln in script.get("lines", []):
         if isinstance(ln, dict):
             try:
@@ -47,8 +47,7 @@ def film_lang(root, script):
                 if isinstance(k, dict) and "lang" in k:
                     return k["lang"]
             except (OSError, ValueError):
-                pass
-            break
+                pass                                                    # a missing or broken key: try the next line
     meta = script.get("meta") if isinstance(script.get("meta"), dict) else {}
     return meta.get("lang")
 

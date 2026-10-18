@@ -1977,6 +1977,12 @@ def test_teaching_gates(tmp):
     check(all(f"l{i}:" in msg15 for i in range(3)) and "l3:" not in msg15 and "as 'at sam'" in msg15.replace("\\'", "'"),
           "Rust's '?' after a call with arguments fails the gate; a handle is written out too ('@property' came out "
           "'Market at property'); a question in prose passes", msg15)
+    msg16 = str([m for st, m, _ in script([line(0, "Then let f = File::open(path)?"), line(1, "Next we write s.read_line(&mut buf)?"),
+                                           line(2, "What happens when you call heapq.heappush(h, x)?"),
+                                           line(3, "Why not just call nums.sort()?"), line(4, "Is it list.index(x)?")]).items
+                 if "garble" in m])
+    check(all(f"l{i}:" in msg16 for i in range(2)) and not any(f"l{i}:" in msg16 for i in range(2, 5)),
+          "Rust's '?' after a call at the end of a line fails the gate; a question ending in a call passes", msg16)
     msg14 = str([m for st, m, _ in script([line(0, "It costs CN¥500 now."), line(1, "It costs 50¢ now."), line(2, "It costs ₹ 500 now."),
                                            line(3, "It costs ¥3.50 now."), line(4, "It costs ¥500 now.")]).items if "garble" in m])
     check(all(f"l{i}:" in msg13 for i in range(4)) and not any(f"l{i}:" in msg13 for i in range(4, 8))
@@ -2264,6 +2270,58 @@ def test_teaching_gates(tmp):
     check(failed(g, "'Picture First' section is filled in"), "an empty Picture first fails")
 
 
+def test_round28(tmp):
+    print("review round 28")
+    sp, sc_ = load("spoken"), load("speechcheck")
+    for cap, say, lang in (("Scores 90 and above pass", "Scores of at least ninety pass", None),
+                           ("Values 0 and below are dropped", "Values of at most zero are dropped", None),
+                           ("k ≥ 3", "k is three and up", None), ("3 out of 4 tests pass", "Three tests out of four pass", None),
+                           ("Pick 2 of the 10 cards", "Pick two cards out of ten", None),
+                           ("Layer 1: 64 units", "The first layer has sixty four units", None),
+                           ("Not a palindrome", "It's not a palindrome, since the ends don't match", None),
+                           ("No swaps: already sorted", "No swaps, it's already sorted, and we don't need another pass", None),
+                           ("Brute force is inefficient", "Brute force is slow", None),
+                           ("Index 5 is invalid", "Index five is out of bounds", None),
+                           ("Error ±5", "Error plus minus five", None), ("p = 0.5", "p is nought point five", None),
+                           ("p = 0.05", "p is nought point nought five", None), ("p = 0.5", "p is oh point five", None),
+                           ("Start at the start index", "We begin at the start index", None),
+                           ("Stop when i reaches n", "We stop once i reaches n", None),
+                           ("A 6-minute film is 10,800 frames.", "A six minute film is ten thousand eight hundred frames.", None)):
+        c = sp.contradiction(cap, say, lang)
+        check(not c, f"caption {cap!r} agrees with voice {say!r}", str(c))
+    for cap, say, lang in (("Tasa de aprendizaje 0.001", "Tasa de aprendizaje de 1", "es"),
+                           ("Hay 1.000.000 filas", "Hay mil filas", "es"), ("Ci sono 1.000.000 righe", "Ci sono mille righe", "it"),
+                           ("Visit 2 nodes", "Visit a node twice", None), ("Store 2 values", "Store a double value", None),
+                           ("Multiply the value by two after checking every item", "Divide the value by two after checking every item", None),
+                           ("Start the timer after every step", "Stop the timer after every step", None),
+                           ("Between 3 and 5 nodes", "More than five nodes", None)):
+        check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
+    check(sp.numbers("5 mil, 10 mil y 20 mil", "es") == [{5000}, {10000}, {20000}]
+          and sp.numbers("5 mille, 10 mille", "fr") == [{5000}, {10000}] and sp.numbers("3 mil 500", "es") == [{3500}],
+          "a list of thousands ('5 mil, 10 mil') is one number each", str(sp.numbers("5 mil, 10 mil y 20 mil", "es")))
+    for said, heard, lang in (("All right, let's begin.", "Alright, let's begin.", None), ("Moving forward", "Moving forwards", None),
+                              ("Five hundred US dollars.", "US$500.", None),
+                              ("0.001", "0,001", "es"), ("3.141", "3,141", "es"),
+                              ("5 mil, 10 mil y 20 mil filas.", "5000, 10.000 y 20.000 filas.", "es")):
+        r = sc_.compare(said, heard, lang)[1]
+        check(not r, f"{heard!r} heard for {said!r} is no number error", str(r))
+    for said, heard in (("A dollar and a half.", "A euro and a half."), ("Five hundred US dollars.", "Five hundred US euros."),
+                        ("Multiply the value by two.", "Divide the value by two."), ("Start the timer now.", "Stop the timer now.")):
+        check(bool(sc_.compare(said, heard)[1]), f"{heard!r} for {said!r} is an error")
+    if not have("numpy"):
+        return skip("qa.py needs numpy")
+    q = load("qa")
+    for c in ("3.5mm jack", "Uses 5.5GB of memory", "1.5x faster", "Install Python v3.12", "Qwen2.5", "torch2.1", "v1.0.0 released"):
+        check(q.cue_ok(*q.caption_seen(c, c)), f"{c!r} on screen reads as itself (a name with digits is no extra number)")
+    check(q.cue_ok(*q.best_caption_read("Uses 5.5GB of memory", ["Uses 5.5GB", "of memory"])[:2])
+          and not q.cue_ok(*q.best_caption_read("It costs 700", ["It costs 900k now", "700"])[:2])
+          and q.cue_ok(*q.caption_seen("O(n log n) time", "0(n log n) time")),
+          "a caption split in two boxes passes, 900k beside it fails, O( read as 0( passes")
+    for cue, seen in (("Sorted", "Not sorted"), ("Duplicates allowed", "No duplicates allowed"), ("Use a hash map", "Don't use a hash map"),
+                      ("Visit a node twice", "Never visit a node twice"), ("The input is valid", "The input is n0t valid")):
+        check(not q.cue_ok(*q.caption_seen(cue, seen)), f"{seen!r} on screen is not the caption {cue!r}")
+
+
 def test_captions_on_screen(tmp):
     print("captions on screen")
     if not have("numpy"):
@@ -2504,7 +2562,7 @@ def main():
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
                   test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_examples_teach, test_teaching_gates,
-                  test_captions_on_screen):
+                  test_captions_on_screen, test_round28):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)

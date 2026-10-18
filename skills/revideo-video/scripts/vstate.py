@@ -62,7 +62,9 @@ _UI = (r"(?:slider|button|handle|knob|toggle|switch|checkbox|check\s+box|dropdow
        r"scrollbar|text\s*box|input\s+field|cursor|mouse|screen)s?")
 _DET = r"(?:the|this|that|these|those|a|an|any|each|every|your|one\s+of\s+the)\s+(?:[\w-]+\s+){0,2}"
 _AT = r"(?:on\s+|over\s+)?(?:the|this|that|these|those|it|them|a|an|each|every|any|here|anywhere|there)\b"
-_ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)\s+{_AT}|(?:hover|mouse)\s+(?:over|on)\b"
+_THING = r"(?:node|point|cell|edge|vertex|bar|box|square|circle|dot|card|item|row|column|tile|arrow|leaf|slice)s?\b"
+_ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)\s+(?:{_AT}|(?:on\s+)?{_THING})"
+        r"|(?:hover|mouse)\s+(?:over|on)\b"
         rf"|(?:drag|press|hit|select|toggle|tick|untick|check|uncheck|grab)\s+(?:on\s+)?{_DET}{_UI}\b"
         r"|press\s+(?:play|pause|enter|return|space(?:bar)?|escape)\b|press\s+any\s+key\s+to\b"
         r"|press\s+(?:ctrl|cmd|command|alt|option|shift)\b"
@@ -87,7 +89,9 @@ VIEWER_CLICKS = re.compile(
     r"|scrollbar)s?\b"
     r"|\b(?:choose|pick|select)\b[^.!?]{0,40}?\bfrom\s+(?:the|this|that|a)\s+(?:[\w-]+\s+)?(?:dropdown|drop-down)\b"
     # "Type your name into the input field", "Enter a number in the text box"
-    r"|\b(?:type|enter|write|paste)\b[^.!?]{0,40}?\b(?:in|into)\s+(?:the|this|that|a|your)\s+(?:[\w-]+\s+)?"
+    # (told to the viewer: "Next, we type 42 into the input box" is the narrator showing it)
+    rf"|(?:{_SENT}{_LEAD}|\byou(?:'ll|\s+{_MODAL})?\s+)(?:type|enter|write|paste)\b[^.!?]{{0,40}}?\b(?:in|into)\s+"
+    r"(?:the|this|that|a|your)\s+(?:[\w-]+\s+)?"
     r"(?:text\s*box|input\s+field|input\s+box|search\s+box|search\s+bar|form\s+field)\b"
     rf"|{_SENT}{_LEAD}(?:open|use)\s+the\s+(?:[\w-]+\s+)?menu(?=\s*(?:[.!?]|$|\s+(?:to|and|then)\b))",  # "Open the menu."
     re.I)
@@ -530,7 +534,13 @@ def gate_script(pr):
             if cur:
                 chars.append(f"'{cur.group().strip()}' (write the amount in words)")
             # Rust's parse()?, File::open(path)?, s.read_line(&mut x)?: passes the error up
-            if re.search(r"[)\]]\?(?=[.;,)\]])|\w\?;|\w\(\)\?\s+[a-z]|(?:::|\.)\w+\([^()]*\)\?(?=\s+[a-z]|$)", sp_):
+            # at the end of a line it is Rust ("let f = File::open(path)?") unless its sentence asks a question
+            # ("Why not just call nums.sort()?", "Is it list.index(x)?")
+            end_q = re.search(r"(?:^|[.!?]\s+)((?:[^.!?]|\.(?=\S))*?)(?:::|\.)\w+\([^()]*\)\?\s*$", sp_)
+            if re.search(r"[)\]]\?(?=[.;,)\]])|\w\?;|\w\(\)\?\s+[a-z]|(?:::|\.)\w+\([^()]*\)\?(?=\s+[a-z])", sp_) or (
+                    end_q and not re.match(r"\s*(?:what|why|how|is|are|was|were|does|do|did|can|could|should|would|will|"
+                                           r"which|who|where|when|have|has|shall|may|might|isn't|doesn't|don't)\b",
+                                           end_q.group(1), re.I)):
                 # (a question in prose starts its next sentence with a capital: "What is f(x)? It is five.")
                 chars.append("'parse()?' (write 'parse, passing any error up')")
             # Rust's println!(x), vec![1, 2]: the voice drops the "!" (println!(value) is heard "printlin, value")

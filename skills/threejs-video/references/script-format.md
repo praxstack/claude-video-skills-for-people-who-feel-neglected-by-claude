@@ -90,6 +90,8 @@ three ideas going at once and showed the same motion all through; viewers came a
   `O(log n)` -> "order log n". Version strings (v1.0.0) and words with a slash (and/or) are left alone.
   `python3 spoken.py "your line"` prints what the voice will be given; `speechcheck.py` then listens to every
   clip and fails a line the voice said differently (references/voice-and-audio.md).
+- Say zero as "zero", not "nought": the American voice says it so it is heard "not" ("p is nought point five"
+  came back "P is not 0.5"), and the speech check fails it.
 - Still spell out what spoken.py leaves: lists (`[0, 1, 100]` -> "zero, one, one hundred"), `∞` in a row of
   numbers, `787` you want read as "seven eighty seven".
 - Code identifiers that are words (`dist`, `next`, `src`) can stay; acronyms that should be spelled get spaces

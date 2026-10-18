@@ -301,12 +301,25 @@ def cue_ok(share, missing, cue=None):
     return share >= CAPTION_SHARE and not any(str(w).startswith("#") for w in missing)
 
 
+SCI = r"\d+(?:\.\d+)?[eE][-+]?\d+"  # 1e-3, 2.5E+6: numbers
+
+
+def _plain_word(t):
+    """One on-screen word as extra_numbers counts it: a word with letters glued to its digits, decimals and all
+    ("H2O", "0nly", "3.5mm", "5.5GB", "1.5x", "v3.12", "Qwen2.5", "0xff"), is a name, not a number; a number with
+    its k, M or B ("900k", "2.5M") and 1e-3 stay numbers."""
+    lead, core, tail = re.fullmatch(r"([(\[\"'$£€¥~+-]*)(.*?)([)\]\"'.,;:!?%]*)", t).groups()
+    if not core or re.fullmatch(SCI, core) or re.fullmatch(r"[\d.,]*\d[kKmMbB]n?", core):
+        return t
+    if re.search(r"\d", core) and re.search(r"[^\W\d_]", core):
+        return " "
+    return t
+
+
 def extra_numbers(cue, seen):
     """The whole numbers on screen (`seen`) that the cue does not show. Only a number standing as its own word
     counts: OCR's 0 for O inside a word ("0nly", "D0S") and a lone l read as 1 ("Length l") are letters here."""
-    sci = r"\d+(?:\.\d+)?[eE][-+]?\d+"                                     # 1e-3, 2.5E+6: numbers
-    plain = re.sub(sci + r"|[^\W_]*(?:[^\W\d_][^\W_]*\d|\d[^\W_]*[^\W\d_])[^\W_]*",
-                   lambda m: m.group() if re.fullmatch(sci, m.group()) else " ", str(seen))  # H2O, 0nly, 5M, 0xff
+    plain = " ".join(_plain_word(t) for t in str(seen).split())
     plain = re.sub(r"(?<=\d)\s?[kKmMbB]n?\b", "", plain)
     left = [n.lstrip("~") for n in caption_numbers(cue)]
     out = []
@@ -338,6 +351,10 @@ def cue_span(cue, seen):
     if not blocks:
         return str(seen)
     lo, hi = owner[blocks[0].b], owner[blocks[-1].b + blocks[-1].size - 1]
+    # a 'not' just before the match is this cue's, to start a sentence or not: "Not sorted", "Don't use a hash map"
+    negs = NEGATION | {"don't", "doesn't", "isn't", "aren't", "can't", "won't", "dont", "doesnt", "isnt", "arent"}
+    while lo > 0 and re.sub(r"[^\w']", "", raw[lo - 1].lower().replace("\u2019", "'")) in negs:
+        lo -= 1
     isnum = lambda t: re.fullmatch(r"[-+~$£€¥]?\d[\d.,]*[%kKmMbB]?[.,;:!?]?", t)  # noqa: E731
     while hi + 1 < len(raw) and isnum(raw[hi + 1]) and not re.search(r"[.!?]$", raw[hi]):
         hi += 1
@@ -358,6 +375,8 @@ def caption_seen(cue, seen, lang=None, extra=True):
         cue, seen = str(cue).translate(HAN_LOOKALIKE), str(seen).translate(HAN_LOOKALIKE)
     # the OCR model has no ã, õ, ç, ñ, â, ê or ô ("não" is read "nao"): accents are dropped on both sides
     cue, seen = unaccent(cue), unaccent(seen)
+    if "O(" in cue:  # OCR's 0 for O in "O(n log n)"
+        seen = re.sub(r"(?<![\w.])0\((?=[^\W\d_])", "O(", seen)
     from spoken import english
     foreign = not english(lang)  # another language's number words and negations: "dos" in English is DOS
     # OCR drops the apostrophe ("dont", "isn t"): read it back so "don't" in the cue ("do not") is still found
@@ -438,8 +457,9 @@ def caption_seen(cue, seen, lang=None, extra=True):
                 if cue_all.count(w) > max(r.count(w) for r in reads) + glued(w)]
     # and a 'not' on screen the cue does not say is the opposite caption ("is not valid" for the cue "is valid"):
     # the next or the last line's caption, shown at the wrong time. Only the part of the box that is this cue counts
-    span_w = words(span)
-    lost_not += ["+" + w for w in sorted({w for w in span_w if w in negs}) if span_w.count(w) > cue_all.count(w)]
+    span_r = (words(span), words(re.sub(r"(?<![\w.])0(?=[a-z]{2,}\b)|(?<=[a-z])0(?=[a-z])", "o", span)))  # "n0t"
+    lost_not += ["+" + w for w in sorted({w for r in span_r for w in r if w in negs})
+                 if max(r.count(w) for r in span_r) > cue_all.count(w)]
     # a Chinese or Japanese negation sits inside a run of characters: the cue's 不 must be on screen as often
     lost_not += [c for c in HAN_NEGATION if str(cue).count(c) > str(seen).count(c)]
     # a comparison turned round on screen ("x < 5" for "x > 5", minimum for maximum, false for true) is the opposite

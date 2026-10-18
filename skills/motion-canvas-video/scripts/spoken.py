@@ -573,7 +573,8 @@ HTML_TAGS = set("a abbr article aside audio b body br button canvas code div em 
 # with a comma; "1.500" may still be code's 1.5, so a written line keeps both values and the speech check (whisper
 # writes "2.000" for "dos mil") reads the thousands
 DOT_THOUSANDS = {"es", "it", "pt"}
-DOT_GROUPS = re.compile(r"(?<![\d.,])\d{1,3}(?:\.\d{3})+(?![\d.,]\d|\d)")
+DOT_GROUPS = re.compile(r"(?<![\d.,])[1-9]\d{0,2}(?:\.\d{3})+(?![\d.,]\d|\d)")  # 0.001 is a decimal
+SEP_GROUPS = re.compile(r"(?<![\d.,])\d{1,3}(?:[.,]\d{3})+(?![\d.,]\d|\d)")
 THOUSANDS_SPACE = re.compile(r"(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?![\d.,]\d|\d)")  # 2 000 000
 SOFT = "\x01"  # tags a number said in words in another language (number_runs)
 MARK = "ŉ"  # a letter no English text has, tagging words made from digits (they are numbers, whatever they spell)
@@ -601,6 +602,9 @@ def tokens(text, lang=None, chars=False):
         t = re.sub(r"\ba second(?=\s*[,.;:!?)\u2013\u2014])", "a second_", t)          # "Hold on a second, look": a time
         t = re.sub(r"(?<=\d)\s*[-–]\s*(?=\d)", " to ", t)                     # whisper writes "2 to 7" as 2-7
         t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)                               # 1,000,000
+        if chars:  # one spelling for words whisper writes either way: "alright", "forwards"
+            t = re.sub(r"\balright\b", "all right", t)
+            t = re.sub(r"\b(forward|backward|toward|upward|downward|onward)s\b", r"\1", t)
         if chars:  # whisper's "in valid", "un sorted" are the word the voice said
             t = re.sub(r"\b(un|in|im|ir|il|dis)\s+([a-z]+)\b",
                        lambda m: m.group(1) + m.group(2) if m.group(1) + m.group(2) in NEG_ADJ else m.group(), t)
@@ -610,6 +614,7 @@ def tokens(text, lang=None, chars=False):
             t = re.sub(r"\b(kilo|centi|milli)?meter(s?)\b", r"\1metre\2", t)
         if chars:  # how whisper writes money it heard right: "500 dollar", "5 lbs", "three pounds fifty" for £3.50
             t = re.sub(r"\blbs?\b", "pounds", t)
+            t = re.sub(r"\b(us|ca|au|nz|hk|sg)\$\s?(\d[\d,]*(?:\.\d+)?)", r"\2 \1 dollars", t)  # "US$500" for 500 US dollars
             t = re.sub(r"\b(dollar|pound|euro|cent)s\b", r"\1", t)
             t = re.sub(r"\bpennies\b", "penny", t)
             amount = r"(\s+(?:\d+|[a-z]+(?:[\s-][a-z]+)?))"
@@ -623,8 +628,9 @@ def tokens(text, lang=None, chars=False):
         t = t.replace("=", " equals ")
     else:
         t = THOUSANDS_SPACE.sub(lambda m: re.sub(r"\D", "", m.group()), t)   # "2 000" is read "deux mille"
-        if str(lang).lower().split("-")[0] in DOT_THOUSANDS:                 # and "2.000" "dos mil"
-            t = DOT_GROUPS.sub(lambda m: m.group().replace(".", ""), t)
+        # and "2.000" "dos mil": a group of three after a dot or a comma is joined however it is written, since
+        # whisper picks the mark ("0,001" for "0.001", "3,141" for "3.141")
+        t = SEP_GROUPS.sub(lambda m: re.sub(r"[.,]", "", m.group()), t)
         t = re.sub(r"\d+", lambda m: f" {MARK}{m.group()} ", t)
     t = t.replace("-", " ")
     # punctuation goes; a mark that is part of a letter stays (Hindi दिन is not दीन)
@@ -644,7 +650,8 @@ def tokens(text, lang=None, chars=False):
         while k < len(raw):
             if raw[k].startswith(MARK) and raw[k][1:].isdigit() and k + 1 in runs and raw[k + 1] in THOUSAND[code]:
                 v, k = int(raw[k][1:]) * 1000 + runs[k + 1][1] - 1000, runs[k + 1][0]  # "5 mil" read "cinco mil"
-                if v % 1000 == 0 and k < len(raw) and re.fullmatch(MARK + "[0-9]{1,3}", raw[k]):  # "3 mil 500" is 3500
+                if v % 1000 == 0 and k < len(raw) and re.fullmatch(MARK + "[0-9]{1,3}", raw[k]) and not (
+                        k + 1 < len(raw) and raw[k + 1] in THOUSAND[code]):  # "3 mil 500" is 3500; "5 mil 10 mil" two
                     v, k = v + int(raw[k][1:]), k + 1
                 plain.append(MARK + str(v))
             elif k in runs and not raw[k].startswith(MARK):
@@ -669,8 +676,10 @@ def tokens(text, lang=None, chars=False):
                     w == "to" and k and raw[k - 1] == "up") else w
             # a money or percent word counts beside a number ("500 dollars"), not alone ("the cent symbol")
             # and so does a unit of time, size, length or weight ("five seconds" heard "five minutes")
-            unit = (w in SPEECH_UNIT or w in SPEECH_MEASURE) and any(
-                0 <= j < len(raw) and (raw[j].startswith(MARK) or raw[j] in NUMBER_WORDS) for j in (k - 1, k + 1))
+            # (or one word away: "five hundred US dollars"; or after "a": "a dollar and a half")
+            unit = (w in SPEECH_UNIT or w in SPEECH_MEASURE) and (any(
+                0 <= j < len(raw) and (raw[j].startswith(MARK) or raw[j] in NUMBER_WORDS) for j in (k - 2, k - 1, k + 1, k + 2))
+                or (w in SPEECH_UNIT and k and raw[k - 1] in ("a", "an", "one")))
             num = num or (w in NUMBER_WORDS or w in SPEECH_NOT or w in SPEECH_FACTOR or unit or w in SPEECH_COUNT
                           or w in DIRECTION) and raw[k] == w  # a folded homophone ("to") is not one
         else:
@@ -732,7 +741,53 @@ NEG_SYN = {"incorrect": "mistaken", "invalid": "illegal bogus malformed", "illeg
            "unreachable": "isolated cut", "undefined": "unknown unset", "impossible": "cannot",
            "unfilled": "empty blank", "uninitialized": "unset empty", "unmarked": "blank plain",
            "unlabeled": "blank plain", "unlabelled": "blank plain", "untrusted": "suspect"}
+NEG_SYN |= {"inefficient": "slow wasteful costly expensive", "invalid": "illegal bogus malformed range bounds",
+            "unstable": "shaky diverges diverge diverging erratic noisy", "unnecessary": "needless optional redundant skip extra",
+            "undefined": "unknown unset garbage anything", "disconnected": "offline cut separate split pieces",
+            "unreachable": "isolated cut separate", "unsorted": "jumbled shuffled random messy scrambled mixed order"}
 NEG_SYN = {k: set(v.split()) for k, v in NEG_SYN.items()}
+
+
+NOT_SKIP = set("""a an the be is are was were it its this that to do does did have has had any at all so we you they i
+can will would should must need really quite very even just yet ever been being been one ones of in on""".split())
+
+
+def _not_turned(text, other, lang=None):
+    """Whether `text` says 'not' of something `other` says plainly: an "invalid" whose "valid" stands un-negated in
+    `other`, or a "not sorted" whose "sorted" does. An answer's "No,", a question's "or not" and "neither ... nor"'s
+    "nor" are left out. A word counts as negated within two words after a 'not', or after "or" following one."""
+    ws, ow = words(text, lang), words(other, lang)
+    negs = NOT_WORDS | NEG_ADJ
+
+    def plain(w, seq):
+        for k, x in enumerate(seq):
+            if x != w:
+                continue
+            j, held = k - 1, False
+            while j >= 0 and j >= k - 3:
+                if seq[j] in NOT_WORDS:
+                    held = True
+                    break
+                j -= 1
+            if not held and not (k >= 2 and seq[k - 1] == "or" and any(y in negs for y in seq[max(0, k - 4):k - 1])):
+                return True
+        return False
+    t = str(text).lower()
+    skip_no = len(re.findall(r"\bno\s*(?:[,.!?;:]|$)", t))
+    for k, w in enumerate(ws):
+        if w in NEG_ADJ and w not in ow and plain(_neg_base(w), ow):
+            return True
+        if w not in NOT_WORDS or (w == "nor" and "neither" in ws):
+            continue
+        if w == "no" and skip_no:
+            skip_no -= 1
+            continue
+        if k and ws[k - 1] == "or":                                          # "sorted or not"
+            continue
+        nxt = next((x for x in ws[k + 1:k + 4] if x not in NOT_SKIP), None)
+        if nxt and nxt not in NOT_WORDS and plain(nxt, ow) and not plain(nxt, ws):
+            return True
+    return False
 
 
 def _neg_base(w):
@@ -798,7 +853,8 @@ MIN_WORDS = {"min", "minimum", "smallest", "lowest", "least"}
 # positive against negative; increases against decreases; true against false
 OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min"), ("minus", "plus"), ("pos", "neg"),
             ("inc", "dec"), ("true", "false"), ("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"),
-            ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"))
+            ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"),
+            ("mul", "div"), ("start", "stop"))
 # directions: "move the pointer left" against "move the pointer right"
 DIRECTION = {"left": "left", "right": "right", "previous": "prev", "next": "next", "forward": "fwd", "forwards": "fwd",
              "backward": "back", "backwards": "back", "ascending": "asc", "descending": "desc"}
@@ -813,7 +869,7 @@ def _verb_forms(stems):
         base, _, ed = w.partition("/")
         ing = ed[:-2] + "ing" if ed and ed[-3] == ed[-4] else \
             (base[:-1] if base.endswith("e") and not base.endswith("ee") else base) + "ing"  # popping, closing
-        es = base + ("es" if re.search(r"(?:s|sh|ch|x|z)$", base) else "s")
+        es = base[:-1] + "ies" if re.search(r"[^aeiou]y$", base) else base + ("es" if re.search(r"(?:s|sh|ch|x|z)$", base) else "s")
         out |= {base, es, ed or (base + "d" if base.endswith("e") else base + "ed"), ing}
     return out
 
@@ -822,7 +878,15 @@ def _verb_forms(stems):
 ACTION = {cls: _verb_forms(stems) for cls, stems in (
     ("grow", "add insert push append include enqueue"), ("shrink", "subtract remove delete pop/popped exclude dequeue drop/dropped"),
     ("accept", "accept"), ("reject", "reject"), ("open", "open"), ("close", "close"), ("lock", "lock"), ("unlock", "unlock"),
-    ("encode", "encode encrypt"), ("decode", "decode decrypt"))}
+    ("encode", "encode encrypt"), ("decode", "decode decrypt"), ("mul", "multiply/multiplied"), ("div", "divide"),
+    ("start", "start"), ("stop", "stop/stopped"))}
+# "the start", "start index", "a stop": a thing, not the verb
+ACTION_THING_BEFORE = {"the", "a", "an", "its", "their", "our", "my", "your", "this", "that", "at", "from", "each",
+                       "every", "no", "one", "first", "last", "new", "full", "early", "fresh", "quick", "clean", "to"}
+ACTION_THING_AFTER = {"index", "indices", "pointer", "pointers", "node", "nodes", "value", "values", "time", "times",
+                      "point", "points", "state", "states", "position", "token", "tokens", "of", "and", "is", "was",
+                      "sign", "signs", "condition", "date", "button", "word", "words", "symbol", "page", "screen",
+                      "here", "there", ",", "=", ":"}
 ACTION_OF = {w: cls for cls, ws in ACTION.items() for w in ws}
 MORE_IDIOM = {"once", "one", "any", "learn", "read", "see"}  # "once more", "one more time", "learn more"
 NO_THAN = {"below", "under", "beneath", "above"}  # "x is below 5"; "is less" needs its "than" ("is less expensive")
@@ -985,6 +1049,10 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add("pm")                                                    # ±5: plus or minus, not a minus
             i += 3
             continue
+        if w == "plus" and nxt == "minus" and (nxt2[:1].isdigit() or nxt2 in NUMBER_WORDS or nxt2 in DIGIT):
+            out.add("pm")                                                    # "plus minus five"
+            i += 2
+            continue
         if w == "not" and nxt == "not" and nn[0]:                            # !!value: the two cancel
             nn[0] -= 1
             i += 2
@@ -1014,7 +1082,8 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add(w)
         elif w in DIRECTION:
             out.add(DIRECTION[w])
-        elif w in ACTION_OF:
+        elif w in ACTION_OF and not (ACTION_OF[w] in ("start", "stop") and (
+                prev in ACTION_THING_BEFORE or nxt in ACTION_THING_AFTER or not nxt)):
             out.add(ACTION_OF[w])
         i += 1
     return out if counts else set(out)
@@ -1125,10 +1194,16 @@ def numbers(text, lang=None):
     t = re.sub(r"\b(\d+(?:\.\d+)?)\s?(k|m|b|bn)\b", lambda m: f" {m.group(1)}x_{m.group(2)}{SUFFIX_VALUE[m.group(2)]} ", t)
     toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x_?[kmb]n?\d+|\d{4}s\b|\d+(?:\.\d+)?|[a-z]+|[^\s\w]", t)
     toks = [w[:-3] + "y" if w.endswith("ies") and w[:-3] + "y" in UNIT_VALUE else w for w in toks]  # the nineties
+    # "nought point five" is 0.5; "oh" is zero beside "point" ("oh point five", "two point oh five")
+    toks = ["zero" if w == "nought" or (w == "oh" and "point" in toks[max(0, k - 3):k + 2]) else w
+            for k, w in enumerate(toks)]
     if not english(lang):  # digits, and number words ("cinco", "vingt et un", "duemila")
         code = str(lang).lower().split("-")[0]
         t = THOUSANDS_SPACE.sub(lambda m: re.sub(r"\D", "", m.group()), t)        # French "2 000" is 2000
-        toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x\d+|\d+(?:\.\d+)?|[^\W\d_]+", t)
+        if code in DOT_THOUSANDS:  # "1.000.000": two dots can only be thousands
+            t = DOT_GROUPS.sub(lambda m: m.group().replace(".", "") if m.group().count(".") > 1 else m.group(), t)
+        # punctuation is kept as a token: it ends a number ("5 mil, 10 mil" is 5000 and 10000)
+        toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x\d+|\d+(?:\.\d+)?|[^\W\d_]+|[^\w\s]", t)
         runs = {i: (j, v) for i, j, v in number_runs(toks, code)}
         out, k = [], 0
         while k < len(toks):
@@ -1139,7 +1214,8 @@ def numbers(text, lang=None):
             if toks[k][0] in "0123456789" and "x" not in toks[k] and "h" not in toks[k]:  # not a superscript (2²)
                 if k + 1 in runs and toks[k + 1] in THOUSAND.get(code, ()):    # "5 mil" is 5000, "2 mille 500" 2500
                     v, k = exact(toks[k]) * 1000 + runs[k + 1][1] - 1000, runs[k + 1][0]
-                    if v % 1000 == 0 and k < len(toks) and re.fullmatch("[0-9]{1,3}", toks[k]):
+                    if v % 1000 == 0 and k < len(toks) and re.fullmatch("[0-9]{1,3}", toks[k]) and not (
+                            k + 1 < len(toks) and toks[k + 1] in THOUSAND.get(code, ())):  # "5 mil 10 mil": two
                         v, k = v + int(toks[k]), k + 1
                     out.append({v})
                     continue
@@ -1261,6 +1337,7 @@ NEAR_FITS = {"up": {"gt", "ge"}, "down": {"lt", "le"}, "both": {"gt", "ge", "lt"
 BOUND = re.compile(r"\b(?:(?:no|not|never)\s+)?(?:(?:less|fewer|smaller|lower|greater|more|bigger|larger|higher)\s+than"
                    r"(?:\s+or\s+equal\s+to)?|at\s+(?:least|most)|below|above|under|over|beneath)\s+$")
 BOUND_AFTER = re.compile(r"^\s*(?:(?:[a-z]+\s+)?or\s+(?:more|less|fewer|greater|higher|lower|above|below|under|over|so)\b"
+                         r"|and\s+(?:above|up|over|higher|beyond|below|under|lower|down)\b"  # "90 and above", "5 and under"
                          r"|(?:[a-z]+\s+)?at\s+(?:most|least)\b"
                          r"|is\s+(?:(?:less|smaller|lower|greater|more|bigger|larger|higher)\s+than|at\s+(?:most|least)"
                          r"|below|above|under|over)\b)")  # "5 or more"; "0 is less than x" holds x above 0
@@ -1304,7 +1381,7 @@ def _bounded(text, lang=None, loose=False):
             elif g[-2] == "at":                                                 # "5 stops at most", not "3, at most one"
                 cls = None if hedge or (j + len(g) < len(ws) and isnum(ws[j + len(g)])) else "le" if g[-1] == "most" else "ge"
             elif g[-1] != "so":                                                 # "5 or more"; "5 or so" is no bound
-                cls = "ge" if g[-1] in ("more", "greater", "higher", "above", "over") else "le"
+                cls = "ge" if g[-1] in ("more", "greater", "higher", "above", "over", "up", "beyond") else "le"
         # "between 3 and 5" is no bound of its own: it may be a range ("3-5", "3 to 5") or a pair ("the edge (3, 5)")
         if vals and not label and not cls and m and not frac:
             phrase = m.group().split()
@@ -1323,13 +1400,17 @@ def _bounded(text, lang=None, loose=False):
             # a comparison after the number makes the number its subject, which turns it round: "9 sits above 4"
             # holds 4 below 9, so 9 is a ceiling ("max" or "minimum" after a number keep their way: "5 max")
             before, after = set(ws[max(0, k - 3):k]), set(ws[j:j + 2])
+            if k and ws[k - 1] == "and" and "between" in ws[max(0, k - 6):k - 1]:
+                before = (before - {"between"}) | {"most"}                  # "between 3 and 5": 5 is a ceiling
+            elif "between" in before:
+                before = (before - {"between"}) | {"least"}                 # and 3 a floor
             up = (before & NEAR_UP) | (after & NEAR_UP & NEAR_PLAIN) | (after & NEAR_DOWN - NEAR_PLAIN)
             down = (before & NEAR_DOWN) | (after & NEAR_DOWN & NEAR_PLAIN) | (after & NEAR_UP - NEAR_PLAIN)
             if ws[j:j + 1] == ["plus"] and not (j + 1 < len(ws) and isnum(ws[j + 1])):
                 up = up | {"plus"}
             near = before | after
             way = {"up" if up else None, "down" if down else None} - {None}
-            if "between" in near or len(way) == 2:
+            if len(way) == 2:
                 out.append((vals[0], "near:both"))
             elif way:
                 out.append((vals[0], "near:" + way.pop()))
@@ -1387,16 +1468,28 @@ was were is has have had not its all any one ones out off but nor yet so too als
 
 
 # words that count without a number: "both pointers" is the two pointers, "a single pass" one pass
-COUNT_WORD = {"a": 1, "an": 1, "single": 1, "lone": 1, "sole": 1, "once": 1, "both": 2, "pair": 2, "couple": 2,
-              "twin": 2, "twins": 2, "double": 2, "dual": 2, "halves": 2, "twice": 2, "triple": 3, "trio": 3,
-              "thrice": 3, "dozen": 12}
+# ("twice" counts times, not things: "Visit a node twice" is not "Visit 2 nodes"; "a double value" is a type)
+COUNT_WORD = {"a": 1, "an": 1, "single": 1, "lone": 1, "sole": 1, "both": 2, "pair": 2, "couple": 2, "twin": 2,
+              "twins": 2, "dual": 2, "halves": 2, "trio": 3, "dozen": 12}
+COUNT_AFTER = {"halves", "pairs", "twins"}  # a count word after its noun: "the sorted halves"
 
 
 def _counted(text, lang=None):
     """[(values, noun)] for each number a line puts before a thing it counts: "five retries", "3 nodes"."""
-    ws, out = words(re.sub(r"(?<=[\d}]):(?=\d)", " to ", str(text)), lang), []   # "4.5:1 contrast" is 4.5 to 1
+    out = []
+    # each clause on its own ("Layer 1: 64 units" is 64 units, not 164); "4.5:1 contrast" is 4.5 to 1; "10,800" whole
+    for part in re.split(r"(?<!\d),|,(?!\d)|[:;!?()]|\.(?!\d)", re.sub(r"(?<=[\d}]):(?=\d)", " to ", str(text))):
+        out += _counted_part(part, lang)
+    return out
+
+
+def _counted_part(text, lang=None):
+    ws, out = words(text, lang), []
     for k in range(len(ws) - 1):
         w, nxt = ws[k], ws[k + 1]
+        # "3 out of 4 tests", "2 of the 10 cards": a part and its whole, said either way round
+        if k and ws[k - 1] == "of" or (k >= 2 and ws[k - 2:k] == ["of", "the"]):
+            continue
         if (w[:1].isdigit() or w in UNIT_VALUE or w in SCALE_VALUE) and not (nxt in UNIT_VALUE or nxt in SCALE_VALUE) \
                 and re.fullmatch(r"[a-z]{3,}", nxt) and nxt not in COUNT_SKIP and nxt not in NEAR_BOUND:
             j = k
@@ -1462,20 +1555,21 @@ def contradiction(cap, say, lang=None):
         if one == "minus" and "dash" in a | b:
             continue
         if one == "not" and english(lang):
-            # each 'not' counts: "invalid and unsorted" against "valid and unsorted" has lost one
             if ca["not"] == cb["not"]:
                 continue
             more, text, other, count, fewer = (mine, cap, say, ca, cb) if ca["not"] > cb["not"] else (theirs, say, cap, cb, ca)
-            ws, ow = words(text, lang), set(words(other, lang))
-            # a 'not' the other side says another way: "invalid" as "wrong" (not "valid", nor "active" for
-            # "disabled": NEG_SYN), and, when the other side has a 'not' of its own, an answer's "No,", a question's
-            # "or not" or the "nor" of "neither ... nor"
-            spare = sum(1 for w in ws if w in NEG_ADJ and w not in ow and _neg_base(w) not in ow
-                        and (NEG_ALIKE | NEG_SYN.get(w, set())) & ow)
-            if fewer["not"]:
-                spare += len(re.findall(r"\bno\s*[,.!;:]|\bor\s+not\b", str(text), re.I))  # "sorted or not?"
-                spare += ws.count("nor") if "neither" in ws else 0
-            if count["not"] - fewer["not"] > spare:
+            if fewer["not"] == 0:
+                # a 'not' on one side only: one the other side says another way is no news: "invalid" as "wrong"
+                # (NEG_SYN; not "valid", nor "active" for "disabled")
+                ws, ow = words(text, lang), set(words(other, lang))
+                spare = sum(1 for w in ws if w in NEG_ADJ and w not in ow and _neg_base(w) not in ow
+                            and (NEG_ALIKE | NEG_SYN.get(w, set())) & ow)
+                if count["not"] > spare:
+                    more.add("not")
+            elif _not_turned(text, other, lang):
+                # both say 'not', one more often: only a 'not' on a word the other side says plainly is news
+                # ("invalid and unsorted" against "valid and unsorted"); a clause the voice adds ("It's not a
+                # palindrome, since the ends don't match") is not
                 more.add("not")
             continue
         if (one in a) != (one in b):
@@ -1574,8 +1668,8 @@ def contradiction(cap, say, lang=None):
                                                                        or ow[k - 1] in SCALE_VALUE))}
 
         def worded(v, noun):  # the other side counts it in a word: "both pointers", "a single pass", "the sorted halves"
-            return any(w.rstrip("s") == noun.rstrip("s") and any(COUNT_WORD.get(x) in v for x in ow[max(0, k - 3):k + 2])
-                       for k, w in enumerate(ow))
+            return any(w.rstrip("s") == noun.rstrip("s") and any(COUNT_WORD.get(x) in v for x in ow[max(0, k - 3):k + 1] + [
+                x for x in ow[k + 1:k + 2] if x in COUNT_AFTER]) for k, w in enumerate(ow))
         for v, noun in _counted(text, lang):
             if any(v & x for x in lone) and noun.rstrip("s") in bare and not worded(v, noun):
                 side.add(f"{show(v)} {noun}")
