@@ -2282,6 +2282,39 @@ def test_teaching_gates(tmp):
     check(failed(g, "'Picture First' section is filled in"), "an empty Picture first fails")
 
 
+def test_round30(tmp):
+    print("review round 30")
+    sp, q, sc = load("spoken"), load("qa"), load("speechcheck")
+    # Python's ** is a power; **kwargs and markdown bold are not
+    for x, want in (("Use 2**3 items", "2 cubed"), ("n**k grows", "n to the power k"), ("len(xs)**2 pairs", "squared"),
+                    ("x ** 2 is it", "x squared")):
+        check(want in sp.spoken(x), f"spoken({x!r}) reads the ** as a power", sp.spoken(x))
+    for x in ("call f(**kwargs) here", "def f(*args, **kwargs):", "this is **bold** text"):
+        check("power" not in sp.spoken(x) and "squared" not in sp.spoken(x), f"spoken({x!r}) leaves ** alone", sp.spoken(x))
+    # a Japanese 'not' inside a run of characters: lost in the voice, or dropped from a caption
+    check(sc.compare("この値はゼロではない", "この値はゼロである", "ja")[1]
+          and sc.compare("この値はゼロではありません", "この値はゼロであります", "ja")[1],
+          "the speech check fails a Japanese ない or ません heard without it")
+    check(not sc.compare("数が少ない", "数が少ない", "ja")[1] and not sc.compare("これは正しくない", "これは正しく無い", "ja")[1],
+          "a Japanese line heard as said, or ない written 無い, passes")
+    check(bool(sp.contradiction("ゼロではない", "ゼロである", "ja")) and not sp.contradiction("数が少ない", "数は少しです", "ja"),
+          "a Japanese caption without the voice's ない contradicts it (少ない, few, is not a 'not')")
+    # a word that scales a number must be on screen
+    for cue, seen in (("Use half the buffer for the left side", "Use the buffer for the left side"),
+                      ("The cost is n squared", "The cost is n"), ("Twice as fast now", "as fast now")):
+        check(not q.cue_ok(*q.caption_seen(cue, seen), cue), f"caption {seen!r} for the cue {cue!r} fails",
+              str(q.caption_seen(cue, seen)))
+    check(q.cue_ok(*q.caption_seen("The cost is n squared", "The cost is n squared"), "The cost is n squared"),
+          "a caption with its 'squared' on screen passes")
+    # union against intersection
+    for cap, say in (("Take the union of A and B", "Take the intersection of A and B"), ("A ∪ B", "A intersect B")):
+        check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
+    check(not sp.contradiction("A ∪ B", "the union of A and B") and sp.spoken("A ∩ B") == "A intersect B",
+          "∪ is said union and ∩ intersect", sp.spoken("A ∩ B"))
+    check("intersection" in sp.opposite_words("union") and sc.compare("the union of a and b", "the intersection of a and b")[1],
+          "the speech check fails union heard as intersection")
+
+
 def test_round29(tmp):
     print("review round 29")
     sp, q = load("spoken"), load("qa")
@@ -2688,6 +2721,26 @@ def test_captions_on_screen(tmp):
     rows = q.captions_on_screen(os.path.join(late, "build", "silent-captioned.mp4"), said) if r2.returncode == 0 else []
     check(len(rows) == 2 and rows[0]["ok"] and not rows[1]["ok"],
           "a caption that turns up only near the end of its line fails (it is read mid-line too)", json.dumps(rows)[:400] + r2.stderr[-200:])
+    # and one drawn only from 40% into a long line: read half a second in too
+    soon = os.path.join(tmp, "cap-soon")
+    os.makedirs(os.path.join(soon, "build"))
+    shutil.copy(bare, os.path.join(soon, "build", "silent.mp4"))
+    shown = json.loads(json.dumps(said))
+    shown["lines"][1].update(voiceAt=4.1, voiceDur=1.7)
+    json.dump(shown, open(os.path.join(soon, "timing.json"), "w"))
+    r2 = subprocess.run([sys.executable, os.path.join(S, "captions.py"), "--project", soon, "--burn", "build/silent.mp4"],
+                        capture_output=True, text=True)
+    rows = q.captions_on_screen(os.path.join(soon, "build", "silent-captioned.mp4"), said) if r2.returncode == 0 else []
+    check(len(rows) == 2 and rows[0]["ok"] and not rows[1]["ok"] and abs(rows[1]["at"] - 3.4) < 0.01,
+          "a caption that turns up seconds into a long line fails (it is read soon after the line starts)",
+          json.dumps(rows)[:400] + r2.stderr[-200:])
+    shown["lines"][1].update(voiceAt=3.15, voiceDur=2.6)                   # held back 0.25 s, as manim's chapter card does
+    json.dump(shown, open(os.path.join(soon, "timing.json"), "w"))
+    r2 = subprocess.run([sys.executable, os.path.join(S, "captions.py"), "--project", soon, "--burn", "build/silent.mp4"],
+                        capture_output=True, text=True)
+    rows = q.captions_on_screen(os.path.join(soon, "build", "silent-captioned.mp4"), said) if r2.returncode == 0 else []
+    check(len(rows) == 2 and all(r["ok"] for r in rows), "a caption held back a quarter second (a chapter card) passes",
+          json.dumps(rows)[:400] + r2.stderr[-200:])
     short = os.path.join(proj, "build", "short.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", burned, "-t", "5.4", "-c", "copy", short], check=True)
     rows = q.captions_on_screen(short, tm, duration=5.4, fps=30.0)
@@ -2746,7 +2799,7 @@ def main():
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
                   test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_examples_teach, test_teaching_gates,
-                  test_captions_on_screen, test_round28, test_round29):
+                  test_captions_on_screen, test_round28, test_round29, test_round30):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)

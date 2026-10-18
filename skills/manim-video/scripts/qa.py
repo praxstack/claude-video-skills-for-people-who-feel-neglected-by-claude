@@ -237,6 +237,11 @@ def moving_text(video, duration, fmap=None):
 
 CAPTION_SHARE = 0.6   # share of a cue's words (spoken.words) that must be read on screen
 CAPTION_FUZZ = 0.75   # a word OCR slipped on still counts when it reads this alike (difflib ratio; city/clty is 0.75)
+# words that change a number by their own: a caption must keep each one (qa.caption_seen)
+SCALE_SPELT = {"half", "halves", "halved", "quarter", "quarters", "squared", "cubed", "twice", "double", "doubles", "doubled",
+               "triple", "triples", "tripled", "thrice"}
+CAPTION_SOON = 0.5    # a cue longer than CAPTION_SOON_CUE is read this long after it starts, too
+CAPTION_SOON_CUE = 1.6
 CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
 CAPTION_FADE = 0.5    # a caption may fade out over the end of its cue: when the first read fails, read again this early
 
@@ -414,6 +419,8 @@ def caption_seen(cue, seen, lang=None, extra=True):
         toks[k - 1:k] and toks[k - 1] in ONE_NOT_AFTER or toks[k + 1:k + 2] and toks[k + 1] in ONE_NOT_BEFORE))}
     # so must an ordinal: "Select the second element" is the next cue's caption, not "Select the first element"
     spelt |= {t for t in toks if t in ORDINAL_VALUE or (t.endswith("th") and t in NUMBER_WORDS)}
+    # and a word that scales a number: "Use the buffer" for "Use half the buffer", "n" for "n squared"
+    spelt |= {t for t in toks if t in SCALE_SPELT} if not foreign else set()
 
     def match(w, h):
         if w == h:
@@ -690,8 +697,8 @@ def placed_lines(got):
 
 def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30.0, lang=None):
     """One row per caption cue: {start, end, at, text, share, missing, read, ok}. A cue is read just before its end
-    (again a little earlier when a fade-out hides it there) and, when longer than 0.6 s, in its middle too: it must be
-    on screen in both. Frames wider than `width` are scaled down to it first.
+    (again a little earlier when a fade-out hides it there), when longer than 0.6 s in its middle too, and when longer
+    than CAPTION_SOON_CUE half a second after it starts: it must be on screen in each. Frames wider than `width` are scaled down to it first.
     A cue is read no later than the film's last frame (a film may end a little before its timing does)."""
     import shutil
     import tempfile
@@ -766,12 +773,15 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
                 boxes2, share2, missing2, seen2, run2 = best(text, early, f"{k}e", k)
                 if (cue_ok(share2, missing2, text), share2) > (cue_ok(share, missing, text), share):
                     at, boxes, share, missing, seen, run = early, boxes2, share2, missing2, seen2, run2
-            if cue_ok(share, missing, text) and b - a > 0.6:
-                # and mid-cue: a caption that turns up only near its end was not there while the voice said it
-                mid = (a + b) / 2 if last is None else min((a + b) / 2, last)
-                boxes2, share2, missing2, seen2, run2 = best(text, mid, f"{k}m", k)
-                if not cue_ok(share2, missing2, text):
-                    at, boxes, share, missing, seen, run = mid, boxes2, share2, missing2, seen2, run2
+            # and mid-cue, and soon after a long cue starts: a caption that turns up only near its end, or seconds
+            # into a long line, was not there while the voice said it (the kits fade one in within 0.22 s of the
+            # voice, and manim's chapter card holds the first line's back about 0.2 s: CAPTION_SOON allows both)
+            for when, tag, longer in (((a + b) / 2, "m", 0.6), (a + CAPTION_SOON, "s", CAPTION_SOON_CUE)):
+                if cue_ok(share, missing, text) and b - a > longer:
+                    when = when if last is None else max(0.0, min(when, last))
+                    boxes2, share2, missing2, seen2, run2 = best(text, when, f"{k}{tag}", k)
+                    if not cue_ok(share2, missing2, text):
+                        at, boxes, share, missing, seen, run = when, boxes2, share2, missing2, seen2, run2
             runs.append(run)
             rows.append({"start": round(a, 3), "end": round(b, 3), "at": round(at, 3), "text": text,
                          "share": round(share, 2), "missing": missing,

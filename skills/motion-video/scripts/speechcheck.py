@@ -21,11 +21,12 @@ import difflib
 import hashlib
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402
-from spoken import ARTICLE, DECIMAL_WORD, UNIT_OF, english, opposite_words, spoken, tokens  # noqa: E402
+from spoken import ARTICLE, DECIMAL_WORD, NOT_IN_TEXT, UNIT_OF, english, opposite_words, spoken, tokens  # noqa: E402
 
 # number words in es/fr/it/pt that are also everyday words: dropping one is not a lost number
 SOFT_WORDS = {"un", "une", "una", "uno", "um", "uma", "sei", "neuf"}
@@ -80,6 +81,9 @@ def compare(expected, heard, lang=None):
     """Word-level diff of two texts in comparison form. Returns (wer, number_errors, diff) where diff lists the
     differing spans as 'said X, heard Y'. A span is a number error when a number, sign or comparison word sits in it
     on either side (spoken.tokens marks them; "to" heard as "wanna" is not one, "zero point five" as "zero five" is)."""
+    code = str(lang).lower().split("-")[0]
+    if code == "ja":  # whisper writes ない as 無い now and then: the same word
+        expected, heard = (re.sub(r"無(?=[いく])", "な", str(s)) for s in (expected, heard))
     ta, tb = tokens(expected, lang, chars=True), tokens(heard, lang, chars=True)
     a, b = [w for w, _ in ta], [w for w, _ in tb]
     sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
@@ -120,6 +124,12 @@ def compare(expected, heard, lang=None):
                 continue
         if hard or soft or opp:
             nums.append(f"'{want}' heard as '{got}'")
+    # a 'not' inside a word with no spaces round it (Japanese ない, ません) is lost or gained however the
+    # characters around it line up: count it on each side (Chinese 不 and 没 are one character each, marked above)
+    if code == "ja":
+        x, y = (len(NOT_IN_TEXT[code].findall(str(s))) for s in (expected, heard))
+        if x != y:
+            nums.append(f"'not' said {x} times, heard {y}")
     return (errs / max(1, len(a))), nums, diff
 
 

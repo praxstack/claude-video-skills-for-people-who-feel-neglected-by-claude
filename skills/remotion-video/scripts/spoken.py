@@ -49,6 +49,7 @@ SYMBOLS = [
     ("·", " dot "), ("√", " square root of "), ("∑", " the sum of "), ("Σ", " the sum of "), ("∈", " in "),
     ("θ", " theta "), ("λ", " lambda "), ("σ", " sigma "), ("μ", " mu "), ("π", " pi "), ("Δ", " delta "),
     ("∂", " partial "), ("ŷ", " y hat "), ("…", ", "), ("±", " plus or minus "), ("∓", " minus or plus "),
+    ("∪", " union "), ("∩", " intersect "),
 ]
 
 
@@ -346,6 +347,8 @@ def spoken(text, lang=None):
     pw = r"(?:(?<![A-Za-z_][A-Za-z_])\^|\^(?![A-Za-z_][A-Za-z_]))"  # mask^flag (two names) may be XOR: left
     # after a longer name than xy, "idx^1", "mask^1", "node^2" are XOR as often as a power: left too (sin^2 x is not)
     t = re.sub(r"\b([A-Za-z_]\w{2,})\^", lambda m: m.group(1) + ("^" if m.group(1).lower() in MATH_NAMES else "\x01"), t)
+    # Python's a**b is always a power (after an operand, with no space or a space on both sides); **kwargs is not
+    t = re.sub(r"(?<=[\w)\]])(?:\*\*|\s+\*\*\s+)(?=[\w(])", "^", t)
     t = re.sub(pw + r"\(([^()]*)\)", r" to the power \1 ", t)                        # e^(x+1)
     t = re.sub(pw + r"2\b", " squared", t)
     t = re.sub(pw + r"3\b", " cubed", t)
@@ -907,6 +910,10 @@ def _neg_base(w):
 # (French "ne" is 'not' when the first of plus, guère, personne or que after it is not que, or after personne or
 # nul: "n'est plus", "personne ne sait" are; "il n'y a que deux ... plus un" ("only two") and "n'importe quel" are
 # not; a Spanish "¿no?" ending a line is a tag question)
+# a 'not' inside a run of characters with no spaces: Japanese ない/ません (not 少ない "few", 危ない "dangerous"),
+# Chinese 不/没/未 (one character each)
+NOT_IN_TEXT = {"ja": re.compile(r"(?<![少危])(?:な|無)い|なかっ|(?<![少危])なく|ません"), "zh": re.compile(r"[不没未]"),
+               "cmn": re.compile(r"[不没未]")}
 NOT_BY_LANG = {"es": {"no", "nunca", "ni", "jamás"}, "fr": {"pas", "non", "jamais", "rien", "aucun", "aucune", "ni"},
                "it": {"non", "mai", "né"}, "pt": {"não", "nunca", "nem"}, "hi": {"नहीं", "नही", "न", "मत"}}
 # comparisons in the other languages, tried in order on the line's words (a match is taken out before the next
@@ -960,7 +967,7 @@ OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min
             ("inc", "dec"), ("true", "false"), ("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"),
             ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"),
             ("mul", "div"), ("start", "stop"), ("before", "after"), ("inside", "outside"), ("and", "or"),
-            ("succeed", "fail"), ("univ", "some"), ("if", "unless"), ("odd", "even"),
+            ("succeed", "fail"), ("univ", "some"), ("if", "unless"), ("odd", "even"), ("union", "inter"),
             ("gt", "ge"), ("lt", "le"))  # strict against inclusive: "> 5" is not "at least 5"; (the
 # middle two are not meaning() classes: contradiction asks _relations; the speech check and captions use the pairs)
 # order and scope: "Visit the parent before the child" against "after the child"; "inside the loop" against "outside".
@@ -1153,7 +1160,7 @@ def meaning(text, lang=None, counts=False, unchain=False):
             nxt = next((w for w in ws[i + 1:] if w in ("plus", "guère", "personne", "que", "qu")), None)
             return nxt is not None and nxt not in ("que", "qu")
         ne = any(w in ("ne", "n") and ne_not(i) for i, w in enumerate(ws))
-        if nots & set(ws) or (ne and code == "fr"):
+        if nots & set(ws) or (ne and code == "fr") or (code in NOT_IN_TEXT and NOT_IN_TEXT[code].search(str(text))):
             found.add("not")
         return found if counts else set(found)
     text = re.sub(r"(?<=\d)\+(?![\w(+])", " plus", str(text))              # "Ages 18+": eighteen plus, at least 18
@@ -1233,6 +1240,8 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add(w)
         elif w == "odd" or w == "even" and _parity_even(prev, nxt):
             out.add(w)                                                       # odd against even numbers
+        elif w in SET_OP:
+            out.add(SET_OP[w])                                               # A ∪ B against A ∩ B
         elif w in DIRECTION:
             out.add(DIRECTION[w])
         elif w in ("and", "or") and _letter(prev) and _letter(nxt):
@@ -1256,6 +1265,9 @@ def meaning(text, lang=None, counts=False, unchain=False):
 
 # "even" is parity only before what is counted or after "is" at a clause end: "the even indices", "n is even", not
 # "even if", "even faster", "not even once"
+# a set's union against its intersection (∪ is said "union", ∩ "intersect")
+SET_OP = {"union": "union", "unions": "union", "intersection": "inter", "intersections": "inter", "intersect": "inter",
+          "intersects": "inter"}
 PARITY_NOUN = {"number", "numbers", "index", "indices", "indexes", "position", "positions", "length", "lengths", "row",
                "rows", "column", "columns", "digit", "digits", "sum", "count", "entries", "entry", "term", "terms",
                "place", "places", "slot", "slots", "level", "levels", "step", "steps", "ones", "one", "values", "value",
@@ -1285,7 +1297,8 @@ def opposite_words(w):
     """The words that say the opposite of `w`: "less" for "greater", "minimum" for "maximum", "right" for "left",
     "subtract" for "add", "valid" for "invalid" (and back). The speech check fails a word heard as one of these."""
     classes = [(LT_WORDS, GT_WORDS), (MAX_WORDS, MIN_WORDS), (INC_WORDS, DEC_WORDS), ({"true"}, {"false"}),
-               ({"plus"}, {"minus"}), ({"odd"}, {"even"})]
+               ({"plus"}, {"minus"}), ({"odd"}, {"even"}), ({w for w, c in SET_OP.items() if c == "union"},
+                                                            {w for w, c in SET_OP.items() if c == "inter"})]
     ends = {}
     for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()) + list(RELATION.items()) + list(QUANT.items()) + [
             ("if", "if"), ("unless", "unless")]:
