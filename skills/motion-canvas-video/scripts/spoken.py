@@ -206,6 +206,7 @@ def spoken(text, lang=None):
     # n!, k!, 5! = 120, 5! is 120; "part 2!" ending a sentence is an exclamation; "3! ways" could be either ("Count to
     # 3! then jump"), so it is left and the script gate asks for words
     t = re.sub(r"(?<![\w!])([a-z])!(?![=\w])", r"\1 factorial", t)
+    t = re.sub(r"(\((?:[^()]*[-+*/^−][^()]*|\w+)\))!(?!=)", r"\1 factorial", t)      # (n-1)!, (n)!
     t = re.sub(r"(?<![\w!.])(\d+)!(?=\s*(?:=(?!=)|[*/×÷]|is\b|equals\b|over\b|times\b|divided\b))", r"\1 factorial", t)
     t = re.sub(r"#include\s*<([\w./]+)>", r"include \1", t)                     # #include <stdio.h>
     t = re.sub(r"\b([A-Za-z_]\w*)\+\+(?=\d)", r"\1 plus plus ", t)                   # C++20
@@ -304,7 +305,7 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<=[\w)])\s*\+\s*(?=[\w(−-])", " plus ", t)
     # a * b and 2*3 are times; "int *p" and "*p = 5" are C pointers, left for the script gate to ask about
     t = re.sub(r"(?<=[\w)])\s+\*\s+(?=[\w(−-])|(?:(?<=\d)|(?<=\b[A-Za-z])|(?<=\)))\*(?=\d|[A-Za-z]\b|\()", " times ", t)
-    t = re.sub(r"(?<=[A-Za-z_)\]])\s*%=\s*", " modulo equals ", t)                    # x %= 2
+    t = re.sub(r"(?:(?<![\w.])([A-Za-z_]\w*)|(?<=[)\]]))\s*%=\s*", lambda m: (m.group(1) or "") + " modulo equals ", t)                    # x %= 2
     # n % 2 and i % width are the remainder; "50 % of people" and 2.5% stay a share
     t = re.sub(r"(?<=[\w)\]])(?:%|\s+%\s+)(?=\d|\(|[A-Za-z]\b|[A-Za-z_]\w*[\d_])", " modulo ", t)
     t = re.sub(r"(?<=\d)\s*%", " percent", t)
@@ -343,8 +344,9 @@ KEY_WORDS = {"es": {"no", "nunca", "ni", "jamás", "nada", "más", "menos", "may
              "it": {"non", "mai", "né", "niente", "più", "meno", "maggiore", "minore"},
              "pt": {"não", "nunca", "nem", "nada", "mais", "menos", "maior", "menor"},
              # one character each (tokens with chars): not, none, most, big, small, more, less, left, right, up, down
-             "cmn": set("不没无非未最大小多少左右前后上下"), "zh": set("不没无非未最大小多少左右前后上下"),
-             "ja": set("無不非未最大小多少左右前後上下以")}
+             "cmn": set("不没无非未最大小多少左右前后上下零〇一二三四五六七八九十百千万两"),
+             "zh": set("不没无非未最大小多少左右前后上下零〇一二三四五六七八九十百千万两"),
+             "ja": set("無不非未最大小多少左右前後上下以零〇一二三四五六七八九十百千万")}
 # small numbers as other languages say them, so "2" written and "dos" heard compare alike ("un", "una", "um" are
 # also "a", so 1 is left out: write it as a word)
 SMALL_NUMBER = {code: {w: str(n) for n, w in enumerate(names.split()) if w != "-"} for code, names in (
@@ -451,6 +453,9 @@ INC_WORDS = {"increase", "increases", "increased", "increasing"}
 DEC_WORDS = {"decrease", "decreases", "decreased", "decreasing"}
 MORE_IDIOM = {"once", "one", "any", "learn", "read", "see"}  # "once more", "one more time", "learn more"
 NO_THAN = {"below", "under", "beneath", "above"}  # "x is below 5"; "is less" needs its "than" ("is less expensive")
+# "set it to point five", "is about point five": a decimal. "At this point two", "the point two, three": not
+POINT_VALUE = {"to", "is", "of", "equals", "about", "around", "roughly", "exactly", "only", "just", "by", "under",
+               "over", "below", "above", "than", "from", "use", "be", "was", "were", "are", "and", "or", "between"}
 CJK = "[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]"  # kana and Han characters
 # a number after one of these is a label, not an operand: "Plan 2 is less expensive", "Layer 3 is under layer 4"
 LABEL_BEFORE = {"plan", "model", "step", "layer", "day", "version", "option", "round", "level", "phase", "part", "chapter",
@@ -667,7 +672,7 @@ def numbers(text, lang=None):
             run.append(DIGIT[ORDINAL_VALUE[tok]])                            # twenty-first
             close()
             continue
-        numeric = (tok[0].isdigit() or tok in UNIT_VALUE or tok in SCALE_VALUE or (tok == "point" and run)
+        numeric = (tok[0].isdigit() or tok in UNIT_VALUE or tok in SCALE_VALUE or (tok == "point" and (run or (unit(nxt) and prev in POINT_VALUE)))
                    or (tok == "a" and nxt in SCALE_VALUE))
         if numeric:
             if run and unit(tok) and unit(run[-1]) and "point" not in run and "oh" not in run[-1:]:

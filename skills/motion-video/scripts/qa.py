@@ -306,6 +306,8 @@ def caption_seen(cue, seen):
     Separately, every number the cue shows must be on screen as that number (caption_numbers): 700 for 900, 10 for
     1 or 2024 for 2 is the wrong caption, listed as "#900"."""
     import difflib
+    if re.search("[\u3040-\u30ff\u4e00-\u9fff]", str(cue) + str(seen)):  # OCR's ニ for 二, ー for 一: folded alike on both sides
+        cue, seen = str(cue).translate(HAN_LOOKALIKE), str(seen).translate(HAN_LOOKALIKE)
     # OCR drops the apostrophe ("dont", "isn t"): read it back so "don't" in the cue ("do not") is still found
     seen = re.sub(r"\b(do|does|did|is|are|was|were|has|have|had|could|would|should|must|need|ca|wo)n\s?t\b", r"\1n't",
                   str(seen), flags=re.I)
@@ -373,9 +375,10 @@ def caption_seen(cue, seen):
     # a comparison turned round on screen ("x < 5" for "x > 5", minimum for maximum, false for true) is the opposite
     # caption: the cue's word is missing and its opposite, which the cue does not say, is there
     lost_not += [w for w in missing if any(o in seen_w and o not in cue_w for o in opposites(w))]
-    # Chinese numerals must be on screen in the cue's order, like digits: 五 for 六, 第一 for 第二
-    han, at = [c for c in str(seen) if c in HAN_NUMBER], 0
-    for c in (c for c in cue if c in HAN_NUMBER):
+    # Chinese numerals must be on screen in the cue's order, as whole runs like digits: 五 for 六, 十 for 十五
+    run = "[" + "".join(sorted(HAN_NUMBER)) + "]+"
+    han, at = re.findall(run, seen), 0
+    for c in re.findall(run, cue):
         j = next((j for j in range(at, len(han)) if han[j] == c), None)
         if j is None:
             lost.append(c)
@@ -396,6 +399,7 @@ def opposites(w):
 
 
 HAN_NUMBER = set("零〇一二三四五六七八九十百千万亿两")
+HAN_LOOKALIKE = str.maketrans({"ニ": "二", "ー": "一", "—": "一", "ハ": "八", "○": "〇"})
 NEGATION = {"not", "never", "no", "none", "nothing", "nobody", "neither", "nor"}
 
 
