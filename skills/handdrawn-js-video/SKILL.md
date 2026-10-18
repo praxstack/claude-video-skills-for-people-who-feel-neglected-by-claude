@@ -12,7 +12,8 @@ real font outlines, cut-outs pop with squash and stretch and jitter like stop mo
 (`assets/template/`) is a complete 71 s explainer built from a reusable kit: a persistent hand-drawn graph with a
 paper plane flying its routes, camera push-ins, torn-paper chapter labels, comic callouts, stamps, an input note
 whose values fly into the graph, a code card with a highlighter, a dry-run table and a complexity ladder.
-Styles: `paper` (default), `chalk`, `blueprint`, `whiteboard` (the graph draws itself in marker), `papercraft-riso`
+Styles: `kai-paper` (the default house look: `paper` with every digit in JetBrains Mono; `references/kai-paper-look.md`
+has its full recipe), `paper`, `chalk`, `blueprint`, `whiteboard` (the graph draws itself in marker), `papercraft-riso`
 (cut-paper pieces printed in halftone riso inks, stop-motion drops), or `watercolor` (layered washes that bloom,
 with a brush-pen ink line), switched with one line in `source/style.js`
 and recorded with `vstate.py set style=<name>` (guide, "Styles": what each changes, its cost).
@@ -101,7 +102,7 @@ Read `references/handdrawn-guide.md` (kit catalogue and recipes), then build the
 The shipped `scenes.js` is the mini LC 787 film: keep `source/kit/` and replace only the scenes. Declare the
 persistent subject once (`graph(...)`, moved between chapters with `g.place`), and key every element to line
 ids (`vAt('p3', 0.4)`, `sayAt('p3', 'one stop')`, `lEnd('p3')`), never to raw seconds. Pick the style with
-`STYLE_NAME` in `source/style.js` (`paper`, `chalk`, `blueprint`, `whiteboard`, `papercraft-riso` or `watercolor`). Then render stills from the project folder:
+`STYLE_NAME` in `source/style.js` (`kai-paper`, `paper`, `chalk`, `blueprint`, `whiteboard`, `papercraft-riso` or `watercolor`). Then render stills from the project folder:
 
 ```bash
 node $S/capture.mjs --page source/index.html --stills lines --timing timing.json --stills-dir stills

@@ -60,7 +60,7 @@ one, and hands over to the tool skill. The ten tool skills:
 | [`motion-video`](skills/motion-video) | GSAP 3.15 + a block library driven by `film.json` | Claude Motion-style clips: Shorts (9:16), data clips from a CSV, 16:9/1:1/4:5, with a visual editor | ~5.5 under load, 11.7 quiet |
 | [`threejs-video`](skills/threejs-video) | Three.js r186 | 3D toy diorama on a desk at night | 0.6 (1.3 at 720p); 20 to 50x faster on a GPU |
 | [`theatrejs-video`](skills/theatrejs-video) | Theatre.js 0.7 | 2.5D neon city diorama, keyframes you can tweak in Studio | 2 to 4 |
-| [`handdrawn-js-video`](skills/handdrawn-js-video) | Canvas 2D, every frame drawn | Hand-drawn short in six styles (see Looks) | 5 to 8 |
+| [`handdrawn-js-video`](skills/handdrawn-js-video) | Canvas 2D, every frame drawn | Hand-drawn short in seven styles (see Looks) | 5 to 8 |
 
 Speeds come from a 4-CPU sandbox that was shared with other renders, so treat them as rough; every skill has a
 `--bench` step that prints the real ETA before a long render. A 6-minute film is about 10,800 frames.
@@ -75,7 +75,8 @@ in a light, a mid and a dark version. Ask for one by name ("in Catppuccin Mocha"
 with `vstate.py set theme=<id>`. Text colours are re-solved per theme so every word still clears 4.5:1; the
 list and the rules are in [themes.md](shared/references/themes.md).
 
-The hand-drawn kit also has six drawing styles: `paper` (paper cut-outs, the default), `chalk`, `blueprint`,
+The hand-drawn kit also has seven drawing styles: `kai-paper` (the default house look: paper cut-outs with every
+digit in JetBrains Mono, [kai-paper-look.md](shared/references/kai-paper-look.md)), `paper`, `chalk`, `blueprint`,
 `whiteboard` (the graph draws itself in marker), `papercraft-riso` (cut paper printed in halftone riso inks)
 and `watercolor` (washes that bloom under a brush-pen line). Styles and themes combine.
 

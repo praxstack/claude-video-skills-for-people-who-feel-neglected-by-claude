@@ -10,6 +10,7 @@ const FONT_FILES = {
 };
 async function loadFonts() {
   if (S.fontFiles) Object.assign(FONT_FILES, S.fontFiles); // a style may letter in other fonts (kit/styles/)
+  if (S.digitFont === 'mono') FONT_FILES.digits = 'fonts/jetbrains-mono-latin-700-normal.woff'; // kai-paper's digits
   for (const [k, f] of Object.entries(FONT_FILES)) {
     const r = await fetch(f); if (!r.ok) throw new Error(`font ${f}: HTTP ${r.status} (serve the folder over http, not file://)`);
     FONTS[k] = opentype.parse(await r.arrayBuffer());
@@ -59,14 +60,23 @@ for (const g of Object.values(HAND_GLYPHS)) g.len = g.len || g.s.reduce((a, p) =
 // ------------------------------------------------------------------ shaping: text -> positioned items (em units)
 // Markup: ^{...} is a superscript (for O(n^{k+1})). Everything else is literal.
 const SCRATCH = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+// a style with digitFont 'mono' (kai-paper) draws 0-9 from JetBrains Mono Bold, scaled so its 8 stands as tall as
+// the lettering font's own 8; letters, symbols and spacing keep the lettering font
+function digitScale(fk) {
+  return cached(`dsc:${fk}`, () => { const h = (f) => f.charToGlyph('8').getBoundingBox().y2; return h(FONTS[fk]) / h(FONTS.digits); });
+}
 function shape(text, fk = 'hand') {
   return cached(`sh:${fk}:${text}`, () => {
-    const font = FONTS[fk], items = []; let x = 0, prev = null;
+    const font = FONTS[fk], items = [], mono = S.digitFont === 'mono' && FONTS.digits && fk !== 'digits'; let x = 0, prev = null;
     const runs = []; const re = /\^\{([^}]*)\}/g; let m, last = 0;
     while ((m = re.exec(text))) { if (m.index > last) runs.push([text.slice(last, m.index), 1, 0]); runs.push([m[1], 0.62, -0.42]); last = re.lastIndex; }
     if (last < text.length) runs.push([text.slice(last), 1, 0]);
     for (const [s, sc, dy] of runs) for (const ch of s) {
       const hg = HAND_GLYPHS[ch];
+      if (mono && ch >= '0' && ch <= '9') {
+        const k = sc * digitScale(fk), gd = flattenGlyph('digits', FONTS.digits.charToGlyph(ch));
+        items.push({ kind: 'g', ch, x, sc: k, dy, w: gd.adv * k, len: gd.len * k, gd }); x += gd.adv * k; prev = null; continue;
+      }
       if (hg) { items.push({ kind: 'h', ch, x, sc, dy, w: hg.w * sc, len: hg.len * sc }); x += hg.w * sc; prev = null; continue; }
       const glyph = font.charToGlyph(ch);
       if (!glyph || glyph.index === 0) { // not in the font and not hand-drawn: system fallback

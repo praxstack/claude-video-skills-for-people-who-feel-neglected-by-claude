@@ -1,0 +1,69 @@
+{
+ "meta": {
+  "title": "A tree of sums",
+  "subtitle": "The kai-paper look's starter (Segment trees 01 pilot)",
+  "format": "general",
+  "chapters": [
+   "The receipt"
+  ],
+  "voice": "af_heart",
+  "speed": 0.95,
+  "music": "calm",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "lead": 0.3,
+  "pad": 0.45,
+  "sentence_pause": 0.3
+ },
+ "lines": [
+  {
+   "id": "h1",
+   "chapter": 0,
+   "scene": "receipt",
+   "cap": "Here's a receipt with eight prices.",
+   "say": "Here's a receipt with eight prices.",
+   "show": "eight price cards drop onto a paper receipt, left to right"
+  },
+  {
+   "id": "h2",
+   "chapter": 0,
+   "scene": "receipt",
+   "cap": "A friend keeps asking: what do items 2 to 7 cost, together?",
+   "say": "A friend keeps asking: what do items two to seven cost, together?",
+   "show": "a bracket stretches over items 2 to 7 and those six cards lift a little"
+  },
+  {
+   "id": "h3",
+   "chapter": 0,
+   "scene": "receipt",
+   "cap": "Adding them one by one is 6 numbers to add, every single time.",
+   "say": "Adding them one by one is six numbers to add, every single time.",
+   "show": "a pencil steps across the six cards while a tally ticks from 1 to 6, then the tally resets"
+  },
+  {
+   "id": "h4",
+   "chapter": 0,
+   "scene": "receipt",
+   "cap": "So, before anyone asks, write down the total of each pair.",
+   "say": "So, before anyone asks, write down the total of each pair.",
+   "show": "each pair of neighbouring cards is joined by a brace and a box with their sum rises above it"
+  },
+  {
+   "id": "h5",
+   "chapter": 0,
+   "scene": "receipt",
+   "cap": "Then the total of each pair of pairs, and so on, up to one box for everything.",
+   "say": "Then the total of each pair of pairs, and so on, up to one box for everything.",
+   "show": "pair boxes merge upward into two half boxes, then one top box with 39"
+  },
+  {
+   "id": "h6",
+   "chapter": 0,
+   "scene": "receipt",
+   "cap": "Now items 2 to 7 are just 4 stored boxes: 8 + 9 + 9 + 2 = 28.",
+   "say": "Now items two to seven are just four stored boxes: eight plus nine plus nine plus two equals twenty-eight.",
+   "show": "the four covering boxes glow one after another and their numbers fly down into a total of 28"
+  }
+ ]
+}

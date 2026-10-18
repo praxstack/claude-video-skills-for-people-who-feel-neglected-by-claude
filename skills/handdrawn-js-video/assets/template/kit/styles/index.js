@@ -1,7 +1,8 @@
 // kit/styles/index.js: the style interface. A style changes HOW things are drawn (strokes, fills, textures,
 // labels, motion); the scenes and the subject stay the same, so one scenes.js serves every style.
 //
-// The built-in styles 'paper' (default), 'chalk' and 'blueprint' live in style.js and need no file here. Every
+// The built-in styles 'paper', 'chalk' and 'blueprint' live in style.js and need no file here (the default,
+// 'kai-paper', is a file here over the 'paper' base). A style's base must be one of those three built-ins. Every
 // other style is one file, kit/styles/<name>.js, loaded by index.html before style.js:
 //
 //   defineStyle('whiteboard', {
@@ -34,6 +35,7 @@
 //   textStroke  extra outline on settled letters, in em (marker weight)   textBoil  letter shiver multiplier
 //   backDepth  backdrop parallax (1 = locked to the world)          float  graph node bob in px (paper 3)
 //   stepFps  boards move on steps of this rate (stop motion; absent = smooth)
+//   digitFont  'mono': digits in hand and brush lettering come from JetBrains Mono Bold (kai-paper)
 // Pick a style with STYLE_NAME in style.js (and record it: vstate.py set style=<name>); preview with ?style=<name>.
 'use strict';
 const STYLE_DEFS = {};

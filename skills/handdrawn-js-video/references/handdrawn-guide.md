@@ -47,7 +47,7 @@ source/
   index.html        canvas #c (1920x1080) + script tags in load order; never needs editing
   timing.js         window.TIMING, written by voice.py --emit source/timing.js (do not edit)
   theme.js          window.THEME: null (original) or a registry theme emitted by theme.py (see Themes)
-  style.js          STYLE_NAME ('paper' | 'chalk' | 'blueprint' | 'whiteboard') and every colour, font, size, boil rate
+  style.js          STYLE_NAME ('kai-paper' | 'paper' | 'chalk' | 'blueprint' | 'whiteboard' | ...) and every colour, font, size, boil rate
   kit/styles/       the style interface (index.js) and one file per extra style (whiteboard.js); see Styles
   scenes.js         THE FILM: buildFilm() declares every element, keyed to line ids. Replace this file.
   main.js           page contract (READY, TOTAL, renderFrame, CAPTURE_SELECTOR) + preview player
@@ -194,7 +194,7 @@ serves every style, because scenes only call the kit and read `S.*` tokens.
 **Pick one** in the brief's Style section, record it, and set it in the film:
 
 ```bash
-python3 $S/vstate.py set style=whiteboard          # the record; the default is paper
+python3 $S/vstate.py set style=whiteboard          # the record; the default is kai-paper
 sed -i "s/^const STYLE_NAME = .*/const STYLE_NAME = 'whiteboard';/" source/style.js
 ```
 
@@ -202,7 +202,8 @@ Preview another style without editing with `index.html?style=whiteboard` (the re
 
 | Style | Looks like | What it changes | Cost here (4 shared cores) |
 |---|---|---|---|
-| `paper` (default) | warm paper, cut-outs with torn white rims and drop shadows, washi tape, Pip in a paper plane, parallax hills and clouds | the baseline: boil 10 fps, stop-motion jitter | baseline |
+| `kai-paper` (default) | `paper` exactly, with every digit in JetBrains Mono Bold; the house look (`references/kai-paper-look.md`) | digits in hand and brush lettering come from the mono font | about paper |
+| `paper` | warm paper, cut-outs with torn white rims and drop shadows, washi tape, Pip in a paper plane, parallax hills and clouds | the baseline: boil 10 fps, stop-motion jitter | baseline |
 | `chalk` | slate board, chalk strokes, no shadows | strokes through a speckled chalk mask, boil 8 fps, plane as line art | about paper |
 | `blueprint` | drafting blue with a grid, white line work | thinner lines, boil 12 fps | about paper |
 | `whiteboard` | marker on a whiteboard; a dark glass board on dark themes | see below | about 1.4x paper (8.2 vs 11.6 frames/s per worker here) |

@@ -1,6 +1,7 @@
 // style.js: every colour, font, size and texture setting in one place.
 // Pick the look with STYLE_NAME. Scenes never hard-code colours: they use S.* (and S.node[i] for the subject).
-//   'paper'     warm paper cut-outs with torn white edges and drop shadows, hand lettering   (default)
+//   'kai-paper' the house look: 'paper' with every digit in JetBrains Mono (kit/styles/kai-paper.js)   (default)
+//   'paper'     warm paper cut-outs with torn white edges and drop shadows, hand lettering
 //   'chalk'     slate chalkboard, chalk strokes drawn on, no shadows
 //   'blueprint' deep blue drafting paper with a grid, white line work
 //   'whiteboard' marker on a whiteboard (a dark glass board on dark themes); the graph draws itself (kit/styles/whiteboard.js)
@@ -8,7 +9,7 @@
 //   'watercolor' layered washes that bloom in, a brush-pen ink line, cold-press paper (kit/styles/watercolor.js)
 // A preview can override it with index.html?style=chalk (the render always uses STYLE_NAME).
 'use strict';
-const STYLE_NAME = 'paper';
+const STYLE_NAME = 'kai-paper';
 
 // Pip the mascot (kit/mascot.js). Skin, hair and eyes stay natural in every theme; a registry theme recolours the clothes.
 const PIP_COLOURS = { skin: '#F2C29B', hair: '#3B2A2A', coat: '#2FA58F', coat2: '#28917D', scarf: '#E2725B', hat: '#F2C14E', hat2: '#E0A63A', legs: '#2B2F5E', boots: '#4A2F2F', pack: '#E2725B', rim: '#FFF8EC', eye: '#1A1530', cheek: '#F29B9B', shine: '#fff' };
