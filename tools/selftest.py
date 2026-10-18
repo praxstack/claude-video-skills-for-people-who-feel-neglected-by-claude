@@ -1606,7 +1606,7 @@ def test_spoken(tmp):
                        ("Call decode(utf-8) first.", "Call decode(utf-8) first."), ("The loop runs i--.", "The loop runs i minus minus."),
                        ("Write i--, then stop.", "Write i minus minus, then stop."), ("i-- decrements it.", "i minus minus decrements it."),
                        ("Set valid = !!value after reading", "Set valid equals not not value after reading"),
-                       ("if (!!ok) return", "if (not not ok) return"), ("Wow!! Nice", "Wow!! Nice"), ("f(x,!!y)", "f(x,not not y)"),
+                       ("if (!!ok) return", "if (not not ok) return"), ("then x %= 2", "then x modulo equals 2"), ("Wow!! Nice", "Wow!! Nice"), ("f(x,!!y)", "f(x,not not y)"),
                        ("I-- I mean it.", "I-- I mean it."), ("Then dp[amount-1] holds it.", "Then dp of amount minus 1 holds it."),
                        ("I--, well, I think so.", "I--, well, I think so."), ("Pick plan A--, the safe one.", "Pick plan A--, the safe one."),
                        ("Is it a or b-- or neither?", "Is it a or b-- or neither?"), ("Chain them with m >>= f here.", "Chain them with m >>= f here.")):
@@ -1623,6 +1623,8 @@ def test_spoken(tmp):
     check(sp.spoken("La media es 0.5", "es") == "La media es 0.5", "a line in another language reaches its engine as written")
     check(("divided", True) in sp.tokens("take a divided by b"), "a dropped 'divided by' is a number error")
     sc_ = load("speechcheck")
+    wer_ja = sc_.compare("二分探索は速い", "二分探策は速い", "ja")[0]
+    check(0 < wer_ja < 0.25, f"a one-character slip in Japanese is a small word error, not the whole line ({wer_ja:.2f})")
     check(bool(sc_.compare("El valor no es mayor que el límite de la tabla", "El valor es mayor que el límite de la tabla", "es")[1]),
           "a dropped 'no' in a Spanish line is a meaning error, not a plain word slip")
     check(not sc_.compare("Hay 2 rutas", "Hay dos rutas", "es")[1] and sc_.compare("Hay 2 rutas", "Hay tres rutas", "es")[1]
@@ -1879,6 +1881,11 @@ def test_teaching_gates(tmp):
                 if "garble" in m])
     check(all(f"l{i}:" in msg8 for i in range(5)) and not any(f"l{i}:" in msg8 for i in range(5, 8)),
           "'-(x)', ':=', '??=', 'right--' and 'equals top-1' fail the gate; a dash after 2024 or 'end', and 'top-1 accuracy', pass", msg8)
+    msg9 = str([m for st, m, _ in script([line(0, "Here count! = 120 holds."), line(1, "And (n+1)! = 120 too."),
+                                          line(2, "Then A @= B updates it."), line(3, "Then 5! = 120 holds.")]).items
+                if "garble" in m])
+    check(all(f"l{i}:" in msg9 for i in range(3)) and "l3:" not in msg9,
+          "'count! = 120', '(n+1)!' and 'A @= B' fail the gate; '5! = 120' is read", msg9)
     check(all(f"l{i}:" in msg7 for i in range(5)) and "l5:" not in msg7,
           "'hi-- until', 'equals size-1', '<= rows-1', 'return!!ok' and 'Q@K.T' fail the gate; a stammer 'I--' passes", msg7)
     msg5 = str([m for st, m, _ in g.items if "garble" in m])

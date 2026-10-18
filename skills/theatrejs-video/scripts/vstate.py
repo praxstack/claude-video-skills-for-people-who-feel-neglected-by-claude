@@ -482,7 +482,7 @@ def gate_script(pr):
                          r"|cur|curr|ptr|pos|num|depth|offset|row|col|left|right|width|height"
                          r"|[A-Za-z_]\w*[\d_]\w*)--\s+[a-z]", sp_):  # "count--", "--y", "i-- and", "hi-- until"; "Wait-- no" is a dash
                 chars.append("'x--' (write 'x minus minus', a flag as 'dash dash force', or an em dash —)")
-            if re.search(r"(?<=[\w)\]])\s+@\s+(?=[\w(])|(?<=[\w)\]])@(?=\()|\b[A-Z]\w*@[A-Z]", sp_):  # A @ B, Q@K.T
+            if re.search(r"(?<=[\w)\]])\s+@\s+(?=[\w(])|(?<=[\w)\]])@(?=\()|\b[A-Z]\w*@[A-Z]|\w\s*@=", sp_):  # A @ B, Q@K.T, A @= B
                 chars.append("'A @ B' (write 'A matrix times B', or 'at')")
             # solve(rows-1), j = last-1: a minus, or a name like utf-8? spoken.py reads only index names as minus.
             # After a written "=", or after equals, than, at most/least or equal to with a lower-case name ("end equals
@@ -491,6 +491,8 @@ def gate_script(pr):
             if re.search(r"\w\(\s*[A-Za-z_]\w*-\d|\b(?:equals|than|most|least|equal to)\s+(?!top-\d+\s+(?:accuracy|error|results|predictions|scores?|hits|recall|precision)\b)[a-z_]\w*-\d", sp_) \
                     or any(re.search(r"\bequals\s+" + re.escape(x), sp_) for x in after_eq):
                 chars.append("'f(rows-1)' (write 'rows minus 1', or a name as said: 'U T F 8')")
+            if re.search(r"[\w)]!\s*=(?!=)|\)!|[A-Za-z_]\w+!(?=\s*[*/×÷])", sp_):  # count! = 120, (n+1)!
+                chars.append("'n!' (write 'count factorial')")
             if ":=" in sp_:  # Python's walrus: n := len(a)
                 chars.append("':=' (write 'n, set to len of a,' or 'assign len of a to n')")
             if re.search(r"!!(?=[A-Za-z_(])", sp_):  # f(x,!!y), return!!ok: JavaScript's to-boolean, or a shout

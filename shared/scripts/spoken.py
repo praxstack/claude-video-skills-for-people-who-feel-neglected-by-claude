@@ -304,6 +304,7 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<=[\w)])\s*\+\s*(?=[\w(−-])", " plus ", t)
     # a * b and 2*3 are times; "int *p" and "*p = 5" are C pointers, left for the script gate to ask about
     t = re.sub(r"(?<=[\w)])\s+\*\s+(?=[\w(−-])|(?:(?<=\d)|(?<=\b[A-Za-z])|(?<=\)))\*(?=\d|[A-Za-z]\b|\()", " times ", t)
+    t = re.sub(r"(?<=[\w)\]])\s*%=\s*", " modulo equals ", t)                    # x %= 2
     # n % 2 and i % width are the remainder; "50 % of people" and 2.5% stay a share
     t = re.sub(r"(?<=[\w)\]])(?:%|\s+%\s+)(?=\d|\(|[A-Za-z]\b|[A-Za-z_]\w*[\d_])", " modulo ", t)
     t = re.sub(r"(?<=\d)\s*%", " percent", t)
@@ -389,7 +390,8 @@ def tokens(text, lang=None):
         kept.append(c if c.isalnum() or c == "_" or c.isspace() or (mark and kept and (kept[-1].isalpha()
                     or unicodedata.category(kept[-1])[0] == "M")) else " ")
     t = "".join(kept)
-    raw = t.split()
+    # Japanese and Chinese put no spaces between words: each character is a word, so one slip is one error
+    raw = [p for w in t.split() for p in re.findall(CJK + "|[^" + CJK[1:-1] + "]+", w)]
     out = []
     for k, w in enumerate(raw):
         num = w.startswith(MARK)
@@ -445,6 +447,7 @@ INC_WORDS = {"increase", "increases", "increased", "increasing"}
 DEC_WORDS = {"decrease", "decreases", "decreased", "decreasing"}
 MORE_IDIOM = {"once", "one", "any", "learn", "read", "see"}  # "once more", "one more time", "learn more"
 NO_THAN = {"below", "under", "beneath", "above"}  # "x is below 5"; "is less" needs its "than" ("is less expensive")
+CJK = "[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]"  # kana and Han characters
 # "at this point two things happen" is not 0.2; "use .5" (point five) is
 POINT_NOUN = {"this", "that", "some", "any", "each", "every", "the", "a", "an", "which", "what", "key", "main", "no",
               "one", "starting", "turning", "end", "data", "my", "our", "your", "its", "their", "his", "her", "single",
