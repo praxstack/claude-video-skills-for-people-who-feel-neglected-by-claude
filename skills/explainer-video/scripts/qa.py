@@ -298,7 +298,7 @@ def cue_ok(share, missing, cue=None):
     return share >= CAPTION_SHARE and not any(str(w).startswith("#") for w in missing)
 
 
-def caption_seen(cue, seen):
+def caption_seen(cue, seen, lang=None):
     """(share of the cue's words found in the OCR text `seen`, what was not found). Words are compared in
     spoken.words form (numbers as words, punctuation gone) and in order, each on-screen word used once: a label
     elsewhere in the frame that shares a few words with the cue does not stand in for it. A word of 4 letters or more
@@ -308,6 +308,10 @@ def caption_seen(cue, seen):
     import difflib
     if re.search("[\u3040-\u30ff\u4e00-\u9fff]", str(cue) + str(seen)):  # OCR's ニ for 二, ー for 一: folded alike on both sides
         cue, seen = str(cue).translate(HAN_LOOKALIKE), str(seen).translate(HAN_LOOKALIKE)
+    # the OCR model has no ã, õ, ç, ñ, â, ê or ô ("não" is read "nao"): accents are dropped on both sides
+    cue, seen = unaccent(cue), unaccent(seen)
+    from spoken import english
+    foreign = not english(lang)  # another language's number words and negations: "dos" in English is DOS
     # OCR drops the apostrophe ("dont", "isn t"): read it back so "don't" in the cue ("do not") is still found
     seen = re.sub(r"\b(do|does|did|is|are|was|were|has|have|had|could|would|should|must|need|ca|wo)n\s?t\b", r"\1n't",
                   str(seen), flags=re.I)
@@ -315,7 +319,7 @@ def caption_seen(cue, seen):
     # a number the cue spells out ("eight hundred") must be read as that number: "eighteen hundred" is not it, though
     # an OCR slip ("seyen") still is. "one" counts as a number only next to another number ("one hundred", "one 1"),
     # not in "each one"
-    num = lambda t: t in UNIT_VALUE or t in SCALE_VALUE or t in FOREIGN_NUMBER  # noqa: E731
+    num = lambda t: t in UNIT_VALUE or t in SCALE_VALUE or (foreign and t in FOREIGN_NUMBER)  # noqa: E731
     toks = re.findall(r"[^\W\d_]+|\d+", cue.lower())
     # "one" is a count ("one stop"), not a thing ("each one", "one of these")
     spelt = {t for k, t in enumerate(toks) if num(t) and (t != "one" or not (
@@ -371,7 +375,7 @@ def caption_seen(cue, seen):
             if k >= 0 and all(not x or x in cue_w for x in (t[:k], t[k + len(w):])):
                 return True
         return False
-    lost_not = [w for w in missing if (w in NEGATION or w in FOREIGN_NEGATION) and not glued(w)]
+    lost_not = [w for w in missing if (w in NEGATION or (foreign and w in FOREIGN_NEGATION)) and not glued(w)]
     # a Chinese or Japanese negation sits inside a run of characters: the cue's 不 must be on screen as often
     lost_not += [c for c in HAN_NEGATION if str(cue).count(c) > str(seen).count(c)]
     # a comparison turned round on screen ("x < 5" for "x > 5", minimum for maximum, false for true) is the opposite
@@ -401,16 +405,29 @@ def opposites(w):
 
 
 HAN_NUMBER = set("零〇一二三四五六七八九十百千万亿两")
-HAN_LOOKALIKE = str.maketrans({"ニ": "二", "ー": "一", "—": "一", "ハ": "八", "○": "〇"})
+# OCR's ニ for 二 and ー for 一; the model has no 沒 or 別, so the traditional forms are read as 没 and 别
+HAN_LOOKALIKE = str.maketrans({"ニ": "二", "ー": "一", "—": "一", "ハ": "八", "○": "〇", "沒": "没", "別": "别"})
+
+
+def unaccent(s):
+    """`s` with the accents on Latin letters dropped (não -> nao); other scripts are left as they are."""
+    import unicodedata
+    s = str(s)
+    if not re.search("[\u00c0-\u024f]", s):
+        return s
+    return unicodedata.normalize("NFC", "".join(
+        c for i, c in enumerate(unicodedata.normalize("NFD", s))
+        if not (unicodedata.combining(c) and i and "a" <= unicodedata.normalize("NFD", s)[i - 1].lower() <= "z")))
+
 NEGATION = {"not", "never", "no", "none", "nothing", "nobody", "neither", "nor"}
-# the same for Kokoro's other Latin-letter languages (es, fr, it, pt). "un", "uno", "una", "um", "uma" are also "a",
-# and "due" and "cent" English words, so they are left out
+# the same for Kokoro's other Latin-letter languages (es, fr, it, pt), checked only in a film in one of them, and
+# written without accents as caption_seen compares them. "un", "uno", "una", "um", "uma" are also "a", so they are out
 FOREIGN_NUMBER = {"cero", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "cien", "mil",
-                  "zéro", "deux", "trois", "quatre", "cinq", "sept", "huit", "neuf", "dix", "mille",
-                  "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "cento",
-                  "dois", "duas", "três", "sete", "oito", "dez", "cem"}
+                  "zero", "deux", "trois", "quatre", "cinq", "sept", "huit", "neuf", "dix", "cent", "mille",
+                  "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "cento",
+                  "dois", "duas", "sete", "oito", "dez", "cem"}
 FOREIGN_NEGATION = {"pas", "jamais", "rien", "aucun", "aucune", "non", "nunca", "nada", "nadie", "ninguno", "ninguna",
-                    "ningún", "tampoco", "niente", "nessuno", "nessuna", "mai", "não", "nenhum", "nenhuma", "nem"}
+                    "ningun", "tampoco", "niente", "nessuno", "nessuna", "mai", "nao", "nenhum", "nenhuma", "nem"}
 HAN_NEGATION = "不没沒无無未非别別"
 
 
@@ -422,7 +439,7 @@ def _number_talk():
 NUMBER_TALK = None
 
 
-def best_caption_read(cue, boxes):
+def best_caption_read(cue, boxes, lang=None):
     """(share, missing, text) for the run of up to four neighbouring OCR lines, top to bottom, that reads most like
     the cue. A caption is one or two lines, which OCR may split at a highlighted word or around a small label;
     judging it against a short run keeps the scene's labels elsewhere from adding up to it."""
@@ -432,7 +449,7 @@ def best_caption_read(cue, boxes):
     for n in (1, 2, 3, 4):
         for k in range(0, max(0, len(boxes) - n + 1)):
             text = " ".join(boxes[k:k + n])
-            share, missing = caption_seen(cue, text)
+            share, missing = caption_seen(cue, text, lang)
             if n > 1:  # a neighbouring label adds no number the cue lacks: "It costs 900 now" + "700" is not "700"
                 mine = {x.lstrip("-~").rstrip("kmb") for x in caption_numbers(cue)}  # a suffix OCR lost is no extra
                 said = set(words_of(cue)) - NUMBER_TALK
@@ -473,7 +490,7 @@ def reading_order(got):
     return [t for _, _, row in rows for _, t in sorted(row)]
 
 
-def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30.0):
+def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30.0, lang=None):
     """One row per caption cue: {start, end, at, text, share, missing, read, ok}. One OCR per cue (a second, at the
     cue's middle, only when the first frame lacks it); frames wider than `width` are scaled down to it first.
     A cue is read no later than the film's last frame (a film may end a little before its timing does)."""
@@ -508,11 +525,11 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
             if last is not None:
                 at = max(0.0, min(at, last))
             boxes = read(at, k)
-            share, missing, seen = best_caption_read(text, boxes)
+            share, missing, seen = best_caption_read(text, boxes, lang)
             if not cue_ok(share, missing, text) and b - a > 0.6:  # a fade or a late swap at the end: look once more, mid-cue
                 mid = (a + b) / 2 if last is None else min((a + b) / 2, last)
                 boxes2 = read(mid, f"{k}m")
-                share2, missing2, seen2 = best_caption_read(text, boxes2)
+                share2, missing2, seen2 = best_caption_read(text, boxes2, lang)
                 if (cue_ok(share2, missing2, text), share2) > (cue_ok(share, missing, text), share):
                     at, boxes, share, missing, seen = mid, boxes2, share2, missing2, seen2
             rows.append({"start": round(a, 3), "end": round(b, 3), "at": round(at, 3), "text": text,
@@ -541,14 +558,18 @@ def captions_off(root, source="source"):
 OCR_UNREAD = {"ja": "Japanese", "hi": "Hindi"}
 
 
-def ocr_unread(root):
-    """The film language's name when its captions are in letters the OCR model cannot read, else None."""
+def film_lang(root):
+    """The language the film was voiced in (speechcheck.film_lang), None for English or when it cannot be read."""
     try:
         import speechcheck
-        lang = speechcheck.film_lang(root, json.load(open(os.path.join(root, "script.json"), encoding="utf-8")))
+        return speechcheck.film_lang(root, json.load(open(os.path.join(root, "script.json"), encoding="utf-8")))
     except (OSError, ValueError, AttributeError, ImportError):
         return None
-    return OCR_UNREAD.get(str(lang or "").lower().split("-")[0])
+
+
+def ocr_unread(root):
+    """The film language's name when its captions are in letters the OCR model cannot read, else None."""
+    return OCR_UNREAD.get(str(film_lang(root) or "").lower().split("-")[0])
 
 
 def main():
@@ -636,7 +657,7 @@ def main():
               "watch the captions against the voice yourself", level="warn")
     elif not a.skip_captions:
         print("  .. captions-on-screen: reading each caption cue off the film", flush=True)
-        rows = captions_on_screen(video, tm, qa, duration=p["duration"], fps=p["fps"] or 30.0)
+        rows = captions_on_screen(video, tm, qa, duration=p["duration"], fps=p["fps"] or 30.0, lang=film_lang(root))
         gone = [r for r in rows if not r["ok"]]
         check("captions-on-screen", rows and not gone,
               (f"{len(rows) - len(gone)}/{len(rows)} caption cues are on screen while they are due"

@@ -1607,7 +1607,9 @@ def test_spoken(tmp):
                        ("Write i--, then stop.", "Write i minus minus, then stop."), ("i-- decrements it.", "i minus minus decrements it."),
                        ("Set valid = !!value after reading", "Set valid equals not not value after reading"),
                        ("if (!!ok) return", "if (not not ok) return"), ("then x %= 2", "then x modulo equals 2"), ("Then x1 %= 2 runs.", "Then x1 modulo equals 2 runs."),
-                       ("There are (n-1)! ways.", "There are (n minus 1) factorial ways."), ("Grow 10% now", "Grow 10 percent now"), ("Wow!! Nice", "Wow!! Nice"), ("f(x,!!y)", "f(x,not not y)"),
+                       ("There are (n-1)! ways.", "There are (n minus 1) factorial ways."), ("It works (finally)!", "It works (finally)!"),
+                       ("Ship it (v2)!", "Ship it (v2)!"), ("It is fast (and lock-free)!", "It is fast (and lock-free)!"),
+                       ("Then (2n)! grows.", "Then (2n) factorial grows."), ("If total > stats.bin, stop", "If total is greater than stats.bin, stop"), ("Grow 10% now", "Grow 10 percent now"), ("Wow!! Nice", "Wow!! Nice"), ("f(x,!!y)", "f(x,not not y)"),
                        ("I-- I mean it.", "I-- I mean it."), ("Then dp[amount-1] holds it.", "Then dp of amount minus 1 holds it."),
                        ("I--, well, I think so.", "I--, well, I think so."), ("Pick plan A--, the safe one.", "Pick plan A--, the safe one."),
                        ("Is it a or b-- or neither?", "Is it a or b-- or neither?"), ("Chain them with m >>= f here.", "Chain them with m >>= f here.")):
@@ -1946,9 +1948,11 @@ def test_teaching_gates(tmp):
                      ("1 ≤ k", "k is at most one"), ("The path is valid", "Is the path valid or not? Not valid."),
                      ("Use 1/3 as the threshold", "Use thirteen as the threshold"), ("Use .5 as the threshold", "Use five as the threshold"),
                      ("x > 0", "We know zero is greater than x."), ("Use 1 as the rate", "Set the rate to point one."),
-                     ("Mask with 0xff after processing every byte", "Mask with 0xaa after processing every byte")):
+                     ("Mask with 0xff after processing every byte", "Mask with 0xaa after processing every byte"),
+                     ("Point 2: use 1 as the rate", "Point two: set the rate to point one.")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
+                     ("Point 2: the cache", "Back to point two: the cache."),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
                      ("It came out in 2010.", "It came out in twenty ten."), ("LeetCode 787", "LeetCode seven eighty seven"),
                      ("So [0, 1, 100] means a flight.", "So zero, one, one hundred means a flight."),
@@ -2072,9 +2076,22 @@ def test_captions_on_screen(tmp):
               ("Only one path survives the pruning step", "Only 0ne path survives the pruning step"),
               ("The 0th element is the root", "The 0th element is the root"), ("It takes 0ms per call", "It takes 0ms per call"),
               ("Mask it with 0xff now", "Mask it with 0xff now"), ("二分查找很快", "ニ分查找很快")]
-    slips += [("Hay tres nodos activos ahora", "Hay tres nodos activos ahora"), ("A rota não é válida agora", "A rota não é válida agora"),
-              ("La route n’est pas valide après le contrôle", "La route n’est pas valide après le contrôle"),
-              ("这条路不是有效的", "这条路不是有效的"), ("It is due tomorrow at noon", "It is due tomorrow at noon")]
+    slips += [("这条路不是有效的", "这条路不是有效的"), ("It is due tomorrow at noon", "It is due tomorrow at noon"),
+              ("Run it under DOS mode today", "Run it under D0S mode today"), ("我們沒有時間了", "我們没有時間了")]
+    # a film in Spanish, French or Portuguese: its number words and negations are protected; the OCR model has no ã or ê
+    ok_l = lambda cue, seen, lang: q.cue_ok(*q.caption_seen(cue, seen, lang), cue)  # noqa: E731
+    foreign_ok = [("Hay tres nodos activos ahora", "Hay tres nodos activos ahora", "es"),
+                  ("A rota não é válida agora", "A rota nao é válida agora", "pt-br"),
+                  ("Há três rotas válidas agora", "Há tres rotas válidas agora", "pt-br"),
+                  ("La route n’est pas valide après le contrôle", "La route n’est pas valide après le contrôle", "fr-fr")]
+    foreign_bad = [("Hay cinco nodos activos ahora", "Hay seis nodos activos ahora", "es"),
+                   ("Ci sono tre nodi attivi ora", "Ci sono sei nodi attivi ora", "it"),
+                   ("La route n’est pas valide après le contrôle", "La route est valide après le contrôle", "fr-fr"),
+                   ("A rota não é válida agora", "A rota é válida agora", "pt-br")]
+    check(all(ok_l(*x) for x in foreign_ok) and not any(ok_l(*x) for x in foreign_bad),
+          "in a Spanish, Italian, French or Portuguese film a wrong number word or a lost negation fails the caption;"
+          " 'nao' read for 'não' is the caption",
+          str([x for x in foreign_ok if not ok_l(*x)] + [x for x in foreign_bad if ok_l(*x)]))
     bad = [c for c, s in slips if not ok_(c, s)]
     wrong = [("Round 1 ends", "Round 1O ends"), ("It costs 70 now", "It costs 70O now"), ("Take 2 steps", "Take l2 steps"),
              ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps"),
@@ -2098,9 +2115,7 @@ def test_captions_on_screen(tmp):
              ("Open the fourth layer of the network", "Open the fourteenth layer of the network"),
              ("共有五个节点需要检查", "共有六个节点需要检查"), ("第一个节点需要检查", "第二个节点需要检查"),
              ("这个节点已经访问过了", "这个节点还没有访问过"), ("共有十个节点需要检查", "共有十五个节点需要检查"),
-             ("Hay cinco nodos activos ahora", "Hay seis nodos activos ahora"), ("Ci sono tre nodi attivi ora", "Ci sono sei nodi attivi ora"),
-             ("La route n’est pas valide après le contrôle", "La route est valide après le contrôle"),
-             ("A rota não é válida agora", "A rota é válida agora"), ("这条路不是有效的", "这条路是有效的")]
+             ("这条路不是有效的", "这条路是有效的")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))

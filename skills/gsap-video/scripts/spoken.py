@@ -201,10 +201,10 @@ def spoken(text, lang=None):
     for a, b in SLASH_WORDS:
         t = re.sub(a, b, t)
     # "a <=> b" (C++20, PHP) and a shell redirect ("echo hi > out.txt", "2>&1", ">> run.log", "< in.csv") compare
-    # nothing: kept whole for the script gate, which asks for words
+    # nothing: kept whole for the script gate, which asks for words. Not .py, .bin or .dat: "a < b.py" may be a name
     t = t.replace("<=>", "\x04")
-    t = re.sub(r"(?<![<>=-])(?:>>?|<)(?=\s*(?:&\d|/dev/|[\w./~-]*\.(?:txt|log|csv|tsv|json|jsonl|out|err|md|py|sh|html|xml"
-               r"|ya?ml|toml|ini|cfg|conf|dat|tmp|bin|gz|tgz|zip|wav|mp3|mp4|png|jpe?g|svg|pdf)\b))",
+    t = re.sub(r"(?<![<>=-])(?:>>?|<)(?=\s*(?:&\d|/dev/|[\w./~-]*\.(?:txt|log|csv|tsv|json|jsonl|out|err|md|html|xml"
+               r"|ya?ml|toml|ini|tmp|gz|tgz|zip|wav|mp3|mp4|png|jpe?g|svg|pdf)\b))",
                lambda m: m.group().replace(">", "\x05").replace("<", "\x06"), t)
     t = re.sub(r"(?<![\w.])(\d+(?:\.\d+)?|\.\d+)[eE]([-+−]?)(\d+)\b",              # 1e-3, 2.5E+6, .5e-3
                lambda m: f"{m.group(1)} times ten to the {'minus ' if m.group(2) in '-−' and m.group(2) else ''}"
@@ -212,7 +212,9 @@ def spoken(text, lang=None):
     # n!, k!, 5! = 120, 5! is 120; "part 2!" ending a sentence is an exclamation; "3! ways" could be either ("Count to
     # 3! then jump"), so it is left and the script gate asks for words
     t = re.sub(r"(?<![\w!])([a-z])!(?![=\w])", r"\1 factorial", t)
-    t = re.sub(r"(\((?:[^()]*[-+*/^−][^()]*|\w+)\))!(?!=)", r"\1 factorial", t)      # (n-1)!, (n)!
+    # (n-1)!, (n + 1)!, (2n)!, (k)!: a bracket of single letters and numbers; "(really)!" and "(v2)!" are a shout
+    op = r"\s*(?:\d+[A-Za-z]?|[A-Za-z])\s*"
+    t = re.sub(r"(\(" + op + r"(?:[-+*/^−]" + op + r")*\))!(?!=)", r"\1 factorial", t)
     t = re.sub(r"(?<![\w!.])(\d+)!(?=\s*(?:=(?!=)|[*/×÷]|is\b|equals\b|over\b|times\b|divided\b))", r"\1 factorial", t)
     t = re.sub(r"#include\s*<([\w./]+)>", r"include \1", t)                     # #include <stdio.h>
     t = re.sub(r"\b([A-Za-z_]\w*)\+\+(?=\d)", r"\1 plus plus ", t)                   # C++20
@@ -747,7 +749,11 @@ def contradiction(cap, say, lang=None):
         if (ua[x] > ub[x] and ua[y] < ub[y]) or (ua[y] > ub[y] and ua[x] < ub[x]):
             mine |= set(ua) & {x, y}
             theirs |= set(ub) & {x, y}
-    na, nb = numbers(cap, lang), numbers(say, lang)
+    # a caption's "Point 2:" is a list label: the voice's "back to point two" is that label, not 0.2
+    labels = {int(n) for n in re.findall(r"\bpoint\s+(\d+)\b(?!\.\d)", str(cap), re.I)}
+    na = numbers(cap, lang)
+    nb = numbers(re.sub(r"\b(point)(?=\s+(\w+)\b)", lambda m: m.group(1) + (" number" if UNIT_VALUE.get(
+        m.group(2).lower()) in labels else ""), str(say), flags=re.I), lang)
     lone_a, lone_b = _lone(na, nb), _lone(nb, na)
     # "1/3" is one over three, not 13: numbers either side of "over" are not read together
     over = lambda t: re.search(r"(?:\d|\b(?:" + "|".join(UNIT_VALUE) + r"))\s+over\s+(?:\d|(?:" + "|".join(UNIT_VALUE) + r")\b)",  # noqa: E731
