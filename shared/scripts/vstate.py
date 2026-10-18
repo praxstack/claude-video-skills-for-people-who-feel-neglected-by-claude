@@ -478,9 +478,10 @@ def gate_script(pr):
             if re.search(r"(?<![\w-])-(?:[^\W\d_]|\()", sp_):  # "direction -g", "w -η g", "ls -l", "return -(x)"
                 chars.append("'-x' (write 'minus x', or a flag as 'dash l')")
             if re.search(r"[A-Za-z_]\w*--(?=\s*(?:[)\]]|$)|[.,:!?](?:\s|$))|(?<![\w-])--[A-Za-z_]"
-                         r"|\b[A-Za-z]--\s+(?:or|and|no|not|nor|but)\b|\b(?:[ijkmnpq]|hi|lo|mid|idx|index|cnt|count|len|length|size"
-                         r"|cur|curr|ptr|pos|num|depth|offset|row|col|left|right|width|height"
-                         r"|[A-Za-z_]\w*[\d_]\w*)--\s+[a-z]", sp_):  # "count--", "--y", "i-- and", "hi-- until"; "Wait-- no" is a dash
+                         r"|\b[A-Za-z]--\s+(?:or|and|no|not|nor|but)\b|\b(?:[ijkmnpq]|hi|lo|mid|idx|cnt|len|cur|curr|ptr|pos|num"
+                         r"|[A-Za-z_]\w*[\d_]\w*)--\s+[a-z]", sp_) or (  # a whole word ("right--") only beside code
+                    re.search(r"\b(?:index|count|length|size|depth|offset|row|col|left|right|width|height)--\s+[a-z]", sp_)
+                    and re.search(r"plus plus|minus minus|[<>]=?|==", sp_)):  # "count--", "--y", "i-- and", "hi-- until"; "Wait-- no" is a dash
                 chars.append("'x--' (write 'x minus minus', a flag as 'dash dash force', or an em dash —)")
             if re.search(r"(?<=[\w)\]])\s+@\s+(?=[\w(])|(?<=[\w)\]])@(?=\()|\b[A-Z]\w*@[A-Z]|\w\s*@=", sp_):  # A @ B, Q@K.T, A @= B
                 chars.append("'A @ B' (write 'A matrix times B', or 'at')")
@@ -488,7 +489,7 @@ def gate_script(pr):
             # After a written "=", or after equals, than, at most/least or equal to with a lower-case name ("end equals
             # size-1", "i <= rows-1"): "Our model equals GPT-4" in prose is a name
             after_eq = re.findall(r"=\s*([A-Za-z_]\w*-\d+)", str(ln.get("say", "")))
-            if re.search(r"\w\(\s*[A-Za-z_]\w*-\d|\b(?:equals|than|most|least|equal to)\s+(?!top-\d+\s+(?:accuracy|error|results|predictions|scores?|hits|recall|precision)\b)[a-z_]\w*-\d", sp_) \
+            if re.search(r"\w\(\s*[A-Za-z_]\w*-\d|\b(?:equals|than|most|least|equal to)\s+(?:(?!top-)[a-z_]\w*-\d|top-\d+(?=\s*(?:[.,;:)!?]|$)|\s+(?:and|or|then)\b))", sp_) \
                     or any(re.search(r"\bequals\s+" + re.escape(x), sp_) for x in after_eq):
                 chars.append("'f(rows-1)' (write 'rows minus 1', or a name as said: 'U T F 8')")
             if re.search(r"[\w)]!\s*=(?!=)|\)!|[A-Za-z_]\w+!(?=\s*[*/×÷])", sp_):  # count! = 120, (n+1)!

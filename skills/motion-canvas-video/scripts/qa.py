@@ -309,7 +309,6 @@ def caption_seen(cue, seen):
     # OCR drops the apostrophe ("dont", "isn t"): read it back so "don't" in the cue ("do not") is still found
     seen = re.sub(r"\b(do|does|did|is|are|was|were|has|have|had|could|would|should|must|need|ca|wo)n\s?t\b", r"\1n't",
                   str(seen), flags=re.I)
-    seen = re.sub(r"(?<![\w.])0(?=[a-z]{2,}\b)|(?<=[a-z])0(?=[a-z])", "o", seen)  # "0ne", "n0de": an O read as 0
     from spoken import NUMBER_WORDS, ONE_NOT_AFTER, ONE_NOT_BEFORE, ORDINAL_VALUE, SCALE_VALUE, UNIT_VALUE, words
     # a number the cue spells out ("eight hundred") must be read as that number: "eighteen hundred" is not it, though
     # an OCR slip ("seyen") still is. "one" counts as a number only next to another number ("one hundred", "one 1"),
@@ -346,8 +345,11 @@ def caption_seen(cue, seen):
             at = j if (w != got[j] and w in got[j] and not got[j].endswith(w)) else j + 1
         return ((1.0 - len(missing) / len(want)) if want else 1.0), missing
     # the words as written and as read, or both with digit slips folded ("1O-2O"): the numbers are checked below
+    # an O read as 0 inside a word ("0ne", "n0de") is tried as a third read; the numbers below use the text as seen
+    seen_o = re.sub(r"(?<![\w.])0(?=[a-z]{2,}\b)|(?<=[a-z])0(?=[a-z])", "o", seen)
     share, missing = max(score(words(cue), words(seen)),
-                         score(words(fold_digits(cue)), words(fold_digits(seen, ocr=True))), key=lambda r: r[0])
+                         score(words(fold_digits(cue)), words(fold_digits(seen, ocr=True))),
+                         score(words(cue), words(seen_o)), key=lambda r: r[0])
     # the cue's numbers must be on screen in the cue's order: "city 2 for 1" swapped with the next cue's "city 1 for
     # 2" is the wrong caption
     shown, at, lost = caption_numbers(seen, ocr=True), 0, []

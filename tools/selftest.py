@@ -1877,10 +1877,12 @@ def test_teaching_gates(tmp):
     msg8 = str([m for st, m, _ in script([line(0, "Return -(x) after checking it."), line(1, "Set n := len(a) first."),
                                           line(2, "Then x ??= fallback runs."), line(3, "Two pointers: right-- and left++ each step."),
                                           line(4, "Stop when j equals top-1."), line(5, "In 2024-- the year it changed."),
-                                          line(6, "We reach the end-- and then stop."), line(7, "It is better than top-1 accuracy.")]).items
+                                          line(6, "We reach the end-- and then stop."), line(7, "It is better than top-1 performance."),
+                                          line(8, "We turn left-- and then right."), line(9, "Check the size-- it matters most.")]).items
                 if "garble" in m])
-    check(all(f"l{i}:" in msg8 for i in range(5)) and not any(f"l{i}:" in msg8 for i in range(5, 8)),
-          "'-(x)', ':=', '??=', 'right--' and 'equals top-1' fail the gate; a dash after 2024 or 'end', and 'top-1 accuracy', pass", msg8)
+    check(all(f"l{i}:" in msg8 for i in range(5)) and not any(f"l{i}:" in msg8 for i in range(5, 10)),
+          "'-(x)', ':=', '??=', 'right-- and left++' and 'equals top-1.' fail the gate; a dash after 2024, 'end', 'left' or 'size',"
+          " and 'top-1 performance', pass", msg8)
     msg9 = str([m for st, m, _ in script([line(0, "Here count! = 120 holds."), line(1, "And (n+1)! = 120 too."),
                                           line(2, "Then A @= B updates it."), line(3, "Then 5! = 120 holds.")]).items
                 if "garble" in m])
@@ -1922,7 +1924,7 @@ def test_teaching_gates(tmp):
                      ("x < 5", "x is greater than five"), ("3 > 5", "Three is smaller than five."), ("0 < x", "x is less than zero"),
                      ("1 ≤ k", "k is at most one"), ("The path is valid", "Is the path valid or not? Not valid."),
                      ("Use 1/3 as the threshold", "Use thirteen as the threshold"), ("Use .5 as the threshold", "Use five as the threshold"),
-                     ("x > 0", "We know zero is greater than x.")):
+                     ("x > 0", "We know zero is greater than x."), ("Threshold: 5", "The point five threshold works best.")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
@@ -1953,7 +1955,8 @@ def test_teaching_gates(tmp):
                      ("valid = !!value", "Valid is true whenever value is truthy."), ("Not sorted yet", "Is it sorted or not? Not yet."),
                      ("x > 0", "We know zero is less than x."), ("x > -1", "If minus one is less than x, we stop."),
                      ("Use .5 as the threshold", "Use point five as the threshold"), ("1/3 of the nodes", "one third of the nodes"),
-                     ("At 9:41 we start", "At nine forty one we start"), ("Two things happen next.", "At this point two things happen.")):
+                     ("At 9:41 we start", "At nine forty one we start"), ("Two things happen next.", "At this point two things happen."),
+                     ("Three lines meet here.", "At the same point three lines meet."), ("Threshold: 0.5", "The point five threshold works best.")):
         check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
@@ -2042,7 +2045,9 @@ def test_captions_on_screen(tmp):
               ("Wait a second, then the twelfth node lights up", "Wait a second, then the twelfth node lights up"),
               ("We don't revisit a node once it is done", "We dont revisit a node once it is done"),
               ("It isn't sorted after the merge step", "It isn t sorted after the merge step"), ("You can't skip it", "You cant skip it"),
-              ("Only one path survives the pruning step", "Only 0ne path survives the pruning step")]
+              ("Only one path survives the pruning step", "Only 0ne path survives the pruning step"),
+              ("The 0th element is the root", "The 0th element is the root"), ("It takes 0ms per call", "It takes 0ms per call"),
+              ("Mask it with 0xff now", "Mask it with 0xff now")]
     bad = [c for c, s in slips if not ok_(c, s)]
     wrong = [("Round 1 ends", "Round 1O ends"), ("It costs 70 now", "It costs 70O now"), ("Take 2 steps", "Take l2 steps"),
              ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps"),
