@@ -64,9 +64,10 @@ export const voiceEnd = (id: string) => L[id].voiceAt + L[id].voiceDur;
 /** The moment the voice says `phrase` inside line `id` (estimated from its character position). */
 export function cue(id: string, phrase: string, after = 0): number {
   const l = L[id];
-  const i = l.say.toLowerCase().indexOf(phrase.toLowerCase());
-  if (i < 0) throw new Error(`cue: "${phrase}" is not in the say text of ${id}: "${l.say}"`);
-  return l.voiceAt + l.voiceDur * (i / l.say.length) + after;
+  const s = String((l as any).spoken || l.say);  // the text as voiced: spoken.py spells out numbers
+  const i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  if (i < 0) throw new Error(`cue: "${phrase}" is not in the say text of ${id} as voiced: "${s}"`);
+  return l.voiceAt + l.voiceDur * (i / Math.max(1, s.length)) + after;
 }
 
 /** Lines of one chapter, in order. */

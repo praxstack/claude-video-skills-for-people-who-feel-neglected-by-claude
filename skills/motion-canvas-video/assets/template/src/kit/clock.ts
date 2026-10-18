@@ -38,9 +38,10 @@ export const room = (id: string) => line(id).end - line(id).voiceAt;
 /** When the voice reaches `phrase` inside line `id` (estimated from the character position in `say`). */
 export function cueTime(id: string, phrase: string) {
   const l = line(id);
-  const i = l.say.toLowerCase().indexOf(phrase.toLowerCase());
-  if (i < 0) throw new Error(`phrase '${phrase}' is not in the say text of line '${id}': "${l.say}"`);
-  return l.voiceAt + (l.voiceDur * i) / Math.max(1, l.say.length);
+  const s = String((l as any).spoken || l.say);  // the text as voiced: spoken.py spells out numbers
+  const i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  if (i < 0) throw new Error(`phrase '${phrase}' is not in the say text of line '${id}' as voiced: "${s}"`);
+  return l.voiceAt + (l.voiceDur * i) / Math.max(1, s.length);
 }
 
 /** The chapter record for a chapter number (index into meta.chapters). */

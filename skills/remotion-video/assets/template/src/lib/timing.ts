@@ -52,9 +52,10 @@ export const fThink = (id: string): [number, number] => [fSaid(id), toF(line(id)
 /** frame where the voice reaches `phrase` inside `say` (estimated by character position; within a few hundred ms) */
 export const fPhrase = (id: string, phrase: string, off = 0) => {
   const l = line(id);
-  const i = l.say.toLowerCase().indexOf(phrase.toLowerCase());
-  if (i < 0) throw new Error(`timing: phrase "${phrase}" not in say of ${id}: "${l.say}"`);
-  return toF(l.voiceAt + (l.voiceDur * i) / Math.max(1, l.say.length) + off);
+  const s = String((l as any).spoken || l.say);  // the text as voiced: spoken.py spells out numbers
+  const i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  if (i < 0) throw new Error(`timing: phrase "${phrase}" not in say of ${id} as voiced: "${s}"`);
+  return toF(l.voiceAt + (l.voiceDur * i) / Math.max(1, s.length) + off);
 };
 
 export const chapter = (n: number) => {

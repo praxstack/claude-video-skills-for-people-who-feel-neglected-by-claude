@@ -35,9 +35,9 @@
     l.vEnd = l.voiceAt + l.voiceDur;
     l.p = (f) => l.voiceAt + l.voiceDur * f;
     l.at = (phrase, frac = 0) => {
-      const s = l.say.toLowerCase();
+      const s = String(l.spoken || l.say).toLowerCase();  // the text as voiced: spoken.py spells out numbers
       const j = s.indexOf(String(phrase).toLowerCase());
-      if (j < 0) throw new Error(`line ${l.id}: phrase "${phrase}" is not in its say text: "${l.say}"`);
+      if (j < 0) throw new Error(`line ${l.id}: phrase "${phrase}" is not in its say text as voiced: "${l.spoken || l.say}"`);
       return l.voiceAt + (l.voiceDur * (j + frac * phrase.length)) / s.length;
     };
   });

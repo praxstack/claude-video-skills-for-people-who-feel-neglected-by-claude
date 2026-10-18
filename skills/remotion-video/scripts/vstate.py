@@ -91,7 +91,8 @@ NAMED_BUTTON = re.compile(
     r"|" + _LEAD_CAP + r"(?:[Pp]ress|[Hh]it|[Ss]elect)\s+(?:on\s+)?[A-Z][\w-]*(?=\s*(?:[.!?;:]|$|\s+button\b))"
     # one lower-case word that ends the sentence is a control too: "Click submit.", "Tap next.", "Press enter."
     r"|" + _LEAD_CAP + r"(?:[Cc]lick|[Tt]ap|[Pp]ress)\s+(?:on\s+)?(?:enter|submit|next|play|pause|start|stop|send|save|run|"
-    r"go|ok|okay|continue|back|reset|space|escape|delete|done|apply|share|subscribe|here|it|once|twice)(?=\s*(?:[.!?]|$))")
+    r"go|ok|okay|continue|back|reset|space|escape|delete|done|apply|share|subscribe|here|it|once|twice|cancel|download|"
+    r"upload|install|deploy|tab|edit|login|open|close|refresh|retry|confirm|accept|copy|paste)(?=\s*(?:[.!?]|$))")
 
 
 def viewer_clicks(text):
@@ -480,6 +481,9 @@ def gate_script(pr):
                 chars.append("'3!' (write '3 factorial', or end the sentence)")
             if re.search(r"(?<![\w-])[a-z]-[a-z](?![\w-])", sp_):  # "n-k": the voice drops the hyphen
                 chars.append("'n-k' (write 'n minus k', 'n to k', or a name as words: 'the x y plane')")
+            # c ? a : b, a ?? b, a?.b: prose puts no space before "?" or ":" ("Why? Because: ..." is fine)
+            if re.search(r"\s\?\?\s|\w\?\?\w|\w\?\.(?=[A-Za-z_])|\s\?\s[^?]*?\s:\s", str(ln.get("say", ""))):
+                chars.append("'c ? a : b' (write 'if c then a, else b'; 'a ?? b' as 'a, or b if a is empty')")
             if re.search(r"[$£€]\d", sp_):  # a price spoken.py could not read ("$1.234")
                 chars.append("'$' (write the amount in words)")
             if chars:

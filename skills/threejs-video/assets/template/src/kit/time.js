@@ -30,9 +30,10 @@ export const end = (id) => line(id).end;
 export const dur = (id) => line(id).dur;
 export const think = (id) => { const l = line(id); return [l.voiceAt + l.voiceDur, l.voiceAt + l.voiceDur + (l.think || 0)]; };
 export function word(id, phrase, f = 0) {
-  const l = line(id); const i = l.say.toLowerCase().indexOf(phrase.toLowerCase());
-  if (i < 0) throw new Error(`"${phrase}" is not in the say text of ${id}: "${l.say}"`);
-  return l.voiceAt + l.voiceDur * (i + f * phrase.length) / l.say.length;
+  const l = line(id), s = String(l.spoken || l.say);  // the text as voiced: spoken.py spells out numbers
+  const i = s.toLowerCase().indexOf(phrase.toLowerCase());
+  if (i < 0) throw new Error(`"${phrase}" is not in the say text of ${id} as voiced: "${s}"`);
+  return l.voiceAt + l.voiceDur * (i + f * phrase.length) / Math.max(1, s.length);
 }
 export function lineAt(t) { let c = LINES[0]; for (const l of LINES) if (l.start <= t) c = l; return c; }
 export function chapterAt(t) { let c = CHAPTERS[0]; for (const ch of CHAPTERS) if (ch.start - 0.8 <= t) c = ch; return c; }

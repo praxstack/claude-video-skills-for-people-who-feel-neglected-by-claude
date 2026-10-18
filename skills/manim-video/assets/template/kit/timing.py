@@ -28,10 +28,10 @@ class Line:
 
     def said(self, phrase, after=0.0):
         """Estimated time the voice reaches `phrase` (searched in `say`, case-insensitive)."""
-        s = self.say.lower()
+        s = (getattr(self, "spoken", None) or self.say).lower()  # the text as voiced: spoken.py spells out numbers
         i = s.find(phrase.lower())
         if i < 0:
-            raise KeyError(f"'{phrase}' is not in the spoken text of {self.id}: {self.say!r}")
+            raise KeyError(f"'{phrase}' is not in the spoken text of {self.id}: {s!r}")
         return self.voiceAt + self.voiceDur * i / max(1, len(s)) + after
 
     @property

@@ -25,8 +25,8 @@ export function timeline(TIMING) {
     dur: (id) => line(id).voiceDur,
     think: (id) => ({ t: line(id).voiceAt + line(id).voiceDur, dur: line(id).think || 0 }),
     word(id, phrase) {
-      const l = line(id), say = l.say.toLowerCase(), i = say.indexOf(phrase.toLowerCase());
-      if (i < 0) throw new Error(`shots: T.word: "${phrase}" is not in the say text of ${id}: "${l.say}"`);
+      const l = line(id), say = String(l.spoken || l.say).toLowerCase(), i = say.indexOf(phrase.toLowerCase());  // as voiced
+      if (i < 0) throw new Error(`shots: T.word: "${phrase}" is not in the say text of ${id} as voiced: "${l.spoken || l.say}"`);
       return l.voiceAt + l.voiceDur * (i / Math.max(1, say.length));
     },
     chapter(n) {

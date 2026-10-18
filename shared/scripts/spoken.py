@@ -28,6 +28,7 @@ Usage:
   python3 spoken.py "text"            print the spoken form and the comparison words
 """
 import re
+import collections
 import sys
 import unicodedata
 
@@ -203,6 +204,9 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<![\w!])([a-z])!(?![=\w])", r"\1 factorial", t)
     t = re.sub(r"(?<![\w!.])(\d+)!(?=\s*(?:=(?!=)|[*/×÷]|is\b|equals\b|over\b|times\b|divided\b))", r"\1 factorial", t)
     t = re.sub(r"#include\s*<([\w./]+)>", r"include \1", t)                     # #include <stdio.h>
+    t = re.sub(r"\b([A-Za-z_]\w*)\+\+", r"\1 plus plus", t)                          # i++, C++
+    t = re.sub(r"\+\+(?=[A-Za-z_])", "plus plus ", t)                                # ++i
+    t = re.sub(r"\b([A-Za-z_]\w*)--(?=\s*(?:[;)\]]|$))", r"\1 minus minus", t)       # i--; ("wait-- no" is a dash)
     # map<string, int>, vector<int>: a type name before it and nothing straight after ("0<x>y" is two comparisons)
     t = re.sub(r"\b([A-Za-z_]\w*)<([A-Za-z_]\w*(?:,\s*[A-Za-z_]\w*)*)>(s\b)?(?!\w)",       # vector<int>s
                lambda m: m.group(1) + " of " + re.sub(r",\s*", " and ", m.group(2)) + (m.group(3) or ""), t)
@@ -210,7 +214,8 @@ def spoken(text, lang=None):
     # an HTML tag <a>, <video> is its name; after a number it is two comparisons ("0 <mid> y")
     t = re.sub(r"(?<!\w)<(/?)([A-Za-z][\w-]*)\s*/?>", lambda m: m.group(2) if not re.search(r"\d\s$", t[:m.start()])
                or m.group(2).lower() in HTML_TAGS else m.group(), t)
-    if not re.search(r"\b(?:cout|cin|cerr|clog|\w+stream)\s*(?:<<|>>)", t):  # "cout << x" is a stream, left for the gate
+    # "cout << x", "os << x << endl", an ofstream: a stream, left for the gate ("std::sort" alone is no stream)
+    if not re.search(r"\b(?:cout|cin|cerr|clog|endl)\b|\b\w*stream\b|operator\s*(?:<<|>>)|\b\w+stream\s*(?:<<|>>)", t):
         t = re.sub(r"(?<![<>])<<(?![<>])", " shifted left by ", t)                 # a>>>b is left for the gate
         t = re.sub(r"(?<![<>])>>(?![<>])", " shifted right by ", t)
     t = re.sub(r"\bis\s*(?:<=|≤)", "is at most", t)
@@ -247,7 +252,7 @@ def spoken(text, lang=None):
     for a, b in SUPER_WORD.items():
         t = t.replace(a, b)
     # a power after a letter, number or bracket (x^2, 2^n, e^(x+1)); after a name, mask^flag may be XOR: left
-    pw = r"(?<![A-Za-z_][A-Za-z_])\^"
+    pw = r"(?:(?<![A-Za-z_][A-Za-z_])\^|\^(?![A-Za-z_][A-Za-z_]))"  # mask^flag (two names) may be XOR: left
     t = re.sub(pw + r"\(([^()]*)\)", r" to the power \1 ", t)                        # e^(x+1)
     t = re.sub(pw + r"2\b", " squared", t)
     t = re.sub(pw + r"3\b", " cubed", t)
@@ -266,7 +271,7 @@ def spoken(text, lang=None):
     t = re.sub(r"\)\s*/\s*(?=[\w(])", ") over ", t)
     # !visited, flag=!visited, return!ok ("!=" is gone by now)
     t = re.sub(r"(?:(?<=^)|(?<=[\s(]))!(?=[A-Za-z_(])", "not ", t)
-    t = re.sub(r"(?:(?<=[=,&|+*/:<>?-])|(?<=\breturn))!(?=[A-Za-z_(])", " not ", t)
+    t = re.sub(r"(?:(?<=[=,&|+*/<>-])|(?<=\w:)|(?<=\breturn))!(?=[A-Za-z_(])", " not ", t)  # not (?!u) or :!ls
     t = re.sub(r"(?<=[\w)\]])\s*=\s*(?=[\w(−-])", " equals ", t)
     t = re.sub(r"(?<=[\w)])\s*\+\s*(?=[\w(−-])", " plus ", t)
     # a * b and 2*3 are times; "int *p" and "*p = 5" are C pointers, left for the script gate to ask about
@@ -347,7 +352,12 @@ def tokens(text, lang=None):
         t = re.sub(r"\d+", lambda m: f" {MARK}{m.group()} ", t)
     t = t.replace("-", " ")
     # punctuation goes; a mark that is part of a letter stays (Hindi दिन is not दीन)
-    t = "".join(c if c.isalnum() or c == "_" or c.isspace() or unicodedata.category(c)[0] == "M" else " " for c in t)
+    t, kept = unicodedata.normalize("NFC", t), []
+    for c in t:  # a mark stays only on a letter (not an emoji's variation selector)
+        mark = unicodedata.category(c)[0] == "M"
+        kept.append(c if c.isalnum() or c == "_" or c.isspace() or (mark and kept and (kept[-1].isalpha()
+                    or unicodedata.category(kept[-1])[0] == "M")) else " ")
+    t = "".join(kept)
     raw = t.split()
     out = []
     for k, w in enumerate(raw):
@@ -363,7 +373,7 @@ def tokens(text, lang=None):
         else:
             code = str(lang).lower().split("-")[0]
             if w in SMALL_NUMBER.get(code, {}):  # "dos" heard for a written 2 is the same number
-                w = SMALL_NUMBER[code][w]  # a number only when the other side wrote the digit (it is marked)
+                w, num = SMALL_NUMBER[code][w], num or "soft"  # "sei" is also "you are": see speechcheck.compare
             num = num or w in KEY_WORDS.get(code, ())
         out.append([w, num])
     if eng:  # "point", "over", "one" are numbers when a number stands next to them
@@ -405,7 +415,12 @@ DEC_WORDS = {"decrease", "decreases", "decreased", "decreasing"}
 MORE_IDIOM = {"once", "one", "any", "learn", "read", "see"}  # "once more", "one more time", "learn more"
 
 
-def meaning(text, lang=None):
+class _Bag(collections.Counter):
+    def add(self, k):
+        self[k] += 1
+
+
+def meaning(text, lang=None, counts=False):
     """The meaning classes a line carries: not, lt (less than), gt, le (at most), ge (at least), max, min, minus,
     plus. Written however the line likes: "never" and "do not" are both not; "≤", "at most", "no more than", "never
     more than", "less than or equal to" and "5 or less" are all le; "below" is lt."""
@@ -419,9 +434,10 @@ def meaning(text, lang=None):
             nxt = next((w for w in ws[i + 1:] if w in ("plus", "guère", "personne", "que", "qu")), None)
             return nxt is not None and nxt not in ("que", "qu")
         ne = any(w in ("ne", "n") and ne_not(i) for i, w in enumerate(ws))
-        return {"not"} if nots & set(ws) or (ne and str(lang).lower().startswith("fr")) else set()
+        found = {"not"} if nots & set(ws) or (ne and str(lang).lower().startswith("fr")) else set()
+        return _Bag(found) if counts else found
     ws = words(text, lang)
-    out, i = set(), 0
+    out, i = _Bag(), 0
     if re.search(r"\S\s+[-−]\s+\S", spoken(text, lang)):
         out.add("dash")  # a dash spoken.py left unplaced ("high - low") may be the other side's minus
     at = lambda k: ws[k] if 0 <= k < len(ws) else ""  # noqa: E731
@@ -471,7 +487,7 @@ def meaning(text, lang=None):
         elif w in ("true", "false"):
             out.add(w)
         i += 1
-    return out
+    return out if counts else set(out)
 
 
 UNIT_VALUE = {w: i for i, w in enumerate(DIGIT)} | {w: 10 + i for i, w in enumerate(TEENS)} \
@@ -609,7 +625,8 @@ def contradiction(cap, say, lang=None):
     'not' or a minus the other lacks, the two take opposite ends of a comparison, or each shows a number the other
     does not say. None when they agree. Leaving something else out is not a contradiction (the agreement ratio
     judges that)."""
-    a, b = meaning(cap, lang), meaning(say, lang)
+    ca, cb = meaning(cap, lang, counts=True), meaning(say, lang, counts=True)
+    a, b = set(ca), set(cb)
     mine, theirs = set(), set()
     for one in ("not", "minus"):
         if one == "minus" and "dash" in a | b:
@@ -617,7 +634,9 @@ def contradiction(cap, say, lang=None):
         if (one in a) != (one in b):
             (mine if one in a else theirs).add(one)
     for x, y in OPPOSITE:
-        if ((x in a and y in b) or (y in a and x in b)) and not (a & b & {x, y}):  # "true or false" holds both
+        # one side has more of one end and less of the other: "< p ... > p" against "> p ... > p", not "true or
+        # false" against "true"
+        if (ca[x] > cb[x] and ca[y] < cb[y]) or (ca[y] > cb[y] and ca[x] < cb[x]):
             mine |= a & {x, y}
             theirs |= b & {x, y}
     na, nb = numbers(cap, lang), numbers(say, lang)

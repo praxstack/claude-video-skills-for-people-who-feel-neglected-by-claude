@@ -88,7 +88,11 @@ def compare(expected, heard, lang=None):
         errs += max(i2 - i1, j2 - j1)
         want, got = " ".join(a[i1:i2]), " ".join(b[j1:j2])
         diff.append(f"said '{want}', heard '{got}'")
-        if any(n for _, n in ta[i1:i2] + tb[j1:j2]):
+        # a small number word in another language ("tres", "sei") is a number when both sides hold one: "sei"
+        # (you are) heard as "sai" is a word slip, "tres" heard as "dos" a number error
+        hard = any(n is True for _, n in ta[i1:i2] + tb[j1:j2])
+        soft = any(n for _, n in ta[i1:i2]) and any(n for _, n in tb[j1:j2])
+        if hard or soft:
             nums.append(f"'{want}' heard as '{got}'")
     return (errs / max(1, len(a))), nums, diff
 

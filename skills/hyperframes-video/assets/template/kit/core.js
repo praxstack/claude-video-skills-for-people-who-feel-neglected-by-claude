@@ -40,8 +40,8 @@
 
   /** Time at which `phrase` is spoken inside a line, estimated from its position in `say` (within ~0.3 s). */
   K.cue = (line, phrase, offset = 0) => {
-    const say = line.say.toLowerCase(), i = say.indexOf(String(phrase).toLowerCase());
-    if (i < 0) throw new Error(`KIT.cue: "${phrase}" is not in the say of ${line.id}: "${line.say}"`);
+    const say = String(line.spoken || line.say).toLowerCase(), i = say.indexOf(String(phrase).toLowerCase());  // as voiced
+    if (i < 0) throw new Error(`KIT.cue: "${phrase}" is not in the say of ${line.id} as voiced: "${line.spoken || line.say}"`);
     return +(line.voiceAt + (line.voiceDur * i) / say.length + offset).toFixed(3);
   };
   /** Time at fraction f (0..1) of a line's spoken part. */
