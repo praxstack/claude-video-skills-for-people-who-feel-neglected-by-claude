@@ -296,6 +296,8 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<![\w/])([A-Za-z])\s*/\s*(?=\d|[A-Za-z]\b|\()", r"\1 over ", t)
     t = re.sub(r"\)\s*/\s*(?=[\w(])", ") over ", t)
     # !visited, flag=!visited, return!ok ("!=" is gone by now)
+    t = re.sub(r"(?:(?<=^)|(?<=[\s(]))!!(?=[A-Za-z_(])", "not not ", t)            # !!value: JavaScript's to-boolean
+    t = re.sub(r"(?<==)!!(?=[A-Za-z_(])", " not not ", t)
     t = re.sub(r"(?:(?<=^)|(?<=[\s(]))!(?=[A-Za-z_(])", "not ", t)
     t = re.sub(r"(?:(?<=[=,&|+*/<>-])|(?<=\w:)|(?<=\breturn))!(?=[A-Za-z_(])", " not ", t)  # not (?!u) or :!ls
     t = re.sub(r"(?<=[\w)\]])\s*=\s*(?=[\w(−-])", " equals ", t)

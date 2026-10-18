@@ -350,7 +350,21 @@ def caption_seen(cue, seen):
             lost.append(n)
         else:
             at = j + 1
-    return share, missing + ["#" + n for n in lost] + ["#" + w for w in missing if w in spelt]
+    # a "not" (or never, no...) the cue says must be on screen: "is valid" for "is not valid" is the opposite caption.
+    # OCR may run it into a neighbour ("isnot"): that counts when the rest of the run is the cue's own words
+    cue_w, seen_w = set(words(cue)), words(seen)
+
+    def glued(w):
+        for t in seen_w:
+            k = t.find(w)
+            if k >= 0 and all(not x or x in cue_w for x in (t[:k], t[k + len(w):])):
+                return True
+        return False
+    lost_not = [w for w in missing if w in NEGATION and not glued(w)]
+    return share, missing + ["#" + n for n in lost] + ["#" + w for w in missing if w in spelt] + ["#" + w for w in lost_not]
+
+
+NEGATION = {"not", "never", "no", "none", "nothing", "nobody", "neither", "nor"}
 
 
 def _number_talk():

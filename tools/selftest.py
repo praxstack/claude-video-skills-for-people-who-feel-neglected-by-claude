@@ -1604,6 +1604,8 @@ def test_spoken(tmp):
                        ("then x <<= 1", "then x shift left equals 1"), ("Pass encoding = utf-8, then read.", "Pass encoding equals utf-8, then read."),
                        ("Call decode(utf-8) first.", "Call decode(utf-8) first."), ("The loop runs i--.", "The loop runs i minus minus."),
                        ("Write i--, then stop.", "Write i minus minus, then stop."), ("i-- decrements it.", "i minus minus decrements it."),
+                       ("Set valid = !!value after reading", "Set valid equals not not value after reading"),
+                       ("if (!!ok) return", "if (not not ok) return"), ("Wow!! Nice", "Wow!! Nice"),
                        ("I-- I mean it.", "I-- I mean it."), ("Then dp[amount-1] holds it.", "Then dp of amount minus 1 holds it."),
                        ("I--, well, I think so.", "I--, well, I think so."), ("Pick plan A--, the safe one.", "Pick plan A--, the safe one."),
                        ("Is it a or b-- or neither?", "Is it a or b-- or neither?"), ("Chain them with m >>= f here.", "Chain them with m >>= f here.")):
@@ -2018,10 +2020,14 @@ def test_captions_on_screen(tmp):
              ("The balance is 5 after the final update", "The balance is-5afterthefinal update"),
              ("The threshold is .5 after each update", "The threshold is 5 after each update"),
              ("The model has 5M parameters after training", "The model has 5B parameters after training"),
-             ("The learning rate is 1e-3 after normalization", "The learning rate is 1e3 after normalization")]
+             ("The learning rate is 1e-3 after normalization", "The learning rate is 1e3 after normalization"),
+             ("This node is not valid after checking every incoming edge", "This node is valid after checking every incoming edge")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))
+    check(q.cue_ok(*q.caption_seen("This node is not valid after checking every incoming edge",
+                                    "This node isnot valid after checking every incoming edge")),
+          "a 'not' OCR ran into the word before it still counts")
     share, _ = q.caption_seen("Cheapest flights within k stops.", "Cheapestflights within k stops")
     check(share == 1.0, "words OCR ran together still count")
     share, missing = q.caption_seen("Each flight is from, to, price. And four cities.", "Each flight is from, to, price.")
