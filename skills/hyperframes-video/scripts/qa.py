@@ -238,6 +238,7 @@ def moving_text(video, duration, fmap=None):
 CAPTION_SHARE = 0.6   # share of a cue's words (spoken.words) that must be read on screen
 CAPTION_FUZZ = 0.75   # a word OCR slipped on still counts when it reads this alike (difflib ratio; city/clty is 0.75)
 CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
+CAPTION_FADE = 0.5    # a caption may fade out over the end of its cue: when the first read fails, read again this early
 
 
 LOOK_ALIKE = str.maketrans("lI|Oo", "11100")  # what OCR reads for 1 and 0 next to digits
@@ -368,14 +369,22 @@ def caption_seen(cue, seen, lang=None):
     # a "not" (or never, no...) the cue says must be on screen: "is valid" for "is not valid" is the opposite caption.
     # OCR may run it into a neighbour ("isnot"): that counts when the rest of the run is the cue's own words
     cue_w, seen_w = set(words(cue)), words(seen)
+    cue_all = words(cue)
+    negs = NEGATION | (FOREIGN_NEGATION if foreign else set())
 
-    def glued(w):
+    def glued(w):  # how many runs on screen hold w with the cue's own words around it
+        n = 0
         for t in seen_w:
             k = t.find(w)
-            if k >= 0 and all(not x or x in cue_w for x in (t[:k], t[k + len(w):])):
-                return True
-        return False
-    lost_not = [w for w in missing if (w in NEGATION or (foreign and w in FOREIGN_NEGATION)) and not glued(w)]
+            if t != w and k >= 0 and all(not x or x in cue_w for x in (t[:k], t[k + len(w):])):
+                n += 1
+        return n
+    # each 'not' counts: the cue's "is not valid ... is not safe" with one "not" on screen has lost one
+    lost_not = [w for w in sorted({w for w in cue_all if w in negs})
+                if cue_all.count(w) > seen_w.count(w) + glued(w)]
+    # and a 'not' on screen the cue does not say is the opposite caption ("is not valid" for the cue "is valid"):
+    # the next or the last line's caption, shown at the wrong time
+    lost_not += ["+" + w for w in sorted({w for w in seen_w if w in negs}) if seen_w.count(w) > cue_all.count(w)]
     # a Chinese or Japanese negation sits inside a run of characters: the cue's 不 must be on screen as often
     lost_not += [c for c in HAN_NEGATION if str(cue).count(c) > str(seen).count(c)]
     # a comparison turned round on screen ("x < 5" for "x > 5", minimum for maximum, false for true) is the opposite
@@ -390,7 +399,36 @@ def caption_seen(cue, seen, lang=None):
             lost.append(c)
         else:
             at = j + 1
+    lost += caption_units(cue, seen)
     return share, missing + ["#" + n for n in lost] + ["#" + w for w in missing if w in spelt] + ["#" + w for w in lost_not]
+
+
+# the money and percent signs on a number: OCR reads "$" and "%" reliably in the kits' fonts (Patrick Hand at 26 to
+# 42 px: every one read), "€" as "E", and often loses "£" and a small "¥", so those three are checked only against a
+# different sign on screen
+UNIT_SIGN = {"$": "$", "%": "%", "€": "€", "£": "£", "¥": "¥", "￥": "¥"}
+
+
+def caption_units(cue, seen):
+    """The cue's signed amounts ("$500", "50%") that are on screen with another sign or, for $ and %, none."""
+    def signed(text):
+        out = []
+        for m in re.finditer(r"([$€£¥￥]|(?<![A-Za-z])E(?=\d))?\s?(\d+(?:[.,]\d+)*)(\s?%)?", str(text)):
+            out.append((m.group(2).replace(",", ""), "%" if m.group(3) else UNIT_SIGN.get(m.group(1) or "", m.group(1) or "")))
+        return out
+    lost, shown, at = [], signed(seen), 0
+    for n, sign in signed(cue):
+        j = next((j for j in range(at, len(shown)) if shown[j][0] == n), None)
+        if j is None:
+            continue                                    # a number not read at all is caption_seen's to report
+        at = j + 1
+        got = shown[j][1]
+        if sign == "E" or got == "E":                   # OCR's "E" for "€"; a cue's own "E5" is a name
+            got = "€" if got == "E" and sign == "€" else ("" if got == "E" else got)
+            sign = "" if sign == "E" else sign
+        if sign != got and (got or sign in ("$", "%")):
+            lost.append(f"{sign if sign != '%' else ''}{n}{'%' if sign == '%' else ''} as {got or 'no sign'}")
+    return lost
 
 
 def opposites(w):
@@ -491,8 +529,9 @@ def reading_order(got):
 
 
 def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30.0, lang=None):
-    """One row per caption cue: {start, end, at, text, share, missing, read, ok}. One OCR per cue (a second, at the
-    cue's middle, only when the first frame lacks it); frames wider than `width` are scaled down to it first.
+    """One row per caption cue: {start, end, at, text, share, missing, read, ok}. A cue is read just before its end
+    (again a little earlier when a fade-out hides it there) and, when longer than 0.6 s, in its middle too: it must be
+    on screen in both. Frames wider than `width` are scaled down to it first.
     A cue is read no later than the film's last frame (a film may end a little before its timing does)."""
     import shutil
     import tempfile
@@ -526,11 +565,18 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
                 at = max(0.0, min(at, last))
             boxes = read(at, k)
             share, missing, seen = best_caption_read(text, boxes, lang)
-            if not cue_ok(share, missing, text) and b - a > 0.6:  # a fade or a late swap at the end: look once more, mid-cue
+            if not cue_ok(share, missing, text) and b - a > 0.6:  # a fade at the end: look again before it starts
+                early = max(a, b - CAPTION_FADE) if last is None else max(0.0, min(max(a, b - CAPTION_FADE), last))
+                boxes2 = read(early, f"{k}e")
+                share2, missing2, seen2 = best_caption_read(text, boxes2, lang)
+                if (cue_ok(share2, missing2, text), share2) > (cue_ok(share, missing, text), share):
+                    at, boxes, share, missing, seen = early, boxes2, share2, missing2, seen2
+            if cue_ok(share, missing, text) and b - a > 0.6:
+                # and mid-cue: a caption that turns up only near its end was not there while the voice said it
                 mid = (a + b) / 2 if last is None else min((a + b) / 2, last)
                 boxes2 = read(mid, f"{k}m")
                 share2, missing2, seen2 = best_caption_read(text, boxes2, lang)
-                if (cue_ok(share2, missing2, text), share2) > (cue_ok(share, missing, text), share):
+                if not cue_ok(share2, missing2, text):
                     at, boxes, share, missing, seen = mid, boxes2, share2, missing2, seen2
             rows.append({"start": round(a, 3), "end": round(b, 3), "at": round(at, 3), "text": text,
                          "share": round(share, 2), "missing": missing,

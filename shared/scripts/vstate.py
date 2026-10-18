@@ -521,10 +521,20 @@ def gate_script(pr):
                 tern += r"|\s\?\s[^?]*?\s:\s"
             if re.search(tern, str(ln.get("say", ""))):
                 chars.append("'c ? a : b' (write 'if c then a, else b'; 'a ?? b' as 'a, or b if a is empty')")
-            if re.search(r"[$£€¥₹₩₽¢]\d", sp_):  # a price spoken.py could not read ("$1.234", "₹500")
-                chars.append("'$' (write the amount in words)")
-            if re.search(r"[)\]]\?(?=[.;,)\]]|\s+[a-z])|\w\?;", sp_):  # Rust's parse()?; passes the error up: read as a question
+            # a price spoken.py could not read ("$1.234", "₹500", "CN¥500", "50¢"); espeak-ng, the voice's reader for
+            # Hindi, drops "₹" and reads Spanish "$5" as "dólar cinco"
+            cur = re.search(r"[$£€¥₹₩₽¢](?=\s?\d)|(?<=\d)\s?¢", sp_)
+            if cur:
+                chars.append(f"'{cur.group().strip()}' (write the amount in words)")
+            if re.search(r"[)\]]\?(?=[.;,)\]])|\w\?;|\w\(\)\?\s+[a-z]", sp_):  # Rust's parse()?: passes the error up
+                # (a question in prose starts its next sentence with a capital: "What is f(x)? It is five.")
                 chars.append("'parse()?' (write 'parse, passing any error up')")
+            # Rust's println!(x), vec![1, 2]: the voice drops the "!" (println!(value) is heard "printlin, value")
+            if re.search(r"\b[A-Za-z_]\w*!(?=[(\[{])", sp_):
+                chars.append("'println!(x)' (write 'print line x', or 'the vec macro')")
+            # Python's @cache, @classmethod: the voice reads "@cache" as "a cache" and "@classmethod" as "that class method"
+            if re.search(r"(?<![\w.@])@[A-Za-z_]\w*", sp_):
+                chars.append("'@cache' (write 'the cache decorator', or 'at cache')")
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
         ch = ln.get("chapter")

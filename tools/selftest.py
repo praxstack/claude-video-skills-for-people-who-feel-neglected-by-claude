@@ -1720,7 +1720,10 @@ def test_speechcheck(tmp):
                         ("Select the second element of the array.", "Select the element of the array."),
                         ("Pick a second node from the queue.", "Pick a node from the queue."),
                         ("Use twice the memory after sorting every array", "Use the memory after sorting every array"),
-                        ("Hay dieciséis rutas.", "Hay diecisiete rutas.")):
+                        ("Hay dieciséis rutas.", "Hay diecisiete rutas."),
+                        ("It costs $500 today.", "It costs 500 today."), ("Take a second look at it.", "Take a look at it."),
+                        ("The error is ±5 percent after every trial", "The error is five percent after every trial"),
+                        ("Hay 5 mil rutas.", "Hay seis mil rutas.")):
         lang = "es" if said.startswith("Hay") else None
         check(bool(sc_.compare(said, heard, lang)[1]), f"{heard!r} for {said!r} is a number error")
     for said, heard in (("I want to see it", "I wanna see it"), ("Each one of these", "Each of these"), ("the key point", "the key thing"),
@@ -1728,7 +1731,15 @@ def test_speechcheck(tmp):
                         ("It is not valid.", "It isn't valid."), ("It costs $3.50.", "It costs three dollars and fifty cents."),
                         ("Wait a second, then retry.", "Wait, then retry."), ("Every second counts here.", "Every counts here."),
                         ("Hay 16 rutas.", "Hay dieciséis rutas."), ("Il y a 21 nœuds.", "Il y a vingt et un nœuds."),
-                        ("Ci sono 2001 passi.", "Ci sono duemilauno passi."), ("São 23 nós.", "São vinte e três nós.")):
+                        ("Ci sono 2001 passi.", "Ci sono duemilauno passi."), ("São 23 nós.", "São vinte e três nós."),
+                        ("Hold on a second, look at this.", "Hold on a sec, look at this."),
+                        ("In a second we will see why.", "In a sec we will see why."),
+                        ("After a second the cache warms up.", "After a sec the cache warms up."),
+                        ("No one visits this node.", "Noone visits this node."), ("Nobody visits it.", "No body visits it."),
+                        ("Know the base case.", "No the base case."), ("Use 50% of nodes.", "Use 50 per cent of nodes."),
+                        ("The error is ±5 percent.", "The error is plus or minus 5 percent."),
+                        ("Hay 5 mil rutas.", "Hay cinco mil rutas."), ("Il y a 2 000 nœuds.", "Il y a deux mille nœuds."),
+                        ("Ci sono 1500 nodi.", "Ci sono mille cinquecento nodi."), ("Il y a 2² nœuds.", "Il y a 2² nœuds.")):
         lang = {"Hay": "es", "Il ": "fr-fr", "Ci ": "it", "São": "pt-br"}.get(said[:3])
         check(not sc_.compare(said, heard, lang)[1], f"{heard!r} for {said!r} is not a number error (a plain word slip at most)")
     v, pr = voiced_project(tmp, "speech-gate", ["The bias is -0.5.", "y > 0.5 means yes.", "Items 2 to 7."])
@@ -1933,6 +1944,17 @@ def test_teaching_gates(tmp):
                                            line(3, "Is it sorted? Yes, it is."), line(4, "Is it f(x)?"),
                                            line(5, "It costs ¥500 now."), line(6, "Why (or why not)? Because it is.")]).items
                  if "garble" in m])
+    msg13 = str([m for st, m, _ in script([line(0, "Call println!(value) to print it."), line(1, "Make it with vec![1, 2] here."),
+                                           line(2, "Add @cache above the function."), line(3, "Use @classmethod here."),
+                                           line(4, "What is f(x)? it is five."),
+                                           line(5, "Is the answer (a)? or (b)?"), line(6, "Mail me at a@b.com today."),
+                                           line(7, "Did it return Ok(v)? then we continue.")]).items if "garble" in m])
+    msg14 = str([m for st, m, _ in script([line(0, "It costs CN¥500 now."), line(1, "It costs 50¢ now."), line(2, "It costs ₹ 500 now."),
+                                           line(3, "It costs ¥3.50 now."), line(4, "It costs ¥500 now.")]).items if "garble" in m])
+    check(all(f"l{i}:" in msg13 for i in range(4)) and not any(f"l{i}:" in msg13 for i in range(4, 8))
+          and all(f"l{i}:" in msg14 for i in range(4)) and "l4:" not in msg14,
+          "a Rust macro (println!), a Python decorator (@cache) and a price with a prefix, a space or a cent sign fail the "
+          "gate; a question in brackets and an email address pass", msg13)
     check(all(f"l{i}:" in msg12 for i in range(3)) and not any(f"l{i}:" in msg12 for i in range(3, 7)),
           "Rust's 'parse()?' and an unread '₹500' fail the gate; a question mark ending a question and '¥500' pass", msg12)
     check(all(f"l{i}:" in msg11 for i in range(3)) and not any(f"l{i}:" in msg11 for i in range(3, 9)),
@@ -2046,6 +2068,60 @@ def test_teaching_gates(tmp):
                      ("Three lines meet here.", "At the same point three lines meet."),
                      ("The point (2, 3) is on the line", "The point two, three is on the line.")):
         check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
+    # review round 26: a bound or a 'not' said another way is a paraphrase, not a contradiction
+    for cap, say, lang in (('A node has up to 2 children', 'A node has at most two children.', None),
+                           ('Max 3 retries per request', 'At most three retries per request.', None),
+                           ('Min 2 nodes per cluster', 'At least two nodes per cluster.', None),
+                           ('3–5 items per page', 'Between three and five items per page.', None),
+                           ('Ages 18–65', 'Ages between eighteen and sixty-five.', None),
+                           ('Add the edge (3, 5)', 'Add the edge between three and five.', None),
+                           ('The gap from 3 to 5 is 2', 'The gap between 3 and 5 is 2.', None),
+                           ('Sum over 3 arrays', 'Sum over the three arrays.', None),
+                           ('Average over 5 runs', 'Average over all five runs.', None),
+                           ('Over 3 epochs, loss fell', 'Over the three epochs, the loss fell.', None),
+                           ('Is 7 > 5? Yes, go right', 'Is seven larger than five? Yes, go right.', None),
+                           ('9 sits above 4 in the heap', 'Nine is above four in the heap.', None),
+                           ('It takes 2 passes', 'It takes 2 passes, at least here.', None),
+                           ('Train 100 epochs', 'Train over 100 epochs.', None),
+                           ('30 themes, every text at 4.5:1 contrast or more', 'Thirty themes, every text at four point five to one contrast or more.', None),
+                           ('The answer is incorrect', 'The answer is wrong.', None),
+                           ('Dropout is disabled at test time', 'Dropout is turned off at test time.', None),
+                           ('The array stays unchanged', 'The array stays the same.', None),
+                           ('Collisions are unlikely', 'Collisions are rare.', None),
+                           ('Wait 5 s after every retry', 'Wait five seconds after every retry.', None),
+                           ('Store 8 GB per node', 'Store eight gigabytes per node.', None),
+                           ('3 nodes left', 'Three nodes remain.', None), ('Add 2 to the sum', 'Add two to the sum.', None),
+                           ('Retry after a pause', 'Wait five seconds before retrying.', None),
+                           ('Paso 2: el nodo es menor que la raíz', 'Paso dos: el nodo es más pequeño que la raíz.', 'es'),
+                           ('Étape 2 : le nœud est inférieur à la racine', 'Étape deux : le nœud est plus petit que la racine.', 'fr'),
+                           ('Passo 2: o nó é menor que a raiz', 'Passo dois: o nó é mais pequeno que a raiz.', 'pt'),
+                           ('Paso 2: ordena a menos que esté ordenado', 'Paso dos: ordena, salvo que esté ordenado.', 'es'),
+                           ('Passo 2: ordina, a meno che sia ordinato', 'Passo due: ordina, salvo che sia ordinato.', 'it'),
+                           ('Passo 2: guarda il grafico qui sotto', 'Passo due: guarda il grafico qui.', 'it'),
+                           ('Máximo 3 reintentos por petición', 'Como máximo tres reintentos por petición.', 'es'),
+                           ("Jusqu'à 3 essais par requête", 'Au plus trois essais par requête.', 'fr'),
+                           ('Fino a 3 tentativi per richiesta', 'Al massimo tre tentativi per richiesta.', 'it'),
+                           ('Até 3 tentativas por pedido', 'No máximo três tentativas por pedido.', 'pt'),
+                           ('Il y a 2 000 nœuds', 'Il y a deux mille nœuds.', 'fr-fr'),
+                           ('Il y a 2\u202f000 nœuds', 'Il y a deux mille nœuds.', 'fr-fr'),
+                           ('Hay 5 mil rutas', 'Hay cinco mil rutas.', 'es'), ('Il y a 1001 nœuds', 'Il y a mille et un nœuds.', 'fr'),
+                           ('Ci sono 1500 nodi', 'Ci sono mille cinquecento nodi.', 'it'), ('4² es 16', '4² es 16', 'es')):
+        try:
+            c = sp.contradiction(cap, say, lang)
+        except Exception as e:  # noqa: BLE001
+            c = f"crash: {e!r}"
+        check(not c, f"caption {cap!r} agrees with voice {say!r}", str(c))
+    for cap, say, lang in (('The path is valid', 'The path is invalid.', None), ('Dropout is enabled', 'Dropout is disabled.', None),
+                           ('Items 2 to 7', 'Items seven to two.', None), ('Al menos 5 nodos', 'Cinco nodos.', 'es'),
+                           ('Il y a 2 000 nœuds', 'Il y a trois mille nœuds.', 'fr'), ('Hay 5 mil rutas', 'Hay seis mil rutas.', 'es'),
+                           ('Wait five seconds after every retry completes', 'Wait five minutes after every retry completes', None),
+                           ('Store 8 bits per flag', 'Store eight bytes per flag.', None),
+                           ('Move the pointer left after checking every node', 'Move the pointer right after checking every node', None),
+                           ('Sort in ascending order', 'Sort in descending order.', None),
+                           ('Send the result to the server after every request', 'Send the result two the server after every request', None),
+                           ('Wait for the server', 'Wait four the server.', None),
+                           ('Use retries after checking every response in the queue', 'Use five retries after checking every response in the queue', None)):
+        check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
             line(3, "new[v] = min(new[v], old[u] + price)", "new of v is the smaller of new of v and old of u plus price")]
@@ -2203,6 +2279,15 @@ def test_captions_on_screen(tmp):
     check(q.caption_seen("The route is valid.", "The route is invalid")[0] < 1.0
           and q.caption_seen("Prices increase.", "Prices decrease")[0] < 1.0,
           "an on-screen 'invalid' or 'decrease' is not the caption's 'valid' or 'increase'")
+    check(not ok_("The path is not valid and the route is not safe after checking every edge",
+                  "The path is not valid and the route is safe after checking every edge")
+          and not ok_("The path is valid after checking every edge", "The path is not valid after checking every edge")
+          and ok_("This node is not valid after checking every incoming edge", "This node isnot valid after checking every incoming edge"),
+          "each 'not' of the cue must be on screen, and a 'not' the cue lacks fails it (the next or last line's caption)")
+    check(not ok_("It costs $500 today", "It costs €500 today") and not ok_("Save 50% on every order", "Save 50 on every order")
+          and ok_("It costs €500 today", "It costs E500 today") and ok_("It costs £20 now", "It costs 20 now")
+          and ok_("Go to cell E5 now", "Go to cell E5 now") and not ok_("Pay 5 now", "Pay $5 now"),
+          "a $ or % the cue shows must be on screen on its number; €, £ and ¥, which the OCR misreads, fail only as another sign")
     share, _ = q.caption_seen("The node moves from the left node to the right node", "The node moves")
     check(share < 0.6, "one on-screen word does not stand in for every time the caption repeats it")
     pill = ["Each step", "halves", "the range left to search."]
@@ -2256,6 +2341,20 @@ def test_captions_on_screen(tmp):
     rows = q.captions_on_screen(burned, tm, proj) if r.returncode == 0 else []
     check(len(rows) == 3 and all(r["ok"] for r in rows) and os.path.isfile(os.path.join(proj, "captions-on-screen.json")),
           "the same film with captions burned by captions.py --burn passes every cue", json.dumps(rows)[:400] + r.stderr[-200:])
+    late = os.path.join(tmp, "cap-late")
+    os.makedirs(os.path.join(late, "build"))
+    shutil.copy(bare, os.path.join(late, "build", "silent.mp4"))
+    said = {"width": 1280, "height": 720, "total": 6.0, "lines": [
+        {"id": "a", "cap": caps[0], "voiceAt": 0.3, "voiceDur": 2.0, "end": 2.6},
+        {"id": "b", "cap": "Round 1 reaches city 3 for 700.", "voiceAt": 2.9, "voiceDur": 2.9, "end": 6.0}]}
+    shown = json.loads(json.dumps(said))
+    shown["lines"][1].update(voiceAt=4.9, voiceDur=0.9)                    # drawn only for the last second of its line
+    json.dump(shown, open(os.path.join(late, "timing.json"), "w"))
+    r2 = subprocess.run([sys.executable, os.path.join(S, "captions.py"), "--project", late, "--burn", "build/silent.mp4"],
+                        capture_output=True, text=True)
+    rows = q.captions_on_screen(os.path.join(late, "build", "silent-captioned.mp4"), said) if r2.returncode == 0 else []
+    check(len(rows) == 2 and rows[0]["ok"] and not rows[1]["ok"],
+          "a caption that turns up only near the end of its line fails (it is read mid-line too)", json.dumps(rows)[:400] + r2.stderr[-200:])
     short = os.path.join(proj, "build", "short.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", burned, "-t", "5.4", "-c", "copy", short], check=True)
     rows = q.captions_on_screen(short, tm, duration=5.4, fps=30.0)
