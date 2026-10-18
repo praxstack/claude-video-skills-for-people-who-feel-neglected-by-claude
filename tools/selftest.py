@@ -2626,7 +2626,7 @@ def test_round32(tmp):
                     ("Then 3-7 gives negative 4.", "3-7 gives"), ("So 2-5 equals minus 3.", "2-5 equals"),
                     ("Chapters 3-5 cover trees.", "3 to 5"), ("Steps 2-4 split the array in half.", "2 to 4"),
                     ("5G networks now serve 10M users.", "10 million users"), ("We raised 5M.", "5 million"),
-                    ("Llama 2 comes in 7B, 13B and 70B.", "7 billion, 13 billion and 70 billion"), ("2B and 2C", "2B and 2C"),
+                    ("Llama 2 comes in 7B, 13B and 70B models.", "7 billion, 13 billion and 70 billion"), ("2B and 2C", "2B and 2C"),
                     ("a 2B pencil", "2B pencil"), ("Move the knight to 3B.", "3B"), ("Step 5k", "5k"),
                     ("Compute variance ** 0.5 now.", "to the power zero point five"), ("Velocity ** 2 sets the energy.", "Velocity squared"),
                     ("Change the aspect ratio from 16:10 to 16:9.", "from 16 to 10"), ("The ratio is around 16:10.", "16 to 10"),
@@ -2655,6 +2655,51 @@ def test_round32(tmp):
           "a dropped last letter is an OCR slip, a dropped plural s is not")
     check(not shows_fail(["A cursor walks cells", "cursor walks cells", "counter ticks to 6", "pair boxes rise", "boxes merge",
                           "the answer glows"]) == [], "'A cursor walks cells' then 'cursor walks cells' is one motion twice")
+    # round 35 cold review: a glued "Ns" left as written is a count or is asked about; a list after a time word is
+    # seconds throughout; a spanning word does not beat a named structure; a range before a counted noun and a number
+    # word is a range; a clock word before a time keeps its colon; a B or T that does not plainly count is left and
+    # asked about; the chess rule is for a chess square only
+    for x, want in (("After 30s of inactivity, the screen locks.", "30 seconds of"), ("Respond within 5s of the request.", "5 seconds of"),
+                    ("Sample a frame every 10s of video.", "10 seconds of"), ("It took 10s of hours.", "10s of hours"),
+                    ("We retry after 2s, 4s and 8s.", "2 seconds, 4 seconds and 8 seconds"),
+                    ("We retry after 1s, 2s, 4s, or 8s.", "4 seconds, or 8 seconds"),
+                    ("Every 2-3 tree keeps all its leaves level.", "2-3 tree"), ("From 2-3 trees we get B-trees.", "2-3 trees"),
+                    ("Run 3-5 trials one at a time.", "3 to 5 trials"), ("Plan 3-4 sprints two weeks each.", "3 to 4 sprints"),
+                    ("The servers scale at 9:00 every morning.", "9:00"), ("We rebalance the split at 9:30 each day.", "9:30"),
+                    ("Measure the ratio until 10:30.", "10:30"), ("Each cache line holds 64B.", "64B"), ("A UUID is 16B long.", "16B"),
+                    ("I ran a 5K yesterday.", "5K"), ("The 1T SSD is full.", "1T"), ("Terminal 2B is closed.", "2B"),
+                    ("Level 3B has the boss.", "3B"), ("a 7B model", "7 billion model"), ("It is worth 5B.", "5 billion"),
+                    ("AlphaZero mastered chess after 44M games.", "44 million"), ("The 3D model has 1M vertices.", "1 million"),
+                    ("Keep halving until 1/8.", "1 over 8"), ("f ** (n+1)", "to the power n plus 1")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    for say in ("The default timeout is 30s.", "The build time fell from 40s to 5s.", "It takes 5s or more.",
+                "Loading took 10s and then it crashed.", "Under 18s play first.", "Each cache line holds 64B.",
+                "The 1T SSD is full.", "Llama 2 comes in 7B, 13B and 70B.", "Every 2-3 tree keeps all its leaves level."):
+        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
+    for say in ("Terminal 2B is closed.", "It is worth 5B.", "a 7B model is small.", "It took 10s of hours."):
+        check(not any("'64B'" in m or "'10s'" in m for m in gate([(say, say)])), f"{say!r} is not asked about")
+    for e, h in (("After 30s of inactivity, the screen locks.", "After thirties of inactivity, the screen locks."),
+                 ("The default timeout is 30s.", "The default timeout is thirties.")):
+        check(bool(sc.compare(sp.spoken(e), h)[1]), f"{h!r} heard for {e!r} is an error")
+    check(not sc.compare(sp.spoken("Meet at 9:30 now."), "Meet at 9.30 now.")[1]
+          and bool(sc.compare(sp.spoken("Meet at 9:30 now."), "Meet at 9.45 now.")[1]),
+          "a clock time whisper writes '9.30' is the time said; another time is an error")
+    check(not sc.compare(sp.spoken("On day 2, 1 hour is enough."), "On day 2, an hour is enough.")[1],
+          "'an hour' heard for '1 hour' after another number agrees")
+    for cue, seen in (("Turn it clockwise.", "Turn it counterclockwise."), ("Now rotate clockwise.", "Now rotate anticlockwise."),
+                      ("Spin the wheel clockwise.", "Spin the wheel counter clockwise.")):
+        check(not q.cue_ok(*q.caption_seen(cue, seen), cue), f"{seen!r} on screen for {cue!r} fails the cue")
+    c = "Every class has a constructor."
+    check(q.cue_ok(*q.caption_seen(c, "Every clas has a constructor."), c) and q.one_more_or_less("process", "proces"),
+          "a doubled s read once is an OCR slip")
+    check(v.viewer_clicks("Next, check links to the next node.") is None and v.viewer_clicks("Tap screen to start"),
+          "'check links to the next node' describes a list; 'Tap screen to start' asks for a tap")
+    for idea, ok_ in (("Chips are designed in the U.S. Taiwan builds them. Europe buys them.", False),
+                      ("The U.S. Army is large. It trains people.", True)):
+        pathlib.Path(pr.p("brief.md")).write_text("".join(f"## {x}\n{x} with enough words to count as written.\n\n" for x in secs)
+                                                  + f"## One idea\n{idea}\n")
+        bad = [m for st_, m, _ in v.gate_brief(pr).items if st_ == "FAIL" and "One idea" in m]
+        check(not bad if ok_ else bool(bad), f"One idea {idea!r} {'passes' if ok_ else 'is three sentences'}", bad)
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")

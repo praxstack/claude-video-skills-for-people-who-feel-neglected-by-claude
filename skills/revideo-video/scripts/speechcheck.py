@@ -26,7 +26,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pydeps  # noqa: E402
-from spoken import AND_DOWN, AND_UP, ARTICLE, CURRENCY, DECIMAL_WORD, DIRECTION, NOT_IN_TEXT, SCALE_VALUE, UNIT_OF, english, opposite_words, spoken, tokens  # noqa: E402
+from spoken import AND_DOWN, AND_UP, ARTICLE, CURRENCY, DECIMAL_WORD, DIRECTION, NOT_IN_TEXT, SCALE_VALUE, TENS, UNIT_OF, english, opposite_words, spoken, tokens  # noqa: E402
 
 # number words in es/fr/it/pt that are also everyday words: dropping one is not a lost number
 SOFT_WORDS = {"un", "une", "una", "uno", "um", "uma", "sei", "neuf"}
@@ -165,6 +165,9 @@ def compare(expected, heard, lang=None):
     heard = unglue(expected, heard)
     if english(lang):
         heard = digits_as_said(expected, heard)
+        # a clock time the line leaves as written ("at 9:30"): whisper writes it "9.30"
+        for hh, mm in set(re.findall(r"(?<![\d:.])(\d{1,2}):(\d\d)(?![\d:])", expected)):
+            heard = re.sub(rf"(?<![\d.:]){hh}\.{mm}(?![\d.])", f"{hh}:{mm}", heard)
         # a range of money said with its word once ("10 to 20 dollars"): whisper writes "$10 to $20"
         def one_sign(m):
             word = CURRENCY[m.group(1)][0]
@@ -178,7 +181,9 @@ def compare(expected, heard, lang=None):
             if sign in heard and not re.search(rf"\b{word}s?\b|{re.escape(sign)}", expected, re.I):
                 heard = re.sub(re.escape(sign) + r"(?=\d)", "", heard)
         # a count of a digit said as its plural ("1s and 0s" heard "ones and zeros", "10s of hours" as "tens of")
-        glued = {int(g) for g in re.findall(r"(?<![\w.])(\d{1,3})s\b", expected)}
+        # (only a run the line counts with: "The timeout is 30s" heard "thirties" is not a count)
+        from spoken import GLUED_S, count_s
+        glued = {int(g.group(2)) for g in GLUED_S.finditer(expected) if count_s(expected, g.start(), g.end())}
         if glued:
             heard = re.sub(r"\b(" + "|".join(PLURAL_NUMBER) + r")\b",
                            lambda m: f"{PLURAL_NUMBER[m.group(1).lower()]}s" if PLURAL_NUMBER[m.group(1).lower()] in glued
@@ -225,10 +230,11 @@ def compare(expected, heard, lang=None):
         # one direction said in two words: "anticlockwise" heard "counterclockwise", "forwards" as "forward"
         if english(lang) and want in DIRECTION and got in DIRECTION and DIRECTION[want] == DIRECTION[got]:
             continue
-        # (the "one" alone, not the end of a number: "21 hours" heard "20 an hours" is an error)
+        # (the "one" alone, not the end of a number: "21 hours" heard "20 an hours" is an error; "On day 2, 1 hour"
+        # heard "an hour" is not, so only a tens or a scale word before it joins it)
+        joins = lambda tk, k: k > 0 and tk[k - 1][0] in TENS[2:] + sorted(SCALE_VALUE)   # noqa: E731
         if {want, got} in ({"one", "an"}, {"one", "a"}) and i2 < len(a) and j2 < len(b) and a[i2] == b[j2] \
-                and (a[i2] in UNIT_OF or a[i2] in SCALE_VALUE) \
-                and not (i1 and ta[i1 - 1][1] is True) and not (j1 and tb[j1 - 1][1] is True):
+                and (a[i2] in UNIT_OF or a[i2] in SCALE_VALUE) and not joins(ta, i1) and not joins(tb, j1):
             continue
         # and one unit said two ways: "6 ft" heard "6 feet", "5 kg" as "5 kilos", "3 hours" as "3 hour" ("5 seconds"
         # heard as "5 minutes" is still an error)
