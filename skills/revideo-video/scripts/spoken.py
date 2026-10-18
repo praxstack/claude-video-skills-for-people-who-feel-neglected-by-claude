@@ -317,20 +317,31 @@ SEARCH_VERB = re.compile(r"\b(?:scan\w*|look\w*|search\w*|check\w*|hunt\w*|find\
                          r"seek\w*|query\w*|queries)\b", re.I)
 ORDER_AUX = {"are", "is", "be", "to", "all", "always", "must", "should", "will", "still", "then", "up", "were", "was",
              "get", "got", "stay", "stays"}
+# what is searched, by its shape: a search verb, then nothing or a container of digits ("Scan the grid for 1s", "Check
+# the high byte for 1s", "Search the left half of the array for 1s"). A verb in its place gives "for" to that verb
+# ("Check the bits stay set for 1s", "Check the bit persists for 1s", "Test that each bit holds for 1s")
+_CONTAINER = (r"(?:grids?|rows?|columns?|cols?|cells?|arrays?|lists?|masks?|bits?|bytes?|words?|registers?|strings?|"
+              r"bitstrings?|matrix|matrices|boards?|images?|bitmaps?|vectors?|buffers?|inputs?|outputs?|lines?|half|"
+              r"halves|windows?|segments?|ranges?|tables?|bus|fields?|integers?|numbers?|values?|blocks?|pages?|nodes?|"
+              r"data|sequences?|bitsets?|bitfields?|flags?|digits?|positions?|slots?|entries|entry|tape|stream|region)")
+_DET = r"(?:the|a|an|each|every|this|that|its|their|our|your|all|any)"
+_HOLDER = rf"(?:\s+{_DET})?(?:\s+[\w-]+)?\s+{_CONTAINER}"
 SEARCH_FOR = re.compile(r"\b(?:look|looks|looking|search|searches|searching|scan|scans|scanning|hunt|hunts|hunting|check|"
                         r"checks|checking|test|tests|testing|probe|probes|probing|seek|seeks|seeking|query|queries|count|"
-                        r"counts|counting)(?:\s+(?:the|a|an|each|every|this|that|its|their|our|your|all)?\s*[\w-]+){0,2}"
-                        r"(?:\s+of\s+(?:the|a|an|each|every|this|that|its|their)?\s*[\w-]+)?\s+for\s*$", re.I)
-# (a word of state or a clause in that gap gives "for" to its own verb: "Check the bits stay set for 1s", "Test that
-# each bit holds for 1s", "Count how many bits flip for 1s")
-SEARCH_GAP_VERB = re.compile(r"\b(?:stay\w*|hold\w*|remain\w*|keep\w*|is|are|be|been|was|were|flip\w*|toggle\w*|that|"
-                             r"whether|if|how|high|low|set|stable|on|off|lit|live|run\w*)\s+(?:\w+\s+)*?for\s*$", re.I)
+                        rf"counts|counting)(?:{_HOLDER}(?:\s+of{_HOLDER})?)?\s+for\s*$", re.I)
 FILL_IN = re.compile(r"(?:^|[,;:]|\b(?:then|now|so|next|first|and|we|you|please))\s*fill\s+in\s*$", re.I)
 TIME_CUE = re.compile(r"\b(?:pause\w*|wait\w*|times?\s+out|timeout|timer|takes?|took|lasts?|seconds?|delay\w*|sleep\w*|"
-                      r"later|before\s+it|(?:stop|finish|complete)(?:s|es|ed|d|ing|ping|ped)?(?=\s*(?:[.!?,;]|$))|"
-                      r"then(?!\s+(?:count|sum|flip|mark|toggle|clear|swap|replace|invert|add|total|record|print|"
-                      r"return\s+(?:the\s+|their\s+|its\s+)?(?:count|sum|total|number|index|indices|positions?|"
-                      r"result|answer|list))\b)|until(?!\s+the\s+(?:end|last|edge|border|boundary)\b))\b", re.I)
+                      r"later|before\s+it)\b", re.I)
+# after the digit, a next step or an end may say how long it lasts ("check the bit for 1s, then latch the value",
+# "Check the bits for 1s until the watchdog fires", "Scan the grid for 1s, then stop"), unless the step is done to
+# the digits or goes on searching ("then flip them", "then return the count", "and then the column", "until the end",
+# "until you find one")
+THEN_CUE = re.compile(r"\b(?:(?:stop|finish|complete)(?:s|es|ed|d|ing|ping|ped)?(?=\s*(?:[.!?,;]|$))|"
+                      r"then(?!\s+(?:(?:count|sum|flip|toggle|clear|swap|replace|invert|mark|total)\s+(?:them|those|these|"
+                      r"all|the\s+(?:[01]s|zeros|ones|bits?))|return\s+(?:the\s+|their\s+|its\s+)?(?:count|sum|total|"
+                      rf"number|index|indices|positions?)|{_DET}?\s*(?:next\s+)?{_CONTAINER})\b)|"
+                      rf"until(?!\s+(?:the\s+)?(?:end|last|edge|border|boundary|{_CONTAINER})\b|\s+(?:you|we|it|they)\s+"
+                      r"(?:find|finds|hit|hits|reach|reaches|see|sees|get|gets|end|ends|run\s+out)\b))\b", re.I)
 CHANGE_VERB = re.compile(r"\b(?:set|sets|become|becomes|became|flip|flips|flipped|turn|turns|turned|settle|settles|"
                          r"settled|stay|stays|stayed|reset|resets|switch|switches|switched|change|changes|changed|"
                          r"clear|clears|cleared|decay|decays|fade|fades|is|are|was|were|reads|read)\b", re.I)
@@ -388,7 +399,8 @@ def bits_reading(t, start, end):
         whole = re.split(r"[.!?]\s", t[:start])[-1] + re.split(r"[.!?](?:\s|$)", t[start:])[0]
         if re.search(r"\b(?:to|from)\b", jn.group(), re.I) and (
                 TIME_NOUN.search(own) or TIME_NOUN.search(whole) and not BINARY_WORDS.search(own) and not re.search(
-                    r"\b(?:change\w*|map\w*|convert\w*|turn\w*|swap\w*|replac\w+|flip\w*|set|sets|rewrite\w*)\b", own, re.I)):
+                    r"\b(?:change\w*|map\w*|convert\w*|turn\w*|swap\w*|replac\w+|flip\w*|set|sets|rewrite\w*)\s+"
+                    r"(?:all\s+)?(?:the\s+|every\s+|each\s+)?(?:[01]s|zeros|ones)\b", own, re.I)):
             return "ask"
         return "count"
     partner = any(x.start() != start for x in re.finditer(rf"(?<![\w.]){other}s\b", t))
@@ -417,9 +429,9 @@ def bits_reading(t, start, end):
         # by a word of searching right before it ("Binary search finds the target in 1s", "The grid fills in 1s",
         # "Scan the grid for 1s, then pause" may be a time)
         if w1 in ("for", "in") and (partner or bits) and (
-                w1 == "for" and SEARCH_FOR.search(clause) and not SEARCH_GAP_VERB.search(clause)
-                or w1 == "in" and FILL_IN.search(clause)) \
-                and not TIME_CUE.search(re.split(r"[.!?;]\s", t[:start])[-1] + t[start:].split(". ")[0]):
+                w1 == "for" and SEARCH_FOR.search(clause) or w1 == "in" and FILL_IN.search(clause)) \
+                and not TIME_CUE.search(re.split(r"[.!?;]\s", t[:start])[-1] + t[start:].split(". ")[0]) \
+                and not THEN_CUE.search(t[end:].split(". ")[0]):
             return "count"
         if not (w1 in ("only", "just") and w2 not in SECONDS_BEFORE | SECONDS_WEAK):
             return "ask" if partner or bits else None
@@ -2611,10 +2623,12 @@ def contradiction(cap, say, lang=None):
     judges that)."""
     # (a decimal's "%" spoken() leaves for the script gate, "r = 1.5 % (size)", is the sign the other side says, or
     # "percent" when it says neither: "r = 1.5 (size)" has lost it)
+    # (only the signs spoken() left are settled: one it read, "x = 7.5 % (n - 1)" as modulo, keeps its reading)
     def settle(t, other):
-        if english(lang) and re.search(r"[a-z] %\s*\(", spoken(t, lang)):
-            word = "modulo" if re.search(r"\bmodulo\b", spoken(other, lang)) else "percent"
-            return re.sub(r"(?<![\w.])(\d+\.\d+|\.\d+)\s*%(?=\s*\()", r"\1 " + word, str(t))
+        said = spoken(t, lang) if english(lang) else ""
+        if re.search(r"[a-z] %\s*\(", said):
+            word = "modulo" if re.search(r"\bmod(?:ulo)?\b", spoken(other, lang)) else "percent"
+            return re.sub(r"(?<=[a-z]) %(?=\s*\()", " " + word, said)
         return t
     cap, say = settle(cap, say), settle(say, cap)
     ca, cb = meaning(cap, lang, counts=True), meaning(say, lang, counts=True)

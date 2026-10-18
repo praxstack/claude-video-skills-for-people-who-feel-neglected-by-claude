@@ -3160,6 +3160,24 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
         check(bool(v.viewer_clicks(say)), f"{say!r} asks for a click")
     check(not any("N.N%" in m for m in gate([("La marge est de 50 % (en gros).",) * 2], "fr")),
           "French spaces its percent sign: '50 % (en gros)' is not asked")
+    # round 44 on 2cc4c1a..4b4945d: a mapping verb counts only with the digits as its object; what is searched is a
+    # container of digits, so a verb in its place ("the bit persists") gives "for" to that verb; "then"/"until" after the
+    # digit; only the "%" spoken() left is settled; code "%" in another language; "Al" for "AI"
+    for say in ("For the timeout, set it from 0s to 1s.", "To tune the delay, turn the knob from 0s to 1s.",
+                "Check the bit persists for 1s.", "Check the bit settles for 1s.",
+                "Sample the line and check the bit for 1s, then record the value.", "Probe the bus bits for 1s, then return to idle."):
+        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
+    for say in ("Then scan the grid for 1s.", "Fill in 1s until the row is full.", "Scan each row for 1s until you find one.",
+                "Scan the row for 1s, and then the column.", "Check the high byte for 1s.", "If we scan the grid for 1s, we find three.",
+                "Search the left half of the array for 1s.", "In the backoff example, we map 0s to 1s."):
+        check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
+    check(bool(sp.contradiction("x = 7.5 % (n - 1). Then r = 1.5 % (size).", "x is 7.5 percent of n minus 1. Then r is 1.5 percent of size.")),
+          "a '%' spoken() read as modulo keeps that reading beside a left one")
+    check(sp.contradiction("r = 7.5 % (hi - lo).", "r = 7.5 mod (hi minus lo).") is None, "'mod' is the left '%' too")
+    for say in ("r = x % (n).", "r = 7.5 % (n)."):
+        check(bool(gate([(say, say)], "fr")), f"{say!r} in a French film is asked")
+    check(not okc("Train all models on the data.", "Train Al models on the data."), "'Al' (OCR's 'AI') mid-sentence is not 'all'")
+    check(okc("All nodes are visited.", "Al nodes are visited."), "'Al' for the cue's 'All' is OCR's slip")
     # a diagram's label inside the lower part of a wide frame, above the caption band, does not stand in for its caption
     font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
                  if os.path.isfile(f)), None)

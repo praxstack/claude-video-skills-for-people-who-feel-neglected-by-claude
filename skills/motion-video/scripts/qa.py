@@ -659,7 +659,9 @@ def caption_seen(cue, seen, lang=None, extra=True):
         def near(w):  # a word on screen one letter off it, first letter kept ("alul", "aII", "evry")
             def one_off(h):
                 if w == "all" and re.fullmatch(r"a(?:[l1|!][li1|!u]{0,2}|ul?)", h):   # Patrick Hand's "all": "au", "alu", "aul" ("ai" is AI)
-                    return True
+                    # (read with a capital A only where the cue's "All" has one: "AI models" is read "Al models")
+                    return any(r.lower() == h and (r[0] == "a" or re.search(r"\bAll\b", str(cue)))
+                               for r in re.findall(r"[^\W_]+", str(seen)))
                 if abs(len(h) - len(w)) > 1 or h[:1] != w[:1] and {h[:1], w[:1]} != {"c", "e"}:   # "cvery", "cach"
                     return False
                 return h.replace("i", "l") == w or h[1:] == w[1:] or difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= 0.75 \

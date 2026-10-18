@@ -701,6 +701,11 @@ def gate_script(pr):
             # "Accuracy = 87.5% (top-1)"): left with its sign
             if english(film_lang) and re.search(r"[a-z] %\s*\(", sp_):
                 chars.append("'N.N% (…)' (write 'percent' for a share, 'modulo' for a remainder)")
+            # in another language spoken() leaves the line as written, and its engine reads "%" as the share's word:
+            # a "%" after a name or a bracket, or after "= 7.5", is code ("r = x % (n)", "r = a % b", "r = 7.5 % (n)");
+            # one after a number in prose is a share ("50 % (en gros)", "7,5 % des gens")
+            if not english(film_lang) and re.search(r"[A-Za-z_)\]]\s*%\s*[\w(]|=\s*-?\d+[.,]\d+\s*%\s*\(", sp_):
+                chars.append("'x % n' (write the remainder in words in the film's language, or the share as its word)")
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
         ch = ln.get("chapter")
