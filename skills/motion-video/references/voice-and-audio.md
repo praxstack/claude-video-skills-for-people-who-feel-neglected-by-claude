@@ -77,7 +77,8 @@ s". Two steps now stand between `say` and the viewer:
   point five" match. A line fails when a number, sign, comparison, factor ("twice", "double"), unit of money, share, time, size,
   length or weight next to a number ("500 dollars", "50 percent", "5 seconds", "8 GB"; "500 dollar", "5 lbs", "three
   pounds fifty" for £3.50, "5S" and "8 gigabytes" are the same), a word heard as its opposite (minimum as maximum,
-  invalid as valid, add as subtract, left as right), "not", "no" or "never", or the ordinal "second" ("the second element", not "wait a second" or "in a
+  invalid as valid, add as subtract, left as right), a bound on a number ("up to five", "at most 5", "5 or more") or a
+  count word ("both", "single", "a pair") heard without it, "not", "no" or "never", or the ordinal "second" ("the second element", not "wait a second" or "in a
   second we") differs, or when more than a quarter of its
   words do (in Japanese and Chinese, every character counts as a word); a slip on an ordinary word that sounds like a number ("to", "for", "one of these") or like "no" ("know") is only a word error, and "no one", "noone" and "no-one" are one word.
   It writes `voice/speech-check.json`, and the voice gate needs that report to cover the current clips and words:

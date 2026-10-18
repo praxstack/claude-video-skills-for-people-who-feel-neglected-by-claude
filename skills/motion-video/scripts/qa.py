@@ -445,6 +445,13 @@ def caption_seen(cue, seen, lang=None, extra=True):
     # a comparison turned round on screen ("x < 5" for "x > 5", minimum for maximum, false for true) is the opposite
     # caption: the cue's word is missing and its opposite, which the cue does not say, is there
     lost_not += [w for w in missing if any(o in seen_w and o not in cue_w for o in opposites(w))]
+    # a bound on a number must be on screen: "Keep five items" for the cue's "Keep up to five items" drops the limit
+    from spoken import SPEECH_BOUND, _bounded
+    if not foreign and any(c not in ("percent", "near:both") for _, c in _bounded(cue, lang, True)):
+        lost_not += [w for w in missing if w in SPEECH_BOUND and w not in seen_w]
+    # code keeps its case: "O(N)" on screen for the cue's "O(n)", "SRC" for "src" (OCR reads case reliably in the
+    # kits' fonts; its "×" for a small x is an x)
+    lost_not += case_changes(cue, seen)
     # Chinese numerals must be on screen in the cue's order, as whole runs like digits: 五 for 六, 十 for 十五
     run = "[" + "".join(sorted(HAN_NUMBER)) + "]+"
     han, at = re.findall(run, seen), 0
@@ -495,21 +502,28 @@ def caption_units(cue, seen):
     return lost
 
 
+def case_changes(cue, seen):
+    """The cue's words that are on screen with every letter's case turned ("n" as "N", "src" as "SRC", "MAX" as
+    "max"), as "src->SRC". A word in mixed case ("The", "maxHeap") and "a", "I" are left out: OCR and sentence starts
+    vary there."""
+    import difflib
+    # (letters on a number are its suffix or exponent: 10k as 10K, 2.5e+6 as 2.5E+6, H2O)
+    lex = lambda t: re.findall(r"[A-Za-z]+", re.sub(r"(?<=\d)[A-Za-z]+|[A-Za-z]+(?=\d)", " 0 ",  # noqa: E731
+                                                   str(t).replace("\u00d7", "x")))
+    a, b = lex(cue), lex(seen)
+    out = []
+    for blk in difflib.SequenceMatcher(a=[w.lower() for w in a], b=[w.lower() for w in b], autojunk=False).get_matching_blocks():
+        for x, y in zip(a[blk.a:blk.a + blk.size], b[blk.b:blk.b + blk.size]):
+            if x != y and x.lower() not in ("a", "i") and (x.islower() or x.isupper()) and x.swapcase() == y:
+                out.append(f"{x}->{y}")
+    return out
+
+
 def opposites(w):
-    """The words that say the opposite end to `w` ("less" for "greater", "minimum" for "maximum")."""
-    from spoken import DEC_WORDS, GT_WORDS, INC_WORDS, LT_WORDS, MAX_WORDS, MIN_WORDS
-    from spoken import DIRECTION
-    ends = {}
-    for w_, cls in DIRECTION.items():
-        ends.setdefault(cls, set()).add(w_)
-    pairs = [(LT_WORDS, GT_WORDS), (MAX_WORDS, MIN_WORDS), (INC_WORDS, DEC_WORDS), ({"true"}, {"false"})]
-    pairs += [(ends[a], ends[b]) for a, b in (("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"))]
-    for a, b in pairs:
-        if w in a:
-            return b
-        if w in b:
-            return a
-    return set()
+    """The words that say the opposite of `w` ("less" for "greater", "minimum" for "maximum", "right" for "left",
+    "invalid" for "valid", "pop" for "push"): spoken.opposite_words, shared with the script gate and speech check."""
+    from spoken import opposite_words
+    return opposite_words(w)
 
 
 HAN_NUMBER = set("零〇一二三四五六七八九十百千万亿两")

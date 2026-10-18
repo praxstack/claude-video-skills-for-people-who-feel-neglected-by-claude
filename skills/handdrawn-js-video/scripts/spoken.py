@@ -368,6 +368,11 @@ NUMBER_WORDS = (set(DIGIT[:1] + DIGIT[2:] + TEENS + TENS[2:]) | SCALE_WORDS
 # words that are maths only next to a number: "zero point five", "1 over 3", "one thousand" (not "key point",
 # "move over")
 NEAR_NUMBER = {"one", "point", "over"}
+# a bound on a number ("up to five", "at most five", "five or more"): heard without it, the count is exact
+SPEECH_BOUND = {"up", "most", "least", "under", "below", "above", "beneath", "max", "maximum", "min", "minimum", "fewer",
+                "less", "more", "greater", "within", "exceed", "exceeds", "exceeding"}
+# words that count without a digit ("both pointers", "a single pass", "a pair of nodes")
+SPEECH_COUNT = {"both", "single", "pair", "pairs", "couple", "twin", "twins", "dual", "trio", "dozen"}
 # a lost "no" or "never" reverses the line however few words it is ("Use no more than five" heard "Use more than five")
 SPEECH_NOT = {"no", "never", "none", "nothing", "nobody", "noone", "neither", "nor"}
 # a lost factor changes the amount: "Use twice the memory" heard "Use the memory"
@@ -659,12 +664,14 @@ def tokens(text, lang=None, chars=False):
                 w = "one"                                                       # "a million" is "1 million"
             elif not num:
                 # a homophone is the same sound only to the speech check: a caption's "to" is not the voice's "two"
-                w = (HOMOPHONE.get(w, w) if w != "know" else "no") if chars else w
+                # ("up to" keeps its "to": it is a bound, not "up two")
+                w = (HOMOPHONE.get(w, w) if w != "know" else "no") if chars and not (
+                    w == "to" and k and raw[k - 1] == "up") else w
             # a money or percent word counts beside a number ("500 dollars"), not alone ("the cent symbol")
             # and so does a unit of time, size, length or weight ("five seconds" heard "five minutes")
             unit = (w in SPEECH_UNIT or w in SPEECH_MEASURE) and any(
                 0 <= j < len(raw) and (raw[j].startswith(MARK) or raw[j] in NUMBER_WORDS) for j in (k - 1, k + 1))
-            num = num or (w in NUMBER_WORDS or w in SPEECH_NOT or w in SPEECH_FACTOR or unit
+            num = num or (w in NUMBER_WORDS or w in SPEECH_NOT or w in SPEECH_FACTOR or unit or w in SPEECH_COUNT
                           or w in DIRECTION) and raw[k] == w  # a folded homophone ("to") is not one
         else:
             if w.startswith(SOFT):  # a number word ("sei" is also "you are": see speechcheck.compare)
@@ -672,7 +679,13 @@ def tokens(text, lang=None, chars=False):
             num = num or w in KEY_WORDS.get(code, ())
         out.append([w, num])
     if eng:  # "point", "over", "one" are numbers when a number stands next to them
+        digits = [n is True and (w in NUMBER_WORDS or w in UNIT_VALUE) for w, n in out]
         for k, (w, num) in enumerate(out):
+            # a bound before a number ("up to five", "at most 5", "more than 5"), or "or more" after one
+            if not num and w in SPEECH_BOUND and (any(digits[k + 1:k + 4]) or (
+                    k >= 2 and out[k - 1][0] == "or" and any(digits[max(0, k - 3):k - 1]))):
+                out[k][1] = True
+                continue
             if not num and w in NEAR_NUMBER and any(0 <= j < len(out) and (
                     (out[j][1] and out[j][0] not in NEAR_NUMBER) or (w == "over" and len(out[j][0]) == 1
                                                                      and out[j][0] not in ("a", "i")))
@@ -1396,6 +1409,30 @@ def _counted(text, lang=None):
     return out
 
 
+def _owned(text, lang=None):
+    """[(owner, values, noun)] for each count a name holds: "Give Alice 2 nodes and Bob 3 nodes" gives (alice, 2,
+    nodes) and (bob, 3, nodes); "node A has 2 edges" (a, 2, edges). The owner is a capitalised word (not the
+    sentence's first) or a lone capital letter within the three words before the number."""
+    raw = re.findall(r"[^\W_]+(?:[.'][^\W_]+)*|[.!?;]", str(text))
+    out = []
+    for k, t in enumerate(raw):
+        if not t[:1].isdigit() and t.lower() not in UNIT_VALUE:
+            continue
+        owner = None
+        for j in range(k - 1, max(-1, k - 4), -1):
+            w = raw[j]
+            if w in ".!?;":
+                break
+            start = j == 0 or raw[j - 1] in ".!?;"
+            if (w[:1].isupper() and not start and w.lower() not in UNIT_VALUE) or (len(w) == 1 and w.isupper() and w != "I"):
+                owner = w.lower()
+                break
+        if owner:
+            for v, noun in _counted(" ".join(raw[k:k + 3]), lang)[:1]:
+                out.append((owner, v, noun))
+    return out
+
+
 def _ranges(text, lang=None):
     """[(start values, end values)] for each "A to B" (also "from A to B", "A through B", "A → B") a line says."""
     if not english(lang):
@@ -1518,6 +1555,13 @@ def contradiction(cap, say, lang=None):
             if _lone(xs, ys) and _lone(ys, xs):
                 mine |= {f"{show(v)} {noun}" for v in _lone(xs, ys)}
                 theirs |= {f"{show(v)} {noun}" for v in _lone(ys, xs)}
+        # and with whoever holds it: "Give Alice 2 nodes and Bob 3 nodes" against "Give Alice 3 nodes and Bob 2 nodes"
+        oa, ob = _owned(cap, lang), _owned(say, lang)
+        for who, v, noun in oa:
+            other = [v2 for w2, v2, n2 in ob if w2 == who and n2 == noun]
+            if other and not any(v & v2 for v2 in other):
+                mine.add(f"{who} {show(v)} {noun}")
+                theirs |= {f"{who} {show(v2)} {noun}" for v2 in other}
     if mine or theirs:
         pass
     elif english(lang) and bool(lone_a) != bool(lone_b):

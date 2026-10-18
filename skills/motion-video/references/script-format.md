@@ -82,7 +82,7 @@ three ideas going at once and showed the same motion all through; viewers came a
   of their words, compared as `spoken.words`): either write "exponential time" or have the voice say "order n to
   the power k plus one". Keep a caption to one sentence or two: a long one is split into cues of up to 84
   characters, and QA reads every cue off the finished film (`captions-on-screen`, in the middle of the cue and
-  near its end), so a caption clipped to two lines, shown late, or missing a "not", a "$" or a "%" fails.
+  near its end), so a caption clipped to two lines, shown late, missing a "not", a "$", a "%", a unit or a bound ("up to"), or showing an opposite word ("invalid" for "valid") or code in another case ("O(N)" for "O(n)") fails.
 - `say` can hold numbers and maths as written: `spoken.py` turns them into the words a teacher says before any
   engine reads them, because Kokoro read "0.5." as "zero. five" and dropped ">" without a sound:
   `0.5` -> "zero point five", `-0.5` -> "minus zero point five", `y > 0.5` -> "y is greater than zero point five",

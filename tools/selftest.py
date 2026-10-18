@@ -1732,7 +1732,11 @@ def test_speechcheck(tmp):
                         ("Add two to the total.", "Subtract two from the total."),
                         ("Wait five seconds after every retry.", "Wait five minutes after every retry."),
                         ("Store 8 GB per node.", "Store 8 MB per node."),
-                        ("Hay cinco nodos activos en la lista.", "Hay nodos activos en la lista.")):
+                        ("Hay cinco nodos activos en la lista.", "Hay nodos activos en la lista."),
+                        ("Use up to five retries after every response.", "Use five retries after every response."),
+                        ("Keep 5 or more nodes.", "Keep 5 nodes."),
+                        ("Both pointers move inward after checking every node.", "Pointers move inward after checking every node."),
+                        ("Take a single pass over the nodes.", "Take a pass over the nodes.")):
         lang = "es" if said.startswith("Hay") else None
         check(bool(sc_.compare(said, heard, lang)[1]), f"{heard!r} for {said!r} is a number error")
     for said, heard in (("I want to see it", "I wanna see it"), ("Each one of these", "Each of these"), ("the key point", "the key thing"),
@@ -1755,7 +1759,8 @@ def test_speechcheck(tmp):
                         ("Ci sono duemila nodi.", "Ci sono 2.000 nodi."), ("Wait 5 s, then retry.", "Wait 5S, then retry."),
                         ("Walk 3 km.", "Walk 3KM."), ("It takes 0.5s per step.", "It takes zero point five seconds per step."),
                         ("Store 8 GB per node.", "Store eight gigabytes per node."), ("Walk 5 metres.", "Walk 5 meters."),
-                        ("The path is invalid here.", "The path is in valid here."), ("Hay un nodo activo.", "Hay nodo activo.")):
+                        ("The path is invalid here.", "The path is in valid here."), ("Hay un nodo activo.", "Hay nodo activo."),
+                        ("Use up to five retries.", "Use up to five retries."), ("Learn more about it.", "Learn about it.")):
         lang = {"Hay": "es", "Il ": "fr-fr", "Ci ": "it", "São": "pt-br"}.get(said[:3])
         check(not sc_.compare(said, heard, lang)[1], f"{heard!r} for {said!r} is not a number error (a plain word slip at most)")
     v, pr = voiced_project(tmp, "speech-gate", ["The bias is -0.5.", "y > 0.5 means yes.", "Items 2 to 7."])
@@ -2168,7 +2173,8 @@ def test_teaching_gates(tmp):
                            ('An 8 Gb link', 'An eight gigabit link.', None),
                            ('Il valore è maggiore di 5.', 'Il valore è più grande di cinque.', 'it'),
                            ('Pop the top, then push its children', 'Pop the top and push its children.', None),
-                           ('Push the node', 'Add the node to the stack.', None), ('A window pops up', 'A window appears.', None)):
+                           ('Push the node', 'Add the node to the stack.', None), ('A window pops up', 'A window appears.', None),
+                           ('Give Alice 2 nodes and Bob 3 nodes', 'Give Bob three nodes and Alice two nodes.', None)):
         c = sp.contradiction(cap, say, lang)
         check(not c, f"caption {cap!r} agrees with voice {say!r}", str(c))
     for cap, say, lang in (('Set the batch size to 32 for this run.', 'Set the batch size above thirty two for this run.', None),
@@ -2194,7 +2200,10 @@ def test_teaching_gates(tmp):
                            ('Both pointers move', 'The three pointers move.', None),
                            ('Add two to the total after checking every item', 'Subtract two from the total after checking every item', None),
                            ('Push the node onto the stack', 'Pop the node off the stack.', None),
-                           ('Include the last element', 'Exclude the last element.', None), ('Accept the edge', 'Reject the edge.', None)):
+                           ('Include the last element', 'Exclude the last element.', None), ('Accept the edge', 'Reject the edge.', None),
+                           ('Give Alice 2 nodes and Bob 3 nodes after checking every input',
+                            'Give Alice 3 nodes and Bob 2 nodes after checking every input', None),
+                           ('Node A has 2 edges and node B has 3 edges', 'Node A has three edges and node B has two edges.', None)):
         check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
@@ -2351,6 +2360,15 @@ def test_captions_on_screen(tmp):
           and not q.cue_ok(*q.caption_seen("Store 8 GB per node", "Store 8 MB per node"))
           and q.cue_ok(*q.caption_seen("An 8 Gb link", "An 8 GB link")),
           "a number on screen in another unit of its kind fails (seconds as minutes, GB as MB); Gb read as GB passes")
+    for cue, seen in (("The path is valid after checking every edge", "The path is invalid after checking every edge"),
+                      ("The node is enabled", "The node is disabled"), ("Push the node", "Pop the node"),
+                      ("Keep up to five items after checking every result", "Keep five items after checking every result"),
+                      ("Keep at most 5 items", "Keep 5 items"), ("The scan takes O(n) time", "The scan takes O(N) time"),
+                      ("Read src first", "Read SRC first")):
+        check(not q.cue_ok(*q.caption_seen(cue, seen)), f"{seen!r} on screen is not the caption {cue!r}")
+    for cue, seen in (("Train on 10k images", "Train on 10K images"), ("Learn more about trees", "Learn about trees"),
+                      ("H2O is water", "h2o is water")):
+        check(q.cue_ok(*q.caption_seen(cue, seen)), f"{seen!r} on screen reads as the caption {cue!r}")
     check(q.cue_ok(*q.caption_seen("The path is not valid.", "The path is n0t valid.")),
           "a 'not' read with its O as 0 ('n0t') is the cue's 'not'")
     check(not q.cue_ok(*q.caption_seen("The final cost is 500", "The final cost is 500 900"))
