@@ -636,6 +636,8 @@ def numbers(text, lang=None):
     Punctuation ends a number, and so does a digit right after a digit ("one two three" is three numbers)."""
     t = spoken(re.sub(r"(?<![\w.])\.(?=\d)", "0.", str(text)), lang).lower()  # .5 is 0.5
     t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
+    t = re.sub(r"\b0x([0-9a-f]+)\b|\b0b([01]+)\b",                                 # 0xff is 255, 0b101 is 5
+               lambda m: f" {int(m.group(1), 16) if m.group(1) else int(m.group(2), 2)} ", t)
     t = re.sub(r"(\d+)(?:st|nd|rd|th)\b", r" \1 ", t)
     t = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", t)                                 # twenty-five
     t = re.sub(r"\b(\d+(?:\.\d+)?)\s?(k|m|b|bn)\b", lambda m: f" {m.group(1)}x{SUFFIX_VALUE[m.group(2)]} ", t)

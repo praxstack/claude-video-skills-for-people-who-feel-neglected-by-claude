@@ -1901,6 +1901,12 @@ def test_teaching_gates(tmp):
                                            line(1, "Run echo hi > output.txt after it finishes."),
                                            line(2, "Then cmd 2>&1 shows every error."), line(3, "Append it with >> run.log here."),
                                            line(4, "Keep y > 0.5 after each step.")]).items if "garble" in m])
+    msg11 = str([m for st, m, _ in script([line(0, "Set coerced = +value after reading it."),
+                                           line(1, "Call fn(...args) after loading every value."),
+                                           line(2, "Copy it with [...items, x] here."), line(3, "Wait... then it stops."),
+                                           line(4, "It scores +5 points.")]).items if "garble" in m])
+    check(all(f"l{i}:" in msg11 for i in range(3)) and "l3:" not in msg11 and "l4:" not in msg11,
+          "a unary plus ('= +value') and a spread ('fn(...args)', '[...items') fail the gate; an ellipsis and '+5' pass", msg11)
     check(all(f"l{i}:" in msg10 for i in range(4)) and "l4:" not in msg10,
           "'a <=> b' and a shell redirect ('> output.txt', '2>&1', '>> run.log') fail the gate; 'y > 0.5' is read", msg10)
     check(all(f"l{i}:" in msg7 for i in range(5)) and "l5:" not in msg7,
@@ -1939,7 +1945,8 @@ def test_teaching_gates(tmp):
                      ("x < 5", "x is greater than five"), ("3 > 5", "Three is smaller than five."), ("0 < x", "x is less than zero"),
                      ("1 ≤ k", "k is at most one"), ("The path is valid", "Is the path valid or not? Not valid."),
                      ("Use 1/3 as the threshold", "Use thirteen as the threshold"), ("Use .5 as the threshold", "Use five as the threshold"),
-                     ("x > 0", "We know zero is greater than x."), ("Use 1 as the rate", "Set the rate to point one.")):
+                     ("x > 0", "We know zero is greater than x."), ("Use 1 as the rate", "Set the rate to point one."),
+                     ("Mask with 0xff after processing every byte", "Mask with 0xaa after processing every byte")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
