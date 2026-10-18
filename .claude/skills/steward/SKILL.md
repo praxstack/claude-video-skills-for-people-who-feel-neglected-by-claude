@@ -43,7 +43,9 @@ This covers your reviewer's threads and every bot's or person's. Before building
 
 Run the repo's fast checks before each push, and push once per round of fixes. Reply on each thread naming the commit. Resolve the threads you fixed or answered, but only if a bot or Claude opened them. Never resolve a thread the owner opened or wrote in until the owner agrees there.
 
-A round that changes logic gets a fresh reviewer on the new diff. Repeat until a round finds no blocker.
+Review is bounded. A finding blocks only if it breaks the PR's written acceptance tests or one of the owner's written rules; every other finding goes to one backlog issue, not this PR. Every finding is still checked: fix it or answer it with evidence, and never change code only because a reviewer asked.
+
+A round that changes logic gets a fresh reviewer on the new diff, until a round finds no blocker. A bot's review of a new push counts as a round. At round 3, stop and ask the owner in one decision before starting another round.
 
 ## 5. Merge
 
