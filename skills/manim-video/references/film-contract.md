@@ -36,7 +36,7 @@ approved pilot is the course's reference; later films match it. [L05, L56]
 | C11. Short spoken sentences, 6 to 16 words, one caption each. [L09] | P1 (no gate yet) |
 | C12. No interactive-page wording: slider, click, try it, drag. [L07] | gate `script` |
 | C13. Explain formulas; never recite them. [L11] | gate `script` (plain-words `say`); P1 |
-| C35. Every fact comes from a real run, and every number on screen is computed by a script; the picture draws what the script counts. [L10] | gate `brief` (Facts); P1 |
+| C35. Every fact comes from a real run, and every number on screen is computed by a script; the picture draws what the script counts. [L10] | gate `brief` (Facts); P1, P2 |
 
 ## Voice and sound
 
