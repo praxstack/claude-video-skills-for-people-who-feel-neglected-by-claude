@@ -2333,6 +2333,19 @@ def test_round30(tmp):
         w, n, _ = sc.compare(sp.spoken(say), heard)
         check(w > 0, f"{say!r} heard as {heard!r} is still a slip", f"{w} {n}")
     check(sc.compare(sp.spoken("The address is 0 x 1 1 4 9."), "The address is 0x1148.")[1], "a wrong hex digit is a number error")
+    # and a file's dot (base.en writes "main dot o" as main.0) and a number said in groups, heard in digits
+    say = ("Put together, that's main dot o, fifteen hundred and seventy six bytes. Its symbol table says what it has, "
+           "T main, and what it needs from someone else: U print f, and U square.")
+    heard = ("Put together, that's main.0, 1,576 bytes. Its symbol table says what it has, T-main, and what it needs from "
+             "someone else. U-print F and U-square.")
+    check(sc.compare(sp.spoken(say), heard) [:2] == (0.0, []), "a field clip heard by base.en passes", str(sc.compare(sp.spoken(say), heard)))
+    check(bool(sc.compare(sp.spoken(say), heard.replace("1,576", "1,577"))[1]), "the same clip with another number fails")
+    for say, heard in (("it is twelve hundred bytes", "it is 1200 bytes"), ("it is seven eighty seven", "it is 787"),
+                       ("include stdio dot h first", "include stdio.h first")):
+        check(sc.compare(say, heard)[:2] == (0.0, []), f"{say!r} heard as {heard!r} passes", str(sc.compare(say, heard)))
+    for say, heard in (("it is seven eighty seven", "it is 94"), ("it is twelve hundred bytes", "it is 1300 bytes"),
+                       ("the file main dot c", "the file main.0")):
+        check(sc.compare(say, heard)[0] > 0, f"{say!r} heard as {heard!r} is a slip", str(sc.compare(say, heard)))
     # round 30 (cold review of round 29): each line below agrees with its voice, or says the opposite
     for cap, say in (("Learning rate 3e-4", "Learning rate three e minus four."), ("eps = 1e-8", "epsilon is one e minus eight"),
                      ("[[1, 0], [0, −1]]", "one zero, zero minus one"), ("10 − 3 = 7", "ten minus three is seven"),

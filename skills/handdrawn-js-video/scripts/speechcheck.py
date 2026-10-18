@@ -101,6 +101,41 @@ def unglue(expected, heard):
     return re.sub(r"[^\W_]{2,}", split, heard)
 
 
+def digits_as_said(expected, heard):
+    """The heard text with each number whisper wrote in digits put back in the words the line says it in, when the
+    value is one those words can mean: "1,576" for "fifteen hundred and seventy six", "1200" for "twelve hundred",
+    "787" for "seven eighty seven" (comparison form spells a digit number one way only, "one thousand five
+    hundred..."). Another value is left as heard, to fail as a number."""
+    from spoken import SCALE_VALUE, UNIT_VALUE, _run_values
+    ws = re.findall(r"[^\W_]+", expected.lower())
+    runs, k = [], 0
+    while k < len(ws):
+        j = k
+        while j < len(ws) and (ws[j] in UNIT_VALUE or ws[j] in SCALE_VALUE or (
+                ws[j] == "and" and j > k and ws[j - 1] in SCALE_VALUE and j + 1 < len(ws) and ws[j + 1] in UNIT_VALUE)):
+            j += 1
+        if j - k >= 2:
+            run = [w for w in ws[k:j] if w != "and"]
+            try:
+                vals = {int(v) for v in _run_values(run) if not isinstance(v, str) and v == int(v)}
+            except (ValueError, TypeError):
+                vals = set()
+            vals = {max(vals)} if vals else vals  # the words read in groups: "seven eighty seven" is 787, not 94
+            runs.append((vals, " ".join(ws[k:j])))
+        k = max(j, k + 1)
+    used = set()
+
+    def back(m):
+        v = int(m.group().replace(",", ""))
+        for n, (vals, text) in enumerate(runs):
+            if n not in used and v in vals:
+                used.add(n)
+                return text
+        return m.group()
+    # (not after a currency sign: "US$500" is read with its dollars)
+    return re.sub(r"(?<![\w.,$£€¥₹])(?:\d{1,3}(?:,\d{3})+|\d{2,})(?![\w.,]\d)", back, heard)
+
+
 def compare(expected, heard, lang=None):
     """Word-level diff of two texts in comparison form. Returns (wer, number_errors, diff) where diff lists the
     differing spans that count as 'said X, heard Y' (not one written two ways, such as "set up" and "setup"). A span
@@ -111,6 +146,19 @@ def compare(expected, heard, lang=None):
     if code == "ja":  # whisper writes ない as 無い now and then: the same word
         expected, heard = (re.sub(r"無(?=[いく])", "な", s) for s in (expected, heard))
     heard = unglue(expected, heard)
+    if english(lang):
+        heard = digits_as_said(expected, heard)
+    # a file name said with its dot ("main dot o", "stdio dot h"): whisper writes main.o, or base.en main.0, whose
+    # zero then runs into the next number
+    said = " " + " ".join(re.findall(r"[^\W_]+", expected.lower())) + " "
+
+    def dotted(m):
+        name, ext = m.group(1), m.group(2)
+        for e in (ext.lower(), "o" if ext == "0" else None):
+            if e and f" {name.lower()} dot {e} " in said:
+                return f"{name} dot {e}"
+        return m.group()
+    heard = re.sub(r"\b([A-Za-z_]\w*)\.([A-Za-z0-9]{1,4})\b", dotted, heard)
     # "O 2" (gcc's -O2, said "oh two"): base.en writes the letter as a zero, "0-2" or "0-0"
     if re.search(r"(?<![\w.])O\s+(?:zero|\d)\b", expected):
         heard = re.sub(r"(?<![\w.])0-?(?=\d\b)", "O ", heard)
