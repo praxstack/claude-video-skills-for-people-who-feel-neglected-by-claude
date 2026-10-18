@@ -350,7 +350,8 @@ def pick_engine(want, voice, speed, model_dir, allow_robotic, lang=None):
 # ----------------------------------------------------------------------------- timing
 def build_timing(script, durs, a):
     meta, lines = script["meta"], script["lines"]
-    lang = getattr(a, "lang", None) or meta.get("lang")
+    # (the language the voice speaks, as the clips are made: a Spanish voice named without --lang times Spanish)
+    lang = getattr(a, "lang", None) or meta.get("lang") or voice_lang(getattr(a, "voice", None) or meta.get("voice"))
     chapters = meta.get("chapters", [])
     t = float(meta.get("intro_lead", a.intro_lead))
     out, prev_ch = [], None

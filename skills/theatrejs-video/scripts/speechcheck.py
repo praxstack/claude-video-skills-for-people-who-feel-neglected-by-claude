@@ -81,6 +81,10 @@ def sha_file(path):
 PLURAL_NUMBER = {"zeros": 0, "zeroes": 0, "ones": 1, "twos": 2, "threes": 3, "fours": 4, "fives": 5, "sixes": 6,
                  "sevens": 7, "eights": 8, "nines": 9, "tens": 10, "twenties": 20, "thirties": 30, "forties": 40,
                  "fifties": 50, "sixties": 60, "seventies": 70, "eighties": 80, "nineties": 90, "hundreds": 100}
+# the number a plural number word is the plural of, said with an apostrophe ("two's complement", "one's")
+SINGULAR = {"zeros": "zero", "zeroes": "zero", "ones": "one", "twos": "two", "threes": "three", "fours": "four",
+            "fives": "five", "sixes": "six", "sevens": "seven", "eights": "eight", "nines": "nine", "tens": "ten"}
+SINGULAR_VALUE = {SINGULAR[w]: n for w, n in PLURAL_NUMBER.items() if w in SINGULAR}
 SAME_SOUND = {"main": "main", "maine": "main", "mane": "main"}
 
 
@@ -177,7 +181,9 @@ def compare(expected, heard, lang=None):
         heard = re.sub(r"([$£€])(\d[\d,.]*\d|\d)\s+to\s+\1?(\d[\d,.]*\d|\d)(?![\d,.]?\d)", one_sign, heard)
         # "modulo" is said "MAH-joo-low", and whisper, which does not know the word, writes "majulo" or "medullo"
         if re.search(r"\bmodulo\b", expected, re.I):
-            heard = re.sub(r"\bm(?!odules?\b)[aeiou]h?(?:d|dj|dg|j)[aeiouy]{0,2}ll?[aeiou]h?w?\b", "modulo", heard, flags=re.I)
+            # (a word the line says itself is that word: "The medulla ... 5 modulo 3")
+            heard = re.sub(r"\bm(?!odules?\b)[aeiou]h?(?:d|dj|dg|j)[aeiouy]{0,2}ll?[aeiou]h?w?\b",
+                           lambda m: m.group() if re.search(rf"\b{m.group()}\b", expected, re.I) else "modulo", heard, flags=re.I)
         # a sign whisper adds from context ("We raised 5 million" written "$5 million"): the voice says only the
         # line, so a sign whose word the line never says was not heard
         for sign, (word, _) in CURRENCY.items():
@@ -188,6 +194,11 @@ def compare(expected, heard, lang=None):
         from spoken import GLUED_S, count_s
         glued = {int(g.group(2)) for g in GLUED_S.finditer(expected) if count_s(expected, g.start(), g.end())}
         if glued:
+            # ("2s complement" heard "two's complement": whisper's apostrophe is the same plural)
+            heard = re.sub(r"\b(" + "|".join(sorted({SINGULAR.get(w, w) for w in PLURAL_NUMBER})) + r"|\d+)['\u2019]s\b",
+                           lambda m: (f"{int(m.group(1))} plural_s" if m.group(1).isdigit() and int(m.group(1)) in glued else
+                                      f"{SINGULAR_VALUE[m.group(1).lower()]} plural_s"
+                                      if SINGULAR_VALUE.get(m.group(1).lower()) in glued else m.group()), heard, flags=re.I)
             heard = re.sub(r"\b(" + "|".join(PLURAL_NUMBER) + r")\b",
                            lambda m: f"{PLURAL_NUMBER[m.group(1).lower()]} plural_s" if PLURAL_NUMBER[m.group(1).lower()] in glued
                            else m.group(), heard, flags=re.I)

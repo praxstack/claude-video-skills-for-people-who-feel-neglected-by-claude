@@ -3002,6 +3002,44 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
     check(not sc.compare("It is a directed acyclic graph", "It is a directed a cyclic graph")[1]
           and not sc.compare("An async call returns at once", "An asynchronous call returns at once")[1],
           "'a cyclic' for 'acyclic' and 'asynchronous' for 'async' are the same words")
+    # round 40 on 7eee582..f692bc3: a share before a bracket after an "=" elsewhere in the line; frames and allocations
+    # are units of memory again; "the 1s later" in a sort; "At the 1s mark"; "after 1s" with a change of state; a range
+    # of delays; a search for 1s; "Check links to detect cycles"; a 2K/5K plural; "two's complement"; voice_lang names
+    for x, want in (("If n = 100, about 4.5% (roughly 5 people) drop out.", "4 point five percent (roughly"),
+                    ("When lr = 0.01, the gap is 1.5% (validation minus train).", "1 point five percent (validation"),
+                    ("APR = 4.5% (compounded monthly).", "4 point five percent (compounded"),
+                    ("The error rate equals 0.5% (one in two hundred).", "zero point five percent (one"),
+                    ("Accuracy rose to 92.5 % (up from 90).", "92 point five percent (up"),
+                    ("The error rate is 2.5 % (n = 400).", "2 point five percent (n"),
+                    ("x = 7.5 % (n - 1)", "7 point five modulo (n"), ("r = 2.5%(n-1)", "2 point five modulo (n"),
+                    ("w = 1.5 % (abs(b))", "1 point five modulo (abs"), ("The phase is 7.5 % (len - 1)", "7 point five modulo (len"),
+                    ("The rate is 4.5% (base + margin)", "4 point five percent (base"),
+                    ("In the sorted array the zeros come first and the 1s later.", "the 1s later"),
+                    ("The zeros go first, the 1s later.", "the 1s later"), ("At the 1s mark the bits flip.", "1 second mark"),
+                    ("By the 1s mark the array is sorted.", "1 second mark"), ("Scan the grid for 1s.", "for 1s"),
+                    ("Look for 1s in the mask.", "for 1s"), ("Fill in 1s along the diagonal.", "in 1s"),
+                    ("After 0s come the 1s.", "After 0s"), ("All 1s come after 0s in the sorted array.", "after 0s"),
+                    ("The 1s are sorted after 0s.", "after 0s"), ("The 1s timeout fires when 0s and 1s mismatch.", "1 second timeout"),
+                    ("Wait 1s then flip the 0s to 1s.", "Wait 1 second"), ("Most people now own 4K TVs.", "4K TVs")):
+        check(want in sp.spoken(x), f"spoken({x!r}) has {want!r}", sp.spoken(x))
+    for say in ("The kernel splits RAM into 4K frames.", "Memory is managed in 2M frames when huge pages are on.",
+                "Small requests in memory are rounded up to 4K allocations.", "Set all 0s to 1s after 1s.", "The 0s settle after 1s.",
+                "The row is all 0s after 1s.", "In the visited grid, 1s mark cells we have seen.", "The 1s mark the set bits.",
+                "Ramp the delay from 0s to 1s.", "We sold 2K TVs last year.", "The fleet has 5K cameras."):
+        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
+    for say in ("Check links to detect cycles in the list.", "Check handles to prevent leaks.", "Check buttons to understand the flow."):
+        check(not v.viewer_clicks(say), f"{say!r} is advice, not a click")
+    for say in ("Check tabs to compare.", "Check buttons to enable the feature.", "Check checkboxes to agree to the terms."):
+        check(bool(v.viewer_clicks(say)), f"{say!r} asks for a click")
+    check(not sc.compare("Use 2s complement.", "Use two's complement.")[1] and sc.compare("Use 2s complement.", "Use two's complement.")[0] == 0,
+          "'two's complement' heard for '2s complement' is the same words")
+    check(not sc.compare("It is 5 modulo 3", "It is 5 majulo 3")[1] and not sc.compare(
+          "The medulla wins: 5 modulo 3 is 2.", "The medulla wins: 5 majulo 3 is 2.")[0], "a word the line says is not folded to modulo")
+    check(sp.voice_lang("my_new_voice") is None and sp.voice_lang("sr-Latn-RS-NicholasNeural") == "sr",
+          "a voice name with no region in it says no language")
+    vo = open(os.path.join(S, "voice.py"), encoding="utf-8").read()
+    check('meta.get("lang") or voice_lang(getattr(a, "voice", None) or meta.get("voice"))' in vo,
+          "voice.py times the lines in the voice's language too")
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")

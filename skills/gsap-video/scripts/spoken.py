@@ -212,7 +212,7 @@ def voice_lang(voice):
     or a name that says none: Edge's "es-ES-ElviraNeural", Piper's "es_ES-davefx-medium", Kokoro's "ef_dora". A voice
     in another language reads `say` its own way, so English number words ("greater than") must not be put in."""
     v = str(voice or "")
-    m = re.fullmatch(r"([a-z]{2,3})[-_]([A-Za-z]{2,4})[-_].+", v)
+    m = re.fullmatch(r"([a-z]{2,3})[-_](?:[A-Z]{2}|[A-Z][a-z]{3})[-_].+", v)   # (not a name like "my_new_voice")
     if m:
         code = m.group(1).lower()
         return None if code == "en" else {"fr": "fr-fr", "pt": "pt-br", "zh": "cmn"}.get(code, code)
@@ -305,6 +305,21 @@ BIT_TIME_BEFORE = {"every", "sleep", "sleeps", "slept", "wait", "waits", "waited
 
 
 MARK_OBJECT = {"a", "an", "the", "each", "every", "this", "that", "it", "them", "its", "their", "where", "when"}
+# a word before "the 1s mark" that makes it a time ("At the 1s mark the bits flip", "By the 1s mark")
+MARK_AT = {"at", "by", "past", "until", "till", "before", "after", "around", "near", "from", "to", "on", "reaches",
+           "reach", "hits", "hit"}
+# what a 1s and 0s do when one comes "after" the other as a place ("all 1s come after 0s"); a change of state says
+# when ("Set all 0s to 1s after 1s", "The 0s settle after 1s"), so there it is asked
+ORDER_VERB = re.compile(r"\b(?:come|comes|came|coming|go|goes|went|sit|sits|sat|appear|appears|appeared|follow|follows|"
+                        r"followed|precede|precedes|preceded|lie|lies|stand|stands|sorted|placed|put|moved|move|moves|"
+                        r"stay\s+(?:before|after)|land|lands|end\s+up)\b", re.I)
+SEARCH_VERB = re.compile(r"\b(?:scan\w*|look\w*|search\w*|check\w*|hunt\w*|find\w*|fill\w*|count\w*|test\w*|probe\w*|"
+                         r"seek\w*|query\w*|queries)\b", re.I)
+CHANGE_VERB = re.compile(r"\b(?:set|sets|become|becomes|became|flip|flips|flipped|turn|turns|turned|settle|settles|"
+                         r"settled|stay|stays|stayed|reset|resets|switch|switches|switched|change|changes|changed|"
+                         r"clear|clears|cleared|decay|decays|fade|fades|is|are|was|were|reads|read)\b", re.I)
+TIME_NOUN = re.compile(r"\b(?:delay|delays|timeout|timeouts|latency|duration|durations|interval|intervals|seconds?|"
+                       r"backoff|timer|ttl|cooldown|ramp\w*)\b", re.I)
 
 
 def bits_reading(t, start, end):
@@ -323,8 +338,22 @@ def bits_reading(t, start, end):
         w1 = w2 = ""                                    # "After 1s, ..." has "After" right before; "(1s)" has none
     # a noun that only times comes first ("the 1s timeout", "a 1s delay", "Just 1s later"); "mark" before "a" or
     # "the" is a verb ("1s after 0s mark a rising edge")
-    if nxt and nxt.group(1).lower() in SECONDS_STRONG and not (
-            nxt.group(1).lower() == "mark" and nxt.group(2) and nxt.group(2).strip().lower() in MARK_OBJECT):
+    n1 = nxt.group(1).lower() if nxt else ""
+    n2 = nxt.group(2).strip().lower() if nxt and nxt.group(2) else ""
+    partner_ = any(x.start() != start for x in re.finditer(rf"(?<![\w.]){'1' if d == '0' else '0'}s\b", t))
+    bits_ = bool(BINARY_WORDS.search(t))
+    if n1 == "mark":
+        # "At the 1s mark", "By the 1s mark", "past the 1s mark": the time; "1s after 0s mark a rising edge" and
+        # "1s mark cells we have seen" are the digits marking. "The 1s mark the set bits" may be either: asked
+        if w1 in ("the", "a") and w2 in MARK_AT or w1 in ("at", "by", "past", "until", "till", "around", "near") \
+                or not (partner_ or bits_):
+            return "time"
+        if w1 in ("the", "these", "those", "all") or n2 not in MARK_OBJECT:
+            return "ask"
+    # a noun that only times comes first ("the 1s timeout", "a 1s delay", "Just 1s later"); "the 1s later" is the
+    # digits ("the zeros come first and the 1s later")
+    elif n1 in SECONDS_STRONG and not (n1 in ("later", "earlier") and w1 in ("the", "these", "those", "all", "its",
+                                                                             "their") and (partner_ or bits_)):
         return "time"
     if w1 in BIT_TIME_BEFORE:                           # "Wait 1s then flip the 0s to 1s", "every 1s"
         return "time"
@@ -333,7 +362,13 @@ def bits_reading(t, start, end):
     # ("for" only after a word of swapping: "Swap 1s for 0s"; "Memset writes zeros for 1s" may be a time)
     swap = re.search(r"\b(?:swap\w*|trad\w+|exchang\w+|replac\w+|substitut\w+|switch\w*)\b", re.split(r"[,;:.!?()]", t[:start])[-1], re.I)
     join = r"\s*(?:and|or|&|,|to|with|into|than|from" + ("|for" if swap else "") + r")\s*"
-    if re.match(join + r"(?:[01]s\b|zeros\b|ones\b)", rest, re.I) or re.search(r"(?:\b[01]s|\bzeros|\bones)" + join + "$", before, re.I):
+    jn = re.match(join + r"(?:[01]s\b|zeros\b|ones\b)", rest, re.I) or re.search(r"(?:\b[01]s|\bzeros|\bones)" + join + "$",
+                                                                               before, re.I)
+    if jn:
+        # (a range of times: "Ramp the delay from 0s to 1s" may be seconds, so it is asked)
+        sentence = re.split(r"[.!?;]\s", t[:start])[-1] + t[start:].split(". ")[0]
+        if re.search(r"\b(?:to|from)\b", jn.group(), re.I) and TIME_NOUN.search(sentence) and not BINARY_WORDS.search(t):
+            return "ask"
         return "count"
     partner = any(x.start() != start for x in re.finditer(rf"(?<![\w.]){other}s\b", t))
     bits = bool(BINARY_WORDS.search(t))
@@ -341,7 +376,19 @@ def bits_reading(t, start, end):
         # a place, not a time, when the other digit comes earlier in the same clause: "1s come after 0s", "more 1s
         # than 0s"; "only" or "just" alone is no time word ("Pad the mask with just 0s"), after one it is ("in just 1s")
         clause = re.split(r"[,;:.!?()]", t[:start])[-1]
-        if w1 in ("after", "before", "than") and re.search(rf"(?<![\w.]){other}s\b", clause):
+        later = re.split(r"[,;:.!?()]", t[end:])[0]
+        if w1 == "than" and re.search(rf"(?<![\w.]){other}s\b", clause):
+            return "count"                                # "more 1s than 0s"
+        # "1s come after 0s", "Sort so 0s go before 1s", "1s after 0s mark a rising edge": a place. "Set all 0s to
+        # 1s after 1s", "The 0s settle after 1s" say when: asked. "After 0s come the 1s" has the other digit after
+        if w1 in ("after", "before"):
+            o = list(re.finditer(rf"(?<![\w.]){other}s\b", clause))
+            between = clause[o[-1].end():].rstrip()[:-len(w1)] if o else ""
+            if o and (ORDER_VERB.search(between) or not between.strip() and not CHANGE_VERB.search(clause)) \
+                    or re.search(rf"(?<![\w.]){other}s\b", later) and ORDER_VERB.search(later):
+                return "count"
+        # "Scan the grid for 1s", "Look for 1s in the mask", "Fill in 1s along the diagonal": what is looked for
+        if w1 in ("for", "in") and (partner or bits) and SEARCH_VERB.search(clause) and not TIME_NOUN.search(clause):
             return "count"
         if not (w1 in ("only", "just") and w2 not in SECONDS_BEFORE | SECONDS_WEAK):
             return "ask" if partner or bits else None
@@ -439,7 +486,7 @@ MEMORY_WORDS = re.compile(r"\b(?:bytes?|bits?|cache|caches|pointers?|memory|ram|
                           r"stack|pages?|buffers?|payloads?|uuids?|registers?|alloc\w*|vram|l[123])\b", re.I)
 # the units memory comes in: "4K sectors", "1M chunks" are sizes of one
 MEMORY_UNITS = {"sectors", "chunks", "slabs", "segments", "clusters", "extents", "regions", "arenas", "volumes", "pages",
-                "blocks", "buffers", "stacks", "heaps"}
+                "blocks", "buffers", "stacks", "heaps", "frames", "allocations"}
 # (and for a B or T only: "Keys over 32B are hashed"; "1M keys in the hash table" counts them)
 MEMORY_WORDS_B = re.compile(r"\b(?:keys?|hash\w*|values?|fields?|records?\s+of)\b", re.I)
 # a run with "K" after a word of running ("I ran a 5K", "a 10K race"): the race, said as written
@@ -474,6 +521,10 @@ def scale_kind(t, start, end):
     if letter == "K" and (num in ("2", "4", "5", "6", "8", "16") or num == "1" and re.match(r"\s+textures?\b", t[end:], re.I)) \
             and re.match(r"\s+(?:videos?|displays?|screens?|monitors?|tvs?|resolutions?|footage|streams?|streaming|textures?|"
                          r"cameras?|panels?|projectors?|webcams?)\b", t[end:], re.I):
+        # (a plural after 2K, 5K or 6K may count as often: "We sold 2K TVs", "The fleet has 5K cameras": asked)
+        if num in ("2", "5", "6") and re.match(r"\s+(?:videos|displays|screens|monitors|tvs|streams|textures|cameras|panels|"
+                                              r"projectors|webcams)\b", t[end:], re.I):
+            return "unclear"
         return "label"
     # (a chess square: a B after 1 to 8 in a line about chess, "the knight to 3B"; "after 44M games" counts)
     if letter == "B" and num in "12345678" and re.search(r"\b(?:knight|bishop|rook|pawn|chess|chessboard)s?\b", t, re.I):
@@ -799,8 +850,17 @@ def spoken(text, lang=None):
     # the sign is a share when glued to its number in prose ("2.5% (from 1%)", "4.5% (base + margin)") and a remainder
     # when spaced or after an "=" ("7.5 % (len - 1)", "r = 2.5%(n-1)")
     def share(m):
-        if m.group(3).strip() == "(" and (m.group(2) or re.search(r"=|\bequals\b", re.split(r"[.!?;]\s", t[:m.start()])[-1])):
-            return m.group(1) + " modulo ("
+        if m.group(3).strip() == "(":
+            # a remainder when the sign is spaced and an expression follows ("The phase is 7.5 % (len - 1)"), or the
+            # number is assigned and the sign is spaced, glued to the bracket or before an expression ("x = 7.5 % (n -
+            # 1)", "r = 2.5%(n-1)", "w = 1.5 % (abs(b))"). "APR = 4.5% (compounded monthly)", "If n = 100, about 4.5%
+            # (roughly 5 people)" and "Accuracy rose to 92.5 % (up from 90)" are shares
+            inner = re.match(r"[^()]*(?:\([^()]*\)[^()]*)*", t[m.end():]).group()
+            expr = re.search(r"(?:[\w)\]%]\s+[-−+*/×]\s+[\w(]|(?:\b[A-Za-z]|\d|\))[-−+*/×](?:\d|[A-Za-z]\b|\()|"
+                             r"[\w)]\s+(?:plus|minus|times|over|divided\s+by|mod|modulo)\s+[\w(]|^\s*[-−]\s*\w)", inner)
+            direct = re.search(r"(?:=|\bequals)\s*$", t[:m.start()])
+            if (direct and (m.group(2) or m.group(3) == "(" or expr)) or (m.group(2) and expr):
+                return m.group(1) + " modulo ("
         return m.group(1) + " percent" + m.group(3)
     t = re.sub(r"(?<![\w.])(\d+\.\d+|\.\d+)(\s*)%(?![=\w])(?!\s*(?:\d|(?![aAI]\b|p\.a\.)[A-Za-z]\b))(\s*\(|)",
                share, t)
