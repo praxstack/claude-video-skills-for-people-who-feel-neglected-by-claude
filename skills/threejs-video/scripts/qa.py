@@ -333,6 +333,12 @@ def same_number(cue_n, seen_n):
     return cue_n.startswith("~") or (cue_n.startswith("-") and seen_n.startswith("~"))
 
 
+# words a caption cannot lose without saying something else: scope, and order, place or direction
+SCOPE_WORDS = {"all", "every", "each", "some", "only", "before", "after", "inside", "outside", "above", "below", "under",
+               "ascending", "descending", "increasing", "decreasing", "left", "right", "first", "last", "except",
+               "without", "until"}
+
+
 def cue_ok(share, missing, cue=None):
     """A cue is on screen when CAPTION_SHARE of its words are read and every number it shows is read exactly
     (caption_seen lists a number not read as "#700")."""
@@ -669,7 +675,9 @@ def caption_seen(cue, seen, lang=None, extra=True):
                     and sum(1 for op in difflib.SequenceMatcher(None, w, h, autojunk=False).get_opcodes() if op[0] != "equal") == 1
             return any(h not in cue_w and one_off(h) for h in seen_w)
         # (each time the cue says it: "Visit all nodes. All edges too." read "Visit Al nodes. All edges too.")
-        lost_not += [w for w in missing if w in ("all", "every", "each", "some") and (
+        # (a word of order, place or direction too: "Visit the parent the child" is not "Visit the parent before the
+        # child", "Sort the keys in order" not "in ascending order")
+        lost_not += [w for w in missing if w in SCOPE_WORDS and (
             w not in anywhere or cue_all.count(w) > max(r.count(w) for r in (*reads, words(slipped)))
             + [a.lower() + b.lower() for a, b in zip(raw, raw[1:])].count(w)) and not near(w)]
     # a word on screen in the cue word's place that reads alike but is another word ("Invert" for Insert, "short" for
@@ -946,11 +954,19 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
     # caption and shows the line's text on a card mid-frame): there it is read anywhere in the frame
     asks = {k for k, c in enumerate(cued) if _num(c[3].get("think")) > 0}
 
+    def needed(j, i):
+        """Whether line i of cue j's frame is part of cue j's own caption there: a line the other cue says too ("onto
+        the stack" split off "Push 5 onto the stack" at a highlighted word) is; a title that stays put while the cue
+        has its own caption line ("Binary search" above "Binary search halves the range") is not."""
+        boxes = [x2 for x2, _ in seen_frames[j]]
+        _, _, _, at, n = best_caption_run(cues[j][2], boxes, lang)
+        return at <= i < at + n
+
     def label(t, k, x, y):
         """Whether the OCR line x at height y is also on screen, in the same place, at the next or the last cue: a
         caption changes with its cue, a scene's title or label stays ("Binary search" across three cues). A line
-        the other cue says too ("onto the stack" in "Push 3 onto the stack" and "Push 5 onto the stack", split off at a
-        highlighted word) may be either, so it is not taken for a label. A cue split from the same line is not
+        the other cue reads as part of its own caption ("onto the stack" in "Push 3 onto the stack" and "Push 5 onto the
+        stack", split off at a highlighted word) is not taken for a label. A cue split from the same line is not
         compared: kits that draw the line's whole caption for the whole line show the same text at both its cues."""
         # (one word counts too when it is a word, not a lone number or letter: a "Done" tag that stays put)
         ws = words_of(x)
@@ -960,9 +976,8 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
         key = re.sub(r"\W+", " ", x).strip().lower()
         for j in (k - 1, k + 1):
             if 0 <= j < len(cues) and cues[j][2] != cues[k][2] and cued[j][3] is not cued[k][3] and j in seen_frames \
-                    and not set(words_of(x)) <= set(words_of(cues[j][2])) and any(
-                    re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
-                    for x2, y2 in seen_frames[j]):
+                    and any(re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
+                            and not needed(j, i) for i, (x2, y2) in enumerate(seen_frames[j])):
                 return True
         return False
 

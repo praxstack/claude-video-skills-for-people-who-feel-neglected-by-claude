@@ -3192,6 +3192,11 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
     for say in ("Flip the 1s and 0s.", "The string has 0s and 1s.", "Swap 1s for 0s.", "Does the row have more 1s than 0s?",
                 "Replace zeros with 1s.", "When the timer fires, change the 0s to 1s.", "Turn the 0s into 1s."):
         check(not gate([(say, say)]), f"{say!r} (joined to the other digit) needs no question", str(gate([(say, say)]))[:200])
+    # Codex on d921008: a word of order, place or direction lost from a caption says something else
+    for cue, seen in (("Visit the parent before the child.", "Visit the parent the child."),
+                      ("Sort the keys in ascending order.", "Sort the keys in order."), ("Keep only the even numbers.", "Keep the even numbers.")):
+        check(not okc(cue, seen), f"{seen!r} on screen for {cue!r} fails the cue")
+    check(okc("Move the pointer left.", "Move the pointer Ieft."), "'Ieft' for 'left' is OCR's slip")
     for say in ("On a x = 7 % 3.", "Calculez r = 17 % (n).", "On écrit x %= 3."):
         check(any("'x % n'" in m for m in gate([(say, say)], "fr")), f"{say!r} in a French film is asked")
     for say in ("Le taux est exprimé en % du total.", "Environ 50 % (en gros)."):
@@ -3227,6 +3232,23 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
         rows = q.captions_on_screen(os.path.join(d, "build", "silent-captioned.mp4"), tm3) if r3.returncode == 0 else []
         check(len(rows) == 3 and [r["ok"] for r in rows] == [True, False, True],
               f"a label at y={y} of 720 does not stand in for the missing caption", json.dumps(rows)[:400] + r3.stderr[-200:])
+    # Codex on d921008: a title that stays put in the caption band is a label even when the next cue says its words,
+    # so it does not stand in for a missing "Binary search." caption
+    d = os.path.join(tmp, "stay")
+    os.makedirs(os.path.join(d, "build"))
+    capsT = ["Binary search.", "Binary search halves the range.", "Then compare the middle."]
+    tmT = {"width": 1280, "height": 720, "total": 9.0,
+           "lines": [{"id": i, "cap": c, "voiceAt": 3.0 * n + 0.3, "voiceDur": 2.4, "end": 3.0 * n + 3.0}
+                     for n, (i, c) in enumerate(zip("abc", capsT))]}
+    for name, shown, want in (("gone", [None] + capsT[1:], [False, True, True]), ("all", capsT, [True, True, True])):
+        draw = [f"drawtext=fontfile={font}:text='Binary search':x=100:y=590:fontsize=40:fontcolor=white"] + [
+            f"drawtext=fontfile={font}:text='{c}':x=300:y=650:fontsize=40:fontcolor=white:enable='between(t,{3 * n},{3 * n + 3})'"
+            for n, c in enumerate(shown) if c]
+        f = os.path.join(d, "build", f"{name}.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=9:r=30", "-vf",
+                        ",".join(draw), "-pix_fmt", "yuv420p", f], check=True)
+        rows = q.captions_on_screen(f, tmT)
+        check([r["ok"] for r in rows] == want, f"a title that stays put ({name}) is read as a label", json.dumps(rows)[:400])
     # Codex on 48bd9aa: a short cue (0.6 s) whose caption turns up only for its last read is read mid-cue too
     d = os.path.join(tmp, "shortcue")
     os.makedirs(os.path.join(d, "build"))
