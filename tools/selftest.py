@@ -95,7 +95,7 @@ def check(cond, what, why=""):
     print(("  ok   " if cond else "  FAIL ") + what)
     if not cond:
         FAILS.append(what)
-        for line in why.strip().splitlines()[-8:]:  # CI logs show only this output
+        for line in str(why).strip().splitlines()[-8:]:  # CI logs show only this output
             print("         " + line)
 
 
@@ -2716,7 +2716,7 @@ def test_round32(tmp):
                 "Objects smaller than 64B fit in one cache line.", "Each pointer costs 8B of memory.", "Keys over 32B are hashed.",
                 "Each node holds two 8B pointers.", "The SSD holds about 2T.", "It has 64K of RAM.", "Allocate 4M for the heap."):
         check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    for say in ("Flip the 0s to 1s.", "Count the 1s in the array.", "Use 2s complement.", "Boeing 747s fly far."):
+    for say in ("Flip the 0s to 1s.", "Use 2s complement.", "Boeing 747s fly far."):
         check(not any(re.search(r"'\d+s' \(write", m) for m in gate([(say, say)])), f"{say!r} is not asked about '10s'")
     for say in ("Click link to open it.", "Click links to open them.", "Tap tab to go back.", "Drag sliders to compare."):
         check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
@@ -2867,7 +2867,7 @@ console.log(JSON.stringify([Math.abs(t.word('l', 'five') - want) < 1e-6, Math.ab
                 "Each row of the grid lights up after 1s.", "The 1T SSD is full."):
         got = gate([(say, say)])
         check(bool(got), f"{say!r} is left for the writer to spell", got)
-    for say in ("In a sorted binary array, all 1s come after 0s.", "Upload 10K videos a day.", "Every 30s heartbeat resets the timer.",
+    for say in ("Upload 10K videos a day.", "Every 30s heartbeat resets the timer.",
                 "Retry after 1s, 2s, 4s doubling each time.", "The startup was valued at 2B and stores data on disks.",
                 "We send 1M packets per second.", "Rates are 3.5% p.a. now."):
         check(not gate([(say, say)]), f"{say!r} is not asked about", gate([(say, say)]))
@@ -2925,9 +2925,8 @@ console.log(JSON.stringify([Math.abs(t.word('l', '5') - want) < 1e-6, Math.abs(T
                 "The disk has 2M sectors.", "The OS splits memory into 4K pages."):
         got = gate([(say, say)])
         check(bool(got), f"{say!r} is left for the writer to spell", got)
-    for say in ("In a sorted binary array, all 1s come after 0s.", "Pad the mask with just 0s.", "Replace zeros with 1s.",
-                "The GPU writes 10K frames to the buffer.", "We store 1M words in memory.", "Most people now own 4K TVs.",
-                "The 1s timeout fires when 0s and 1s mismatch."):
+    for say in ("Replace zeros with 1s.",
+                "The GPU writes 10K frames to the buffer.", "We store 1M words in memory.", "Most people now own 4K TVs."):
         check(not gate([(say, say)]), f"{say!r} is not asked about", gate([(say, say)]))
     for say in ("Check tabs to compare.", "Check buttons to enable the feature."):
         check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
@@ -2936,7 +2935,7 @@ console.log(JSON.stringify([Math.abs(t.word('l', '5') - want) < 1e-6, Math.abs(T
     # the speech check: a counted "0s" or "1s" heard singular ("zero") is a word slip, not seconds lost; another digit
     # is still a number error. "modulo" written by whisper as it is said ("majulo", "medullo") is modulo
     for say, heard, ok_ in (("Flip the 0s to 1s.", "Flip the zero to one.", True),
-                            ("The 1s timeout fires when 0s and 1s mismatch.", "The one second timeout fires when zero and ones mismatch.", True),
+                            ("Count the 0s and 1s.", "Count the zero and ones.", True),
                             ("Flip the 0s to 1s.", "Flip the zeros to twos.", False), ("Roll two 6s.", "Roll two fives.", False),
                             ("In the 80s, games boomed.", "In the nineties, games boomed.", False),
                             ("x = 7.5 % n", "X equals 7.5 Majulo N.", True), ("r = 2.5 % (n - 1)", "r equals 2.5 medullo, n minus 1.", True),
@@ -3082,9 +3081,7 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
                 "The grid fills in 1s.", "After 1s the 0s move to the end.", "Before 1s the 0s stay put and then flip.",
                 "Ramp the delay from 0s to 1s, then flip the bit.", "At 0s the dots appear and move after 1s."):
         check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    for say in ("Scan the grid for 1s.", "Look for 1s in the mask.", "Fill in 1s along the diagonal.", "After 0s come the 1s.",
-                "In a sorted array all 0s are before 1s.", "We want all 0s to be before 1s.", "Partition so that 0s end before 1s.",
-                "The service makes 1M allocations per second.", "Accuracy = 87.5% (7/8 correct).", "Rate = 0.5% (-0.2 from last week).",
+    for say in ("The service makes 1M allocations per second.", "Accuracy = 87.5% (7/8 correct).", "Rate = 0.5% (-0.2 from last week).",
                 "Growth = 4.5 % (year over year)."):
         check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
     for x, want in (("Accuracy = 87.5% (7/8 correct).", "percent (7 over 8"), ("Accuracy is 87.5 % (7/8).", "percent (7 over 8"),
@@ -3115,8 +3112,7 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
                 "r = 7.5 % (hi - lo)", "r = 1.5 % (size)", "Accuracy = 87.5% (top-1).", "Tax = 7.5% (state + local).",
                 "Scan the grid for 1s, then stop."):
         check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    for say in ("Check the grid for 1s, then return the count.", "Search the array for 1s until the end.", "Scan each row of the grid for 1s.",
-                "Hunt for 1s, then flip them.", "The timeout fires; flip 0s to 1s.", "x = 7.5 % (base + step)",
+    for say in ("The timeout fires; flip 0s to 1s.", "x = 7.5 % (base + step)",
                 "Margin = 12.5% (revenue minus cost)", "Check buttons to send are disabled while loading.",
                 "Next, check tabs to edit for keyboard focus."):
         check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
@@ -3146,8 +3142,7 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
                 "Probe the bus bits for 1s, then return to idle.", "Check the bits for 1s until the watchdog fires.",
                 "Sample the line and check the bit for 1s, then latch the value."):
         check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    for say in ("Check the grid for 1s, then return the count.", "Search the array for 1s until the end.",
-                "Look for 1s in each row, then sum them.", "When the timer fires, change the 0s to 1s."):
+    for say in ("When the timer fires, change the 0s to 1s.",):
         check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
     for cap, say in (("r = 1.5 % (size).", "r = 1.5 (size)."), ("r = 7.5 % (hi - lo).", "r is 7.5 (hi minus lo).")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} keeps a sign voice {say!r} drops")
@@ -3167,10 +3162,7 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
                 "Check the bit persists for 1s.", "Check the bit settles for 1s.",
                 "Sample the line and check the bit for 1s, then record the value.", "Probe the bus bits for 1s, then return to idle."):
         check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    for say in ("Then scan the grid for 1s.", "Fill in 1s until the row is full.", "Scan each row for 1s until you find one.",
-                "Scan the row for 1s, and then the column.", "Check the high byte for 1s.", "If we scan the grid for 1s, we find three.",
-                "Search the left half of the array for 1s.", "In the backoff example, we map 0s to 1s."):
-        check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
+    check(not gate([("In the backoff example, we map 0s to 1s.",) * 2]), "a mapping verb on the digits needs no question")
     check(bool(sp.contradiction("x = 7.5 % (n - 1). Then r = 1.5 % (size).", "x is 7.5 percent of n minus 1. Then r is 1.5 percent of size.")),
           "a '%' spoken() read as modulo keeps that reading beside a left one")
     check(sp.contradiction("r = 7.5 % (hi - lo).", "r = 7.5 mod (hi minus lo).") is None, "'mod' is the left '%' too")
@@ -3187,10 +3179,19 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
                 "Hold reset, then check the bits for 1s.", "Until the bus settles, check the bits for 1s.",
                 "Count the live values for 1s.", "Count the high lines for 1s."):
         check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    for say in ("Scan the row for 1s, then the next row.", "Scan the bits for 1s until the end of the row.",
-                "Scan through the grid for 1s.", "Look in the mask for 1s.", "Check the bits for 1s, then add them.",
-                "Check the low byte for 1s."):
-        check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
+    # the simple rule (Prax, 18 Oct, after round 45): a "0s" or "1s" in a line about bits is asked unless it is joined to
+    # the other digit; the writer says "ones" or "1 second". Lines rounds 32 to 45 tried to read by their words:
+    for say in ("Count the 1s in the array.", "In a sorted binary array, all 1s come after 0s.", "Pad the mask with just 0s.",
+                "Scan the grid for 1s.", "Look for 1s in the mask.", "Fill in 1s along the diagonal.", "After 0s come the 1s.",
+                "We want all 0s to be before 1s.", "Check the grid for 1s, then return the count.", "Then scan the grid for 1s.",
+                "Fill in 1s until the row is full.", "Scan each row for 1s until you find one.", "Check the high byte for 1s.",
+                "Scan through the grid for 1s.", "Check the bits for 1s, then add them.", "Add a delay of 1s to the bit flip.",
+                "A 1s pulse sets the bit.", "Pick a delay between 0s and 1s.", "For the delay, pick 0s or 1s.",
+                "The 1s timeout fires when 0s and 1s mismatch."):
+        check(any("'1s' (write" in m or "'0s' (write" in m for m in gate([(say, say)])), f"{say!r} is asked")
+    for say in ("Flip the 1s and 0s.", "The string has 0s and 1s.", "Swap 1s for 0s.", "Does the row have more 1s than 0s?",
+                "Replace zeros with 1s.", "When the timer fires, change the 0s to 1s.", "Turn the 0s into 1s."):
+        check(not gate([(say, say)]), f"{say!r} (joined to the other digit) needs no question", str(gate([(say, say)]))[:200])
     for say in ("On a x = 7 % 3.", "Calculez r = 17 % (n).", "On écrit x %= 3."):
         check(any("'x % n'" in m for m in gate([(say, say)], "fr")), f"{say!r} in a French film is asked")
     for say in ("Le taux est exprimé en % du total.", "Environ 50 % (en gros)."):

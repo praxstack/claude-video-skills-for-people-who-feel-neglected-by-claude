@@ -308,65 +308,19 @@ MARK_OBJECT = {"a", "an", "the", "each", "every", "this", "that", "it", "them", 
 # a word before "the 1s mark" that makes it a time ("At the 1s mark the bits flip", "By the 1s mark")
 MARK_AT = {"at", "by", "past", "until", "till", "before", "after", "around", "near", "from", "to", "on", "reaches",
            "reach", "hits", "hit"}
-# what a 1s and 0s do when one comes "after" the other as a place ("all 1s come after 0s"); a change of state says
-# when ("Set all 0s to 1s after 1s", "The 0s settle after 1s"), so there it is asked
-ORDER_VERB = re.compile(r"\b(?:come|comes|came|coming|go|goes|went|sit|sits|sat|appear|appears|appeared|follow|follows|"
-                        r"followed|precede|precedes|preceded|lie|lies|stand|stands|sorted|placed|moved|move|moves|end|ends|"
-                        r"stay\s+(?:before|after)|land|lands|end\s+up)\b", re.I)
-SEARCH_VERB = re.compile(r"\b(?:scan\w*|look\w*|search\w*|check\w*|hunt\w*|find\w*|fill\w*|count\w*|test\w*|probe\w*|"
-                         r"seek\w*|query\w*|queries)\b", re.I)
-ORDER_AUX = {"are", "is", "be", "to", "all", "always", "must", "should", "will", "still", "then", "up", "were", "was",
-             "get", "got", "stay", "stays"}
-# what is searched, by its shape: a search verb, then nothing or a container of digits ("Scan the grid for 1s", "Check
-# the high byte for 1s", "Search the left half of the array for 1s"). A verb in its place gives "for" to that verb
-# ("Check the bits stay set for 1s", "Check the bit persists for 1s", "Test that each bit holds for 1s")
-_CONTAINER = (r"(?:grids?|rows?|columns?|cols?|cells?|arrays?|lists?|masks?|bits?|bytes?|words?|registers?|strings?|"
-              r"bitstrings?|matrix|matrices|boards?|images?|bitmaps?|vectors?|buffers?|inputs?|outputs?|lines?|half|"
-              r"halves|windows?|segments?|ranges?|tables?|bus|fields?|integers?|numbers?|values?|blocks?|pages?|nodes?|"
-              r"data|sequences?|bitsets?|bitfields?|flags?|digits?|positions?|slots?|entries|entry|tape|stream|region)")
-_DET = r"(?:the|a|an|each|every|this|that|its|their|our|your|all|any)"
-# (a word of state before it reads as a time over a live signal: "Count the live values for 1s", "the high lines";
-# "high" and "low" name a part only of bits and bytes: "the high byte")
-_STATE = (r"(?:live|running|stable|held|on|off|lit|active|idle|steady|settled|set|cleared|open|closed|enabled|"
-          r"disabled|busy|ready|pending|current|stuck|\w+ing|(?:high|low)(?!\s+(?:bytes?|bits?|words?|half|halves|"
-          r"nibbles?)\b))\b")
-_HOLDER = rf"(?:\s+{_DET})?(?:\s+(?!{_STATE})[\w-]+)?\s+{_CONTAINER}"
-SEARCH_FOR = re.compile(r"\b(?:look|looks|looking|search|searches|searching|scan|scans|scanning|hunt|hunts|hunting|check|"
-                        r"checks|checking|test|tests|testing|probe|probes|probing|seek|seeks|seeking|query|queries|count|"
-                        rf"counts|counting)(?:(?:\s+(?:through|across|down|along|in|inside|within))?{_HOLDER}(?:\s+of{_HOLDER})?)?"
-                        r"\s+for\s*$", re.I)
-FILL_IN = re.compile(r"(?:^|[,;:]|\b(?:then|now|so|next|first|and|we|you|please))\s*fill\s+in\s*$", re.I)
-TIME_CUE = re.compile(r"\b(?:pause\w*|wait\w*|times?\s+out|timeout|timer|takes?|took|lasts?|seconds?|delay\w*|sleep\w*|"
-                      r"later|before\s+it)\b", re.I)
-# a next step or an end may say how long it lasts, after the digit ("check the bit for 1s, then latch the value",
-# "Check the bits for 1s until the watchdog fires", "Scan the grid for 1s, then stop") or before it ("When the reset
-# completes, check the bits for 1s", "Hold reset, then check the bits for 1s"), unless the step is done to the digits
-# or goes on searching ("then flip them", "then return the count", "and then the column.", "until the end", "until
-# the row is full", "until you find one"); a "then" that opens the sentence only joins it to the last one ("Then scan the grid for 1s")
-_ENDS = r"(?=\s*(?:[.!?,;]|$))"
-THEN_CUE = re.compile(r"\b(?:(?:stop|finish|complete)(?:s|es|ed|d|ing|ping|ped)?(?=\s*(?:[.!?,;]|$))|"
-                      r"then(?!\s+(?:(?:count|sum|flip|toggle|clear|swap|replace|invert|mark|total|add)\s+(?:them|those|"
-                      r"these|all|the\s+(?:[01]s|zeros|ones|bits?))|return\s+(?:the\s+|their\s+|its\s+)?(?:count|sum|total|"
-                      rf"number|index|indices|positions?)|(?:{_DET}\s+(?:next\s+)?|next\s+){_CONTAINER}"
-                      rf"(?=\s*(?:[.!?,;]|$|of\b|too\b|as\s+well\b)))\b)|"
-                      rf"until(?!\s+(?:the\s+)?(?:end|edge|border|boundary|last(?:\s+(?:one|{_CONTAINER}))?)"
-                      rf"(?:\s+of\s+(?:the\s+)?{_CONTAINER})?{_ENDS}|"
-                      rf"\s+(?:the\s+|each\s+|every\s+)?{_CONTAINER}\s+(?:is|are)\s+(?:full|empty|done|filled){_ENDS}|"
-                      r"\s+(?:you|we|it|they)\s+(?:find|finds|hit|hits|reach|"
-                      r"reaches|see|sees)\s+(?:one|another|any|a\s+(?:1|one|set\s+bit)|the\s+(?:1|one|end|first\s+(?:1|one)))"
-                      rf"{_ENDS}))\b", re.I)
-CHANGE_VERB = re.compile(r"\b(?:set|sets|become|becomes|became|flip|flips|flipped|turn|turns|turned|settle|settles|"
-                         r"settled|stay|stays|stayed|reset|resets|switch|switches|switched|change|changes|changed|"
-                         r"clear|clears|cleared|decay|decays|fade|fades|is|are|was|were|reads|read)\b", re.I)
-TIME_NOUN = re.compile(r"\b(?:delay|delays|timeout|timeouts|latency|duration|durations|interval|intervals|seconds?|"
-                       r"backoff|timer|ttl|cooldown|ramp\w*)\b", re.I)
+
+# a word of time anywhere in the sentence makes even "0s and 1s" a question ("Pick a delay between 0s and 1s")
+JOIN_TIME = re.compile(r"\b(?:delay\w*|timeouts?|latency|durations?|intervals?|seconds?|secs?|backoff|timers?|ttl|"
+                       r"cooldown|wait\w*|sleep\w*|paus\w+|retr\w+|ramp\w*|periods?|times?|timing|clocks?|ms|"
+                       r"millisecond\w*|minutes?|hours?|later|earlier|after|before|within|until|lasts?|takes?|took)\b", re.I)
 
 
 def bits_reading(t, start, end):
-    """How a glued "0s" or "1s" at t[start:end] reads: "count" (the digits: "Flip the 0s to 1s", "all 1s come after
-    0s", "more 1s than 0s"), "time" ("Wait 1s", "the 1s timeout", "Just 1s later"), "ask" (either, so the script gate
-    asks: "After 1s, all 0s become 1s", "Memset writes zeros for 1s", "The zeros settle within 1s"), or None (not a
-    digit's case: the other rules decide, "It takes 1s")."""
+    """How a glued "0s" or "1s" at t[start:end] reads: "time" where a word only times it ("Wait 1s", "the 1s timeout",
+    "Just 1s later"), "count" only where it is joined to the other digit ("0s and 1s", "Flip the 0s to 1s", "more 1s
+    than 0s"), "ask" for anything else in a line about bits, so the script gate asks the writer to say "ones" or "1
+    second" ("Count the 1s", "Scan the grid for 1s", "After 1s, all 0s become 1s"), or None (not a digit's case: the
+    other rules decide, "It takes 1s")."""
     m = GLUED_S.fullmatch(t[start:end])
     if not m or m.group(1) or m.group(2) not in ("0", "1"):
         return None
@@ -405,52 +359,21 @@ def bits_reading(t, start, end):
     jn = re.match(join + r"(?:[01]s\b|zeros\b|ones\b)", rest, re.I) or re.search(r"(?:\b[01]s|\bzeros|\bones)" + join + "$",
                                                                                before, re.I)
     if jn:
-        # (a range of times: "Ramp the delay from 0s to 1s" may be seconds, so it is asked)
-        # (in its own clause: "Ramp the delay from 0s to 1s, then flip the bit")
-        # (or in the sentence, when its own clause says nothing of bits: "For the timeout, try values from 0s to 1s")
+        # the only sure case: joined to the other digit ("0s and 1s", "Swap 1s for 0s", "more 1s than 0s"), with no
+        # word of time in the sentence ("Pick a delay between 0s and 1s" is asked); "to" or "from" only where a
+        # mapping verb takes the digits as its object ("Flip the 0s to 1s"; "Ramp the delay from 0s to 1s" is asked)
         own = re.split(r"[,;:.!?()]", t[:start])[-1] + re.split(r"[,;:.!?()]", t[start:])[0]
         whole = re.split(r"[.!?]\s", t[:start])[-1] + re.split(r"[.!?](?:\s|$)", t[start:])[0]
-        if re.search(r"\b(?:to|from)\b", jn.group(), re.I) and (
-                TIME_NOUN.search(own) or TIME_NOUN.search(whole) and not BINARY_WORDS.search(own) and not re.search(
-                    r"\b(?:change\w*|map\w*|convert\w*|turn\w*|swap\w*|replac\w+|flip\w*|set|sets|rewrite\w*)\s+"
-                    r"(?:all\s+)?(?:the\s+|every\s+|each\s+)?(?:[01]s|zeros|ones)\b", own, re.I)):
+        mapped = re.search(r"\b(?:change\w*|map\w*|convert\w*|turn\w*|swap\w*|replac\w+|flip\w*|set|sets|rewrite\w*)\s+"
+                           r"(?:all\s+)?(?:the\s+|every\s+|each\s+)?(?:[01]s|zeros|ones)\b", own, re.I)
+        # (a mapping verb on the digits holds even beside a time: "When the timer fires, change the 0s to 1s")
+        if not mapped and (JOIN_TIME.search(whole) or re.search(r"\b(?:to|from)\b", jn.group(), re.I)):
             return "ask"
         return "count"
-    partner = any(x.start() != start for x in re.finditer(rf"(?<![\w.]){other}s\b", t))
-    bits = bool(BINARY_WORDS.search(t))
-    if w1 in SECONDS_WEAK | {"after", "within", "before"}:
-        # a place, not a time, when the other digit comes earlier in the same clause: "1s come after 0s", "more 1s
-        # than 0s"; "only" or "just" alone is no time word ("Pad the mask with just 0s"), after one it is ("in just 1s")
-        clause = re.split(r"[,;:.!?()]", t[:start])[-1]
-        later = re.split(r"[,;:.!?()]", t[end:])[0]
-        if w1 == "than" and re.search(rf"(?<![\w.]){other}s\b", clause):
-            return "count"                                # "more 1s than 0s"
-        # "1s come after 0s", "Sort so 0s go before 1s", "1s after 0s mark a rising edge": a place. "Set all 0s to
-        # 1s after 1s", "The 0s settle after 1s" say when: asked. "After 0s come the 1s" has the other digit after
-        # (only the digit's own verb between them counts: "all 0s are before 1s", "0s end before 1s", "We want all 0s
-        # to be before 1s"; "At 0s the dots appear and move after 1s" is a time)
-        if w1 in ("after", "before"):
-            o = list(re.finditer(rf"(?<![\w.]){other}s\b", clause))
-            between = clause[o[-1].end():].rstrip()[:-len(w1)] if o else ""
-            bw = re.findall(r"[a-z]+", between.lower())
-            if o and (bw and all(x in ORDER_AUX or ORDER_VERB.fullmatch(x) for x in bw) and any(
-                    ORDER_VERB.fullmatch(x) or x in ("are", "is", "be") for x in bw)
-                      or not bw and not CHANGE_VERB.search(clause)) \
-                    or re.match(rf"\s*{ORDER_VERB.pattern}\s+(?:the\s+|all\s+)?{other}s\b", later, re.I):
-                return "count"
-        # "Scan the grid for 1s", "Look for 1s in the mask", "Fill in 1s along the diagonal": what is looked for,
-        # by a word of searching right before it ("Binary search finds the target in 1s", "The grid fills in 1s",
-        # "Scan the grid for 1s, then pause" may be a time)
-        if w1 in ("for", "in") and (partner or bits) and (
-                w1 == "for" and SEARCH_FOR.search(clause) or w1 == "in" and FILL_IN.search(clause)) \
-                and not TIME_CUE.search(re.split(r"[.!?;]\s", t[:start])[-1] + t[start:].split(". ")[0]) \
-                and not THEN_CUE.search(re.sub(r"^\s*then\b", "", re.split(r"[.!?;]\s", t[:start])[-1], flags=re.I)) \
-                and not THEN_CUE.search(t[end:].split(". ")[0]):
-            return "count"
-        if not (w1 in ("only", "just") and w2 not in SECONDS_BEFORE | SECONDS_WEAK):
-            return "ask" if partner or bits else None
-    return "count" if partner or bits else None
-
+    # anything else in a line about bits may be either ("Count the 1s", "Scan the grid for 1s", "a 1s pulse sets
+    # the bit"), so it is asked: the writer says "ones" or "1 second". Guessing from the words around it kept leaking
+    # (PR #13 rounds 42 to 45), and a question costs one rewrite
+    return "ask" if partner_ or bits_ else None
 
 def bits_unclear(t, start, end):
     """A 0s or 1s that may be a time or the digit, left for the script gate ("After 1s the mask resets")."""
