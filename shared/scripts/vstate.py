@@ -704,7 +704,9 @@ def gate_script(pr):
             # in another language spoken() leaves the line as written, and its engine reads "%" as the share's word:
             # a "%" after a name or a bracket, or after "= 7.5", is code ("r = x % (n)", "r = a % b", "r = 7.5 % (n)");
             # one after a number in prose is a share ("50 % (en gros)", "7,5 % des gens")
-            if not english(film_lang) and re.search(r"[A-Za-z_)\]]\s*%\s*[\w(]|=\s*-?\d+[.,]\d+\s*%\s*\(", sp_):
+            # ("17 % 5", "x %= 3", "= 17 % (n)" too; "en % du total", "in % des Umsatzes" is the share's sign as a unit)
+            if not english(film_lang) and re.search(r"[A-Za-z_)\]]\s*%\s*[\w(]|=\s*-?\d+(?:[.,]\d+)?\s*%\s*\(|"
+                                                    r"\d\s*%\s*\d|%=", re.sub(r"\b(?:en|in|em)\s+%", " ", sp_)):
                 chars.append("'x % n' (write the remainder in words in the film's language, or the share as its word)")
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")

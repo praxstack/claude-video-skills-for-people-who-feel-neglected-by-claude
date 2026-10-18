@@ -3175,9 +3175,33 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
           "a '%' spoken() read as modulo keeps that reading beside a left one")
     check(sp.contradiction("r = 7.5 % (hi - lo).", "r = 7.5 mod (hi minus lo).") is None, "'mod' is the left '%' too")
     for say in ("r = x % (n).", "r = 7.5 % (n)."):
-        check(bool(gate([(say, say)], "fr")), f"{say!r} in a French film is asked")
+        check(any("'x % n'" in m for m in gate([(say, say)], "fr")), f"{say!r} in a French film is asked")
     check(not okc("Train all models on the data.", "Train Al models on the data."), "'Al' (OCR's 'AI') mid-sentence is not 'all'")
     check(okc("All nodes are visited.", "Al nodes are visited."), "'Al' for the cue's 'All' is OCR's slip")
+    # round 45 on 735ae8b: "then" excuses only a container that ends the clause; "until" only the end or a found digit;
+    # a step before the digit is read too; a state word is no part of what is searched; code "%" with digits abroad;
+    # "mod" after the same number; "All" counted
+    for say in ("Check the register bits for 1s, then output the result.", "Check the bits for 1s, then the line goes idle.",
+                "Check the bits for 1s, then the next value arrives.", "Check the bits for 1s until data arrives.",
+                "Check the bits for 1s until we get an ACK.", "When the reset completes, check the bits for 1s.",
+                "Hold reset, then check the bits for 1s.", "Until the bus settles, check the bits for 1s.",
+                "Count the live values for 1s.", "Count the high lines for 1s."):
+        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
+    for say in ("Scan the row for 1s, then the next row.", "Scan the bits for 1s until the end of the row.",
+                "Scan through the grid for 1s.", "Look in the mask for 1s.", "Check the bits for 1s, then add them.",
+                "Check the low byte for 1s."):
+        check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
+    for say in ("On a x = 7 % 3.", "Calculez r = 17 % (n).", "On écrit x %= 3."):
+        check(any("'x % n'" in m for m in gate([(say, say)], "fr")), f"{say!r} in a French film is asked")
+    for say in ("Le taux est exprimé en % du total.", "Environ 50 % (en gros)."):
+        check(not any("'x % n'" in m for m in gate([(say, say)], "fr")), f"{say!r} in a French film needs no question",
+              str(gate([(say, say)], "fr"))[:200])
+    check(sp.contradiction("r = 1.5 % (size). Then take k mod 3.", "r is 1.5 percent of size. Then take k mod 3.") is None,
+          "a 'mod' after another number leaves the '%' a share")
+    check(okc("Train ALL models.", "Train AL models.") and okc("Train all models today.", "Train al1 models today."),
+          "'AL' for 'ALL' and 'al1' for 'all' are OCR's slips")
+    check(not okc("Visit all nodes. All edges too.", "Visit Al nodes. All edges too."),
+          "each 'all' the cue says is on screen: the second 'All' does not cover 'Al' for the first")
     # a diagram's label inside the lower part of a wide frame, above the caption band, does not stand in for its caption
     font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
                  if os.path.isfile(f)), None)

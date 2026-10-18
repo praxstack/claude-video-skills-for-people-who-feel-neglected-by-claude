@@ -660,14 +660,18 @@ def caption_seen(cue, seen, lang=None, extra=True):
             def one_off(h):
                 if w == "all" and re.fullmatch(r"a(?:[l1|!][li1|!u]{0,2}|ul?)", h):   # Patrick Hand's "all": "au", "alu", "aul" ("ai" is AI)
                     # (read with a capital A only where the cue's "All" has one: "AI models" is read "Al models")
-                    return any(r.lower() == h and (r[0] == "a" or re.search(r"\bAll\b", str(cue)))
-                               for r in re.findall(r"[^\W_]+", str(seen)))
+                    # (one for each of the cue's "All" not already on screen as it is: "Visit Al nodes. All edges")
+                    caps = len(re.findall(r"\bA(?:ll|LL)\b", str(cue))) - len(re.findall(r"\bA(?:ll|LL)\b", str(seen)))
+                    return any(h in words(r) and (r[0] == "a" or caps > 0) for r in re.findall(r"[^\W_]+", str(seen)))
                 if abs(len(h) - len(w)) > 1 or h[:1] != w[:1] and {h[:1], w[:1]} != {"c", "e"}:   # "cvery", "cach"
                     return False
                 return h.replace("i", "l") == w or h[1:] == w[1:] or difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= 0.75 \
                     and sum(1 for op in difflib.SequenceMatcher(None, w, h, autojunk=False).get_opcodes() if op[0] != "equal") == 1
             return any(h not in cue_w and one_off(h) for h in seen_w)
-        lost_not += [w for w in missing if w in ("all", "every", "each", "some") and w not in anywhere and not near(w)]
+        # (each time the cue says it: "Visit all nodes. All edges too." read "Visit Al nodes. All edges too.")
+        lost_not += [w for w in missing if w in ("all", "every", "each", "some") and (
+            w not in anywhere or cue_all.count(w) > max(r.count(w) for r in (*reads, words(slipped)))
+            + [a.lower() + b.lower() for a, b in zip(raw, raw[1:])].count(w)) and not near(w)]
     # a word on screen in the cue word's place that reads alike but is another word ("Invert" for Insert, "short" for
     # sort, "catch" for cache) names something else: that miss counts in full
     # (a word read in one of the other reads, "stab1e" as "stable", is there; and one letter more or less inside a word

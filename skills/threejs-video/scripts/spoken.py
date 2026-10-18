@@ -325,23 +325,36 @@ _CONTAINER = (r"(?:grids?|rows?|columns?|cols?|cells?|arrays?|lists?|masks?|bits
               r"halves|windows?|segments?|ranges?|tables?|bus|fields?|integers?|numbers?|values?|blocks?|pages?|nodes?|"
               r"data|sequences?|bitsets?|bitfields?|flags?|digits?|positions?|slots?|entries|entry|tape|stream|region)")
 _DET = r"(?:the|a|an|each|every|this|that|its|their|our|your|all|any)"
-_HOLDER = rf"(?:\s+{_DET})?(?:\s+[\w-]+)?\s+{_CONTAINER}"
+# (a word of state before it reads as a time over a live signal: "Count the live values for 1s", "the high lines";
+# "high" and "low" name a part only of bits and bytes: "the high byte")
+_STATE = (r"(?:live|running|stable|held|on|off|lit|active|idle|steady|settled|set|cleared|open|closed|enabled|"
+          r"disabled|busy|ready|pending|current|stuck|\w+ing|(?:high|low)(?!\s+(?:bytes?|bits?|words?|half|halves|"
+          r"nibbles?)\b))\b")
+_HOLDER = rf"(?:\s+{_DET})?(?:\s+(?!{_STATE})[\w-]+)?\s+{_CONTAINER}"
 SEARCH_FOR = re.compile(r"\b(?:look|looks|looking|search|searches|searching|scan|scans|scanning|hunt|hunts|hunting|check|"
                         r"checks|checking|test|tests|testing|probe|probes|probing|seek|seeks|seeking|query|queries|count|"
-                        rf"counts|counting)(?:{_HOLDER}(?:\s+of{_HOLDER})?)?\s+for\s*$", re.I)
+                        rf"counts|counting)(?:(?:\s+(?:through|across|down|along|in|inside|within))?{_HOLDER}(?:\s+of{_HOLDER})?)?"
+                        r"\s+for\s*$", re.I)
 FILL_IN = re.compile(r"(?:^|[,;:]|\b(?:then|now|so|next|first|and|we|you|please))\s*fill\s+in\s*$", re.I)
 TIME_CUE = re.compile(r"\b(?:pause\w*|wait\w*|times?\s+out|timeout|timer|takes?|took|lasts?|seconds?|delay\w*|sleep\w*|"
                       r"later|before\s+it)\b", re.I)
-# after the digit, a next step or an end may say how long it lasts ("check the bit for 1s, then latch the value",
-# "Check the bits for 1s until the watchdog fires", "Scan the grid for 1s, then stop"), unless the step is done to
-# the digits or goes on searching ("then flip them", "then return the count", "and then the column", "until the end",
-# "until you find one")
+# a next step or an end may say how long it lasts, after the digit ("check the bit for 1s, then latch the value",
+# "Check the bits for 1s until the watchdog fires", "Scan the grid for 1s, then stop") or before it ("When the reset
+# completes, check the bits for 1s", "Hold reset, then check the bits for 1s"), unless the step is done to the digits
+# or goes on searching ("then flip them", "then return the count", "and then the column.", "until the end", "until
+# the row is full", "until you find one"); a "then" that opens the sentence only joins it to the last one ("Then scan the grid for 1s")
+_ENDS = r"(?=\s*(?:[.!?,;]|$))"
 THEN_CUE = re.compile(r"\b(?:(?:stop|finish|complete)(?:s|es|ed|d|ing|ping|ped)?(?=\s*(?:[.!?,;]|$))|"
-                      r"then(?!\s+(?:(?:count|sum|flip|toggle|clear|swap|replace|invert|mark|total)\s+(?:them|those|these|"
-                      r"all|the\s+(?:[01]s|zeros|ones|bits?))|return\s+(?:the\s+|their\s+|its\s+)?(?:count|sum|total|"
-                      rf"number|index|indices|positions?)|{_DET}?\s*(?:next\s+)?{_CONTAINER})\b)|"
-                      rf"until(?!\s+(?:the\s+)?(?:end|last|edge|border|boundary|{_CONTAINER})\b|\s+(?:you|we|it|they)\s+"
-                      r"(?:find|finds|hit|hits|reach|reaches|see|sees|get|gets|end|ends|run\s+out)\b))\b", re.I)
+                      r"then(?!\s+(?:(?:count|sum|flip|toggle|clear|swap|replace|invert|mark|total|add)\s+(?:them|those|"
+                      r"these|all|the\s+(?:[01]s|zeros|ones|bits?))|return\s+(?:the\s+|their\s+|its\s+)?(?:count|sum|total|"
+                      rf"number|index|indices|positions?)|(?:{_DET}\s+(?:next\s+)?|next\s+){_CONTAINER}"
+                      rf"(?=\s*(?:[.!?,;]|$|of\b|too\b|as\s+well\b)))\b)|"
+                      rf"until(?!\s+(?:the\s+)?(?:end|edge|border|boundary|last(?:\s+(?:one|{_CONTAINER}))?)"
+                      rf"(?:\s+of\s+(?:the\s+)?{_CONTAINER})?{_ENDS}|"
+                      rf"\s+(?:the\s+|each\s+|every\s+)?{_CONTAINER}\s+(?:is|are)\s+(?:full|empty|done|filled){_ENDS}|"
+                      r"\s+(?:you|we|it|they)\s+(?:find|finds|hit|hits|reach|"
+                      r"reaches|see|sees)\s+(?:one|another|any|a\s+(?:1|one|set\s+bit)|the\s+(?:1|one|end|first\s+(?:1|one)))"
+                      rf"{_ENDS}))\b", re.I)
 CHANGE_VERB = re.compile(r"\b(?:set|sets|become|becomes|became|flip|flips|flipped|turn|turns|turned|settle|settles|"
                          r"settled|stay|stays|stayed|reset|resets|switch|switches|switched|change|changes|changed|"
                          r"clear|clears|cleared|decay|decays|fade|fades|is|are|was|were|reads|read)\b", re.I)
@@ -431,6 +444,7 @@ def bits_reading(t, start, end):
         if w1 in ("for", "in") and (partner or bits) and (
                 w1 == "for" and SEARCH_FOR.search(clause) or w1 == "in" and FILL_IN.search(clause)) \
                 and not TIME_CUE.search(re.split(r"[.!?;]\s", t[:start])[-1] + t[start:].split(". ")[0]) \
+                and not THEN_CUE.search(re.sub(r"^\s*then\b", "", re.split(r"[.!?;]\s", t[:start])[-1], flags=re.I)) \
                 and not THEN_CUE.search(t[end:].split(". ")[0]):
             return "count"
         if not (w1 in ("only", "just") and w2 not in SECONDS_BEFORE | SECONDS_WEAK):
@@ -2626,9 +2640,10 @@ def contradiction(cap, say, lang=None):
     # (only the signs spoken() left are settled: one it read, "x = 7.5 % (n - 1)" as modulo, keeps its reading)
     def settle(t, other):
         said = spoken(t, lang) if english(lang) else ""
-        if re.search(r"[a-z] %\s*\(", said):
-            word = "modulo" if re.search(r"\bmod(?:ulo)?\b", spoken(other, lang)) else "percent"
-            return re.sub(r"(?<=[a-z]) %(?=\s*\()", " " + word, said)
+        if re.search(r"[a-z] %\s*\(", said):   # (modulo where the other side says "mod" after the same word)
+            o = spoken(other, lang)
+            return re.sub(r"\b([A-Za-z]+) %(?=\s*\()", lambda m: m.group(1) + (
+                " modulo" if re.search(rf"\b{re.escape(m.group(1))}\s+mod(?:ulo)?\b", o, re.I) else " percent"), said)
         return t
     cap, say = settle(cap, say), settle(say, cap)
     ca, cb = meaning(cap, lang, counts=True), meaning(say, lang, counts=True)
