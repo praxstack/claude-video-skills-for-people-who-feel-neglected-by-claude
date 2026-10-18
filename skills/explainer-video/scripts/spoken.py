@@ -296,7 +296,7 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<![\w/])([A-Za-z])\s*/\s*(?=\d|[A-Za-z]\b|\()", r"\1 over ", t)
     t = re.sub(r"\)\s*/\s*(?=[\w(])", ") over ", t)
     # !visited, flag=!visited, return!ok ("!=" is gone by now)
-    t = re.sub(r"(?:(?<=^)|(?<=[\s(]))!!(?=[A-Za-z_(])", "not not ", t)            # !!value: JavaScript's to-boolean
+    t = re.sub(r"(?:(?<=^)|(?<=[\s(,]))!!(?=[A-Za-z_(])", "not not ", t)            # !!value: JavaScript's to-boolean
     t = re.sub(r"(?<==)!!(?=[A-Za-z_(])", " not not ", t)
     t = re.sub(r"(?:(?<=^)|(?<=[\s(]))!(?=[A-Za-z_(])", "not ", t)
     t = re.sub(r"(?:(?<=[=,&|+*/<>-])|(?<=\w:)|(?<=\breturn))!(?=[A-Za-z_(])", " not ", t)  # not (?!u) or :!ls
@@ -444,6 +444,11 @@ OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min
 INC_WORDS = {"increase", "increases", "increased", "increasing"}
 DEC_WORDS = {"decrease", "decreases", "decreased", "decreasing"}
 MORE_IDIOM = {"once", "one", "any", "learn", "read", "see"}  # "once more", "one more time", "learn more"
+NO_THAN = {"below", "under", "beneath", "above"}  # "x is below 5"; "is less" needs its "than" ("is less expensive")
+# what may come before a written number that is an operand ("if 0 < x"), not a label ("Plan 2 is less expensive")
+OPERAND_BEFORE = {"and", "or", "if", "when", "while", "where", "that", "so", "then", "but", "because", "since", "until",
+                  "unless", "whenever", "check", "assert", "require", "ensure", "keep", "need", "want", "here", "now", "also", "thus",
+                  "hence", "therefore", "as", "means", "say", "suppose", "assume", "given", "yes", "clearly"}
 
 
 class _Bag(collections.Counter):
@@ -463,7 +468,7 @@ def _unchain(ws):
 
     def end(k):  # the word that names the end, after "is": "is less than", "is smaller than", "is below", "is at most"
         if ws[k:k + 1] == ["is"] and k + 1 < len(ws):
-            if ws[k + 1] in LT_WORDS | GT_WORDS and not (ws[k + 1] == "more" and ws[k + 2:k + 3] != ["than"]):
+            if ws[k + 1] in NO_THAN or (ws[k + 1] in LT_WORDS | GT_WORDS and ws[k + 2:k + 3] == ["than"]):
                 return k + 1
             if ws[k + 1] == "at" and ws[k + 2:k + 3] in (["most"], ["least"]):
                 return k + 2
@@ -475,11 +480,15 @@ def _unchain(ws):
         if b is not None and (ws[a] in down) == (ws[b] in down):
             ws[a] = flip[ws[a]]
             done.add(a)
-    for k in range(1, len(ws)):  # "0 < x", not "3 < 5"
+    for k in range(1, len(ws)):  # "0 < x", not "3 < 5", and not a label: "plan 2 is less expensive"
         a = end(k)
         nx = a + 2 if a is not None and ws[a + 1:a + 2] == ["than"] else (a + 1 if a is not None else 0)
         after = ws[nx] if a is not None and nx < len(ws) else ""
-        if a is not None and a not in done and num(ws[k - 1]) and after and not num(after):
+        j = k - 1
+        while j >= 0 and num(ws[j]):
+            j -= 1
+        lone = j < k - 1 and (j < 0 or ws[j] in OPERAND_BEFORE)
+        if a is not None and a not in done and lone and after and not num(after):
             ws[a] = flip[ws[a]]
     return ws
 
@@ -525,6 +534,9 @@ def meaning(text, lang=None, counts=False, unchain=False):
             continue
         if w == "or" and nxt in (GT_WORDS | LT_WORDS) and nxt2 != "than":
             out.add("ge" if nxt in GT_WORDS else "le")                       # 5 or more = at least 5
+            i += 2
+            continue
+        if w == "not" and nxt == "not":                                     # !!value: the two cancel
             i += 2
             continue
         if w in NOT_WORDS:

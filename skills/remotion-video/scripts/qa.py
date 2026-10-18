@@ -306,6 +306,9 @@ def caption_seen(cue, seen):
     Separately, every number the cue shows must be on screen as that number (caption_numbers): 700 for 900, 10 for
     1 or 2024 for 2 is the wrong caption, listed as "#900"."""
     import difflib
+    # OCR drops the apostrophe ("dont", "isn t"): read it back so "don't" in the cue ("do not") is still found
+    seen = re.sub(r"\b(do|does|did|is|are|was|were|has|have|had|could|would|should|must|need|ca|wo)n\s?t\b", r"\1n't",
+                  str(seen), flags=re.I)
     from spoken import NUMBER_WORDS, ORDINAL_VALUE, SCALE_VALUE, UNIT_VALUE, words
     # a number the cue spells out ("eight hundred") must be read as that number: "eighteen hundred" is not it, though
     # an OCR slip ("seyen") still is. "one" counts as a number only next to another number ("one hundred", "one 1"),

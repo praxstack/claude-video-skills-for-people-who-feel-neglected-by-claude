@@ -64,11 +64,12 @@ s". Two steps now stand between `say` and the viewer:
   not place ("len - 1", "18 - 25", "2 - 3 times", "5s - 10s", "Step 1 - sort", `max-depth=3`: write "minus",
   "to" or an em dash), `n-k`, a `-g` or `-l` after a word or starting a line (a sign or a flag), a price it could
   not read (`$1.234`), a bare `&` (`a&b`: write "a and b" or "a bitwise and b"), a C++ stream (`cout << x`: write "print x"), a slice `a[1:3]`, `mask^flag` or `idx^1` (XOR?), `a>>>b`, a ternary
-  (`c ? a : b`, `a>b?a:b`) or `a ?? b`, `x<-1` (less than minus 1, or R's arrow?), a lone `count--` and a `--flag`.
+  (`c ? a : b`, `a>b?a:b`) or `a ?? b`, `x<-1` (less than minus 1, or R's arrow?), a lone `count--`, `hi-- until`, a `--flag`,
+  `A @ B` or `Q@K.T`, and a `!!` stuck to a word (`return!!ok`).
   `!!value` reads "not not value", `i++`, `i--;`, `i--.`, `i-- > 0` and `--i > 0` read "plus plus" and "minus minus", `x <<= 1` "x shift left equals
   1" (`m >>= f` fails); a name onto a number inside `[...]` (`dp[amount-1]`) reads "minus", and so does an index or
-  size name in a call or after `=` (`f(len-1)`, `j = idx-1`); any other name there (`solve(rows-1)`, `= utf-8`)
-  fails the gate. In prose, `top-5` and `COVID-19` are names and are left as written.
+  size name in a call or after `=` (`f(len-1)`, `j = idx-1`); any other name there (`solve(rows-1)`, `= utf-8`),
+  or a lower-case name after equals, than or at most (`end equals size-1`, `i <= rows-1`), fails the gate. In prose, `top-5` and `COVID-19` are names and are left as written.
   `python3 spoken.py "a line"` prints the spoken form and the comparison words.
 - **speechcheck.py** listens: it transcribes every clip in `voice/lines/` with faster-whisper (offline, CPU,
   installed on first use) and compares it word by word with the spoken form, numbers as words, so "0.5" and "zero

@@ -1606,7 +1606,7 @@ def test_spoken(tmp):
                        ("Call decode(utf-8) first.", "Call decode(utf-8) first."), ("The loop runs i--.", "The loop runs i minus minus."),
                        ("Write i--, then stop.", "Write i minus minus, then stop."), ("i-- decrements it.", "i minus minus decrements it."),
                        ("Set valid = !!value after reading", "Set valid equals not not value after reading"),
-                       ("if (!!ok) return", "if (not not ok) return"), ("Wow!! Nice", "Wow!! Nice"),
+                       ("if (!!ok) return", "if (not not ok) return"), ("Wow!! Nice", "Wow!! Nice"), ("f(x,!!y)", "f(x,not not y)"),
                        ("I-- I mean it.", "I-- I mean it."), ("Then dp[amount-1] holds it.", "Then dp of amount minus 1 holds it."),
                        ("I--, well, I think so.", "I--, well, I think so."), ("Pick plan A--, the safe one.", "Pick plan A--, the safe one."),
                        ("Is it a or b-- or neither?", "Is it a or b-- or neither?"), ("Chain them with m >>= f here.", "Chain them with m >>= f here.")):
@@ -1868,6 +1868,12 @@ def test_teaching_gates(tmp):
                                           line(2, "Pass encoding = utf-8, then read.")]).items if "garble" in m])
     check("l0:" in msg6 and "l1:" not in msg6 and "l2:" in msg6,
           "'i-- and' fails the gate; 'equals GPT-4' in prose passes; '= utf-8' fails", msg6)
+    msg7 = str([m for st, m, _ in script([line(0, "Move lo++ and hi-- until they meet."), line(1, "Set end equals size-1 here."),
+                                          line(2, "Loop while i <= rows-1 holds."), line(3, "Then return!!ok to the caller."),
+                                          line(4, "Compute Q@K.T for the scores."), line(5, "I-- I mean, it is sorted.")]).items
+                if "garble" in m])
+    check(all(f"l{i}:" in msg7 for i in range(5)) and "l5:" not in msg7,
+          "'hi-- until', 'equals size-1', '<= rows-1', 'return!!ok' and 'Q@K.T' fail the gate; a stammer 'I--' passes", msg7)
     msg5 = str([m for st, m, _ in g.items if "garble" in m])
     check("l0:" in msg5 and "l1:" in msg5 and "l2:" not in msg5 and "l3:" in msg5 and "l4:" in msg5 and "l5:" not in msg5,
           "a name onto a number in a call or after = fails the gate unless it is an index name; m >>= f and A @ B fail",
@@ -1925,7 +1931,10 @@ def test_teaching_gates(tmp):
                      ("0.1 + 0.2 > 0.3", "Zero point one plus zero point two is more than zero point three."),
                      ("1024 > 1000", "1024 is bigger than 1000."), ("Step 1: at most one second", "Step 1 is at most one second."),
                      ("arr[3] < target", "The value at index three is smaller than the target."),
-                     ("Day 3 < day 2", "Day three is lower than day two."), ("Here 2 is less than n.", "Two is smaller than n here.")):
+                     ("Day 3 < day 2", "Day three is lower than day two."), ("Here 2 is less than n.", "Two is smaller than n here."),
+                     ("Plan B costs less", "Plan 2 is less expensive."), ("Model 2: below baseline", "Model 2 is below the baseline."),
+                     ("Layer 3 sits under layer 4", "Layer 3 is under layer 4."),
+                     ("valid = !!value", "Valid is true whenever value is truthy.")):
         check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
@@ -2011,7 +2020,9 @@ def test_captions_on_screen(tmp):
               ("The model has 5M parameters", "The model has 5 M parameters"), ("Train on 10k images", "Train on 10K images"),
               ("The learning rate is 1e-3 now.", "The learning rate is 1e-3 now"), ("It has 2.5E+6 rows", "It has 2.5e+6 rows"),
               ("More nodes and less work for the tree", "More nodes and less work for the tree"),
-              ("Wait a second, then the twelfth node lights up", "Wait a second, then the twelfth node lights up")]
+              ("Wait a second, then the twelfth node lights up", "Wait a second, then the twelfth node lights up"),
+              ("We don't revisit a node once it is done", "We dont revisit a node once it is done"),
+              ("It isn't sorted after the merge step", "It isn t sorted after the merge step"), ("You can't skip it", "You cant skip it")]
     bad = [c for c, s in slips if not ok_(c, s)]
     wrong = [("Round 1 ends", "Round 1O ends"), ("It costs 70 now", "It costs 70O now"), ("Take 2 steps", "Take l2 steps"),
              ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps"),
