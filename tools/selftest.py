@@ -2522,6 +2522,15 @@ def test_round32(tmp):
         open(pr.p("brief.md"), "w").write("".join(f"## {x}\n{x} with enough words to count as written.\n\n" for x in secs)
                                           + f"## One idea\n{idea}\n")
         check(not [m for st_, m, _ in v.gate_brief(pr).items if st_ == "FAIL" and "One idea" in m], f"{idea!r} is one idea")
+    # Codex on 06ccb47: FIFO against LIFO is the opposite order; dual, twin and trio are counts a caption keeps
+    c, o = "A queue is FIFO after checking every item in the input", "A queue is LIFO after checking every item in the input"
+    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]) and not q.cue_ok(*q.caption_seen(c, o), c),
+          "FIFO against LIFO fails the script, speech and caption checks")
+    check(bool(sp.contradiction("A stack is last in, first out.", "A stack is FIFO.")) and
+          not sp.contradiction("A queue is first in, first out.", "A queue is FIFO."), "the order said in words is FIFO or LIFO")
+    c = "Use dual pointers after checking every item in the array"
+    check(not q.cue_ok(*q.caption_seen(c, "Use pointers after checking every item in the array"), c)
+          and q.cue_ok(*q.caption_seen(c, c), c), "a caption that loses 'dual' fails the cue")
     # a diagram's label inside the lower part of a wide frame, above the caption band, does not stand in for its caption
     font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
                  if os.path.isfile(f)), None)

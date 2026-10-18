@@ -1102,7 +1102,7 @@ OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min
             ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"),
             ("mul", "div"), ("start", "stop"), ("before", "after"), ("inside", "outside"), ("and", "or"),
             ("succeed", "fail"), ("univ", "some"), ("if", "unless"), ("odd", "even"), ("union", "inter"), ("sub", "sup"), ("bfs", "dfs"),
-            ("gt", "ge"), ("lt", "le"))  # strict against inclusive: "> 5" is not "at least 5"; (the
+            ("fifo", "lifo"), ("gt", "ge"), ("lt", "le"))  # strict against inclusive: "> 5" is not "at least 5"; (the
 # middle two are not meaning() classes: contradiction asks _relations; the speech check and captions use the pairs)
 # order and scope: "Visit the parent before the child" against "after the child"; "inside the loop" against "outside".
 # Only on the same thing: "Retry after a pause" and "Wait five seconds before retrying" say one thing two ways
@@ -1390,6 +1390,9 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add(SET_OP[w])                                               # A ∪ B against A ∩ B
         elif w in ("bfs", "dfs") or (w in ("breadth", "depth") and nxt == "first"):
             out.add("bfs" if w in ("bfs", "breadth") else "dfs")             # breadth first against depth first
+        elif w in ("fifo", "lifo", "filo") or (w in ("first", "last") and nxt == "in" and at(i + 2) in ("first", "last")
+                                                 and at(i + 3) == "out"):
+            out.add("fifo" if w in ("fifo", "first") else "lifo")            # a queue's order against a stack's
         elif w in DIRECTION:
             out.add(DIRECTION[w])
         elif w in ("and", "or") and _letter(prev) and _letter(nxt):
@@ -1465,7 +1468,7 @@ def opposite_words(w):
                ({"plus"}, {"minus"}), ({"odd"}, {"even"}), ({w for w, c in SET_OP.items() if c == "union"},
                                                             {w for w, c in SET_OP.items() if c == "inter"}),
                ({w for w, c in SET_OP.items() if c == "sub"}, {w for w, c in SET_OP.items() if c == "sup"}),
-               ({"breadth", "bfs"}, {"depth", "dfs"})]
+               ({"breadth", "bfs"}, {"depth", "dfs"}), ({"fifo"}, {"lifo", "filo"})]
     ends = {}
     for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()) + list(RELATION.items()) + list(QUANT.items()) + [
             ("if", "if"), ("unless", "unless")]:

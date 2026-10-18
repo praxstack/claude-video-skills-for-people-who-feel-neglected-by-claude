@@ -243,7 +243,7 @@ CAPTION_FUZZ = 0.75   # a word OCR slipped on still counts when it reads this al
 SCALE_SPELT = {"half", "halves", "halved", "quarter", "quarters", "squared", "cubed", "twice", "double", "doubles", "doubled",
                "triple", "triples", "tripled", "thrice"}
 # words that carry a count: "Check pointers" for the cue's "Check both pointers" has lost the two
-COUNT_SPELT = {"both", "single", "pair", "pairs", "couple", "dozen", "dozens", "once"}
+COUNT_SPELT = {"both", "single", "pair", "pairs", "couple", "dozen", "dozens", "once", "dual", "twin", "twins", "trio"}
 # the top of the band a caption may be read in, as a share of the frame's height from the top: wide kits draw captions
 # in the bottom 180 px (0.83 down; two lines from about 0.78), square ones from 0.81 and tall ones above the platform's
 # bottom 430 px (from about 0.68). A box's middle is placed, so a wide or square frame's band starts at 0.75 and a
