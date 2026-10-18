@@ -76,8 +76,8 @@ the rest and say which defaults you picked. Write `brief.md` with these sections
 ## Phase 2: script
 
 Write `script.json` (`references/script-format.md`): chapters, and per line an `id`, `chapter`, `scene`, `cap`
-(the written form of what is said; symbols welcome), `say` (spoken; spoken.py reads numbers and
-symbols right), `show` (the visible event the line's animation performs), `think` pauses after questions,
+(the written form of what is said; symbols welcome), `say` (plain spoken words: "zero
+point five", not "0.5"), `show` (the visible event the line's animation performs), `think` pauses after questions,
 optional `sfx`. Picture first, term after; the gate checks captions agree with the voice.
 `vstate.py advance` checks it. Example: `$SKILL/assets/examples/lc787/script.json` (40 lines, ~6 min).
 

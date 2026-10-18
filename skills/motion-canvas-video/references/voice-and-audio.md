@@ -3,7 +3,7 @@
 ## Contents
 - The rule this file exists for
 - The engine ladder
-- Reading numbers right, and listening (spoken.py, speechcheck.py)
+- Reading numbers right, and listening (plain words, speechcheck.py)
 - Kokoro voices
 - Edge voices for the person's laptop
 - Music and effects
@@ -43,35 +43,18 @@ person can reach, copied into `KOKORO_DIR`. voice.py checks both files against S
 and refuses any other build; to use one anyway (your own mirror, a newer release), set `KOKORO_ALLOW_UNPINNED=1`,
 and say so in NOTES.md. Each attempt goes into `--tried`.
 
-## Reading numbers right, and listening (spoken.py, speechcheck.py)
+## Reading numbers right, and listening (plain words, speechcheck.py)
 
 Nobody in the pipeline can hear, so a misread went out unnoticed: Kokoro read "0.5." as "zero. five", dropped ">"
 without a sound ("y > 0.5" came out "y zero point five"), and "1 / (1 + e −s)" became "one slash one plus e minus
 s". Two steps now stand between `say` and the viewer:
 
-- **spoken.py** (run by voice.py on every line, before any engine) spells out what the engines garble: decimals
-  and signs ("-0.5" -> "minus zero point five"), comparisons (`>`, `<=`, `≠`), `a[i]` -> "a of i",
-  `log2(8)` -> "log base two of 8", `x/y` and `(a + b)/2` -> "over", `->` -> "to", `=` -> "equals", powers,
-  `O(...)` -> "order ...", `n % 2` -> "n modulo 2", `!visited` -> "not visited", `$3.50` -> "3 dollars and 50
-  cents", `$5M` -> "5 million dollars". It guesses only where it is sure, because a wrong guess is spoken wrong and
-  then heard as said. A spaced dash between maths atoms (`x - 1`, `t2 - t1`, `dp[i] - dp[j]`, `f(n - 1)`) or
-  between names in a formula (`mid = low - high`, `n = len - 1`) is "minus", and so is `n-1` or `k-1` written
-  without spaces; before a word like "and", "which" or "not" it is an em dash. `-x` is "minus x" after `=`, `(`,
-  `*` or "equals"/"times"/"plus". `n!` is "n factorial" (a number only before `=` or "is": "part 2!" ending a
-  sentence is an exclamation, and "3! ways" fails the gate: write "3 factorial ways"), `x -= 1` "x minus equals 1", `&&` "and", `1e-3` "1 times ten to the minus 3", `$2m` "2 million
-  dollars", `¥500` "500 yen", `±5` "plus or minus 5". A line in another language (`meta.lang`) reaches its engine as written. Whatever is still uncertain
-  fails the script gate and asks for words: a `/`, `<`, `>` or `*` left over (`int *p`, `3/15`), a dash it could
-  not place ("len - 1", "18 - 25", "2 - 3 times", "5s - 10s", "Step 1 - sort", `max-depth=3`: write "minus",
-  "to" or an em dash), `n-k`, a `-g` or `-l` after a word or starting a line (a sign or a flag), a price it could
-  not read (`$1.234`, `CN¥500`, `¥3.50`, `₹500`, `50¢`; espeak-ng, the Hindi reader, drops "₹"), a bare `&` (`a&b`: write "a and b" or "a bitwise and b"), a C++ stream (`cout << x`: write "print x"), a slice `a[1:3]`, `mask^flag` or `idx^1` (XOR?), `a>>>b`, a ternary
-  (`c ? a : b`, `a>b?a:b`) or `a ?? b`, `x<-1` (less than minus 1, or R's arrow?), a lone `count--`, `hi-- until`, a `--flag`,
-  `A @ B` or `Q@K.T`, a `!!` stuck to a word (`return!!ok`), `-(x)`, Python's `n := len(a)` and `x ??= y`,
-  `A @= B`, Rust's `1..=5`, `fn?.()`, a factorial on a name (`count! = 120`), C++'s `a <=> b`, JavaScript's unary plus (`n = +value`) and spread (`fn(...args)`), Rust's `parse()?` and macros (`println!(x)`, `vec![1, 2]`: heard "printlin, x"), a Python decorator (`@cache`: heard "a cache"), and a shell redirect (`echo hi > out.txt`, `echo hi 2>out`, `2>&1`, `>> run.log`); `(n-1)!` reads "(n minus 1) factorial". `x %= 2` reads "x modulo equals 2".
-  `!!value` reads "not not value", `i++`, `i--;`, `i--.`, `i-- > 0` and `--i > 0` read "plus plus" and "minus minus", `x <<= 1` "x shift left equals
-  1" (`m >>= f` fails); a name onto a number inside `[...]` (`dp[amount-1]`) reads "minus", and so does an index or
-  size name in a call or after `=` (`f(len-1)`, `j = idx-1`); any other name there (`solve(rows-1)`, `= utf-8`),
-  or a lower-case name after equals, than or at most (`end equals size-1`, `i <= rows-1`), fails the gate. In prose, `top-5` and `COVID-19` are names and are left as written.
-  `python3 spoken.py "a line"` prints the spoken form and the comparison words.
+- **`say` is plain spoken words.** The writer knows what "1s" or "x - 1" means; a program reading them has to
+  guess, and every guess was another way to be wrong. So `say` holds only letters (any script), spaces and the
+  punctuation a voice reads as a pause, written as the voice should say it: "zero point five", "y is greater than
+  zero point five", "a of i", "n minus k", "order n log n", "ones" or "one second". The script gate fails a digit,
+  a symbol, a bracket right after a word ("f(x)") or a hyphen that does not join two words, and names each one.
+  `cap` keeps the written form, and the gate checks the two agree.
 - **speechcheck.py** listens: it transcribes every clip in `voice/lines/` with faster-whisper (offline, CPU,
   installed on first use) and compares it word by word with the spoken form, numbers as words, so "0.5" and "zero
   point five" match. A line fails when a number, sign, comparison, factor ("twice", "double"), unit of money, share, time, size,

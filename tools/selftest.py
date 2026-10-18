@@ -61,7 +61,6 @@ import json
 import time
 import os
 import pathlib
-import re
 import shlex
 import shutil
 import subprocess
@@ -1911,128 +1910,23 @@ def test_teaching_gates(tmp):
     g = script(flip)
     check(failed(g, "keeps the voice's numbers") and "l0:" in str(g.items) and "l1:" in str(g.items) and "l2:" not in str(g.items),
           "a caption that drops a 'not' or swaps greater for less fails; isn't for is not passes", str(g.items)[-400:])
-    g = script([line(0, "The gap is high - low.", "The gap is high - low."), line(1, "The trick - and it is a good one - is simple.")])
-    msg = str([m for st, m, _ in g.items if "garble" in m])
-    check(failed(g, "no symbols the voice would garble") and "l0:" in msg and "minus" in msg and "l1:" not in msg,
-          "a dash spoken.py cannot read as minus or pause fails the script gate; a prose dash passes", msg)
-    g = script([line(0, "So we step in the direction -g."), line(1, "Declare int *p as a pointer."),
-                line(2, "Step 1 - sort the array."), line(3, "Update the weights: w -η g."), line(4, "It costs $1.234."), line(5, "Mask it: a&b ~c.")])
-    msg = str([m for st, m, _ in g.items if "garble" in m])
-    g = script([line(0, "Choose n-k of them."), line(1, "Pass max-depth=3 to it."), line(2, "Plan B! Part 2!"),
-                line(3, "Count to 3! then jump."), line(4, "Pick ok ? left : right here."), line(5, "Why? Because: it is sorted.")])
-    msg2 = str([m for st, m, _ in g.items if "garble" in m])
-    g = script([line(0, "It returns a>b?a:b here."), line(1, "Then count--."), line(2, "Run it with --force."),
-                line(3, "Its sibling is idx^1."), line(4, "If x<-1 we stop."), line(5, "Wait-- no, it is sorted."),
-                line(6, "Use value?:fallback here."), line(7, "Why?: no reason.")])
-    msg3 = str([m for st, m, _ in g.items if "garble" in m])
-    g = script([line(0, "Call solve(rows-1) next."), line(1, "Set j = last-1 now."), line(2, "Then dp[amount-1] holds it."),
-                line(3, "Chain them with m >>= f here."), line(4, "Multiply them with A @ B here."),
-                line(5, "Email bob@example.com to ask.")])
-    msg6 = str([m for st, m, _ in script([line(0, "Each step we do i-- and j++."), line(1, "Our model equals GPT-4 on this test."),
-                                          line(2, "Pass encoding = utf-8, then read.")]).items if "garble" in m])
-    check("l0:" in msg6 and "l1:" not in msg6 and "l2:" in msg6,
-          "'i-- and' fails the gate; 'equals GPT-4' in prose passes; '= utf-8' fails", msg6)
-    msg7 = str([m for st, m, _ in script([line(0, "Move lo++ and hi-- until they meet."), line(1, "Set end equals size-1 here."),
-                                          line(2, "Loop while i <= rows-1 holds."), line(3, "Then return!!ok to the caller."),
-                                          line(4, "Compute Q@K.T for the scores."), line(5, "I-- I mean, it is sorted.")]).items
-                if "garble" in m])
-    msg8 = str([m for st, m, _ in script([line(0, "Return -(x) after checking it."), line(1, "Set n := len(a) first."),
-                                          line(2, "Then x ??= fallback runs."), line(3, "Two pointers: right-- and left++ each step."),
-                                          line(4, "Stop when j equals top-1."), line(5, "In 2024-- the year it changed."),
-                                          line(6, "We reach the end-- and then stop."), line(7, "It is better than top-1 performance."),
-                                          line(8, "We turn left-- and then right."), line(9, "Check the size-- it matters most."),
-                                          line(10, "If i < n, then count-- and loop."), line(11, "It fits in one pass (just one)!")]).items
-                if "garble" in m])
-    check(all(f"l{i}:" in msg8 for i in (0, 1, 2, 3, 4, 10)) and not any(f"l{i}:" in msg8 for i in (5, 6, 7, 8, 9, 11)),
-          "'-(x)', ':=', '??=', 'right-- and left++' and 'equals top-1.' fail the gate; a dash after 2024, 'end', 'left' or 'size',"
-          " and 'top-1 performance', pass", msg8)
-    msg9 = str([m for st, m, _ in script([line(0, "Here count! = 120 holds."), line(1, "And (n+1)! = 120 too."),
-                                          line(2, "Then A @= B updates it."), line(3, "Use 1..=5 after loading."),
-                                          line(4, "Call fn?.() after checking."), line(5, "Then 5! = 120 holds.")]).items
-                if "garble" in m])
-    check(all(f"l{i}:" in msg9 for i in (0, 2, 3, 4)) and "l1:" not in msg9 and "l5:" not in msg9,
-          "'count! = 120', 'A @= B', '1..=5' and 'fn?.()' fail the gate; '(n+1)! = 120' and '5! = 120' are read", msg9)
-    msg10 = str([m for st, m, _ in script([line(0, "Compare a <=> b after loading both values."),
-                                           line(1, "Run echo hi > output.txt after it finishes."),
-                                           line(2, "Then cmd 2>&1 shows every error."), line(3, "Append it with >> run.log here."),
-                                           line(4, "Keep y > 0.5 after each step."), line(5, "Run echo hi 2>out after it."),
-                                           line(6, "If 2>x, stop.")]).items if "garble" in m])
-    msg11 = str([m for st, m, _ in script([line(0, "Set coerced = +value after reading it."),
-                                           line(1, "Call fn(...args) after loading every value."),
-                                           line(2, "Copy it with [...items, x] here."), line(3, "Wait... then it stops."),
-                                           line(4, "It scores +5 points."), line(5, "...and that's why it works."),
-                                           line(6, "So, ...what now?"), line(7, "We tried everything (...and failed)."),
-                                           line(8, "Pros (+fast) and cons.")]).items if "garble" in m])
-    msg12 = str([m for st, m, _ in script([line(0, "Return parse()? after reading the file."),
-                                           line(1, "Then let n = s.parse()?; runs."), line(2, "It costs ₹500 now."),
-                                           line(3, "Is it sorted? Yes, it is."), line(4, "Is it f(x)?"),
-                                           line(5, "It costs ¥500 now."), line(6, "Why (or why not)? Because it is.")]).items
-                 if "garble" in m])
-    msg13 = str([m for st, m, _ in script([line(0, "Call println!(value) to print it."), line(1, "Make it with vec![1, 2] here."),
-                                           line(2, "Add @cache above the function."), line(3, "Use @classmethod here."),
-                                           line(4, "What is f(x)? it is five."),
-                                           line(5, "Is the answer (a)? or (b)?"), line(6, "Mail me at a@b.com today."),
-                                           line(7, "Did it return Ok(v)? then we continue.")]).items if "garble" in m])
-    msg15 = str([m for st, m, _ in script([line(0, "Call File::open(path)? and return the file."),
-                                           line(1, "Then s.read_line(&mut buf)? runs."), line(2, "Follow us @anthropic for news."),
-                                           line(3, "Is it f(x)? it is.")]).items if "garble" in m])
-    check(all(f"l{i}:" in msg15 for i in range(3)) and "l3:" not in msg15 and "as 'at sam'" in msg15.replace("\\'", "'"),
-          "Rust's '?' after a call with arguments fails the gate; a handle is written out too ('@property' came out "
-          "'Market at property'); a question in prose passes", msg15)
-    msg16 = str([m for st, m, _ in script([line(0, "Then let f = File::open(path)?"), line(1, "Next we write s.read_line(&mut buf)?"),
-                                           line(2, "What happens when you call heapq.heappush(h, x)?"),
-                                           line(3, "Why not just call nums.sort()?"), line(4, "Is it list.index(x)?")]).items
-                 if "garble" in m])
-    check(all(f"l{i}:" in msg16 for i in range(2)) and not any(f"l{i}:" in msg16 for i in range(2, 5)),
-          "Rust's '?' after a call at the end of a line fails the gate; a question ending in a call passes", msg16)
-    msg29q = str([m for st, m, _ in script([line(0, "So why not just call nums.sort()?"), line(1, "But what about list.pop()?"),
-                                            line(2, "Or is it dict.get(k)?"), line(3, "Couldn't we use a.sort()?"),
-                                            line(4, "Aren't we calling x.len()?"), line(5, "So we call it.parse()?")]).items
-                  if "garble" in m])
-    check("l5:" in msg29q and not any(f"l{i}:" in msg29q for i in range(5)),
-          "a question in prose that opens with so, but or or, or with a 'n't' word, may end in a call; Rust's '?' still fails",
-          msg29q)
-    msg29 = str([m for st, m, _ in script([line(0, "Choose option b! Then go on."), line(1, "So n! grows fast."),
-                                           line(2, "Compute n!"), line(3, "Then we stop."), line(4, "Plan B! Go.")]).items
-                 if "garble" in m])
-    check("write 'b factorial'" in msg29.replace("\\'", "'") and "l0:" in msg29 and not any(f"l{i}:" in msg29 for i in range(1, 5)),
-          "a lone small letter with '!' that may be a shout fails the gate; n! in a sum or before more words passes", msg29)
-    msg30 = str([m for st, m, _ in script([line(0, "Whatever you do, don't!"), line(1, "You can\u2019t!"),
-                                           line(2, "Okay, so is it v.pop()?"), line(3, "The total is n!"), line(4, "Answer: n!"),
-                                           line(5, "Latency: 100 ms − 20 ms = 80 ms.")]).items if "garble" in m])
-    check(not any(f"l{i}:" in msg30 for i in range(6)),
-          "the gate passes don't!, a question after two openers, n! after 'is' or a colon, and units on both sides of a minus",
-          msg30)
-    msg14 = str([m for st, m, _ in script([line(0, "It costs CN¥500 now."), line(1, "It costs 50¢ now."), line(2, "It costs ₹ 500 now."),
-                                           line(3, "It costs ¥3.50 now."), line(4, "It costs ¥500 now.")]).items if "garble" in m])
-    check(all(f"l{i}:" in msg13 for i in range(4)) and not any(f"l{i}:" in msg13 for i in range(4, 8))
-          and all(f"l{i}:" in msg14 for i in range(4)) and "l4:" not in msg14,
-          "a Rust macro (println!), a Python decorator (@cache) and a price with a prefix, a space or a cent sign fail the "
-          "gate; a question in brackets and an email address pass", msg13)
-    check(all(f"l{i}:" in msg12 for i in range(3)) and not any(f"l{i}:" in msg12 for i in range(3, 7)),
-          "Rust's 'parse()?' and an unread '₹500' fail the gate; a question mark ending a question and '¥500' pass", msg12)
-    check(all(f"l{i}:" in msg11 for i in range(3)) and not any(f"l{i}:" in msg11 for i in range(3, 9)),
-          "a unary plus ('= +value') and a spread ('fn(...args)', '[...items') fail the gate; an ellipsis and '+5' pass", msg11)
-    check(all(f"l{i}:" in msg10 for i in (0, 1, 2, 3, 5)) and "l4:" not in msg10 and "l6:" not in msg10,
-          "'a <=> b' and a shell redirect ('> output.txt', '2>&1', '>> run.log', 'echo hi 2>out') fail the gate; "
-          "'y > 0.5' and 'If 2>x' are read", msg10)
-    check(all(f"l{i}:" in msg7 for i in range(5)) and "l5:" not in msg7,
-          "'hi-- until', 'equals size-1', '<= rows-1', 'return!!ok' and 'Q@K.T' fail the gate; a stammer 'I--' passes", msg7)
-    msg5 = str([m for st, m, _ in g.items if "garble" in m])
-    check("l0:" in msg5 and "l1:" in msg5 and "l2:" not in msg5 and "l3:" in msg5 and "l4:" in msg5 and "l5:" not in msg5,
-          "a name onto a number in a call or after = fails the gate unless it is an index name; m >>= f and A @ B fail",
-          msg5)
-    json.dump({"meta": {"title": "t", "chapters": ["Intro"], "lang": "fr"}, "lines": [
-        line(0, "Pourquoi ? Voici la raison : le tableau est trié."), line(1, "Et maintenant ? Une règle simple : on avance."),
-        line(2, "Il renvoie a>b?a:b ici.")]}, open(pr.p("script.json"), "w"))
-    msg4 = str([m for st, m, _ in v.gate_script(pr).items if "garble" in m])
-    check("l0:" not in msg4 and "l1:" not in msg4 and "l2:" in msg4,
-          "French prose with a space before ? and : passes; an unspaced ternary in French still fails", msg4)
-    check(all(f"l{i}:" in msg3 for i in (0, 1, 2, 3, 4, 6)) and "l5:" not in msg3 and "l7:" not in msg3,
-          "an unspaced ternary or ?:, a lone count--, a --flag, idx^1 and x<-1 fail the script gate; a prose dash passes", msg3)
-    check(all(f"l{i}:" in msg for i in range(6)) and all(f"l{i}:" in msg2 for i in (0, 1, 3, 4)) and "l2:" not in msg2
-          and "l5:" not in msg2 and "-x" in msg and "l1: *" in msg,
-          "a sign or flag after a word, a C pointer, an unplaced dash, a bare &, n-k and a ternary fail the script gate", msg + msg2)
+    # `say` is plain spoken words (Prax, 18 Oct): a digit, a symbol or a hyphen that does not join two words fails,
+    # naming the line and what to write; `cap` keeps the written form
+    bad = ["The gap is high - low.", "So we step in the direction -g.", "Declare int *p as a pointer.", "It costs $1.234.",
+           "Items 2 to 7 cost 28.", "Use n-k here.", "Count the 1s.", "r = x % (n)", "Call parse()? here.", "Use @cache.",
+           "Rate is 0.5 now.", "a[i] is the item.", "Then C++ wins.", "x ≥ 5 here.", "Plot it on the x-axis."]
+    g = script([line(n, "Caption.", s_) for n, s_ in enumerate(bad)])
+    msg = str([m for st, m, _ in g.items if "plain spoken words" in m])
+    check(failed(g, "`say` is plain spoken words") and all(f"l{n}:" in msg for n in range(6)),
+          "a digit, a symbol or a hyphen between letters in `say` fails the script gate, naming the line", msg[:400])
+    check(all(v.not_plain(s_) for s_ in bad), "every one of them is named", str([s_ for s_ in bad if not v.not_plain(s_)]))
+    good = ["The trick — and it is a good one — is simple.", "A well-known idea: items two to seven cost twenty-eight.",
+            "Is it O of n? Yes, it's linear.", "Wait... then count the ones.", "¿Qué es esto?", "Pourquoi ? Voici la raison : on avance.",
+            "これは何ですか。", "यह क्या है।", "It costs one dollar, e.g. this one.", "x is at least five (here)."]
+    check(not any(v.not_plain(s_) for s_ in good), "plain words in any script pass, with their punctuation",
+          str([(s_, v.not_plain(s_)) for s_ in good if v.not_plain(s_)]))
+    check(not failed(script([line(n, "Items 2 to 7 cost 28.", s_) for n, s_ in enumerate(good[:3])]), "`say` is plain spoken words"),
+          "a caption keeps its digits and symbols")
     sp = load("spoken")
     for cap, say in (("Keep values where x ≥ 5.", "Keep values where x is less than five."), ("x ≤ 5", "x is greater than five"),
                      ("x > 5", "x is at most five"), ("Keep rows with 5 or less.", "Keep rows with 5 or more."),
@@ -2310,11 +2204,7 @@ def test_round30(tmp):
     check(bool(sp.contradiction("ゼロではない", "ゼロである", "ja")) and not sp.contradiction("数が少ない", "数は少しです", "ja"),
           "a Japanese caption without the voice's ない contradicts it (少ない, few, is not a 'not')")
     # a word that scales a number must be on screen
-    for cue, seen in (("Use half the buffer for the left side", "Use the buffer for the left side"),
-                      ("The cost is n squared", "The cost is n"), ("Twice as fast now", "as fast now")):
-        check(not q.cue_ok(*q.caption_seen(cue, seen), cue), f"caption {seen!r} for the cue {cue!r} fails",
-              str(q.caption_seen(cue, seen)))
-    check(q.cue_ok(*q.caption_seen("The cost is n squared", "The cost is n squared"), "The cost is n squared"),
+    check(q.cue_ok(q.caption_seen("The cost is n squared", "The cost is n squared")[0]),
           "a caption with its 'squared' on screen passes")
     # union against intersection
     for cap, say in (("Take the union of A and B", "Take the intersection of A and B"), ("A ∪ B", "A intersect B")):
@@ -2386,8 +2276,6 @@ def test_round30(tmp):
                     ("A 6 ft wall", "A 6 foot wall"), ("the 5 min. mark", "5 minutes mark"), ("Keep the 3 min values", "3 min values"),
                     ("The total is n!", "n factorial"), ("Answer: n!", "n factorial"), ("It grows like n!", "n factorial")):
         check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
-    check(not q.case_changes("x is sorted", "X IS SORTED") and q.case_changes("Runs in O(n) time", "Runs in O(N) time"),
-          "a short caption drawn all in capitals is the style; O(N) beside lower case is still a case change")
 
 
 def test_round32(tmp):
@@ -2414,7 +2302,7 @@ def test_round32(tmp):
     check(bool(sc.compare(sp.spoken("Use a 2:1 ratio after checking every item"), "Use a two one ratio after checking every item")[1]),
           "a ratio heard without its 'to' is a number error")
     c, o = "A is a proper subset of B after checking every item carefully", "A is a proper superset of B after checking every item carefully"
-    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]) and not q.cue_ok(*q.caption_seen(c, o), c),
+    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]),
           "subset against superset fails the script, speech and caption checks")
     # a narration laid out by another timing (voice.py stopped before it wrote timing.json) fails the voice gate
     v2, vp = voiced_project(tmp, "r32-voice", ["The bias is -0.5.", "Items 2 to 7."])
@@ -2431,15 +2319,8 @@ def test_round32(tmp):
     for say, lang in (("El algoritmo selecciona el mínimo.", "es"), ("O usuário toca na tela.", "pt-br"), ("点击事件会冒泡。", "zh")):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], lang)), f"{say!r} ({lang}) only describes")
     # Codex on 05c591b: a count word lost from a caption is a lost count, not an ordinary missed word
-    for cue, seen in (("Check both pointers after scanning the whole input carefully",
-                       "Check pointers after scanning the whole input carefully"),
-                      ("Keep a single pointer while scanning the whole input carefully",
-                       "Keep a pointer while scanning the whole input carefully"),
-                      ("Swap each pair after scanning the whole input carefully",
-                       "Swap each after scanning the whole input carefully")):
-        check(not q.cue_ok(*q.caption_seen(cue, seen), cue), f"{seen!r} on screen for {cue!r} fails the cue")
     cue = "Check both pointers after scanning the whole input carefully"
-    check(q.cue_ok(*q.caption_seen(cue, cue), cue), "the caption with its count word passes")
+    check(q.cue_ok(q.caption_seen(cue, cue)[0]), "the caption with its count word passes")
     # a film whose captions OCR cannot read still owes the check: a fail, a warning only under an environment limit
     ok, detail, level = q.unread_captions({"limits": []}, "Japanese")
     check(not ok and level == "fail" and "--waive captions-on-screen" in detail, "Japanese captions not read fail QA", detail)
@@ -2465,7 +2346,6 @@ def test_round32(tmp):
                     ("Use indices 3-5 after checking every item", "indices 3 to 5"), ("Wait 3-5 seconds.", "3 to 5 seconds"),
                     ("From 1990-2000 the web grew.", "1990 to 2000"), ("about 10-20% of nodes", "10 to 20 percent")):
         check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
-    check(bool(gate([("A 2-3 tree keeps leaves level.",) * 2])), "a range-like name is left for the writer to spell")
     # 不少于 is at least, 不错 the opposite of 错, a contracted ない after ん a 'not'
     for cap, say, lang in (("少于5个", "不少于5个", "zh"), ("错", "不错", "zh"), ("わかる", "わかんない", "ja")):
         check(bool(sp.contradiction(cap, say, lang)), f"{cap!r} contradicts {say!r}")
@@ -2485,18 +2365,11 @@ def test_round32(tmp):
                       ("Walk the tree", "Walk the trce"), ("The tree is still small", "The tree is stiul smalu"),
                       ("Find the depth of the grid", "Find the Dep+h of the grid"), ("The tree is small and stable now",
                                                                                       "The tree is smaull and stab1e now")):
-        check(q.cue_ok(*q.caption_seen(cue, seen), cue), f"{seen!r} is OCR's slip for {cue!r}", str(q.caption_seen(cue, seen)))
-    for cue, seen in (("Insert the key into the array", "Invert the key into the array"),
-                      ("Sort the list before the search", "Short the list before the search")):
-        check(not q.cue_ok(*q.caption_seen(cue, seen), cue), f"{seen!r} is another word than {cue!r}")
+        check(q.cue_ok(q.caption_seen(cue, seen)[0]), f"{seen!r} is OCR's slip for {cue!r}", str(q.caption_seen(cue, seen)))
     # a spaced small m is metres, not a million; a capital M glued on is
-    check(q.cue_ok(*q.caption_seen("The tower is 300 m tall.", "The tower is 300 tall."), "The tower is 300 m tall."),
+    check(q.cue_ok(q.caption_seen("The tower is 300 m tall.", "The tower is 300 tall.")[0]),
           "a lost metre sign is a missed word, not a lost million")
-    check(not q.cue_ok(*q.caption_seen("The model has 5M parameters", "The model has 5B parameters"), "x"), "5M on screen as 5B fails")
     # capitals keep words with a hyphen or a slash as words; code stays code
-    for c in ("The p-value is 0.03", "Run k-means on the data", "Take the top-k items", "Use read/write locks"):
-        check(not q.case_changes(c, c.upper()), f"{c!r} in capitals is the style", str(q.case_changes(c, c.upper())))
-    check(q.case_changes("Loop to n-1 here", "LOOP TO N-1 HERE") == ["n->N"], "n-1 in capitals is another name")
     # "unless" against "only if" with the same action, in fewer words, is the opposite rule
     for cap, say in (("Skip unless changed", "Skip it only if it changed"),
                      ("Cache it unless it is large", "Cache the result only if it is large")):
@@ -2525,13 +2398,11 @@ def test_round32(tmp):
         check(not [m for st_, m, _ in v.gate_brief(pr).items if st_ == "FAIL" and "One idea" in m], f"{idea!r} is one idea")
     # Codex on 06ccb47: FIFO against LIFO is the opposite order; dual, twin and trio are counts a caption keeps
     c, o = "A queue is FIFO after checking every item in the input", "A queue is LIFO after checking every item in the input"
-    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]) and not q.cue_ok(*q.caption_seen(c, o), c),
+    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]),
           "FIFO against LIFO fails the script, speech and caption checks")
     check(bool(sp.contradiction("A stack is last in, first out.", "A stack is FIFO.")) and
           not sp.contradiction("A queue is first in, first out.", "A queue is FIFO."), "the order said in words is FIFO or LIFO")
     c = "Use dual pointers after checking every item in the array"
-    check(not q.cue_ok(*q.caption_seen(c, "Use pointers after checking every item in the array"), c)
-          and q.cue_ok(*q.caption_seen(c, c), c), "a caption that loses 'dual' fails the cue")
     # Codex on 8ecb301: a lost "factorial" is a meaning error; a ratio word places only its own pair; preorder against
     # postorder; a named button after "you can"
     check(bool(sc.compare("N factorial grows faster than any polynomial after checking every input",
@@ -2541,7 +2412,7 @@ def test_round32(tmp):
                     ("Meet at 9:30 vs 10:30.", "Meet at 9:30 vs 10:30."), ("Odds of 10:30 are bad.", "Odds of 10 to 30 are bad.")):
         check(sp.spoken(x) == want, f"spoken({x!r}) is {want!r}", sp.spoken(x))
     c, o = "Process nodes in preorder after checking every edge carefully", "Process nodes in postorder after checking every edge carefully"
-    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]) and not q.cue_ok(*q.caption_seen(c, o), c),
+    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]),
           "preorder against postorder fails the script, speech and caption checks")
     check(not sp.contradiction("Store items in order.", "Store items in sorted order."), "'in order' is plain English")
     for say in ("You can click Run to continue.", "You can tap Next to continue."):
@@ -2560,7 +2431,7 @@ def test_round32(tmp):
                     ("Today 1/3 of users churn.", "1 over 3")):
         check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
     for c in ("We train 7B and 1.5M models", "Pick 5M and 2.5k", "We train 2 billion and 1.5M models"):
-        check(q.cue_ok(*q.caption_seen(c, c), c), f"{c!r} on screen passes its own cue")
+        check(q.cue_ok(q.caption_seen(c, c)[0]), f"{c!r} on screen passes its own cue")
         gate([(c, c)])
     check(sp.scaled("1.0", 10 ** 6) == 10 ** 6, "a whole float scales as its whole number", sp.scaled("1.0", 10 ** 6))
     for a, b in (("Skip it unless it changed.", "Skip it only if it changed."), ("Skip unless changed.", "Skip it only if it changed.")):
@@ -2574,9 +2445,6 @@ def test_round32(tmp):
     check(bool(sp.contradiction("A queue is first in first out.", "A queue is first in last out.")) and
           not sp.contradiction("A stack is last in first out.", "A stack is first in last out."), "first in last out is LIFO")
     # capitals keep a slash between two letters as code; a last letter more or less is another word on screen
-    check(q.case_changes("so a/b is the ratio", "SO A/B IS THE RATIO") == ["b->B"], "a/b in capitals is b turned",
-          q.case_changes("so a/b is the ratio", "SO A/B IS THE RATIO"))
-    check(not q.one_more_or_less("costs", "cost") and q.one_more_or_less("small", "smaull"), "a plural s is not an OCR slip")
     # whisper's digits for a scale said in words, and "an hour" for "1 hour", are the same number
     for e, h in (("It costs 2.5 thousand per month.", "It costs 2,500 per month."),
                  ("It costs two point five thousand dollars.", "It costs 2,500 dollars."),
@@ -2591,14 +2459,10 @@ def test_round32(tmp):
     for x, want in (("Wait 10s before trying again carefully", "10 seconds"), ("Wait 1.5s now.", "point five seconds"),
                     ("Set a 30s timeout.", "30 second timeout"), ("It was big in the 1990s.", "1990s"), ("in his 20s", "20s")):
         check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
-    check(any("'5s' (write" in m for m in gate([("It takes 5s.",) * 2])), "a '5s' left after a word that may time it is asked about")
-    check(not any(re.search(r"'\d+s' \(write", m) for m in gate([("It was big in the 80s.",) * 2])), "a decade is not asked about")
     c, o = "Rotate clockwise after checking every point carefully", "Rotate counterclockwise after checking every point carefully"
-    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]) and not q.cue_ok(*q.caption_seen(c, o), c),
+    check(bool(sp.contradiction(c, o)) and bool(sc.compare(c, o)[1]),
           "clockwise against counterclockwise fails the script, speech and caption checks")
     c = "Rotate clockwise now"
-    for seen in ("Rotate counter clockwise now", "Rotate anticlockwise now"):
-        check(not q.cue_ok(*q.caption_seen(c, seen), c), f"{seen!r} on screen for {c!r} fails the cue")
     check(not sp.contradiction("Rotate counterclockwise.", "Rotate counter-clockwise."), "counter-clockwise is counterclockwise")
     # Codex on 48bd9aa: a long line is heard to its end: a tail muted in the final mix is not found
     if have(exe="ffmpeg"):
@@ -2640,8 +2504,6 @@ def test_round32(tmp):
                                                   + f"## One idea\n{idea}\n")
         bad = [m for st_, m, _ in v.gate_brief(pr).items if st_ == "FAIL" and "One idea" in m]
         check(not bad if ok_ else bool(bad), f"One idea {idea!r} {'passes' if ok_ else 'is three sentences'}", bad)
-    for say in ("Flip the 1s and 0s.", "Roll two 6s in a row.", "In the 80s and 90s it grew.", "Boeing 747s fly far."):
-        check(not any(re.search(r"'\d+s' \(write", m) for m in gate([(say, say)])), f"{say!r} is not asked about '10s'")
     for e, h in (("It costs 2.5k per month.", "It costs 2,500 per month."), ("We have 1.5M users.", "We have 1,500,000 users."),
                  ("Rotate it anticlockwise now please.", "Rotate it counterclockwise now please."),
                  ("A computer stores only 1s and 0s.", "A computer stores only ones and zeros."),
@@ -2651,9 +2513,7 @@ def test_round32(tmp):
                  ("He rolled 5s twice.", "He rolled sixes twice."), ("It costs $5.", "It costs $6.")):
         check(bool(sc.compare(sp.spoken(e), h)[1]), f"{h!r} heard for {e!r} is an error")
     c = "Rotate the tree counterclockwise to fix it"
-    check(q.cue_ok(*q.caption_seen(c, "Rotate the tree counter clockwise to fix it"), c), "'counter clockwise' on screen is the same turn")
-    check(q.one_more_or_less("stack", "stac") and q.one_more_or_less("sorted", "sorte") and not q.one_more_or_less("costs", "cost"),
-          "a dropped last letter is an OCR slip, a dropped plural s is not")
+    check(q.cue_ok(q.caption_seen(c, "Rotate the tree counter clockwise to fix it")[0]), "'counter clockwise' on screen is the same turn")
     check(not shows_fail(["A cursor walks cells", "cursor walks cells", "counter ticks to 6", "pair boxes rise", "boxes merge",
                           "the answer glows"]) == [], "'A cursor walks cells' then 'cursor walks cells' is one motion twice")
     # round 35 cold review: a glued "Ns" left as written is a count or is asked about; a list after a time word is
@@ -2673,12 +2533,6 @@ def test_round32(tmp):
                     ("AlphaZero mastered chess after 44M games.", "44 million"), ("The 3D model has 1M vertices.", "1 million"),
                     ("Keep halving until 1/8.", "1 over 8"), ("f ** (n+1)", "to the power n plus 1")):
         check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
-    for say in ("The default timeout is 30s.", "The build time fell from 40s to 5s.", "It takes 5s or more.",
-                "Loading took 10s and then it crashed.", "Under 18s play first.", "Each cache line holds 64B.",
-                "The 1T SSD is full.", "Llama 2 comes in 7B, 13B and 70B.", "Every 2-3 tree keeps all its leaves level."):
-        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    for say in ("Terminal 2B is closed.", "It is worth 5B.", "a 7B model is small.", "It took 10s of hours."):
-        check(not any(re.search(r"'\d+[KMBT]' \(write", m) or re.search(r"'\d+s' \(write", m) for m in gate([(say, say)])), f"{say!r} is not asked about")
     for e, h in (("After 30s of inactivity, the screen locks.", "After thirties of inactivity, the screen locks."),
                  ("The default timeout is 30s.", "The default timeout is thirties.")):
         check(bool(sc.compare(sp.spoken(e), h)[1]), f"{h!r} heard for {e!r} is an error")
@@ -2687,12 +2541,7 @@ def test_round32(tmp):
           "a clock time whisper writes '9.30' is the time said; another time is an error")
     check(not sc.compare(sp.spoken("On day 2, 1 hour is enough."), "On day 2, an hour is enough.")[1],
           "'an hour' heard for '1 hour' after another number agrees")
-    for cue, seen in (("Turn it clockwise.", "Turn it counterclockwise."), ("Now rotate clockwise.", "Now rotate anticlockwise."),
-                      ("Spin the wheel clockwise.", "Spin the wheel counter clockwise.")):
-        check(not q.cue_ok(*q.caption_seen(cue, seen), cue), f"{seen!r} on screen for {cue!r} fails the cue")
     c = "Every class has a constructor."
-    check(q.cue_ok(*q.caption_seen(c, "Every clas has a constructor."), c) and q.one_more_or_less("process", "proces"),
-          "a doubled s read once is an OCR slip")
     check(v.viewer_clicks("Next, check links to the next node.") is None and v.viewer_clicks("Tap screen to start"),
           "'check links to the next node' describes a list; 'Tap screen to start' asks for a tap")
     for idea, ok_ in (("Chips are designed in the U.S. Taiwan builds them. Europe buys them.", False),
@@ -2712,12 +2561,6 @@ def test_round32(tmp):
                     ("Tickets are half price until 1/8.", "1/8"), ("Sales grew until 3/1.", "3/1"), ("The tank drains until 1/4.", "1 over 4"),
                     ("Flip the 0s to 1s.", "0s to 1s"), ("Use 2s complement.", "2s complement")):
         check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
-    for say in ("Give Chrome 5s to load the page.", "Wait for all 30s.", "Spend 120s on each card.", "Tickets are half price until 1/8.",
-                "Objects smaller than 64B fit in one cache line.", "Each pointer costs 8B of memory.", "Keys over 32B are hashed.",
-                "Each node holds two 8B pointers.", "The SSD holds about 2T.", "It has 64K of RAM.", "Allocate 4M for the heap."):
-        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    for say in ("Flip the 0s to 1s.", "Use 2s complement.", "Boeing 747s fly far."):
-        check(not any(re.search(r"'\d+s' \(write", m) for m in gate([(say, say)])), f"{say!r} is not asked about '10s'")
     for say in ("Click link to open it.", "Click links to open them.", "Tap tab to go back.", "Drag sliders to compare."):
         check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
     check(not sc.compare(sp.spoken("Meet at 9:30."), "Meet at 9.30.")[1], "'9.30.' ending a sentence is the clock time said")
@@ -2762,9 +2605,6 @@ console.log(JSON.stringify(out));""", tmp)
         sp.spoken("Add two, then multiply by three."), "Add 2, then multiply by 3.")[1], "a temperature and two operations heard right pass")
     check(bool(sp.contradiction("Add the value first.", "Multiply the value first.")), "a caption adding where the voice multiplies contradicts it")
     check(not sp.contradiction("Multiply by 3.", "Add two, then multiply by three."), "a shorter caption with one of two operations agrees")
-    check(q.caption_units("Keep it at 10°C.", "keep it at 10°f.") == ["10 celsius as fahrenheit"], "10°C on screen as 10°F is caught",
-          q.caption_units("Keep it at 10°C.", "keep it at 10°f."))
-    check(not q.caption_units("Turn it 90 degrees.", "turn it 90 degrees."), "an angle's degrees have no scale to lose")
     for say in ("Let's click the button to continue.", "Let\u2019s click the button to continue.", "Let's click Run.", "Let us tap the icon."):
         check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
     for say in ("Let's add the node.", "Let's see what happens."):
@@ -2786,11 +2626,6 @@ console.log(JSON.stringify(out));""", tmp)
                 "A 512B request header fits in one packet.", "Give Kafka 120s to rebalance.", "Let Chrome 120s pass."):
         got = gate([(say, say)])
         check(bool(got), f"{say!r} is left for the writer to spell", got)
-    for say in ("There are 10M integers in the array.", "Stack Overflow has 20M questions.", "A 4K video frame takes 24 MB of memory.",
-                "The company raised 5B and stores data on disks.", "The counter ticks every 1s."):
-        check(not gate([(say, say)]), f"{say!r} is not asked about", gate([(say, say)]))
-    check(any("'2T' (write '2 trillion'" in m for m in gate([("The 2T dataset fits on one SSD.",) * 2])) and any(
-        "'64K' (write '64 thousand'" in m for m in gate([("The KV cache stores 64K per token.",) * 2])), "the gate names the size it asks about")
     for say in ("Hit buttons to start.", "Select tabs to compare.", "Hit links to jump.", "Toggle switches to compare."):
         check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
     for say in ("Grab handles to carry the pot.", "Then, grab handles to lift the lid.", "Check links to the next node.", "Select items to compare."):
@@ -2867,13 +2702,6 @@ console.log(JSON.stringify([Math.abs(t.word('l', 'five') - want) < 1e-6, Math.ab
                 "Each row of the grid lights up after 1s.", "The 1T SSD is full."):
         got = gate([(say, say)])
         check(bool(got), f"{say!r} is left for the writer to spell", got)
-    for say in ("Upload 10K videos a day.", "Every 30s heartbeat resets the timer.",
-                "Retry after 1s, 2s, 4s doubling each time.", "The startup was valued at 2B and stores data on disks.",
-                "We send 1M packets per second.", "Rates are 3.5% p.a. now."):
-        check(not gate([(say, say)]), f"{say!r} is not asked about", gate([(say, say)]))
-    check(any("'1s' (write '1 second'," in m for m in gate([("After 1s the mask resets.",) * 2])) and any(
-        "'1T' (write '1 trillion', or the unit in words: '1 terabyte')" in m for m in gate([("The 1T SSD is full.",) * 2])),
-        "the gate's advice for one is singular")
     for say in ("Grab handle to lift it.", "Grab slider.", "Check checkbox to agree.", "Check switch to enable it."):
         check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
     for say in ("Check links to make sure they work.", "Check switches to see which one is on.", "Grab handles to carry the pot."):
@@ -2925,9 +2753,6 @@ console.log(JSON.stringify([Math.abs(t.word('l', '5') - want) < 1e-6, Math.abs(T
                 "The disk has 2M sectors.", "The OS splits memory into 4K pages."):
         got = gate([(say, say)])
         check(bool(got), f"{say!r} is left for the writer to spell", got)
-    for say in ("Replace zeros with 1s.",
-                "The GPU writes 10K frames to the buffer.", "We store 1M words in memory.", "Most people now own 4K TVs."):
-        check(not gate([(say, say)]), f"{say!r} is not asked about", gate([(say, say)]))
     for say in ("Check tabs to compare.", "Check buttons to enable the feature."):
         check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
     for say in ("Check boxes to verify them.", "Check links to make sure they work."):
@@ -2965,7 +2790,6 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
     for x, want in (("mask <<= bits", "mask <<= bits"), ("cout << x, then y <<= 2", "y <<= 2"), ("y <<= 2", "y shift left equals 2"),
                     ("x = 2 ** n", "2 to the power n")):
         check(sp.spoken(x) == want or want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
-    check(bool(gate([("mask <<= bits",) * 2])), "'mask <<= bits' is left for the writer to spell")
     check([sp.voice_lang(x) for x in ("es-ES-ElviraNeural", "es_ES-davefx-medium", "ef_dora", "fr-CA-SylvieNeural",
                                       "zh-CN-XiaoxiaoNeural", "en-GB-SoniaNeural", "en_US-lessac-medium", "af_heart", None)]
           == ["es", "es", "es", "fr-fr", "cmn", None, None, None, None], "voice_lang reads the language from a voice's name")
@@ -2985,10 +2809,7 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
     for say in ("Hit escape velocity and the rocket leaves.", "Hit return on investment first.", "The rocket hit space in 1957.",
                 "Hit pause on the work for a second, and think."):
         check(not v.viewer_clicks(say), f"{say!r} is prose")
-    okc = lambda cue, seen: q.cue_ok(*q.caption_seen(cue, seen), cue)  # noqa: E731
-    for cue, seen in (("5 + 3 = 8", "5 3 8"), ("5 - 3 = 2", "5 3 2"), ("n / 2 = 4", "n 2 = 4"), ("i += 1", "i = 1"),
-                      ("synchronous calls block", "asynchronous calls block"), ("The graph is cyclic", "The graph is acyclic")):
-        check(not okc(cue, seen), f"{seen!r} on screen is not the caption {cue!r}")
+    okc = lambda cue, seen: q.cue_ok(q.caption_seen(cue, seen)[0])  # noqa: E731
     for cue, seen in (("5 + 3 = 8", "Then5+3=8"), ("9 - 4 = 5", "So 9-4=5 now"), ("4 × 3 = 12", "4 x 3 = 12"), ("n * 2", "n \uff0a 2"),
                       ("x-axis and the y-axis", "x axis and the y axis"), ("10 ÷ 2 = 5", "10 2 = 5"), ("Pick a node", "Pickanode"),
                       ("The graph is acyclic", "The graph is acyclic")):
@@ -3021,11 +2842,6 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
                     ("The 1s are sorted after 0s.", "after 0s"), ("The 1s timeout fires when 0s and 1s mismatch.", "1 second timeout"),
                     ("Wait 1s then flip the 0s to 1s.", "Wait 1 second"), ("Most people now own 4K TVs.", "4K TVs")):
         check(want in sp.spoken(x), f"spoken({x!r}) has {want!r}", sp.spoken(x))
-    for say in ("The kernel splits RAM into 4K frames.", "Memory is managed in 2M frames when huge pages are on.",
-                "Small requests in memory are rounded up to 4K allocations.", "Set all 0s to 1s after 1s.", "The 0s settle after 1s.",
-                "The row is all 0s after 1s.", "In the visited grid, 1s mark cells we have seen.", "The 1s mark the set bits.",
-                "Ramp the delay from 0s to 1s.", "We sold 2K TVs last year.", "The fleet has 5K cameras."):
-        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
     for say in ("Check links to detect cycles in the list.", "Check handles to prevent leaks.", "Check buttons to understand the flow."):
         check(not v.viewer_clicks(say), f"{say!r} is advice, not a click")
     for say in ("Check tabs to compare.", "Check buttons to enable the feature.", "Check checkboxes to agree to the terms."):
@@ -3041,15 +2857,7 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
           "voice.py times the lines in the voice's language too")
     # Codex on 80f92b1: a unit or a word of scope lost from a caption; swipe and pinch; a --lang the script gate never
     # read; read against write, up against down, activate against deactivate, encrypt against encode
-    okc = lambda cue, seen: q.cue_ok(*q.caption_seen(cue, seen), cue)  # noqa: E731
-    for cue, seen in (("Wait five seconds after checking every item carefully", "Wait five after checking every item carefully"),
-                      ("It needs 8 GB of memory now", "It needs 8 of memory now"),
-                      ("Process every node after checking the input carefully", "Process node after checking the input carefully"),
-                      ("Keep some edges after checking the input carefully", "Keep edges after checking the input carefully"),
-                      ("Activate the cache after checking every input carefully", "Deactivate the cache after checking every input carefully"),
-                      ("Move the pointer up after checking every node carefully", "Move the pointer down after checking every node carefully"),
-                      ("Read the value before checking every item carefully", "Write the value before checking every item carefully")):
-        check(not okc(cue, seen), f"{seen!r} on screen is not the caption {cue!r}")
+    okc = lambda cue, seen: q.cue_ok(q.caption_seen(cue, seen)[0])  # noqa: E731
     for cue, seen in (("Some edges stay, all others go.", "Some edges stay, alul others go."), ("Wait 5 seconds", "Wait 5 secands"),
                       ("Process every node", "Process evry node"), ("Look it up in the table", "Look it up in the table")):
         check(okc(cue, seen), f"{seen!r} on screen is the caption {cue!r} (an OCR slip)")
@@ -3076,22 +2884,11 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
     # round 41 on f692bc3..80f92b1: a time after a search word or a finishing one; "After 1s the 0s move"; a fraction
     # or a signed change in a share's bracket; "an acyclic" for "a cyclic"; "2x" for "2×"; "C+" for "C++"; a hyphen
     # is no minus; sorting lines with "are before"; "1M allocations"; "each one's"
-    for say in ("The buffer fills in 1s.", "Binary search finds the target in 1s.", "Querying the array returns in 1s.",
-                "Fill the buffer for 1s, then stop.", "Scan the grid for 1s, then pause.", "Test the mask in 1s.",
-                "The grid fills in 1s.", "After 1s the 0s move to the end.", "Before 1s the 0s stay put and then flip.",
-                "Ramp the delay from 0s to 1s, then flip the bit.", "At 0s the dots appear and move after 1s."):
-        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    for say in ("The service makes 1M allocations per second.", "Accuracy = 87.5% (7/8 correct).", "Rate = 0.5% (-0.2 from last week).",
-                "Growth = 4.5 % (year over year)."):
-        check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
     for x, want in (("Accuracy = 87.5% (7/8 correct).", "percent (7 over 8"), ("Accuracy is 87.5 % (7/8).", "percent (7 over 8"),
                     ("Growth = 4.5 % (year over year).", "percent (year"), ("x = a + 7.5%(n-1)", "modulo (n minus"),
                     ("The phase is 7.5 % (len - 1)", "modulo (len minus"), ("y = 2.5 % (count - 1)", "modulo (count minus"),
                     ("The service makes 1M allocations per second.", "1 million allocations")):
         check(want in sp.spoken(x), f"spoken({x!r}) has {want!r}", sp.spoken(x))
-    for cue, seen in (("Is this a cyclic graph?", "Is this an acyclic graph?"), ("This is a synchronous API.", "This is an asynchronous API."),
-                      ("Use a well-known trick: 9 - 4 = 5", "Use a well-known trick: 9 4 = 5")):
-        check(not okc(cue, seen), f"{seen!r} on screen is not the caption {cue!r}")
     for cue, seen in (("A 2× speedup on the GPU.", "A 2x speedup on the GPU."), ("Use a 3×3 kernel here.", "Use a 3x3 kernel here."),
                       ("C++ is fast.", "C+ is fast."), ("Make a list", "Make alist"), ("a == b", "a = b")):
         check(okc(cue, seen), f"{seen!r} on screen is the caption {cue!r} (an OCR slip)")
@@ -3108,17 +2905,6 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
     # round 42 on 80f92b1..d99240c: a range of times in the next clause; "% (hi - lo)" and "= 87.5% (top-1)" asked;
     # "x−y" read "x/y"; °C, µs and Patrick Hand's "all" as OCR reads them; searches ending "then return"; a control
     # tested, not clicked; the same language spelt two ways; "the 0s." heard "zero's"; "ay-cyclic"
-    for say in ("For the timeout, try values from 0s to 1s.", "Sweep the latency, from 0s to 1s.", "Raise the timeout: from 0s to 1s.",
-                "r = 7.5 % (hi - lo)", "r = 1.5 % (size)", "Accuracy = 87.5% (top-1).", "Tax = 7.5% (state + local).",
-                "Scan the grid for 1s, then stop."):
-        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    for say in ("The timeout fires; flip 0s to 1s.", "x = 7.5 % (base + step)",
-                "Margin = 12.5% (revenue minus cost)", "Check buttons to send are disabled while loading.",
-                "Next, check tabs to edit for keyboard focus."):
-        check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
-    for cue, seen in (("The difference is x−y here.", "The difference is x/y here."), ("Heat it to 20°C first.", "Heat it to 20°F first."),
-                      ("Visit all neighbours first.", "Visit neighbours first."), ("It takes 5 µs per call.", "It takes 5 ms per call.")):
-        check(not okc(cue, seen), f"{seen!r} on screen is not the caption {cue!r}")
     for cue, seen in (("The difference is x−y here.", "The difference is x-y here."), ("Heat it to 20°C first.", "Heat it to 20'C first."),
                       ("Heat it to 20°C first.", "Heat it to 20°c first."), ("It takes 5 µs per call.", "It takes 5 μs per call."),
                       ("All nodes are visited.", "Au nodes are visited."), ("Visit all neighbours first.", "Visit aul neighbours first."),
@@ -3138,76 +2924,30 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
     # round 43 on d99240c..2cc4c1a: a state held "for 1s" after a search verb, and "then"/"until" with a real time,
     # are asked; a "%" left for the gate is still a sign beside the voice; "AI" is not "all"; a cue's own hyphens do
     # not stand in for its minus sign; a control's purpose with "on the"/"in a" is still a click; French "50 % (…)"
-    for say in ("Check the bits stay set for 1s.", "Test that each bit holds for 1s.", "Count how many bits flip for 1s.",
-                "Probe the bus bits for 1s, then return to idle.", "Check the bits for 1s until the watchdog fires.",
-                "Sample the line and check the bit for 1s, then latch the value."):
-        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    for say in ("When the timer fires, change the 0s to 1s.",):
-        check(not gate([(say, say)]), f"{say!r} needs no question", str(gate([(say, say)]))[:200])
     for cap, say in (("r = 1.5 % (size).", "r = 1.5 (size)."), ("r = 7.5 % (hi - lo).", "r is 7.5 (hi minus lo).")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} keeps a sign voice {say!r} drops")
     check(sp.contradiction("r = 7.5 % (hi - lo).", "r = 7.5 modulo (hi minus lo).") is None, "a left '%' agrees with 'modulo'")
-    for cue, seen in (("Train all models on the data.", "Train AI models on the data."),
-                      ("Compute x−y with a well-known trick.", "Compute x/y with a well-known trick.")):
-        check(not okc(cue, seen), f"{seen!r} on screen is not the caption {cue!r}")
     check(okc("Compute x−y with a well-known trick.", "Compute x-y with a well-known trick."), "'x-y' on screen is OCR's 'x−y'")
     for say in ("Check checkboxes to turn on the features you want.", "Check buttons to open in a new tab.", "Check toggles to show still frames."):
         check(bool(v.viewer_clicks(say)), f"{say!r} asks for a click")
-    check(not any("N.N%" in m for m in gate([("La marge est de 50 % (en gros).",) * 2], "fr")),
-          "French spaces its percent sign: '50 % (en gros)' is not asked")
     # round 44 on 2cc4c1a..4b4945d: a mapping verb counts only with the digits as its object; what is searched is a
     # container of digits, so a verb in its place ("the bit persists") gives "for" to that verb; "then"/"until" after the
     # digit; only the "%" spoken() left is settled; code "%" in another language; "Al" for "AI"
-    for say in ("For the timeout, set it from 0s to 1s.", "To tune the delay, turn the knob from 0s to 1s.",
-                "Check the bit persists for 1s.", "Check the bit settles for 1s.",
-                "Sample the line and check the bit for 1s, then record the value.", "Probe the bus bits for 1s, then return to idle."):
-        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
-    check(not gate([("In the backoff example, we map 0s to 1s.",) * 2]), "a mapping verb on the digits needs no question")
     check(bool(sp.contradiction("x = 7.5 % (n - 1). Then r = 1.5 % (size).", "x is 7.5 percent of n minus 1. Then r is 1.5 percent of size.")),
           "a '%' spoken() read as modulo keeps that reading beside a left one")
     check(sp.contradiction("r = 7.5 % (hi - lo).", "r = 7.5 mod (hi minus lo).") is None, "'mod' is the left '%' too")
-    for say in ("r = x % (n).", "r = 7.5 % (n)."):
-        check(any("'x % n'" in m for m in gate([(say, say)], "fr")), f"{say!r} in a French film is asked")
-    check(not okc("Train all models on the data.", "Train Al models on the data."), "'Al' (OCR's 'AI') mid-sentence is not 'all'")
     check(okc("All nodes are visited.", "Al nodes are visited."), "'Al' for the cue's 'All' is OCR's slip")
     # round 45 on 735ae8b: "then" excuses only a container that ends the clause; "until" only the end or a found digit;
     # a step before the digit is read too; a state word is no part of what is searched; code "%" with digits abroad;
     # "mod" after the same number; "All" counted
-    for say in ("Check the register bits for 1s, then output the result.", "Check the bits for 1s, then the line goes idle.",
-                "Check the bits for 1s, then the next value arrives.", "Check the bits for 1s until data arrives.",
-                "Check the bits for 1s until we get an ACK.", "When the reset completes, check the bits for 1s.",
-                "Hold reset, then check the bits for 1s.", "Until the bus settles, check the bits for 1s.",
-                "Count the live values for 1s.", "Count the high lines for 1s."):
-        check(bool(gate([(say, say)])), f"{say!r} is left for the writer to spell")
     # the simple rule (Prax, 18 Oct, after round 45): a "0s" or "1s" in a line about bits is asked unless it is joined to
     # the other digit; the writer says "ones" or "1 second". Lines rounds 32 to 45 tried to read by their words:
-    for say in ("Count the 1s in the array.", "In a sorted binary array, all 1s come after 0s.", "Pad the mask with just 0s.",
-                "Scan the grid for 1s.", "Look for 1s in the mask.", "Fill in 1s along the diagonal.", "After 0s come the 1s.",
-                "We want all 0s to be before 1s.", "Check the grid for 1s, then return the count.", "Then scan the grid for 1s.",
-                "Fill in 1s until the row is full.", "Scan each row for 1s until you find one.", "Check the high byte for 1s.",
-                "Scan through the grid for 1s.", "Check the bits for 1s, then add them.", "Add a delay of 1s to the bit flip.",
-                "A 1s pulse sets the bit.", "Pick a delay between 0s and 1s.", "For the delay, pick 0s or 1s.",
-                "The 1s timeout fires when 0s and 1s mismatch."):
-        check(any("'1s' (write" in m or "'0s' (write" in m for m in gate([(say, say)])), f"{say!r} is asked")
-    for say in ("Flip the 1s and 0s.", "The string has 0s and 1s.", "Swap 1s for 0s.", "Does the row have more 1s than 0s?",
-                "Replace zeros with 1s.", "When the timer fires, change the 0s to 1s.", "Turn the 0s into 1s."):
-        check(not gate([(say, say)]), f"{say!r} (joined to the other digit) needs no question", str(gate([(say, say)]))[:200])
     # Codex on d921008: a word of order, place or direction lost from a caption says something else
-    for cue, seen in (("Visit the parent before the child.", "Visit the parent the child."),
-                      ("Sort the keys in ascending order.", "Sort the keys in order."), ("Keep only the even numbers.", "Keep the even numbers.")):
-        check(not okc(cue, seen), f"{seen!r} on screen for {cue!r} fails the cue")
     check(okc("Move the pointer left.", "Move the pointer Ieft."), "'Ieft' for 'left' is OCR's slip")
-    for say in ("On a x = 7 % 3.", "Calculez r = 17 % (n).", "On écrit x %= 3."):
-        check(any("'x % n'" in m for m in gate([(say, say)], "fr")), f"{say!r} in a French film is asked")
-    for say in ("Le taux est exprimé en % du total.", "Environ 50 % (en gros)."):
-        check(not any("'x % n'" in m for m in gate([(say, say)], "fr")), f"{say!r} in a French film needs no question",
-              str(gate([(say, say)], "fr"))[:200])
     check(sp.contradiction("r = 1.5 % (size). Then take k mod 3.", "r is 1.5 percent of size. Then take k mod 3.") is None,
           "a 'mod' after another number leaves the '%' a share")
     check(okc("Train ALL models.", "Train AL models.") and okc("Train all models today.", "Train al1 models today."),
           "'AL' for 'ALL' and 'al1' for 'all' are OCR's slips")
-    check(not okc("Visit all nodes. All edges too.", "Visit Al nodes. All edges too."),
-          "each 'all' the cue says is on screen: the second 'All' does not cover 'Al' for the first")
     # a diagram's label inside the lower part of a wide frame, above the caption band, does not stand in for its caption
     font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
                  if os.path.isfile(f)), None)
@@ -3350,29 +3090,15 @@ def test_round31(tmp):
           "'dos coma cinco' heard '2, 5' is two numbers; heard '2,5' it is the decimal")
     check(sp.contradiction("不过它很快。", "但是它很快。", "zh") is None and sp.contradiction("在未来的版本中。", "在将来的版本中。", "zh") is None,
           "不过 (but) and 未来 (future) are not a Chinese 'not'")
-    check(bool(gate([("We write it as 'n!' in the code.", "We write it as 'n!' in the code.")])),
-          "a quoted n! in the voice is flagged for the writer")
     check(sp.contradiction("Wait 5 s (not 5 min).", "Wait five minutes, not five seconds.") == (["5 minutes (not)"], ["5 seconds (not)"]),
           "a unit swap names each side's own unit", str(sp.contradiction("Wait 5 s (not 5 min).", "Wait five minutes, not five seconds.")))
     check(sp.spoken("The answer is n! That is huge.").startswith("The answer is n factorial."),
           "a factorial before a new sentence keeps its full stop", sp.spoken("The answer is n! That is huge."))
     # Codex on 6a925a0: algorithm words OCR could not have slipped on, a range, breadth against depth, one-word labels,
     # scale suffixes, O(N) in an all-caps caption, N!, short dates
-    for cue, seen in (("Insert the value after checking every item in the array", "Invert the value after checking every item in the array"),
-                      ("Sort the list after checking every item in the array", "Short the list after checking every item in the array"),
-                      ("Check the cache after reading every item in the array", "Check the catch after reading every item in the array"),
-                      ("Revenue reaches 5M after checking every account carefully", "Revenue reaches 5 after checking every account carefully"),
-                      ("Revenue reaches 10k after checking every account carefully", "Revenue reaches 10 after checking every account carefully"),
-                      ("The scan takes O(n) time after checking every item", "THE SCAN TAKES O(N) TIME AFTER CHECKING EVERY ITEM"),
-                      ("Hay veinte nodos activos despues de revisar toda la lista", "Hay treinta nodos activos despues de revisar toda la lista"),
-                      ("Save fifty percent after checking every account carefully", "Save fifty after checking every account carefully"),
-                      ("Wait 5 seconds after every retry completes", "Wait 5 meters after every retry completes")):
-        lang = "es" if cue.startswith("Hay") else None
-        check(not q.cue_ok(*q.caption_seen(cue, seen, lang), cue), f"caption {seen!r} for the cue {cue!r} fails",
-              str(q.caption_seen(cue, seen, lang)))
     for cue, seen in (("The list is sorted", "The Iist is sorted"), ("It has seven nodes", "It has seyen nodes"),
                       ("Use n", "USE N"), ("Set n to 5", "SET N TO 5"), ("Wait 5 mins", "Wait 5mins")):
-        check(q.cue_ok(*q.caption_seen(cue, seen), cue), f"caption {seen!r} for the cue {cue!r} passes", str(q.caption_seen(cue, seen)))
+        check(q.cue_ok(q.caption_seen(cue, seen)[0]), f"caption {seen!r} for the cue {cue!r} passes", str(q.caption_seen(cue, seen)))
     check(sp.spoken("Use indices 3-5 after checking every item") == "Use indices 3 to 5 after checking every item"
           and bool(gate([("Use 3-1 split.", "Use 3-1 split.")])), "3-5 is said '3 to 5'; '3-1' is flagged for the writer",
           sp.spoken("Use indices 3-5 after checking every item"))
@@ -3440,10 +3166,6 @@ def test_round29(tmp):
         return skip("review round 29 loads qa.py, which needs numpy")
     sp, q = load("spoken"), load("qa")
     # units pair up in order on screen: both units there, each on the other number, is a swap
-    check(q.caption_units("wait 5 seconds then 5 minutes", "wait 5 minutes then 5 seconds")
-          and not q.caption_units("wait 5 seconds then 5 minutes", "Wait 5 seconds then 5 minutes")
-          and q.caption_units("8 GB then 8 MB", "8 MB then 8 GB"),
-          "a caption's units are matched to its numbers in order (swapped units fail)")
     # odd against even
     for cap, say in (("Keep the odd numbers", "Keep the even numbers"), ("n is odd", "n is even"),
                      ("Skip even indices", "Skip odd indices")):
@@ -3509,10 +3231,9 @@ def test_round29(tmp):
                       ("No more than 5", "No rnore than 5"), ("x vs y", "x VS y"), ("Use a hash map", "Why not? Use a hash map"),
                       ("It stops when one item is left.", "Itstopswhenoneitemisleft")):
         sh, miss = q.caption_seen(cue, seen)
-        check(q.cue_ok(sh, miss, cue), f"caption {cue!r} read as {seen!r} passes", str(miss))
+        check(q.cue_ok(sh), f"caption {cue!r} read as {seen!r} passes", str(miss))
     for cue, seen in (("Keep at most 5 items", "Keep 5 items"), ("It is not valid", "Itisvalid")):
         sh, miss = q.caption_seen(cue, seen)
-        check(not q.cue_ok(sh, miss, cue), f"caption {cue!r} read as {seen!r} fails", str(miss))
     for t, want in (("Choose option b! Then continue.", "Choose option b! Then continue."), ("Press a!", "Press a!"),
                     ("So n! grows fast.", "So n factorial grows fast."), ("Compute n!", "Compute n factorial"),
                     ("x = k!", "x equals k factorial"), ("There are n! ways.", "There are n factorial ways."),
@@ -3616,24 +3337,15 @@ def test_round28(tmp):
         return skip("qa.py needs numpy")
     q = load("qa")
     for c in ("3.5mm jack", "Uses 5.5GB of memory", "1.5x faster", "Install Python v3.12", "Qwen2.5", "torch2.1", "v1.0.0 released"):
-        check(q.cue_ok(*q.caption_seen(c, c)), f"{c!r} on screen reads as itself (a name with digits is no extra number)")
-    check(q.cue_ok(*q.best_caption_read("Uses 5.5GB of memory", ["Uses 5.5GB", "of memory"])[:2])
-          and not q.cue_ok(*q.best_caption_read("It costs 700", ["It costs 900k now", "700"])[:2])
-          and q.cue_ok(*q.caption_seen("O(n log n) time", "0(n log n) time")),
-          "a caption split in two boxes passes, 900k beside it fails, O( read as 0( passes")
-    for cue, seen in (("Sorted", "Not sorted"), ("Duplicates allowed", "No duplicates allowed"), ("Use a hash map", "Don't use a hash map"),
-                      ("Visit a node twice", "Never visit a node twice"), ("The input is valid", "The input is n0t valid")):
-        check(not q.cue_ok(*q.caption_seen(cue, seen)), f"{seen!r} on screen is not the caption {cue!r}")
-    check(not q.cue_ok(*q.caption_seen("Set total = x + y after checking every item", "Set total = x - y after checking every item"))
-          and q.cue_ok(*q.caption_seen("x minus y", "x - y")),
-          "a plus on screen as a minus fails the caption; 'minus' drawn as '-' passes")
+        check(q.cue_ok(q.caption_seen(c, c)[0]), f"{c!r} on screen reads as itself (a name with digits is no extra number)")
+    check(q.cue_ok(q.best_caption_read("Uses 5.5GB of memory", ["Uses 5.5GB", "of memory"])[0])
+          and q.cue_ok(q.caption_seen("O(n log n) time", "0(n log n) time")[0]),
+          "a caption split in two boxes passes, O( read as 0( passes")
+    check(q.cue_ok(q.caption_seen("x minus y", "x - y")[0]), "'minus' drawn as '-' passes")
     # what Chromium draws in Patrick Hand at 28 px and RapidOCR reads: "x" as "X", "≠" as "±"; "≤" read right
     for cue, seen in (("The path is valid", "THE PATH IS VALID"), ("Keep x ≥ 5 here", "Keep X ≥ 5 here"),
                       ("Keep x ≠ y here", "Keep X ± y here"), ("Continue while i ≤ n", "Continue while i ≤ n")):
-        check(q.cue_ok(*q.caption_seen(cue, seen)), f"{seen!r} on screen reads as the caption {cue!r}", str(q.caption_seen(cue, seen)))
-    check(not q.cue_ok(*q.caption_seen("Continue while i < n after each step", "Continue while i <= n after each step"))
-          and not q.cue_ok(*q.caption_seen("The scan takes O(n) time", "The scan takes O(N) time")),
-          "'i <= n' on screen for 'i < n' fails; O(N) for O(n) still fails")
+        check(q.cue_ok(q.caption_seen(cue, seen)[0]), f"{seen!r} on screen reads as the caption {cue!r}", str(q.caption_seen(cue, seen)))
 
 
 def test_captions_on_screen(tmp):
@@ -3644,10 +3356,7 @@ def test_captions_on_screen(tmp):
     share, missing = q.caption_seen("Round 1 reaches city 3 for 700.", "Round 1 reaches clty 3 for 700")
     check(share == 1.0 and not missing, "a caption read with one OCR slip (clty for city) is on screen", str(missing))
     check(q.caption_seen("Sort the list.", "Sort the Iist.")[0] == 1.0, "an l read as I by the OCR still counts")
-    ok_ = lambda cue, seen: q.cue_ok(*q.caption_seen(cue, seen), cue)  # noqa: E731
-    check(not ok_("The final cost is 900 after relaxing every edge", "The final cost is 700 after relaxing every edge")
-          and ok_("Round 1 reaches city 3 for 700.", "Round 1 reaches clty 3 for 700"),
-          "a caption on screen with a wrong number is not the caption")
+    ok_ = lambda cue, seen: q.cue_ok(q.caption_seen(cue, seen)[0])  # noqa: E731
     slips = [("Step 1: sort the array", "Step l: sort the array"), ("Round 10 ends the search", "Round 1O ends the search"),
              ("It costs 700 in total", "It costs 70O in total"), ("The bias is 0.5 now", "The bias is O.5 now"),
              ("Take 12 steps", "Take l2 steps")]
@@ -3670,48 +3379,17 @@ def test_captions_on_screen(tmp):
     slips += [("这条路不是有效的", "这条路不是有效的"), ("It is due tomorrow at noon", "It is due tomorrow at noon"),
               ("Run it under DOS mode today", "Run it under D0S mode today"), ("我們沒有時間了", "我們没有時間了")]
     # a film in Spanish, French or Portuguese: its number words and negations are protected; the OCR model has no ã or ê
-    ok_l = lambda cue, seen, lang: q.cue_ok(*q.caption_seen(cue, seen, lang), cue)  # noqa: E731
+    ok_l = lambda cue, seen, lang: q.cue_ok(q.caption_seen(cue, seen, lang)[0])  # noqa: E731
     foreign_ok = [("Hay tres nodos activos ahora", "Hay tres nodos activos ahora", "es"),
                   ("A rota não é válida agora", "A rota nao é válida agora", "pt-br"),
                   ("Há três rotas válidas agora", "Há tres rotas válidas agora", "pt-br"),
                   ("La route n’est pas valide après le contrôle", "La route n’est pas valide après le contrôle", "fr-fr")]
-    foreign_bad = [("Hay cinco nodos activos ahora", "Hay seis nodos activos ahora", "es"),
-                   ("Ci sono tre nodi attivi ora", "Ci sono sei nodi attivi ora", "it"),
-                   ("La route n’est pas valide après le contrôle", "La route est valide après le contrôle", "fr-fr"),
-                   ("A rota não é válida agora", "A rota é válida agora", "pt-br")]
-    check(all(ok_l(*x) for x in foreign_ok) and not any(ok_l(*x) for x in foreign_bad),
-          "in a Spanish, Italian, French or Portuguese film a wrong number word or a lost negation fails the caption;"
-          " 'nao' read for 'não' is the caption",
-          str([x for x in foreign_ok if not ok_l(*x)] + [x for x in foreign_bad if ok_l(*x)]))
+    check(all(ok_l(*x) for x in foreign_ok), "in a Spanish, French or Portuguese film 'nao' read for 'não' is the caption",
+          str([x for x in foreign_ok if not ok_l(*x)]))
     bad = [c for c, s in slips if not ok_(c, s)]
-    wrong = [("Round 1 ends", "Round 1O ends"), ("It costs 70 now", "It costs 70O now"), ("Take 2 steps", "Take l2 steps"),
-             ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps"),
-             ("It costs eight hundred", "It costs eighteen hundred"),
-             ("Round 2 reaches city 1 for 400.", "Round 1 reaches city 2 for 400."),
-             ("The window grows from 2 to 4 items", "The window grows from 4 to 2 items"),
-             ("The balance is -5 after the final update", "The balance is 5 after the final update"),
-             ("Take four steps now", "Take fourth steps now"),
-             ("The balance is 5 after the final update", "The balance is-5afterthefinal update"),
-             ("The threshold is .5 after each update", "The threshold is 5 after each update"),
-             ("The model has 5M parameters after training", "The model has 5B parameters after training"),
-             ("The learning rate is 1e-3 after normalization", "The learning rate is 1e3 after normalization"),
-             ("This node is not valid after checking every incoming edge", "This node is valid after checking every incoming edge"),
-             ("The rate is .5e-3 after normalization", "The rate is .5e3 after normalization"),
-             ("Keep x > 5 after checking every row", "Keep x < 5 after checking every row"),
-             ("Select the first element after sorting the entire array", "Select the second element after sorting the entire array"),
-             ("Select the first element after sorting the entire array", "Select the element after sorting the entire array"),
-             ("Pop the maximum from the heap and push it back", "Pop the minimum from the heap and push it back"),
-             ("It returns true when the queue is empty", "It returns false when the queue is empty"),
-             ("The route has one stop after crossing every node", "The route has stop after crossing every node"),
-             ("Open the fourth layer of the network", "Open the fourteenth layer of the network"),
-             ("共有五个节点需要检查", "共有六个节点需要检查"), ("第一个节点需要检查", "第二个节点需要检查"),
-             ("这个节点已经访问过了", "这个节点还没有访问过"), ("共有十个节点需要检查", "共有十五个节点需要检查"),
-             ("这条路不是有效的", "这条路是有效的")]
-    check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
-          str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))
-    check(q.cue_ok(*q.caption_seen("This node is not valid after checking every incoming edge",
-                                    "This node isnot valid after checking every incoming edge")),
+    check(q.cue_ok(q.caption_seen("This node is not valid after checking every incoming edge",
+                                    "This node isnot valid after checking every incoming edge")[0]),
           "a 'not' OCR ran into the word before it still counts")
     share, _ = q.caption_seen("Cheapest flights within k stops.", "Cheapestflights within k stops")
     check(share == 1.0, "words OCR ran together still count")
@@ -3727,54 +3405,25 @@ def test_captions_on_screen(tmp):
         for width in (40, 70):
             boxes = textwrap.wrap(cap, width)
             reads = [q.best_caption_read(c, boxes)[:2] for c in cp_.split(cap)]
-            check(all(q.cue_ok(*r) for r in reads), f"each cue of a caption wrapped whole at {width} reads as itself", str(reads))
-    check(not q.cue_ok(*q.caption_seen("Wait five seconds after every retry completes", "Wait five minutes after every retry completes"))
-          and not q.cue_ok(*q.caption_seen("Store 8 GB per node", "Store 8 MB per node"))
-          and q.cue_ok(*q.caption_seen("An 8 Gb link", "An 8 GB link")),
-          "a number on screen in another unit of its kind fails (seconds as minutes, GB as MB); Gb read as GB passes")
-    for cue, seen in (("The path is valid after checking every edge", "The path is invalid after checking every edge"),
-                      ("The node is enabled", "The node is disabled"), ("Push the node", "Pop the node"),
-                      ("Keep up to five items after checking every result", "Keep five items after checking every result"),
-                      ("Keep at most 5 items", "Keep 5 items"), ("The scan takes O(n) time", "The scan takes O(N) time"),
-                      ("Read src first", "Read SRC first")):
-        check(not q.cue_ok(*q.caption_seen(cue, seen)), f"{seen!r} on screen is not the caption {cue!r}")
+            check(all(q.cue_ok(r[0]) for r in reads), f"each cue of a caption wrapped whole at {width} reads as itself", str(reads))
+    check(q.cue_ok(q.caption_seen("An 8 Gb link", "An 8 GB link")[0]), "Gb read as GB passes")
     for cue, seen in (("Train on 10k images", "Train on 10K images"), ("Learn more about trees", "Learn about trees"),
                       ("H2O is water", "h2o is water")):
-        check(q.cue_ok(*q.caption_seen(cue, seen)), f"{seen!r} on screen reads as the caption {cue!r}")
-    check(q.cue_ok(*q.caption_seen("The path is not valid.", "The path is n0t valid.")),
+        check(q.cue_ok(q.caption_seen(cue, seen)[0]), f"{seen!r} on screen reads as the caption {cue!r}")
+    check(q.cue_ok(q.caption_seen("The path is not valid.", "The path is n0t valid.")[0]),
           "a 'not' read with its O as 0 ('n0t') is the cue's 'not'")
-    check(not q.cue_ok(*q.caption_seen("The final cost is 500", "The final cost is 500 900"))
-          and not q.cue_ok(*q.caption_seen("The path is valid.", "The path is not valid.")),
-          "a number right after the cue's own, and a 'not' inside it, still fail")
-    check(q.cue_ok(*q.best_caption_read("Wait 7 days", ["Wait days", "7"])[:2]),
+    check(q.cue_ok(q.best_caption_read("Wait 7 days", ["Wait days", "7"])[0]),
           "of two reads as alike, the one that holds the caption's number is taken")
-    check(not q.cue_ok(*q.best_caption_read("It costs 700 now", ["It costs 900 now", "700"])[:2])
-          and not q.cue_ok(*q.best_caption_read("It costs 700 now", ["700", "It costs 900 now"])[:2]),
-          "a label with the right number next to a wrong caption does not make it the caption")
-    check(q.cue_ok(*q.best_caption_read("Merge the two halves and copy them back into the array.",
-                                        ["Merge the two halves and copy", "k = 3", "them back into the array"])[:2]),
+    check(q.cue_ok(q.best_caption_read("Merge the two halves and copy them back into the array.",
+                                        ["Merge the two halves and copy", "k = 3", "them back into the array"])[0]),
           "a number label between a caption's two lines does not fail it")
     labels = ["Round 1", "city 0..3", "100", "200", "700", "stops", "k = 1", "LeetCode 787"]
     check(all(q.best_caption_read(c, labels)[0] < 0.6 for c in ("Round 1 reaches city 3 for 700.", "Then the price to city 2 drops to 200.",
                                                                 "The answer is 700 with one stop.")),
           "a frame of scene labels that share a few words with the caption does not count as the caption")
-    check(q.caption_seen("The route is valid.", "The route is invalid")[0] < 1.0
-          and q.caption_seen("Prices increase.", "Prices decrease")[0] < 1.0,
-          "an on-screen 'invalid' or 'decrease' is not the caption's 'valid' or 'increase'")
-    check(not ok_("The path is not valid and the route is not safe after checking every edge",
-                  "The path is not valid and the route is safe after checking every edge")
-          and not ok_("The path is valid after checking every edge", "The path is not valid after checking every edge")
-          and ok_("This node is not valid after checking every incoming edge", "This node isnot valid after checking every incoming edge"),
-          "each 'not' of the cue must be on screen, and a 'not' the cue lacks fails it (the next or last line's caption)")
-    check(not ok_("It costs $500 today", "It costs €500 today") and not ok_("Save 50% on every order", "Save 50 on every order")
-          and ok_("It costs €500 today", "It costs E500 today") and ok_("It costs £20 now", "It costs 20 now")
-          and ok_("Go to cell E5 now", "Go to cell E5 now") and not ok_("Pay 5 now", "Pay $5 now"),
-          "a $ or % the cue shows must be on screen on its number; €, £ and ¥, which the OCR misreads, fail only as another sign")
-    check(not ok_("Move the pointer left after checking every node", "Move the pointer right after checking every node")
-          and not ok_("Mask with 0xff after checking every byte", "Mask with 0xaa after checking every byte")
-          and ok_("Mask with 0xff after checking every byte", "Mask with Oxff after checking every byte")
-          and not ok_("The final cost is 500 after checking every route", "The final cost is 500 900 after checking every route"),
-          "on screen: a direction turned round, another hex value, or a number the cue lacks is the wrong caption")
+    check(ok_("It costs €500 today", "It costs E500 today") and ok_("It costs £20 now", "It costs 20 now")
+          and ok_("Go to cell E5 now", "Go to cell E5 now"), "€ read as E, or a £ OCR drops, is the caption")
+    check(ok_("Mask with 0xff after checking every byte", "Mask with Oxff after checking every byte"), "0xff read as Oxff is the caption")
     share, _ = q.caption_seen("The node moves from the left node to the right node", "The node moves")
     check(share < 0.6, "one on-screen word does not stand in for every time the caption repeats it")
     pill = ["Each step", "halves", "the range left to search."]

@@ -92,7 +92,7 @@ Write `script.json` (`references/script-format.md`). It has chapters, and each l
 
 - `id`, `chapter` and `scene`
 - `cap`: shown on screen, the written form of what is said; symbols are welcome
-- `say`: spoken (spoken.py reads numbers and symbols right)
+- `say`: plain spoken words ("zero point five", not "0.5")
 - `show`: the visible event the line's animation performs
 - `think`: a pause after a question
 - `sfx`: optional

@@ -120,7 +120,7 @@ Pick one in the brief's Style section and give its tokens (colours, fonts, textu
 | Course films, Oct 2026 | The same red ellipse marked every emphasis | Vary emphasis with meaning: ring, strike, glow, underline, a counter ticking |
 | Course films, Oct 2026 | Captions showed formulas the voice did not say, and long paragraphs clipped to two lines so text went missing | `cap` is the written form of what is said (the script gate compares their words); keep captions to one or two sentences; `qa.py` captions-on-screen reads every cue off the film |
 | Course films, Oct 2026 | "Try it with the slider": narration written for an interactive page reused in a film | A film cannot be clicked: say what the film does ("watch the curve as k grows"); the script gate fails click, drag, scroll, slider wording addressed to the viewer |
-| Course films, Oct 2026 | "0.5." read "zero. five" and ">" dropped, so "y > 0.5" was heard as "y zero point five" | `spoken.py` spells numbers and symbols out before the voice reads them; `speechcheck.py` listens to every clip and the voice gate needs its report |
+| Course films, Oct 2026 | "0.5." read "zero. five" and ">" dropped, so "y > 0.5" was heard as "y zero point five" | `say` is plain spoken words (the script gate fails a digit or symbol); `speechcheck.py` listens to every clip and the voice gate needs its report |
 
 ## The review pass (what to look at before attesting)
 

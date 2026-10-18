@@ -41,9 +41,6 @@ PHASES = ["brief", "script", "voice", "visuals", "render", "mix", "qa", "deliver
 STATE = ".video-state.json"
 NATURAL_ENGINES = {"kokoro", "edge-tts", "piper", "elevenlabs", "openai-tts", "azure-tts", "google-tts", "recorded"}
 ROBOTIC_ENGINES = {"espeak", "espeak-ng", "say", "sapi", "speechsynthesis", "pyttsx3", "festival", "flite"}
-# characters a TTS engine reads badly or not at all and spoken.py does not spell out; write them out in `say`
-# what the engines garble or drop, checked in the spoken form: "/" is read "slash", "<" and ">" are dropped silently
-TTS_HOSTILE = "→←↑↓⇒≤≥≠∞^[]{}|`_≈×÷√∑∈∉∀∃λ·•…/<>*&~"
 # a caption is the written form of the sentence the voice says: this share of their words (spoken.words) must agree
 CAP_AGREE = 0.6
 # a caption must not contradict its voice: a dropped "not", "greater" for "less", "at most" for "more than", another
@@ -548,6 +545,30 @@ def teaching_lines(g, lines, lang=None):
            "name the one visible event; the scene code holds the details")
 
 
+# what `say` may hold: letters and marks of any script, spaces and the punctuation a voice reads as a pause. A digit
+# or a symbol is written as the word the voice should say ("seven", "plus", "O of n"): text-to-speech engines read
+# them each their own way ("0.5" as "zero. five", ">" dropped), and guessing what a writer meant by one never ended
+SAY_PUNCT = set(" ,.'\u2019\u2018\"\u201c\u201d?!:;\u2014\u2013-()\u00bf\u00a1\u00ab\u00bb\u300c\u300d\u300e\u300f\u3001\u3002"
+                "\uff0c\uff01\uff1f\uff1a\uff1b\u30fb\u0964\u0965\u060c\u061f")
+
+
+def not_plain(say):
+    """What in `say` is not a plain spoken word, as a short note for the gate ("" when it is all words): a digit, a
+    symbol, a bracket right after a word ("f(x)": write "f of x"), or a hyphen that does not join two words of two
+    letters or more ("n-k", "x-axis", "a - b": write "n minus k", "x axis", "a, b" or an em dash)."""
+    import unicodedata
+    odd = sorted({c for c in say if not (unicodedata.category(c)[0] in "LM" or c in SAY_PUNCT)})
+    call = re.search(r"[^\W\d_]\(", say)   # a bracket right after a word is code: "parse()", "f(x)"
+    if call:
+        odd.append(repr(say[max(0, call.start() - 5):call.end() + 3].strip()))
+    for m in re.finditer("-", say):   # ("well-known" is two words; "n-k", "x-axis", "a - b", "--" are not)
+        if not (re.fullmatch(r"[^\W\d_]{2}", say[max(0, m.start() - 2):m.start()])
+                and re.fullmatch(r"[^\W\d_]{2}", say[m.end():m.end() + 2])):
+            odd.append(repr(say[max(0, m.start() - 3):m.end() + 3].strip()))
+            break
+    return " ".join(repr(c) if len(c) == 1 else c for c in odd)
+
+
 def gate_script(pr):
     g = Gate("script")
     path = pr.p("script.json")
@@ -576,7 +597,7 @@ def gate_script(pr):
          'name each chapter with a short text, e.g. "The trap"')
     g.ok(len(lines) >= 3, f"script has lines ({len(lines)})")
     sys.path.insert(0, SCRIPTS)
-    from spoken import english, spoken as _spoken, voice_lang  # noqa: E402  (ships next to this file; stdlib only)
+    from spoken import voice_lang  # noqa: E402  (ships next to this file; stdlib only)
     # the film's language: meta.lang, else the voice's own ("es-ES-ElviraNeural" narrates Spanish), as voice.py takes it
     film_lang = meta.get("lang") or voice_lang(meta.get("voice"))
     ids, bad_ids, missing, hostile = set(), [], [], []
@@ -598,118 +619,9 @@ def gate_script(pr):
         for k in ("cap", "say"):
             if ln.get(k) not in ("", None) and (not isinstance(ln[k], str) or not ln[k].strip()):
                 missing.append(f"{i}.{k} must be text, not {ln[k]!r}")
-        if not ln.get("say_ok"):
-            # what the voice is given: spoken.py spells out a[i], 0.5, >, ->, ^2 and the like, so only what it leaves
-            sp_ = _spoken(str(ln.get("say", "")), film_lang)
-            chars = sorted({c for c in sp_ if c in TTS_HOSTILE})
-            if re.search(r"\S\s+[-−]\s+\S", sp_):  # spoken.py could not tell minus from a dash ("high - low")
-                chars.append("' - ' (write 'minus', or an em dash — for a pause)")
-            if re.search(r"(?<![\w-])-(?:[^\W\d_]|\()", sp_):  # "direction -g", "w -η g", "ls -l", "return -(x)"
-                chars.append("'-x' (write 'minus x', or a flag as 'dash l')")
-            if re.search(r"[A-Za-z_]\w*--(?=\s*(?:[)\]]|$)|[.,:!?](?:\s|$))|(?<![\w-])--[A-Za-z_]"
-                         r"|\b[A-Za-z]--\s+(?:or|and|no|not|nor|but)\b|\b(?:[ijkmnpq]|hi|lo|mid|idx|cnt|len|cur|curr|ptr|pos|num"
-                         r"|[A-Za-z_]\w*[\d_]\w*)--\s+[a-z]", sp_) or (  # a whole word ("right--") only beside code
-                    re.search(r"\b(?:index|count|length|size|depth|offset|row|col|left|right|width|height)--\s+[a-z]", sp_)
-                    and (re.search(r"plus plus|minus minus", sp_) or re.search(r"[<>]=?|==|\+\+", str(ln.get("say", ""))))):  # "count--", "--y", "i-- and", "hi-- until"; "Wait-- no" is a dash
-                chars.append("'x--' (write 'x minus minus', a flag as 'dash dash force', or an em dash —)")
-            if re.search(r"(?<=[\w)\]])\s+@\s+(?=[\w(])|(?<=[\w)\]])@(?=\()|\b[A-Z]\w*@[A-Z]|\w\s*@=", sp_):  # A @ B, Q@K.T, A @= B
-                chars.append("'A @ B' (write 'A matrix times B', or 'at')")
-            # solve(rows-1), j = last-1: a minus, or a name like utf-8? spoken.py reads only index names as minus.
-            # After a written "=", or after equals, than, at most/least or equal to with a lower-case name ("end equals
-            # size-1", "i <= rows-1"): "Our model equals GPT-4" in prose is a name
-            after_eq = re.findall(r"=\s*([A-Za-z_]\w*-\d+)", str(ln.get("say", "")))
-            if re.search(r"\w\(\s*[A-Za-z_]\w*-\d|\b(?:equals|than|most|least|equal to)\s+(?:(?!top-)[a-z_]\w*-\d|top-\d+(?=\s*(?:[.,;:)!?]|$)|\s+(?:and|or|then)\b))", sp_) \
-                    or any(re.search(r"\bequals\s+" + re.escape(x), sp_) for x in after_eq):
-                chars.append("'f(rows-1)' (write 'rows minus 1', or a name as said: 'U T F 8')")
-            if re.search(r"[\w)]!\s*=(?!=)|[A-Za-z_)]\w*!(?=\s*[*/×÷])", sp_):  # count! = 120, (n+1)!
-                chars.append("'n!' (write 'count factorial')")
-            if re.search(r"[\w)\]]\.\.=", sp_):  # Rust's 1..=5: an inclusive range
-                chars.append("'1..=5' (write '1 to 5, including 5')")
-            if ":=" in sp_:  # Python's walrus: n := len(a)
-                chars.append("':=' (write 'n, set to len of a,' or 'assign len of a to n')")
-            if re.search(r"!!(?=[A-Za-z_(])", sp_):  # f(x,!!y), return!!ok: JavaScript's to-boolean, or a shout
-                chars.append("'!!x' (write 'not not x')")
-            if re.search(r"(?:=|\breturn|\w\(|[\[,])\s*\+(?=[A-Za-z_(])", sp_):  # n = +value: JavaScript's to-number
-                chars.append("'+x' (write 'x as a number', or 'plus x')")
-            if re.search(r"(?:^|[(\[{,=])\s*\.\.\.[A-Za-z_][\w.]*(?:\(\))?\s*[)\]},]", sp_):  # fn(...args), [...a, b], {...obj}: a spread
-                chars.append("'...args' (write 'every item of args', or 'spread args')")
-            if re.search(r"(?<![\w!])(?<!\w['\u2019])[a-z]!(?![=\w])", sp_):  # "Choose option b!": a shout here, or a factorial
-                chars.append("'b!' (write 'b factorial', or the name in capitals: 'option B!')")
-            if re.search(r"(?<![\w.\-/:])\d+-\d+(?![\w\-/:]|\.\d)", sp_):  # "won 3-1", "a 50-50 split", "3-5 = -2"
-                chars.append("'3-1' (a range: '3 to 5'; a sum: '3 minus 1'; a name or a score in words: 'the zero-one "
-                             "knapsack', 'a two-three tree', 'won three one'"
-                             + ("" if english(film_lang) else "; in the film's own language: '3 a 5', '3 à 5', "
-                                "'3 bis 5'") + ")")
-            if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
-                chars.append("'3!' (write '3 factorial', or end the sentence)")
-            if re.search(r"(?<![\w-])[a-z]-[a-z](?![\w-])", sp_):  # "n-k": the voice drops the hyphen
-                chars.append("'n-k' (write 'n minus k', 'n to k', or a name as words: 'the x y plane')")
-            # c ? a : b, a>b?a:b, a ?: b, a ?? b, a?.b: English prose puts no space before "?" or ":" ("Why? Because: ..."
-            # is fine); French prose does ("Pourquoi ? Voici la raison : ..."), so there only the unspaced forms count
-            tern = r"\s\?\?\s|\w\?\?\w|\?\?=|\w\?\.(?=[A-Za-z_(\[])|[\w)\]]\?[\w(-][^\s?]*:[\w(-]|[\w)\]]\?:[\w(-]|\s\?:\s"  # a?:b
-            if not str(film_lang or "").lower().startswith("fr"):
-                tern += r"|\s\?\s[^?]*?\s:\s"
-            if re.search(tern, str(ln.get("say", ""))):
-                chars.append("'c ? a : b' (write 'if c then a, else b'; 'a ?? b' as 'a, or b if a is empty')")
-            # a price spoken.py could not read ("$1.234", "₹500", "CN¥500", "50¢"); espeak-ng, the voice's reader for
-            # Hindi, drops "₹" and reads Spanish "$5" as "dólar cinco"
-            cur = re.search(r"[$£€¥₹₩₽¢](?=\s?\d)|(?<=\d)\s?¢", sp_)
-            if cur:
-                chars.append(f"'{cur.group().strip()}' (write the amount in words)")
-            # Rust's parse()?, File::open(path)?, s.read_line(&mut x)?: passes the error up
-            # at the end of a line it is Rust ("let f = File::open(path)?") unless its sentence asks a question
-            # ("Why not just call nums.sort()?", "Is it list.index(x)?")
-            end_q = re.search(r"(?:^|[.!?]\s+)((?:[^.!?]|\.(?=\S))*?)(?:::|\.)\w+\([^()]*\)\?\s*$", sp_)
-            if re.search(r"[)\]]\?(?=[.;,)\]])|\w\?;|\w\(\)\?\s+[a-z]|(?:::|\.)\w+\([^()]*\)\?(?=\s+[a-z])", sp_) or (
-                    end_q and not re.match(r"\s*(?:(?:so|but|and|or|then|now|okay|ok|well)\b,?\s*)*"  # "So why not ...?"
-                                           r"(?:what|why|how|is|are|was|were|does|do|did|can|could|should|would|will|"
-                                           r"which|who|where|when|have|has|shall|may|might|"
-                                           r"(?:is|are|was|were|does|do|did|can|could|should|would|will|have|has)n['\u2019]?t|"
-                                           r"won['\u2019]?t|can['\u2019]?t)\b", end_q.group(1), re.I)):
-                # (a question in prose starts its next sentence with a capital: "What is f(x)? It is five.")
-                chars.append("'parse()?' (write 'parse, passing any error up')")
-            # Rust's println!(x), vec![1, 2]: the voice drops the "!" (println!(value) is heard "printlin, value")
-            if re.search(r"\b[A-Za-z_]\w*!(?=[(\[{])", sp_):
-                chars.append("'println!(x)' (write 'print line x', or 'the vec macro')")
-            # Python's @cache, @classmethod: the voice reads "@cache" as "a cache" and "@classmethod" as "that class method"
-            # (and "@property" as "Market at property"); a handle may come out right ("at Sam") or not, so it is written
-            # out too
-            if re.search(r"(?<![\w.@])@[A-Za-z_]\w*", sp_):
-                chars.append("'@cache' (write 'the cache decorator', or 'at cache'; a handle '@sam' as 'at sam')")
-            # "10s" left run together where nothing says it is a time ("It takes 5s.", "The timeout is 30s."): the
-            # voice may say "five S" or "fives", and the speech check hears both as "five s". A count ("10s of
-            # hours", "1s and 0s", "two 6s", "the 80s", "Boeing 747s") is fine
-            from spoken import GLUED_S, count_s, scale_kind
-            glued = [gm.group() for gm in GLUED_S.finditer(sp_) if not count_s(sp_, gm.start(), gm.end())]
-            if glued:
-                x = glued[0]
-                chars.append(f"'{x}' (write '{x[:-1]} second{'' if x[:-1] == '1' else 's'}', or the plural in words if it "
-                             "counts: 'the eighties', 'two sixes')")
-            # a B or T glued to a number that does not plainly count ("64B", "the 1T SSD"): bytes and a terabyte read
-            # alike, and the voice says "sixty-four B"
-            unclear = [gm.group() for gm in re.finditer(r"(?<![\w.$£€¥-])\d+(?:\.\d+)?[KMBT](?![\w-]|\.\w)", sp_)
-                       if scale_kind(sp_, gm.start(), gm.end()) == "unclear"]
-            if unclear:
-                x = unclear[0]
-                word = {"K": "thousand", "M": "million", "B": "billion", "T": "trillion"}[x[-1]]
-                unit = {"K": "kilobyte", "M": "megabyte", "B": "byte", "T": "terabyte"}[x[-1]] + ("" if x[:-1] == "1" else "s")
-                chars.append(f"'{x}' (write '{x[:-1]} {word}', or the unit in words: '{x[:-1]} {unit}')")
-            if re.search(r"\d\s*/\s*\d", sp_):  # "1/3" left: a date beside it, or not a one-digit bottom
-                chars.append(" ('1/3' was left as written: it may be a date here; write 'one third' or 'one over three',"
-                             " or the date in words: 'March the first')")
-            # a decimal share or remainder before a bracket spoken.py could not tell apart ("r = 7.5 % (hi - lo)",
-            # "Accuracy = 87.5% (top-1)"): left with its sign
-            if english(film_lang) and re.search(r"[a-z] %\s*\(", sp_):
-                chars.append("'N.N% (…)' (write 'percent' for a share, 'modulo' for a remainder)")
-            # in another language spoken() leaves the line as written, and its engine reads "%" as the share's word:
-            # a "%" after a name or a bracket, or after "= 7.5", is code ("r = x % (n)", "r = a % b", "r = 7.5 % (n)");
-            # one after a number in prose is a share ("50 % (en gros)", "7,5 % des gens")
-            # ("17 % 5", "x %= 3", "= 17 % (n)" too; "en % du total", "in % des Umsatzes" is the share's sign as a unit)
-            if not english(film_lang) and re.search(r"[A-Za-z_)\]]\s*%\s*[\w(]|=\s*-?\d+(?:[.,]\d+)?\s*%\s*\(|"
-                                                    r"\d\s*%\s*\d|%=", re.sub(r"\b(?:en|in|em)\s+%", " ", sp_)):
-                chars.append("'x % n' (write the remainder in words in the film's language, or the share as its word)")
-            if chars:
-                hostile.append(f"{i}: {''.join(chars)}")
+        bad = not_plain(str(ln.get("say", "")))
+        if bad:
+            hostile.append(f"{i}: {bad}")
         ch = ln.get("chapter")
         if ch not in ("", None) and (not isinstance(ch, int) or isinstance(ch, bool)):
             missing.append(f"{i}.chapter must be a whole number, not {ch!r}")
@@ -717,9 +629,10 @@ def gate_script(pr):
             missing.append(f"{i}.chapter out of range")
     g.ok(not bad_ids, "line ids are unique and simple" + (f" (bad: {bad_ids[:5]})" if bad_ids else ""))
     g.ok(not missing, "every line has chapter, cap and say" + (f" (missing: {missing[:6]})" if missing else ""))
-    g.ok(not hostile, "`say` text has no symbols the voice would garble" + (f" ({hostile[:6]})" if hostile else ""),
-         "spell symbols out in `say` (→ 'to', ≤ 'at most', ∞ 'infinity', [0,1,100] 'zero, one, one hundred', "
-         "lo/hi 'lo over hi' or 'lo or hi', a URL as its name)")
+    g.ok(not hostile, "`say` is plain spoken words" + (f" ({hostile[:6]})" if hostile else ""),
+         "write `say` as the voice should say it: digits and symbols as words ('7' as 'seven', '0.5' as 'zero point "
+         "five', '+' as 'plus', 'O(n)' as 'O of n', 'n-k' as 'n minus k', '1s' as 'ones' or 'one second'); `cap` keeps "
+         "the written form")
     teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)], film_lang)
     # effect cues are placed by music.py, after the render: a misspelt kind or a text offset would stop it there
     def secs(v):  # what music.py's float() takes, and a finite time
