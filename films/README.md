@@ -1,6 +1,6 @@
 # Sample films
 
-Films made with the skills in this repo, with the music beds and contact sheets that came with them: 36 MP4s, 9 music beds and 24 contact sheets or posters, about 1.5 GB. They are stored with Git LFS.
+Films made with the skills in this repo, with the music beds and contact sheets that came with them: 36 MP4s, 8 music beds and 24 contact sheets or posters, about 1.5 GB. They are stored with Git LFS.
 
 A clone or a skills install skips them, because `.lfsconfig` excludes `films/**`. Each file is then a small pointer. To get the ones you want (install [git-lfs](https://git-lfs.com) first):
 
@@ -9,11 +9,11 @@ git lfs pull --include="films/manim/**" --exclude=""          # one folder
 git lfs pull --include="films/**/*.mp4" --exclude=""          # every film, about 1.4 GB
 ```
 
-The empty `--exclude` overrides `.lfsconfig`. Narration clips (`.wav`) are not stored: each film has its voice baked in, and its `NOTES.md` says how to rebuild everything.
+The empty `--exclude` overrides `.lfsconfig`. To add a film, run `git lfs install` once first: without it, git ignores `.gitattributes` and commits the raw file into history. Narration clips (`.wav`) are not stored: each film has its voice baked in, and its `NOTES.md` says how to rebuild everything.
 
 ## LC 787 bake-off: one full film per tool
 
-The same problem (LeetCode 787, Cheapest Flights Within K Stops) explained start to finish by each tool. Each folder also holds the film's source, `NOTES.md` (tools, voice, how to re-render), captions and timeline.
+The same problem (LeetCode 787, Cheapest Flights Within K Stops) explained start to finish by each tool. Each folder also holds the film's source, `NOTES.md` (tools, voice, how to re-render) and timeline, and every folder but `gsap/` and `js-animation/` has captions (`captions.srt`).
 
 | Film | Tool | Length | Resolution | Size |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ The same problem (LeetCode 787, Cheapest Flights Within K Stops) explained start
 | [`revideo/lc787-revideo.mp4`](revideo/lc787-revideo.mp4) | Revideo | 4:58 | 1920x1080 | 16 MB |
 | [`motion-canvas/cheapest-flights-motion-canvas.mp4`](motion-canvas/cheapest-flights-motion-canvas.mp4) | Motion Canvas | 3:52 | 1920x1080 | 9 MB |
 
-Every folder except `manim/` also has a contact sheet (`contact-sheet.png`). Most have the music bed without the voice (`music.m4a`, `bed.m4a` or `audio/bed.m4a`), which the folder's voice-swap script mixes under a new voice; `manim/` and `motion-canvas/` have no bed, so their swap scripts write the new voice alone. `hyperframes/` adds `poster.png`, and `hyperframes/source/audio/bed.m4a` is the bed its `add_voice_edge.py` takes after a rebuild.
+Every folder except `manim/` also has a contact sheet (`contact-sheet.png`). Most have the music bed without the voice (`music.m4a`, `bed.m4a` or `audio/bed.m4a`), which the folder's voice-swap script mixes under a new voice; `manim/` and `motion-canvas/` have no bed, so their swap scripts write the new voice alone. `hyperframes/` adds `poster.png`.
 
 ## Short films (motion-video)
 
@@ -80,7 +80,7 @@ That 62-second cut in three of the hand-drawn skill's styles (`skills/handdrawn-
 
 ## Skill tests (`skill-tests/`)
 
-The two films fresh sessions made with nothing but a skill folder and a problem they had never seen (see "How the skills were tested" in the top-level README). Each has a contact sheet beside it.
+The two films that fresh sessions made with nothing but a skill folder and a problem they had never seen (see "How the skills were tested" in the top-level README). Each has a contact sheet beside it.
 
 | Film | Skill and problem | Length | Resolution | Size |
 |---|---|---|---|---|

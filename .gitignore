@@ -23,6 +23,7 @@ films/**/edge_vo/
 films/**/*.mp3
 films/gsap/video-silent.mp4
 films/hyperframes/source/silent.mp4
+films/hyperframes/source/audio/bed.m4a
 # narration, music and mixes a rebuild regenerates: the films carry the voice and each NOTES.md says how to remake them
 films/**/*.wav
 films/**/audio/lines/
