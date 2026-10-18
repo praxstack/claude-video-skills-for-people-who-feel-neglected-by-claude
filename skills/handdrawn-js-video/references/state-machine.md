@@ -54,7 +54,7 @@ timestamp: a re-voiced script makes the render stale, a changed video makes the 
 | visuals | Build scenes from the template, render stills, look at every one, run `legibility.py --project .`, fix, `attest visuals`. | Scene code reads the current timing hash (and, with a theme set, a theme file emitted for that id from the current registry); >= 1 still per chapter, newer than the timing and every scene source file; every text in the stills at least 26 px with 4.5:1 contrast (legibility.json newer than the stills, 0 failing, made with the strict rules); an attestation newer than the stills. |
 | render | Full silent render to `build/silent.mp4`, segmented and resumable. | H.264, planned size and fps, duration equals the voice timing (within the larger of 1 s and 1%), newer than the timing and the scene source, made from the current scene source, which is the source whose stills you reviewed (an edit while rendering fails here), all segments done. |
 | mix | `music.py` then `mix.py`. | AAC voice track baked in, yuv420p, bed.m4a exists for voice swaps. |
-| qa | `qa.py`, then look at the contact sheet and stills, `attest qa`. | Report is for the current file; format, duration, loudness, voice-sync, black, flicker, moving-text and captions-on-screen pass (a check skipped with `--skip-flicker` cannot be waived; `--waive name="why"` needs its reason); attestation newer than the report. |
+| qa | `qa.py`, then look at the contact sheet and stills, `attest qa`. | Report is for the current file; format, duration, loudness, voice-sync, black, flicker, moving-text and captions-on-screen pass (a Japanese or Hindi film, whose captions the OCR model cannot read, fails captions-on-screen until you watch every cue against the voice and `--waive captions-on-screen="<what you watched>"`, or a `--kind captions` limit for the environment names two tries; a check skipped with `--skip-flicker` cannot be waived; `--waive name="why"` needs its reason); attestation newer than the report. |
 | deliver | Write NOTES.md, `package.py` (into `deliver/`, or a new or empty folder named with `--to` or `set deliver=`; every check runs before it writes). | Every deliverable present; the MP4 is byte-identical to the one that passed QA; NOTES names the voice and the limits. |
 
 Warnings (length outside the target, a frozen shot over 8 s) do not block, but they are carried into
@@ -67,7 +67,7 @@ vstate.py init --tool <tool> --slug <slug> [--format dsa-5part|general] [--width
 vstate.py status | check [phase] | advance
 vstate.py attest <phase> "what you looked at and what you found"
 vstate.py note "a decision worth keeping (style choice, a cut, a version pin)"
-vstate.py limit "what is not possible here" --kind voice|render|font|network --tried "attempt and result" --tried "..."
+vstate.py limit "what is not possible here" --kind voice|speech|captions|render|font|network --tried "attempt and result" --tried "..."
 vstate.py set silent=build/silent.mp4 final=out/x.mp4 deliver=/path source=source stills=stills min_minutes=3 max_minutes=6
 vstate.py set theme=catppuccin-mocha    # a registry theme (references/themes.md); style=<name> for the hand-drawn kit
 vstate.py reopen <phase> --reason "qa found clipped text in chapter 4"

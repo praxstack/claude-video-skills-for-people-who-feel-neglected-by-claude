@@ -19,7 +19,9 @@ Hard checks (fail the qa gate):
               characters) is on screen while it is due: the frame 0.15 s before the cue ends (and, if it is not there,
               the cue's middle) is read with OCR, and at least 60% of the cue's words must be in it. A caption clipped to
               two lines, never drawn, or drawn from other text than the script's is caught; qa/captions-on-screen.json
-              lists each cue with what was read
+              lists each cue with what was read. Japanese and Hindi captions cannot be read by the OCR model: the
+              check fails until you watch every cue against the voice and waive it with what you watched, or a
+              --kind captions limit for the environment (two --tried) makes it a warning
   inputs-unchanged  the final, timing.json and timeline.json end the run as they started it (a mix or re-voice
               finishing meanwhile would leave the report vouching for a file the checks never saw)
 Soft checks (warnings in the report):
@@ -240,6 +242,8 @@ CAPTION_FUZZ = 0.75   # a word OCR slipped on still counts when it reads this al
 # words that change a number by their own: a caption must keep each one (qa.caption_seen)
 SCALE_SPELT = {"half", "halves", "halved", "quarter", "quarters", "squared", "cubed", "twice", "double", "doubles", "doubled",
                "triple", "triples", "tripled", "thrice"}
+# words that carry a count: "Check pointers" for the cue's "Check both pointers" has lost the two
+COUNT_SPELT = {"both", "single", "pair", "pairs", "couple", "dozen", "dozens", "once"}
 # the top of the band a caption may be read in, as a share of the frame's height from the top: wide kits draw captions
 # in the bottom 180 px (0.83 down; two lines from about 0.78), square ones from 0.81 and tall ones above the platform's
 # bottom 430 px (from about 0.68)
@@ -452,7 +456,7 @@ def caption_seen(cue, seen, lang=None, extra=True):
     # so must an ordinal: "Select the second element" is the next cue's caption, not "Select the first element"
     spelt |= {t for t in toks if t in ORDINAL_VALUE or (t.endswith("th") and t in NUMBER_WORDS)}
     # and a word that scales a number: "Use the buffer" for "Use half the buffer", "n" for "n squared"
-    spelt |= {t for t in toks if t in SCALE_SPELT} if not foreign else set()
+    spelt |= {t for t in toks if t in SCALE_SPELT | COUNT_SPELT} if not foreign else set()
     # and "percent": "Save fifty" is not "Save fifty percent" ("per cent" too)
     spelt |= {"percent", "cent"} & set(toks) | ({"percent"} if re.search(r"\bper\s+cent\b", cue, re.I) else set())
 
@@ -915,6 +919,22 @@ def ocr_unread(root):
     return OCR_UNREAD.get(str(film_lang(root) or "").lower().split("-")[0])
 
 
+def unread_captions(st, unread):
+    """(ok, detail, level) for captions-on-screen when the OCR model cannot read the film's script (`unread`, e.g.
+    "Japanese"). The check is still owed: a film whose captions are all missing must not pass QA because OCR cannot
+    read them. It is a hard fail, to be waived with what was watched (--waive captions-on-screen="..."), unless a
+    limit of the environment (--kind captions, not --not-env, two tries) is recorded: then it is a warning."""
+    lim = [L for L in st.get("limits", []) if L.get("kind") == "captions" and L.get("env", True) is not False
+           and len(L.get("tried") or []) >= 2]
+    if lim:
+        return False, (f"not read: the OCR model reads Chinese and Latin letters, not {unread} (limit recorded: "
+                       f"{lim[-1].get('what')}); watch the captions against the voice yourself"), "warn"
+    return False, (f"not read: the OCR model reads Chinese and Latin letters, not {unread}. Watch every caption cue "
+                   "against the voice, then --waive captions-on-screen=\"<what you watched>\", or record why no OCR "
+                   "for this script can run here: vstate.py limit \"<what>\" --kind captions --tried \"...\" "
+                   "--tried \"...\""), "fail"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
@@ -996,8 +1016,8 @@ def main():
     if off:
         check("captions-on-screen", True, f"not applicable: {off} (no captions are drawn)")
     elif unread:
-        check("captions-on-screen", False, f"not read: the OCR model reads Chinese and Latin letters, not {unread}; "
-              "watch the captions against the voice yourself", level="warn")
+        ok, detail, level = unread_captions(st, unread)
+        check("captions-on-screen", ok, detail, level=level)
     elif not a.skip_captions:
         print("  .. captions-on-screen: reading each caption cue off the film", flush=True)
         rows = captions_on_screen(video, tm, qa, duration=p["duration"], fps=p["fps"] or 30.0, lang=film_lang(root))

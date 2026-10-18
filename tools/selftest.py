@@ -2428,6 +2428,35 @@ def test_round32(tmp):
         check(any("nothing asks the viewer to click" in m for m in gate([(say, say)], lang)), f"{say!r} ({lang}) asks the viewer to click")
     for say, lang in (("El algoritmo selecciona el mínimo.", "es"), ("O usuário toca na tela.", "pt-br"), ("点击事件会冒泡。", "zh")):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], lang)), f"{say!r} ({lang}) only describes")
+    # Codex on 05c591b: a count word lost from a caption is a lost count, not an ordinary missed word
+    for cue, seen in (("Check both pointers after scanning the whole input carefully",
+                       "Check pointers after scanning the whole input carefully"),
+                      ("Keep a single pointer while scanning the whole input carefully",
+                       "Keep a pointer while scanning the whole input carefully"),
+                      ("Swap each pair after scanning the whole input carefully",
+                       "Swap each after scanning the whole input carefully")):
+        check(not q.cue_ok(*q.caption_seen(cue, seen), cue), f"{seen!r} on screen for {cue!r} fails the cue")
+    cue = "Check both pointers after scanning the whole input carefully"
+    check(q.cue_ok(*q.caption_seen(cue, cue), cue), "the caption with its count word passes")
+    # a film whose captions OCR cannot read still owes the check: a fail, a warning only under an environment limit
+    ok, detail, level = q.unread_captions({"limits": []}, "Japanese")
+    check(not ok and level == "fail" and "--waive captions-on-screen" in detail, "Japanese captions not read fail QA", detail)
+    env = {"kind": "captions", "what": "no OCR model for Japanese", "tried": ["a", "b"]}
+    check(q.unread_captions({"limits": [env]}, "Japanese")[2] == "warn", "a captions limit for the environment makes it a warning")
+    for bad in ({**env, "env": False}, {**env, "tried": ["a"]}, {**env, "kind": "speech"}):
+        check(q.unread_captions({"limits": [bad]}, "Japanese")[2] == "fail", f"a limit {bad} does not waive the captions check")
+    # the same motion in other words ("the", "a", "through") is still the same motion
+    def shows_fail(shows):
+        lines = [{"id": f"m{i}", "chapter": 0, "cap": f"Line {w} here.", "say": f"Line {w} here.", "show": sh}
+                 for i, (w, sh) in enumerate(zip(("one", "two", "three", "four", "five", "six"), shows))]
+        json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+        return [m for st, m, _ in v.gate_script(pr).items if st == "FAIL" and "motion" in m]
+    same = ["cursor walks cells", "the cursor walks cells", "cursor walks through cells", "a cursor walks cells",
+            "counter ticks to 6", "pair boxes rise"]
+    got = shows_fail(same)
+    check(any("in a row" in m for m in got) and any("third" in m for m in got), "article and path-word variants of one motion repeat", got)
+    check(not shows_fail(["cursor walks cells left to right", "cursor walks cells right to left", "counter ticks to 6",
+                          "pair boxes rise", "boxes merge", "the answer glows"]), "two directions of a walk are two motions")
 
 
 def test_round31(tmp):

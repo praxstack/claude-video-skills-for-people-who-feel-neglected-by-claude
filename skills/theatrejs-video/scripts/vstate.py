@@ -402,6 +402,10 @@ def excuse(ln, key):
     return v.strip() if isinstance(v, str) else ""
 
 
+SHOW_FILLER = {"a", "an", "the", "this", "that", "these", "those", "its", "their", "through", "across", "along", "over",
+               "to", "of", "into", "onto", "in", "on", "at", "from", "by", "then", "and", "again"}
+
+
 def teaching_lines(g, lines, lang=None):
     """The script gate's checks of what a viewer reads, hears and sees on each line (course films, Oct 2026):
     the caption is the written form of what is said, nothing asks the viewer to click, and each line names the visible
@@ -441,8 +445,10 @@ def teaching_lines(g, lines, lang=None):
          "a film cannot be clicked: say what the film itself does instead (\"watch the curve as k grows\", not \"try it "
          "with the slider\"). Only for a walkthrough where the viewer does the steps in their own app: \"ui_ok\": \"<why>\"")
     norm = lambda s: " ".join(words(s)) if isinstance(s, str) else ""  # noqa: E731
-    shows = [norm(ln.get("show")) for ln in lines]
-    blank = [str(ln.get("id")) for ln, s in zip(lines, shows) if not s]
+    blank = [str(ln.get("id")) for ln in lines if not norm(ln.get("show"))]
+    # the motion itself, without its articles and path words: "the cursor walks through cells" is "cursor walks cells"
+    shows = [" ".join(w for w in words(ln.get("show")) if w not in SHOW_FILLER) if isinstance(ln.get("show"), str) else ""
+             for ln in lines]
     g.ok(not blank, "every line says what moves (`show`)" + (f" (missing: {', '.join(blank[:6])})" if blank else ""),
          "give each line \"show\": one short phrase naming the visible event its animation performs, matching what is "
          "said, e.g. \"a cursor walks cells 1 to 6 while a counter ticks to 6\" or \"pair boxes rise out of the array, "
@@ -1472,7 +1478,7 @@ def main():
     lm = sub.add_parser("limit")
     lm.add_argument("what")
     lm.add_argument("--tried", action="append")
-    lm.add_argument("--kind", default="other", help="voice | speech | render | font | network | other")
+    lm.add_argument("--kind", default="other", help="voice | speech | captions | render | font | network | other")
     lm.add_argument("--not-env", action="store_true", help="the limit is a choice, not the environment")
     st = sub.add_parser("set")
     st.add_argument("kv", nargs="+")
