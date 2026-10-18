@@ -680,8 +680,9 @@ def tokens(text, lang=None, chars=False):
             unit = (w in SPEECH_UNIT or w in SPEECH_MEASURE) and (any(
                 0 <= j < len(raw) and (raw[j].startswith(MARK) or raw[j] in NUMBER_WORDS) for j in (k - 2, k - 1, k + 1, k + 2))
                 or (w in SPEECH_UNIT and k and raw[k - 1] in ("a", "an", "one")))
+            logic = w in ("and", "or") and 0 < k < len(raw) - 1 and _letter(raw[k - 1]) and _letter(raw[k + 1])  # A and B
             num = num or (w in NUMBER_WORDS or w in SPEECH_NOT or w in SPEECH_FACTOR or unit or w in SPEECH_COUNT
-                          or w in DIRECTION) and raw[k] == w  # a folded homophone ("to") is not one
+                          or w in DIRECTION or logic) and raw[k] == w  # a folded homophone ("to") is not one
         else:
             if w.startswith(SOFT):  # a number word ("sei" is also "you are": see speechcheck.compare)
                 w, num = w[1:], "soft"
@@ -854,7 +855,23 @@ MIN_WORDS = {"min", "minimum", "smallest", "lowest", "least"}
 OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min"), ("minus", "plus"), ("pos", "neg"),
             ("inc", "dec"), ("true", "false"), ("left", "right"), ("prev", "next"), ("fwd", "back"), ("asc", "desc"),
             ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"),
-            ("mul", "div"), ("start", "stop"))
+            ("mul", "div"), ("start", "stop"), ("before", "after"), ("inside", "outside"), ("and", "or"))  # (the
+# middle two are not meaning() classes: contradiction asks _relations; the speech check and captions use the pairs)
+# order and scope: "Visit the parent before the child" against "after the child"; "inside the loop" against "outside".
+# Only on the same thing: "Retry after a pause" and "Wait five seconds before retrying" say one thing two ways
+RELATION = {"before": "before", "after": "after", "inside": "inside", "outside": "outside"}
+RELATION_SKIP = {"the", "a", "an", "this", "that", "its", "their", "each", "every", "we", "you", "it", "of"}
+
+
+def _relations(text, lang=None):
+    """{(relation, thing)}: "before the child" gives (before, child)."""
+    ws, out = words(text, lang), set()
+    for k, w in enumerate(ws):
+        if w in RELATION:
+            nxt = next((x for x in ws[k + 1:k + 4] if x not in RELATION_SKIP), "")
+            if nxt:
+                out.add((RELATION[w], nxt))
+    return out
 # directions: "move the pointer left" against "move the pointer right"
 DIRECTION = {"left": "left", "right": "right", "previous": "prev", "next": "next", "forward": "fwd", "forwards": "fwd",
              "backward": "back", "backwards": "back", "ascending": "asc", "descending": "desc"}
@@ -1082,6 +1099,8 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add(w)
         elif w in DIRECTION:
             out.add(DIRECTION[w])
+        elif w in ("and", "or") and _letter(prev) and _letter(nxt):
+            out.add(w)                                                       # "A and B" against "A or B": logic
         elif w in ACTION_OF and not (ACTION_OF[w] in ("start", "stop") and (
                 prev in ACTION_THING_BEFORE or nxt in ACTION_THING_AFTER or not nxt)):
             out.add(ACTION_OF[w])
@@ -1089,12 +1108,18 @@ def meaning(text, lang=None, counts=False, unchain=False):
     return out if counts else set(out)
 
 
+def _letter(w):
+    """A one-letter name ("a", "b", "x"): the operands of a logical "and" or "or"."""
+    return len(w) == 1 and w.isalpha()
+
+
 def opposite_words(w):
     """The words that say the opposite of `w`: "less" for "greater", "minimum" for "maximum", "right" for "left",
     "subtract" for "add", "valid" for "invalid" (and back). The speech check fails a word heard as one of these."""
-    classes = [(LT_WORDS, GT_WORDS), (MAX_WORDS, MIN_WORDS), (INC_WORDS, DEC_WORDS), ({"true"}, {"false"})]
+    classes = [(LT_WORDS, GT_WORDS), (MAX_WORDS, MIN_WORDS), (INC_WORDS, DEC_WORDS), ({"true"}, {"false"}),
+               ({"plus"}, {"minus"})]
     ends = {}
-    for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()):
+    for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()) + list(RELATION.items()):
         ends.setdefault(cls, set()).add(d)
     classes += [(ends[a], ends[b]) for a, b in OPPOSITE if a in ends and b in ends]
     out = set()
@@ -1441,8 +1466,9 @@ for _fam, _names in (("time", {"nanosecond": "ns", "microsecond": "us µs", "mil
 SPEECH_MEASURE = {w for w, (_, u) in UNIT_OF.items() if w in (u, u + "s") or w in ("feet", "inches", "kilos")}
 
 
-def _units(text, lang=None):
-    """[(values, family, unit)] for each number a line gives a unit: "5 seconds", "5 s", "8 GB", "3 km"."""
+def _units(text, lang=None, ctx=False):
+    """[(values, family, unit)] for each number a line gives a unit: "5 seconds", "5 s", "8 GB", "3 km". With ctx,
+    each also carries the word before its number ("wait" in "wait 5 seconds")."""
     # a capital before a small b is bits ("8 Gb", "100 Mb"), which lower case would read as bytes
     text = re.sub(r"(?<=\d)\s?([KMGT])b(?:it)?s?\b", lambda m: " " + {"K": "kilo", "M": "mega", "G": "giga", "T": "tera"}[
         m.group(1)] + "bits", str(text))
@@ -1457,7 +1483,7 @@ def _units(text, lang=None):
             j += 1
         vals = numbers(" ".join(ws[k:j]), lang)
         if vals and j < len(ws) and ws[j] in UNIT_OF:
-            out.append((vals[-1],) + UNIT_OF[ws[j]])
+            out.append((vals[-1],) + UNIT_OF[ws[j]] + ((ws[k - 1] if k else "",) if ctx else ()))
         k = j
     return out
 
@@ -1505,7 +1531,8 @@ def _counted_part(text, lang=None):
 def _owned(text, lang=None):
     """[(owner, values, noun)] for each count a name holds: "Give Alice 2 nodes and Bob 3 nodes" gives (alice, 2,
     nodes) and (bob, 3, nodes); "node A has 2 edges" (a, 2, edges). The owner is a capitalised word (not the
-    sentence's first) or a lone capital letter within the three words before the number."""
+    sentence's first), a lone capital letter or a word after "the" ("the client") within the three words before the
+    number."""
     raw = re.findall(r"[^\W_]+(?:[.'][^\W_]+)*|[.!?;]", str(text))
     out = []
     for k, t in enumerate(raw):
@@ -1519,6 +1546,11 @@ def _owned(text, lang=None):
             start = j == 0 or raw[j - 1] in ".!?;"
             if (w[:1].isupper() and not start and w.lower() not in UNIT_VALUE) or (len(w) == 1 and w.isupper() and w != "I"):
                 owner = w.lower()
+                break
+            # or a role after "the": "Give the client 2 nodes and the server 3 nodes"
+            if j and raw[j - 1].lower() in ("the", "each", "every") and re.fullmatch(r"[a-z]{3,}", w) \
+                    and w not in COUNT_SKIP and w not in UNIT_VALUE and w not in SCALE_VALUE:
+                owner = w
                 break
         if owner:
             for v, noun in _counted(" ".join(raw[k:k + 3]), lang)[:1]:
@@ -1580,6 +1612,14 @@ def contradiction(cap, say, lang=None):
         if (ua[x] > ub[x] and ua[y] < ub[y]) or (ua[y] > ub[y] and ua[x] < ub[x]):
             mine |= set(ua) & {x, y}
             theirs |= set(ub) & {x, y}
+    # before and after one thing turned round: "Visit the parent before the child" against "after the child"
+    if english(lang):
+        opp = {"before": "after", "after": "before", "inside": "outside", "outside": "inside"}
+        ra_, rb_ = _relations(cap, lang), _relations(say, lang)
+        for r, thing in ra_ - rb_:
+            if (opp[r], thing) in rb_ - ra_:
+                mine.add(r)
+                theirs.add(opp[r])
     # a bound on one side only, on a number both sides say: "at least 5 retries" against "5 retries"
     if english(lang):
         ba, bb = _bounded(cap, lang, True), _bounded(say, lang, True)
@@ -1616,10 +1656,17 @@ def contradiction(cap, say, lang=None):
     # one number in two units: "wait five seconds" against "wait five minutes"
     show = lambda v: "/".join(f"{int(x):,}" if x == int(x) else f"{x:g}" for x in sorted(x for x in v if not isinstance(x, str)))  # noqa: E731
     if english(lang):
-        qa_, qb_ = _units(cap, lang), _units(say, lang)
+        qa_, qb_ = _units(cap, lang, True), _units(say, lang, True)
         for side, mine_u, theirs_u in ((mine, qa_, qb_), (theirs, qb_, qa_)):
-            for v, fam, u in mine_u:
-                other = [u2 for v2, f2, u2 in theirs_u if f2 == fam and v & v2]
+            seen_ctx = {}
+            for v, fam, u, pw in mine_u:
+                same = [(u2, p2) for v2, f2, u2, p2 in theirs_u if f2 == fam and v & v2]
+                # the one said after the same word, in order: "wait 5 seconds, then 5 minutes" against "wait 5
+                # minutes, then 5 seconds" swaps them, though each unit is said somewhere
+                near = [u2 for u2, p2 in same if p2 == pw and pw]
+                n = seen_ctx.get((fam, pw), 0)
+                seen_ctx[(fam, pw)] = n + 1
+                other = near[n:n + 1] if n < len(near) else [u2 for u2, _ in same]
                 if other and u not in other:
                     side.add(f"{show(v)} {u}s")
     # a range turned round: "from 2 to 4" against "from 4 to 2"

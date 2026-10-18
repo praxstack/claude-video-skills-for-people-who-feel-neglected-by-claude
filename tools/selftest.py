@@ -2294,8 +2294,17 @@ def test_round28(tmp):
                            ("Visit 2 nodes", "Visit a node twice", None), ("Store 2 values", "Store a double value", None),
                            ("Multiply the value by two after checking every item", "Divide the value by two after checking every item", None),
                            ("Start the timer after every step", "Stop the timer after every step", None),
-                           ("Between 3 and 5 nodes", "More than five nodes", None)):
+                           ("Between 3 and 5 nodes", "More than five nodes", None),
+                           ("Visit the parent before the child", "Visit the parent after the child", None),
+                           ("Keep it inside the loop", "Keep it outside the loop", None),
+                           ("Wait 5 seconds, then 5 minutes", "Wait 5 minutes, then 5 seconds", None),
+                           ("Give the client 2 nodes and the server 3 nodes", "Give the client 3 nodes and the server 2 nodes", None),
+                           ("Require A and B", "Require A or B", None)):
         check(bool(sp.contradiction(cap, say, lang)), f"caption {cap!r} contradicts voice {say!r} ({lang})")
+    for cap, say in (("Wait 5 minutes after 5 seconds of idle", "After 5 seconds of idle, wait 5 minutes"),
+                     ("Before we sort, check the size", "Check the size before we sort"),
+                     ("Give the client 2 nodes", "The client gets two nodes")):
+        check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
     check(sp.numbers("5 mil, 10 mil y 20 mil", "es") == [{5000}, {10000}, {20000}]
           and sp.numbers("5 mille, 10 mille", "fr") == [{5000}, {10000}] and sp.numbers("3 mil 500", "es") == [{3500}],
           "a list of thousands ('5 mil, 10 mil') is one number each", str(sp.numbers("5 mil, 10 mil y 20 mil", "es")))
@@ -2306,8 +2315,20 @@ def test_round28(tmp):
         r = sc_.compare(said, heard, lang)[1]
         check(not r, f"{heard!r} heard for {said!r} is no number error", str(r))
     for said, heard in (("A dollar and a half.", "A euro and a half."), ("Five hundred US dollars.", "Five hundred US euros."),
-                        ("Multiply the value by two.", "Divide the value by two."), ("Start the timer now.", "Stop the timer now.")):
+                        ("Multiply the value by two.", "Divide the value by two."), ("Start the timer now.", "Stop the timer now."),
+                        ("Visit the parent before the child.", "Visit the parent after the child."),
+                        ("Require x and y.", "Require x or y.")):
         check(bool(sc_.compare(said, heard)[1]), f"{heard!r} for {said!r} is an error")
+    v = load("vstate")
+    for text in ("Click node 2 to inspect it", "Click node.", "Tap point A to select it"):
+        check(bool(v.viewer_clicks(text)), f"{text!r} is caught as an instruction to click")
+    for text in ("Next, we type 42 into the input box and press run.", "We enter the query in the search bar, and the list filters."):
+        check(not v.viewer_clicks(text), f"{text!r} (the narrator doing it) is not an instruction to click")
+    os.makedirs(os.path.join(tmp, "voice", "lines"))
+    open(os.path.join(tmp, "voice", "lines", "l1.wav.key"), "w").write("{broken")
+    json.dump({"lang": "es"}, open(os.path.join(tmp, "voice", "lines", "l2.wav.key"), "w"))
+    check(sc_.film_lang(tmp, {"lines": [{"id": "l0"}, {"id": "l1"}, {"id": "l2"}]}) == "es",
+          "the film's language is read from the first readable clip key, past a missing and a broken one")
     if not have("numpy"):
         return skip("qa.py needs numpy")
     q = load("qa")
@@ -2320,6 +2341,9 @@ def test_round28(tmp):
     for cue, seen in (("Sorted", "Not sorted"), ("Duplicates allowed", "No duplicates allowed"), ("Use a hash map", "Don't use a hash map"),
                       ("Visit a node twice", "Never visit a node twice"), ("The input is valid", "The input is n0t valid")):
         check(not q.cue_ok(*q.caption_seen(cue, seen)), f"{seen!r} on screen is not the caption {cue!r}")
+    check(not q.cue_ok(*q.caption_seen("Set total = x + y after checking every item", "Set total = x - y after checking every item"))
+          and q.cue_ok(*q.caption_seen("x minus y", "x - y")),
+          "a plus on screen as a minus fails the caption; 'minus' drawn as '-' passes")
 
 
 def test_captions_on_screen(tmp):
