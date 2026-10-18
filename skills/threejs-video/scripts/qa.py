@@ -892,7 +892,8 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
         """Whether the OCR line x at height y is also on screen, in the same place, at the next or the last cue: a
         caption changes with its cue, a scene's title or label stays ("Binary search" across three cues). A line
         the other cue says too ("onto the stack" in "Push 3 onto the stack" and "Push 5 onto the stack", split off at a
-        highlighted word) may be either, so it is not taken for a label."""
+        highlighted word) may be either, so it is not taken for a label. A cue split from the same line is not
+        compared: kits that draw the line's whole caption for the whole line show the same text at both its cues."""
         # (one word counts too when it is a word, not a lone number or letter: a "Done" tag that stays put)
         ws = words_of(x)
         if y is None or not ws or (len(ws) == 1 and not re.fullmatch(r"[^\W\d_]{3,}", ws[0])):
@@ -900,7 +901,7 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
         tol = 0.03 * (size[0] or 720)
         key = re.sub(r"\W+", " ", x).strip().lower()
         for j in (k - 1, k + 1):
-            if 0 <= j < len(cues) and cues[j][2] != cues[k][2] and j in seen_frames \
+            if 0 <= j < len(cues) and cues[j][2] != cues[k][2] and cued[j][3] is not cued[k][3] and j in seen_frames \
                     and not set(words_of(x)) <= set(words_of(cues[j][2])) and any(
                     re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
                     for x2, y2 in seen_frames[j]):

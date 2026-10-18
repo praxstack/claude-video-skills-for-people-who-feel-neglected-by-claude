@@ -2954,6 +2954,20 @@ console.log(JSON.stringify([Math.abs(t.word('l', '5') - want) < 1e-6, Math.abs(T
     rows = q.captions_on_screen(os.path.join(d, "build", "q.mp4"), tmQ)
     check([r["ok"] for r in rows] == [True, False], "a question card's text counts for its line; other words mid-frame do not",
           json.dumps(rows)[:400])
+    # Codex on 7eee582: a long caption split into two cues, drawn whole for its whole line (motion's buildCaptions,
+    # handdrawn's captionBand), is the caption at both cues, not a scene label that stays put
+    d = os.path.join(tmp, "splitcap")
+    os.makedirs(os.path.join(d, "build"))
+    capL = "The pointer walks the sorted array from the left, and the other one walks it from the right side until they meet."
+    rowsL = ("The pointer walks the sorted array from the left, and the other one", "walks it from the right side until they meet.")
+    tmL = {"width": 1280, "height": 720, "total": 7.5, "lines": [{"id": "a", "cap": capL, "voiceAt": 0.5, "voiceDur": 6.0, "end": 7.0}]}
+    draw = ",".join(f"drawtext=fontfile={font}:text='{c}':x=120:y={y}:fontsize=30:fontcolor=white:enable='between(t,0.4,7.0)'"
+                    for c, y in zip(rowsL, (600, 640)))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=7.5:r=30", "-vf", draw,
+                    "-pix_fmt", "yuv420p", os.path.join(d, "build", "l.mp4")], check=True)
+    rows = q.captions_on_screen(os.path.join(d, "build", "l.mp4"), tmL)
+    check(len(rows) == 2 and all(r["ok"] for r in rows), "a split caption drawn whole for its line passes at both cues",
+          json.dumps(rows)[:400])
 
 
 def test_round31(tmp):
