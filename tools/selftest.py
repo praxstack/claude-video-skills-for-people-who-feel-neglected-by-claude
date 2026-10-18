@@ -1609,7 +1609,10 @@ def test_spoken(tmp):
                        ("if (!!ok) return", "if (not not ok) return"), ("then x %= 2", "then x modulo equals 2"), ("Then x1 %= 2 runs.", "Then x1 modulo equals 2 runs."),
                        ("There are (n-1)! ways.", "There are (n minus 1) factorial ways."), ("It works (finally)!", "It works (finally)!"),
                        ("Ship it (v2)!", "Ship it (v2)!"), ("It is fast (and lock-free)!", "It is fast (and lock-free)!"),
-                       ("Then (2n)! grows.", "Then (2n) factorial grows."), ("If total > stats.bin, stop", "If total is greater than stats.bin, stop"), ("Grow 10% now", "Grow 10 percent now"), ("Wow!! Nice", "Wow!! Nice"), ("f(x,!!y)", "f(x,not not y)"),
+                       ("Then (2n)! grows.", "Then (2n) factorial grows."), ("If total > stats.bin, stop", "If total is greater than stats.bin, stop"),
+                       ("Run ./a.out < in.dat now", "Run ./a.out < in.dat now"), ("Run python gen.py > data.bin now", "Run python gen.py > data.bin now"),
+                       ("There are (n²)! ways.", "There are (n squared) factorial ways."), ("There are (kn)! ways.", "There are (kn) factorial ways."),
+                       ("There are (len-1)! ways.", "There are (len minus 1) factorial ways."), ("It works (ok)!", "It works (ok)!"), ("Grow 10% now", "Grow 10 percent now"), ("Wow!! Nice", "Wow!! Nice"), ("f(x,!!y)", "f(x,not not y)"),
                        ("I-- I mean it.", "I-- I mean it."), ("Then dp[amount-1] holds it.", "Then dp of amount minus 1 holds it."),
                        ("I--, well, I think so.", "I--, well, I think so."), ("Pick plan A--, the safe one.", "Pick plan A--, the safe one."),
                        ("Is it a or b-- or neither?", "Is it a or b-- or neither?"), ("Chain them with m >>= f here.", "Chain them with m >>= f here.")):
@@ -1906,8 +1909,10 @@ def test_teaching_gates(tmp):
     msg11 = str([m for st, m, _ in script([line(0, "Set coerced = +value after reading it."),
                                            line(1, "Call fn(...args) after loading every value."),
                                            line(2, "Copy it with [...items, x] here."), line(3, "Wait... then it stops."),
-                                           line(4, "It scores +5 points.")]).items if "garble" in m])
-    check(all(f"l{i}:" in msg11 for i in range(3)) and "l3:" not in msg11 and "l4:" not in msg11,
+                                           line(4, "It scores +5 points."), line(5, "...and that's why it works."),
+                                           line(6, "So, ...what now?"), line(7, "We tried everything (...and failed)."),
+                                           line(8, "Pros (+fast) and cons.")]).items if "garble" in m])
+    check(all(f"l{i}:" in msg11 for i in range(3)) and not any(f"l{i}:" in msg11 for i in range(3, 9)),
           "a unary plus ('= +value') and a spread ('fn(...args)', '[...items') fail the gate; an ellipsis and '+5' pass", msg11)
     check(all(f"l{i}:" in msg10 for i in range(4)) and "l4:" not in msg10,
           "'a <=> b' and a shell redirect ('> output.txt', '2>&1', '>> run.log') fail the gate; 'y > 0.5' is read", msg10)
@@ -1956,6 +1961,8 @@ def test_teaching_gates(tmp):
     for cap, say in (("at most k items", "no more than k items"), ("x is non-zero", "x is not zero"),
                      ("Point 2: the cache", "Back to point two: the cache."), ("Train on 2.5k rows", "Train on 2500 rows"),
                      ("Wait a second after each retry", "Wait one second after each retry"), ("Wait a second.", "Wait 1 second."),
+                     ("Mask with 0x10", "Mask with hex one zero"), ("Use 0b101", "Use binary one oh one"),
+                     ("Train on 4.1M images", "Train on 4,100,000 images"),
                      ("Train on 1.5M images", "Train on one point five million images"),
                      ("No one wins.", "Nobody wins."), ("It takes at most 3 steps.", "It never takes more than three steps."), ("It costs 1200 dollars.", "It costs twelve hundred dollars."),
                      ("It came out in 2010.", "It came out in twenty ten."), ("LeetCode 787", "LeetCode seven eighty seven"),

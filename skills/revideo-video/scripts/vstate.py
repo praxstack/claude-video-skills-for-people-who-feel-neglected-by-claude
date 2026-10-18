@@ -500,9 +500,9 @@ def gate_script(pr):
                 chars.append("':=' (write 'n, set to len of a,' or 'assign len of a to n')")
             if re.search(r"!!(?=[A-Za-z_(])", sp_):  # f(x,!!y), return!!ok: JavaScript's to-boolean, or a shout
                 chars.append("'!!x' (write 'not not x')")
-            if re.search(r"(?:[=(\[,]|\breturn)\s*\+(?=[A-Za-z_(])", sp_):  # n = +value: JavaScript's to-number
+            if re.search(r"(?:=|\breturn|\w\(|[\[,])\s*\+(?=[A-Za-z_(])", sp_):  # n = +value: JavaScript's to-number
                 chars.append("'+x' (write 'x as a number', or 'plus x')")
-            if re.search(r"(?:^|[(\[{,=])\s*\.\.\.(?=[A-Za-z_(\[])", sp_):  # fn(...args), [...a, b], {...obj}: a spread
+            if re.search(r"(?:^|[(\[{,=])\s*\.\.\.[A-Za-z_][\w.]*(?:\(\))?\s*[)\]},]", sp_):  # fn(...args), [...a, b], {...obj}: a spread
                 chars.append("'...args' (write 'every item of args', or 'spread args')")
             if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
                 chars.append("'3!' (write '3 factorial', or end the sentence)")

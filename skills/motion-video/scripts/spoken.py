@@ -200,21 +200,34 @@ def spoken(text, lang=None):
         return t
     for a, b in SLASH_WORDS:
         t = re.sub(a, b, t)
-    # "a <=> b" (C++20, PHP) and a shell redirect ("echo hi > out.txt", "2>&1", ">> run.log", "< in.csv") compare
-    # nothing: kept whole for the script gate, which asks for words. Not .py, .bin or .dat: "a < b.py" may be a name
+    # "a <=> b" (C++20, PHP) and a shell redirect ("echo hi > out.txt", "2>&1", ">> run.log", "< in.csv",
+    # "python gen.py > data.bin") compare nothing: kept whole for the script gate, which asks for words. Into a
+    # data file it is always a redirect; into any other file name only after a path or a command ("total > stats.bin"
+    # is a comparison)
     t = t.replace("<=>", "\x04")
-    t = re.sub(r"(?<![<>=-])(?:>>?|<)(?=\s*(?:&\d|/dev/|[\w./~-]*\.(?:txt|log|csv|tsv|json|jsonl|out|err|md|html|xml"
-               r"|ya?ml|toml|ini|tmp|gz|tgz|zip|wav|mp3|mp4|png|jpe?g|svg|pdf)\b))",
-               lambda m: m.group().replace(">", "\x05").replace("<", "\x06"), t)
+    data_file = (r"[\w./~-]*\.(?:txt|log|csv|tsv|json|jsonl|out|err|md|html|xml|ya?ml|toml|ini|tmp|gz|tgz|zip|wav|mp3|mp4"
+                 r"|png|jpe?g|svg|pdf)\b")
+    command = (r"(?<![\w.-])(?:echo|cat|printf|python3?|node|ruby|perl|java|cargo|gcc|g\+\+|clang|grep|awk|sed|wc|curl"
+               r"|wget|xargs|bash|\./[\w.-]+)\b|(?:^|[;&|]\s*|\$\s*)(?:go|make|sort|cut|head|tail|ls|find|tr|uniq|diff|tee|sh)\b")
+    after_path = r"(?:[\w~-]*[./][\w./~-]*\.\w{1,5}|\./[\w.-]+)\s*"
+    file_name = r"[\w./~-]*\.\w{1,5}\b"
+
+    def redirect(m):
+        return m.group().replace(">", "\x05").replace("<", "\x06")
+    t = re.sub(r"(?<![<>=-])(?:>>?|<)(?=\s*(?:&\d|/dev/|" + data_file + "))", redirect, t)
+    t = re.sub(r"(?<=\S)(?<![<>=-])\s*(?:>>?|<)(?=\s*" + file_name + ")",
+               lambda m: redirect(m) if re.search(after_path + r"$|" + command, t[:m.start() + 1]) else m.group(), t)
     t = re.sub(r"(?<![\w.])(\d+(?:\.\d+)?|\.\d+)[eE]([-+−]?)(\d+)\b",              # 1e-3, 2.5E+6, .5e-3
                lambda m: f"{m.group(1)} times ten to the {'minus ' if m.group(2) in '-−' and m.group(2) else ''}"
                f"{m.group(3)}", t)
     # n!, k!, 5! = 120, 5! is 120; "part 2!" ending a sentence is an exclamation; "3! ways" could be either ("Count to
     # 3! then jump"), so it is left and the script gate asks for words
     t = re.sub(r"(?<![\w!])([a-z])!(?![=\w])", r"\1 factorial", t)
-    # (n-1)!, (n + 1)!, (2n)!, (k)!: a bracket of single letters and numbers; "(really)!" and "(v2)!" are a shout
-    op = r"\s*(?:\d+[A-Za-z]?|[A-Za-z])\s*"
-    t = re.sub(r"(\(" + op + r"(?:[-+*/^−]" + op + r")*\))!(?!=)", r"\1 factorial", t)
+    # (n-1)!, (n + 1)!, (2n)!, (kn)!, (n²)!, (len-1)!, (-1)!: a bracket of short names and numbers; "(really)!",
+    # "(ok)!" and "(v2)!" are a shout
+    op = (r"\s*(?:\d+[A-Za-z]{0,2}|(?!(?:" + "|".join(SHOUT_PAIRS) + r")\b)[A-Za-z]{1,2}|"
+          + "|".join(sorted(INDEX_NAMES, key=len, reverse=True)) + r")[²³]?\s*")
+    t = re.sub(r"(\(\s*[-−]?" + op + r"(?:[-+*/^−]" + op + r")*\))!(?!=)", r"\1 factorial", t)
     t = re.sub(r"(?<![\w!.])(\d+)!(?=\s*(?:=(?!=)|[*/×÷]|is\b|equals\b|over\b|times\b|divided\b))", r"\1 factorial", t)
     t = re.sub(r"#include\s*<([\w./]+)>", r"include \1", t)                     # #include <stdio.h>
     t = re.sub(r"\b([A-Za-z_]\w*)\+\+(?=\d)", r"\1 plus plus ", t)                   # C++20
@@ -266,6 +279,8 @@ def spoken(text, lang=None):
     ix = r"(?:[A-Z]|" + "|".join(sorted(INDEX_NAMES, key=len, reverse=True)) + r"|[a-z]\w*_\w*)"
     t = re.sub(r"(?<=\[)((?:[A-Z]|[a-z_]\w*))-(\d+)(?=[\],])", r"\1 minus \2", t)   # dp[amount-1]: any name
     t = re.sub(r"(?<=\w\()(" + ix + r")-(\d+)(?=[),])", r"\1 minus \2", t)
+    ixw = "|".join(sorted(INDEX_NAMES, key=len, reverse=True))                 # (len-1), (idx-1)! in a plain bracket
+    t = re.sub(r"(?<=\()(" + ixw + r")-(\d+)(?=\))", r"\1 minus \2", t)
     t = re.sub(r"(?<==)(\s*)(" + ix + r")-(\d+)(?=\s*[;,)]|\s*$|\s+(?![-+*/=<>]))", r"\1\2 minus \3", t)
     # a formula written without spaces ("mid=low-high", "max-depth=3", "GPT-4+tools"): its hyphen is a dash to place
     t = re.sub(r"(?<!\S)(?=\S*[=+*/<>])\S+", lambda m: re.sub(r"(?<=[\w)\]])-(?=[\w(])", " - ", m.group()), t)
@@ -323,7 +338,7 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<=\d)\s*°", " degrees", t)
     t = t.translate({2: "<<=", 3: ">>=", 4: "<=>", 5: ">", 6: "<"})
     t = re.sub(r"\s+", " ", t).strip()
-    return re.sub(r"\s+([.,;:!?])", r"\1", t)
+    return re.sub(r"\s+(?!\.{1,2}/)([.,;:!?])", r"\1", t)                     # not "./a.out"
 
 
 HOMOPHONE = {"to": "two", "too": "two", "for": "four", "won": "one", "ate": "eight", "oh": "zero", "nought": "zero"}
@@ -605,6 +620,17 @@ A_SECOND_BEFORE = {"after", "before", "later", "ago", "or", "and", "then", "to",
                    "more", "between", "each", "per", "so", "but", "of", "delay", "pause", "passes", "goes"}
 
 
+def scaled(n, scale):
+    """n ("25" or "2p5", from 2.5k) times scale, exactly: 4.1 x 10**6 is 4100000, not 4099999.9999999995."""
+    whole, _, frac = n.partition("p")
+    v, d = int(whole + frac) * scale, 10 ** len(frac)
+    return v // d if v % d == 0 else v / d
+
+
+SHOUT_PAIRS = {"ok", "no", "so", "hi", "go", "me", "we", "us", "oh", "ah", "uh", "um", "yo", "ha", "ho", "my", "by", "to",
+               "do", "it", "is", "in", "on", "at", "an", "or", "of", "as", "be", "he", "if", "up", "am", "lo"}  # "(ok)!"
+
+
 def exact(tok):
     """A number token's value: an int when it is whole, so large ids and limits compare exactly."""
     return int(tok) if tok.isdigit() else float(tok)
@@ -653,12 +679,13 @@ def numbers(text, lang=None):
                lambda m: f"{m.group(1)}p{m.group(2)}x{SUFFIX_VALUE[m.group(3).lower()]}", t)
     t = spoken(t, lang).lower()
     t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
-    t = re.sub(r"\b0x([0-9a-f]+)\b|\b0b([01]+)\b",                                 # 0xff is 255, 0b101 is 5
-               lambda m: f" {int(m.group(1), 16) if m.group(1) else int(m.group(2), 2)} ", t)
+    # 0xff is 255, 0b101 is 5; one said digit by digit ("hex one zero", "binary one oh one") is that value too
+    t = re.sub(r"\b0x([0-9a-f]+)\b|\b0b([01]+)\b", lambda m: f" {int(m.group(1), 16) if m.group(1) else int(m.group(2), 2)}"
+               + (f"h{m.group(1) or m.group(2)} " if (m.group(1) or m.group(2)).isdigit() else " "), t)
     t = re.sub(r"(\d+)(?:st|nd|rd|th)\b", r" \1 ", t)
     t = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", t)                                 # twenty-five
     t = re.sub(r"\b(\d+(?:\.\d+)?)\s?(k|m|b|bn)\b", lambda m: f" {m.group(1)}x{SUFFIX_VALUE[m.group(2)]} ", t)
-    toks = re.findall(r"\d+(?:[.p]\d+)?x\d+|\d{4}s\b|\d+(?:\.\d+)?|[a-z]+|[^\s\w]", t)
+    toks = re.findall(r"\d+h\d+|\d+(?:[.p]\d+)?x\d+|\d{4}s\b|\d+(?:\.\d+)?|[a-z]+|[^\s\w]", t)
     toks = [w[:-3] + "y" if w.endswith("ies") and w[:-3] + "y" in UNIT_VALUE else w for w in toks]  # the nineties
     if not english(lang):
         return [{exact(x)} for x in toks if x[0].isdigit() and "x" not in x]
@@ -676,11 +703,15 @@ def numbers(text, lang=None):
             close()
             sign[0] = -1                                                     # "from -5 to 3" is not "from 5 to -3"
             continue
+        if re.fullmatch(r"\d+h\d+", tok):                                     # 0x10: 16, or "one zero" as said
+            close()
+            out.append({int(x) for x in tok.split("h")})
+            continue
         if re.fullmatch(r"\d+(?:[.p]\d+)?x\d+", tok):
-            n, scale = tok.replace("p", ".").split("x")
+            n, scale = tok.split("x")
             sg = 1 if run else sign[0]
             close()
-            out.append({sg * exact(n), sg * exact(n) * int(scale)})
+            out.append({sg * exact(n.replace("p", ".")), sg * scaled(n, int(scale))})
             continue
         if tok == "one" and not run and (prev in ONE_NOT_AFTER or nxt in ONE_NOT_BEFORE):
             close()
