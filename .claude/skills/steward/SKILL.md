@@ -39,13 +39,13 @@ Create a pending review, add one inline comment per finding, and submit it as CO
 
 This covers your reviewer's threads and every bot's or person's. Before building a fix for a bot finding, trace a real path from a caller or input to the failure. Then do one of two things:
 - fix it, or
-- reply why not (does not reproduce, or not worth its code).
+- reply why not: it does not reproduce (show the evidence), or it doesn't block and is logged in the backlog issue.
 
 Run the repo's fast checks before each push, and push once per round of fixes. Reply on each thread naming the commit. Resolve the threads you fixed or answered, but only if a bot or Claude opened them. Never resolve a thread the owner opened or wrote in until the owner agrees there.
 
-Review is bounded. A finding blocks only if it breaks the PR's written acceptance tests or one of the owner's written rules; every other finding goes to one backlog issue, not this PR. Every finding is still checked: fix it or answer it with evidence, and never change code only because a reviewer asked.
+Review is bounded. A finding blocks only if it breaks the acceptance tests written for this PR (its design doc or description) or one of the owner's written rules. Every finding is still checked: fix it, disprove it with evidence, or, if it doesn't block, link it in one backlog issue. Never change code only because a reviewer asked. The bound covers reviewer and bot findings; a thread the owner opened is the owner's call, so ask there whether it blocks or goes to the backlog, and resolve it once the owner says.
 
-A round that changes logic gets a fresh reviewer on the new diff, until a round finds no blocker. A bot's review of a new push counts as a round. At round 3, stop and ask the owner in one decision before starting another round.
+A round that changes logic gets a fresh reviewer on the new diff, until a round finds no blocker. Each reviewed head is one round, whoever reviewed it (the first review is round 1). If round 3's review still has blockers, stop and ask the owner in one decision before a fourth round.
 
 ## 5. Merge
 
