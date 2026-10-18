@@ -75,7 +75,9 @@ s". Two steps now stand between `say` and the viewer:
   point five" match. A line fails when a number, sign, comparison or "not" differs, or when more than a quarter of its
   words do; a slip on an ordinary word that sounds like a number ("to", "for", "one of these") is only a word error.
   It writes `voice/speech-check.json`, and the voice gate needs that report to cover the current clips and words:
-  re-run it after any re-voice (`--only id1,id2` re-hears just those). The gate judges each line again from the
+  re-run it after any re-voice (`--only id1,id2` re-hears just those). The gate also checks that
+  `voice/narration.wav` was built from those same clips (`voice/narration.json`): a clip replaced by hand needs
+  `voice.py --only-timing` to rebuild the narration. The gate judges each line again from the
   report's evidence and the current `speech_ok`, at 0.25, whatever `--max-wer` a run used. A film in another
   language is heard with the multilingual `small` model in that language.
 

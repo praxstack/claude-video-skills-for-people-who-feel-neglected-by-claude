@@ -477,10 +477,15 @@ def gate_script(pr):
                 chars.append("' - ' (write 'minus', or an em dash — for a pause)")
             if re.search(r"(?<![\w-])-[^\W\d_]", sp_):  # "direction -g", "w -η g" or "ls -l": a sign or a flag
                 chars.append("'-x' (write 'minus x', or a flag as 'dash l')")
-            if re.search(r"[A-Za-z_]\w*--(?=\s*(?:[)\]]|$)|[.,:!?](?:\s|$))|(?<![\w-])--[A-Za-z_]", sp_):  # "count--", "--y": or a dash
+            if re.search(r"[A-Za-z_]\w*--(?=\s*(?:[)\]]|$)|[.,:!?](?:\s|$))|(?<![\w-])--[A-Za-z_]"
+                         r"|\b[A-Za-z]--\s+(?:or|and|no|not|nor|but)\b", sp_):  # "count--", "--y", "i-- and": or a dash
                 chars.append("'x--' (write 'x minus minus', a flag as 'dash dash force', or an em dash —)")
-            # solve(rows-1), j = last-1: a minus, or a name like utf-8? spoken.py reads only index names as minus
-            if re.search(r"\w\(\s*[A-Za-z_]\w*-\d|\bequals\s+[A-Za-z_]\w*-\d", sp_):
+            if re.search(r"(?<=[\w)\]])\s+@\s+(?=[\w(])|(?<=[\w)\]])@(?=\()", sp_):  # A @ B: matrix multiply
+                chars.append("'A @ B' (write 'A matrix times B', or 'at')")
+            # solve(rows-1), j = last-1: a minus, or a name like utf-8? spoken.py reads only index names as minus.
+            # Only after a written "=": "Our model equals GPT-4" in prose is a name
+            after_eq = re.findall(r"=\s*([A-Za-z_]\w*-\d+)", str(ln.get("say", "")))
+            if re.search(r"\w\(\s*[A-Za-z_]\w*-\d", sp_) or any(re.search(r"\bequals\s+" + re.escape(x), sp_) for x in after_eq):
                 chars.append("'f(rows-1)' (write 'rows minus 1', or a name as said: 'U T F 8')")
             if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
                 chars.append("'3!' (write '3 factorial', or end the sentence)")
@@ -659,6 +664,14 @@ def gate_voice(pr):
     short = [ln["id"] for ln in lines if float(ln.get("voiceDur", 0)) < 0.25]
     g.ok(not short, "no empty voice clips" + (f" ({short[:5]})" if short else ""))
     g.ok(os.path.exists(pr.p("voice", "narration.wav")), "voice/narration.wav exists")
+    try:
+        made = json.load(open(pr.p("voice", "narration.json"), encoding="utf-8"))["clips"]
+    except (OSError, ValueError, KeyError, TypeError):
+        made = None
+    old = [ln["id"] for ln in lines if made is None or not os.path.exists(pr.p("voice", "lines", f"{ln['id']}.wav"))
+           or made.get(ln["id"]) != sha(pr.p("voice", "lines", f"{ln['id']}.wav"))]
+    g.ok(not old, "voice/narration.wav was made from the current clips" + (f" (not: {', '.join(old[:5])})" if old else ""),
+         "run voice.py again (with --only-timing it reuses the clips and only rebuilds the narration)")
     g.ok(float(t.get("total", 0)) > 5, f"total length {float(t.get('total', 0)):.1f} s")
     speech_heard(pr, g)
     return g

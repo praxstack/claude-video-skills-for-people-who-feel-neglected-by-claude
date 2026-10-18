@@ -263,10 +263,10 @@ def caption_numbers(text, ocr=False):
     # screen OCR runs words together ("to-10", "is-5"), so a minus stuck to a letter or comma there may be either:
     # "~5" stands for 5 or -5
     out = []
-    for m in re.finditer(r"(-?)((?<![\d.])\.\d+|\d+(?:[.:]\d+)*)", text):  # .5 is not 5
+    for m in re.finditer(r"(-?)((?<![\d.])\.\d+|\d+(?:[.:]\d+)*(?:[eE][-+]?\d+(?!\.\d))?)", text):  # .5 is not 5; 1e-3 is not 1e3
         before = text[:m.start()][-1:]
         scale = re.match(r"\s?(bn|[kmb])\b", text[m.end():], re.I)            # 5M is not 5B
-        n = m.group(2) + (scale.group(1).lower()[:1] if scale else "")
+        n = m.group(2).lower() + (scale.group(1).lower()[:1] if scale else "")
         if not m.group(1) or re.match(r"[\d.:)\]]", before):
             out.append(n)                                   # no sign, or a hyphen after a number ("10-20")
         elif re.match(r"[^\W\d_]", before) or (ocr and before == ","):

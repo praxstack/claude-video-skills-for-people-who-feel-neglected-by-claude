@@ -454,15 +454,16 @@ def _unchain(ws):
     The first end of a chain, and an end with a number before it and a name after it, count the other way round.
     contradiction() compares both sides read this way, so "0 < x < 10" agrees with "x is greater than zero and less
     than ten" and with "zero is less than x and x is less than ten", and "0 < x" contradicts "x is less than zero"."""
-    ws, flip = list(ws), {"less": "greater", "greater": "less", "most": "least", "least": "most"}
-    down = {"less", "most"}
+    ws = list(ws)
+    flip = {"most": "least", "least": "most"} | {w: "greater" for w in LT_WORDS} | {w: "less" for w in GT_WORDS}
+    down = {"most"} | LT_WORDS
     num = lambda w: w[:1].isdigit() or w in UNIT_VALUE or w in SCALE_VALUE or w == "point"  # noqa: E731
 
-    def end(k):  # the index of the word that names the end, after "is" ("is less than", "is at most")
-        if ws[k:k + 1] == ["is"] and k + 2 < len(ws):
-            if ws[k + 1] in ("less", "greater") and ws[k + 2] == "than":
+    def end(k):  # the word that names the end, after "is": "is less than", "is smaller than", "is below", "is at most"
+        if ws[k:k + 1] == ["is"] and k + 1 < len(ws):
+            if ws[k + 1] in LT_WORDS | GT_WORDS and not (ws[k + 1] == "more" and ws[k + 2:k + 3] != ["than"]):
                 return k + 1
-            if ws[k + 1] == "at" and ws[k + 2] in ("most", "least"):
+            if ws[k + 1] == "at" and ws[k + 2:k + 3] in (["most"], ["least"]):
                 return k + 2
         return None
     done = set()
@@ -474,8 +475,8 @@ def _unchain(ws):
             done.add(a)
     for k in range(1, len(ws)):  # "0 < x", not "3 < 5"
         a = end(k)
-        after = ws[a + 2] if a is not None and ws[a] in ("less", "greater") and a + 2 < len(ws) else \
-            (ws[a + 1] if a is not None and a + 1 < len(ws) else "")
+        nx = a + 2 if a is not None and ws[a + 1:a + 2] == ["than"] else (a + 1 if a is not None else 0)
+        after = ws[nx] if a is not None and nx < len(ws) else ""
         if a is not None and a not in done and num(ws[k - 1]) and after and not num(after):
             ws[a] = flip[ws[a]]
     return ws

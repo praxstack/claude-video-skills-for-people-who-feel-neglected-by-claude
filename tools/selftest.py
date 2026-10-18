@@ -1679,6 +1679,8 @@ def voiced_project(tmp, name, says):
         json.dump({"engine": "kokoro", "voice": "af_heart", "speed": 1.0, "lang": None, "say": ln["say"]},
                   open(pr.p("voice", "lines", f"{ln['id']}.wav.key"), "w"))
     write_wav(pr.p("voice", "narration.wav"), [0.0] * 16000)
+    json.dump({"clips": {ln["id"]: v.sha(pr.p("voice", "lines", f"{ln['id']}.wav")) for ln in lines}},
+              open(pr.p("voice", "narration.json"), "w"))
     json.dump({"script_hash": v.sha(pr.p("script.json")), "engine": "kokoro", "total": 9.0,
                "lines": [{"id": ln["id"], "voiceDur": 1.0} for ln in lines]}, open(pr.p("timing.json"), "w"))
     return v, pr
@@ -1717,6 +1719,12 @@ def test_speechcheck(tmp):
     speech_report(pr)
     write_wav(pr.p("voice", "lines", "l1.wav"), [0.2] * 8000)  # re-voiced after the check
     check(failed(v.gate_voice(pr), "every current clip was listened to"), "a clip changed after the speech check fails the voice gate")
+    speech_report(pr)
+    check(failed(v.gate_voice(pr), "narration.wav was made from the current clips"),
+          "a clip replaced and listened to again, but not put into narration.wav, fails the voice gate")
+    nj = json.load(open(pr.p("voice", "narration.json")))
+    nj["clips"]["l1"] = v.sha(pr.p("voice", "lines", "l1.wav"))
+    json.dump(nj, open(pr.p("voice", "narration.json"), "w"))
     speech_report(pr, ok=False)
     check(failed(v.gate_voice(pr), "every line says what the script says"), "a line the voice misread fails the voice gate")
     speech_report(pr)
@@ -1851,10 +1859,16 @@ def test_teaching_gates(tmp):
                 line(6, "Use value?:fallback here."), line(7, "Why?: no reason.")])
     msg3 = str([m for st, m, _ in g.items if "garble" in m])
     g = script([line(0, "Call solve(rows-1) next."), line(1, "Set j = last-1 now."), line(2, "Then dp[amount-1] holds it."),
-                line(3, "Chain them with m >>= f here.")])
+                line(3, "Chain them with m >>= f here."), line(4, "Multiply them with A @ B here."),
+                line(5, "Email bob@example.com to ask.")])
+    msg6 = str([m for st, m, _ in script([line(0, "Each step we do i-- and j++."), line(1, "Our model equals GPT-4 on this test."),
+                                          line(2, "Pass encoding = utf-8, then read.")]).items if "garble" in m])
+    check("l0:" in msg6 and "l1:" not in msg6 and "l2:" in msg6,
+          "'i-- and' fails the gate; 'equals GPT-4' in prose passes; '= utf-8' fails", msg6)
     msg5 = str([m for st, m, _ in g.items if "garble" in m])
-    check("l0:" in msg5 and "l1:" in msg5 and "l2:" not in msg5 and "l3:" in msg5,
-          "a name onto a number in a call or after = fails the gate unless it is an index name; m >>= f fails", msg5)
+    check("l0:" in msg5 and "l1:" in msg5 and "l2:" not in msg5 and "l3:" in msg5 and "l4:" in msg5 and "l5:" not in msg5,
+          "a name onto a number in a call or after = fails the gate unless it is an index name; m >>= f and A @ B fail",
+          msg5)
     json.dump({"meta": {"title": "t", "chapters": ["Intro"], "lang": "fr"}, "lines": [
         line(0, "Pourquoi ? Voici la raison : le tableau est trié."), line(1, "Et maintenant ? Une règle simple : on avance."),
         line(2, "Il renvoie a>b?a:b ici.")]}, open(pr.p("script.json"), "w"))
@@ -1906,7 +1920,9 @@ def test_teaching_gates(tmp):
                      ("0 < x < 10", "0 is less than x and x is less than 10"), ("0 < x", "x is greater than zero"),
                      ("Move from -5 to 3", "Move from minus five to three"), ("3 < 5", "Three is smaller than five."),
                      ("0.1 + 0.2 > 0.3", "Zero point one plus zero point two is more than zero point three."),
-                     ("1024 > 1000", "1024 is bigger than 1000."), ("Step 1: at most one second", "Step 1 is at most one second.")):
+                     ("1024 > 1000", "1024 is bigger than 1000."), ("Step 1: at most one second", "Step 1 is at most one second."),
+                     ("arr[3] < target", "The value at index three is smaller than the target."),
+                     ("Day 3 < day 2", "Day three is lower than day two."), ("Here 2 is less than n.", "Two is smaller than n here.")):
         check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
     same = [line(0, "Can't go below zero.", "It cannot go below zero."), line(1, "Never revisit a node.", "Do not revisit a node."),
             line(2, "score < 0.5 means no.", "A score below zero point five means no."),
@@ -1989,7 +2005,8 @@ def test_captions_on_screen(tmp):
               ("The array is [-3,-2,4] now", "The array is [-3, -2, 4] now"), ("Step 1: 20 items", "Step 1: 20 items"), ("Use H2O", "Use H20")]
     slips += [("the 1st pass", "the lst pass"), ("At 9:41 am", "At 9: 41 am"), ("It has seven nodes", "It has seyen nodes"),
               ("A hundred nodes", "A hundrcd nodes"), ("Each one points to the next node", "Each points to the next node"),
-              ("The model has 5M parameters", "The model has 5 M parameters"), ("Train on 10k images", "Train on 10K images")]
+              ("The model has 5M parameters", "The model has 5 M parameters"), ("Train on 10k images", "Train on 10K images"),
+              ("The learning rate is 1e-3 now.", "The learning rate is 1e-3 now"), ("It has 2.5E+6 rows", "It has 2.5e+6 rows")]
     bad = [c for c, s in slips if not ok_(c, s)]
     wrong = [("Round 1 ends", "Round 1O ends"), ("It costs 70 now", "It costs 70O now"), ("Take 2 steps", "Take l2 steps"),
              ("Wait 7 days", "Wait 700 days"), ("Year 2 begins", "Year 2O24 begins"), ("Take 12 steps", "Take 21 steps"),
@@ -2000,7 +2017,8 @@ def test_captions_on_screen(tmp):
              ("Take four steps now", "Take fourth steps now"),
              ("The balance is 5 after the final update", "The balance is-5afterthefinal update"),
              ("The threshold is .5 after each update", "The threshold is 5 after each update"),
-             ("The model has 5M parameters after training", "The model has 5B parameters after training")]
+             ("The model has 5M parameters after training", "The model has 5B parameters after training"),
+             ("The learning rate is 1e-3 after normalization", "The learning rate is 1e3 after normalization")]
     check(not [c for c, s in wrong if ok_(c, s)], "a neighbouring cue's number on screen is not the caption",
           str([c for c, s in wrong if ok_(c, s)]))
     check(not bad, "OCR's l-for-1 and O-for-0 slips in a number still count, and H2O, GPT-4o and l1 keep their letters", str(bad))
