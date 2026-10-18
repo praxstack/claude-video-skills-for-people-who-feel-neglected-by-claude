@@ -27,6 +27,7 @@ plain word error while "zero five" for "zero point five" is a number error.
 Usage:
   python3 spoken.py "text"            print the spoken form and the comparison words
 """
+import bisect
 import re
 import collections
 import difflib
@@ -221,13 +222,45 @@ UNIT_WORDS = (r"s|sec|secs|ms|min|mins|h|hr|hrs|ft|yd|yds|mi|kg|g|km|m|cm|mm|mb|
 # what "3 min" counts when it is a minimum, not minutes: "the 3 min values"
 MIN_NOUN = r"values?|elements?|items?|nodes?|entries|entry|numbers?|keys?|costs?|scores?|distances?|weights?|heaps?"
 # words of a sentence about a day, where "1/3" may be a date
-DATE_CONTEXT = re.compile(r"\b(?:deadlines?|due|dated?|dates|days?|birthdays?|meetings?|calendar|schedule[ds]?|launch(?:es|ed)?|"
-                          r"releases?|released|holidays?|appointments?|on|until|since|from|jan(?:uary)?|feb(?:ruary)?|"
-                          r"mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|"
-                          r"nov(?:ember)?|dec(?:ember)?|monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
-                          r"today|tomorrow|yesterday|week|month|year)\b", re.I)
+# the words a short range ("3-5") sits after or before: what it counts or spans
+_COUNTED = ("indices indexes index pages page rows row columns column cols lines line items elements cells steps levels "
+            "ages years days weeks months hours minutes mins seconds secs chapters chapter sections section slots "
+            "positions values numbers nodes bits bytes digits characters chars letters words players people users "
+            "terms rounds epochs layers samples tests cases slides frames lessons iterations entries keys runs passes "
+            "points questions problems tries attempts times percent pct sizes grades scores games sets reps nights "
+            "weeks hrs ms min h s km m cm mm kg g mb gb kb tb ft feet miles meters metres inches lbs").split()
+RANGE_BEFORE = set(_COUNTED) | {"from", "between", "ranging", "range", "ranges", "about", "around", "roughly",
+                                "approximately", "nearly", "typically", "usually", "often", "every", "aged", "age",
+                                "takes", "take", "lasts", "last", "within"}
+RANGE_AFTER = set(_COUNTED) | {"%", "year", "day", "week", "month", "hour", "minute", "second", "step", "item",
+                               "element", "node", "person", "time", "level", "round"}
+# a fraction that may be a date ("The deadline is 1/3": the 1st of March, or January the 3rd): in a sentence that
+# names a day ("deadline", "tomorrow", a month or a weekday), or right after "on", "due", "until" or "since". A
+# sentence that only has "on", "from" or "may" elsewhere ("The probability on each roll is 1/6") is about a fraction
+DATE_CONTEXT = re.compile(r"\b(?:deadlines?|dated?|dates|birthdays?|calendar|appointments?|holidays?|today|tomorrow|"
+                          r"yesterday|january|february|march|april|june|july|august|september|october|november|"
+                          r"december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|"
+                          r"\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b\.?", re.I)
+DATE_CONTEXT_CASE = re.compile(r"\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b")
+DATE_BEFORE = re.compile(r"\b(?:on|due|until|till|since|starting|starts|ending|ends|by\s+(?:the\s+)?end\s+of)\s*$", re.I)
 SHORT_UNIT = {"s": "second", "sec": "second", "secs": "second", "ms": "millisecond", "min": "minute", "mins": "minute",
               "h": "hour", "hr": "hour", "hrs": "hour", "ft": "foot", "yd": "yard", "yds": "yard", "mi": "mile"}
+
+
+C_TYPE_BEFORE = re.compile(r"\b(?:char|int|void|float|double|long|short|unsigned|signed|const|bool|size_t|"
+                           r"struct\s+\w+|[A-Z]\w*_t|\w+_t)\s*$")
+
+
+def _day_named(text):
+    """Whether a sentence names a day: a deadline, tomorrow, a month or a weekday (a short month only in its capital:
+    "Mar", not "mar")."""
+    m = DATE_CONTEXT.search(text)
+    while m:
+        w = m.group().rstrip(".")
+        if len(w) > 4 or w.lower() in ("date", "dates", "dated") or DATE_CONTEXT_CASE.fullmatch(w):
+            return True
+        m = DATE_CONTEXT.search(text, m.end())
+    return False
 
 
 def spoken(text, lang=None):
@@ -346,6 +379,18 @@ def spoken(text, lang=None):
     t = re.sub(r"\bis\s*>(?!=)\s*", "is greater than ", t)
     t = re.sub(r"(?<![A-Za-z])([$£€¥])(\d+(?:\.\d+)?)\s*(k|K|m|M|b|B|bn|thousand|million|billion|trillion)\b",           # $5M, $5.5 million
                lambda m: f"{m.group(2)} {SCALE.get(m.group(3), m.group(3))} {plural(CURRENCY[m.group(1)][0])}", t)
+    # a count with its scale glued on ("5M parameters", "a 7B model", "10k users", "1.8T"): the voice reads the
+    # letter ("five M"), so it is said as the word. A small m or b is a unit or a name ("a 5m wall"), and a K before
+    # a screen or a race is the name ("4K video", "a 5K run")
+    # (a label is left too: "Option 3B", "Room 2B", "Table 4K")
+    def glued_scale(m):
+        if re.search(r"\b(?:options?|rooms?|sections?|tables?|figures?|fig|parts?|exercises?|steps?|problems?|levels?|"
+                     r"gates?|flats?|apartments?|seats?|questions?|items?|cases?|lines?|rows?|columns?|cells?|answers?|"
+                     r"choices?|versions?|v|chapters?|units?|labs?|grades?|blocks?)\s*$", t[max(0, m.start() - 14):m.start()], re.I):
+            return m.group()
+        return f"{m.group(1)} {dict(SCALE, T='trillion').get(m.group(2))}"
+    t = re.sub(r"(?<![\w.$£€¥-])(\d+(?:\.\d+)?)(k|K|M|B|T|bn)(?![\w-]|\.\w)(?!\s+(?:video|display|screens?|tv|monitors?|"
+               r"resolution|streams?|footage|runs?|race|textures?)\b)", glued_scale, t)
     t = re.sub(r"(?<![A-Za-z])([$£€¥])(\d+)\.(\d)(?![\d.,]?\d|[A-Za-z])", lambda m: f"{m.group(2)} point {DIGIT[int(m.group(3))]} "     # $10.5
                f"{plural(CURRENCY[m.group(1)][0])}", t)
     t = re.sub(r"(?<![A-Za-z])([$£€¥])(\d{1,3}(?:,\d{3})+(?!\d|,\d)|\d+(?!\d|,\d))(?:\.(\d\d))?(?![\d.,]?\d|[A-Za-z])", money, t)    # $3.50, $1,299.99
@@ -364,11 +409,23 @@ def spoken(text, lang=None):
     ixw = "|".join(sorted(INDEX_NAMES, key=len, reverse=True))                 # (len-1), (idx-1)! in a plain bracket
     t = re.sub(r"(?<=\()(" + ixw + r")-(\d+)(?=\))", r"\1 minus \2", t)
     t = re.sub(r"(?<==)(\s*)(" + ix + r")-(\d+)(?=\s*[;,)]|\s*$|\s+(?![-+*/=<>]))", r"\1\2 minus \3", t)
-    # a range written short ("indices 3-5", "ages 18-25", "1990-2000") is said with its "to": the voice may drop
-    # the hyphen and say "three five". A dash between a larger and a smaller number ("won 3-1"), in a formula or a
-    # date ("2026-10-18") is left
-    t = re.sub(r"(?<![\w.\-/:=+*^<>(])(\d{1,4})-(\d{1,4})(?![\w\-/:]|\.\d|\s*[=+*/^<>])",
-               lambda m: f"{m.group(1)} to {m.group(2)}" if int(m.group(1)) < int(m.group(2)) else m.group(), t)
+    # a range written short ("indices 3-5", "ages 18-25", "3-5 seconds", "1990-2000") is said with its "to": the
+    # voice may drop the hyphen and say "three five". Only where it is plainly a range: after a word that counts or
+    # spans ("rows", "from", "about"), before a unit or a counted noun, or between two years. A name ("the 0-1
+    # knapsack", "a 2-3 tree", "0-1 BFS"), a sum ("x = 3-5"), a score ("won 3-1"), a phone number or a date
+    # ("2026-10-18") is left, and the script gate asks the writer what it is
+    def short_range(m):
+        a, b = int(m.group(1)), int(m.group(2))
+        if a >= b:
+            return m.group()
+        if len(m.group(1)) == len(m.group(2)) == 4 and 1000 <= a and b <= 2999:
+            return f"{m.group(1)} to {m.group(2)}"
+        before = re.search(r"([A-Za-z]+)\W{0,2}$", t[max(0, m.start() - 40):m.start()])
+        after = re.match(r"\s*(%|[A-Za-z]+)", t[m.end():])
+        if (before and before.group(1).lower() in RANGE_BEFORE) or (after and after.group(1).lower() in RANGE_AFTER):
+            return f"{m.group(1)} to {m.group(2)}"
+        return m.group()
+    t = re.sub(r"(?<![\w.\-/:=+*^<>(])(\d{1,4})-(\d{1,4})(?![\w\-/:]|\.\d|\s*[=+*/^<>])", short_range, t)
     # a ratio ("a 2:1 split", "16:9", "odds of 3:2") is said with its "to": the voice may drop the colon and say "two
     # one". A clock time ("9:30", "10:05") has two digits after the colon, so it is a ratio only beside a ratio word;
     # a slice ("a[1:3]"), a time with seconds ("1:23:45") and a verse ("John 3:16") are left
@@ -395,9 +452,14 @@ def spoken(text, lang=None):
     pw = r"(?:(?<![A-Za-z_][A-Za-z_])\^|\^(?![A-Za-z_][A-Za-z_]))"  # mask^flag (two names) may be XOR: left
     # after a longer name than xy, "idx^1", "mask^1", "node^2" are XOR as often as a power: left too (sin^2 x is not)
     t = re.sub(r"\b([A-Za-z_]\w{2,})\^", lambda m: m.group(1) + ("^" if m.group(1).lower() in MATH_NAMES else "\x01"), t)
-    # Python's a**b is always a power (after an operand, with no space or a space on both sides); **kwargs is not
-    # (a number, one letter or a bracket on the right: C's "char ** argv" is a pointer to a pointer)
-    t = re.sub(r"(?:(?<=[\w)\]])\*\*|(?:(?<=[\d)\]])|(?<=\b[A-Za-z]))\s+\*\*\s+)(?=[\d(]|[A-Za-z]\b)", "^", t)
+    # Python's a**b is always a power (after an operand, with no space or a space on both sides, whatever the names:
+    # "rate ** 2", "10 ** digits", "base ** exp"); **kwargs is not, nor C's "char ** argv", a pointer to a pointer
+    t = re.sub(r"(?:(?<=[\w)\]])\*\*|(?<=[\w)\]])\s+\*\*\s+)(?=[\w(])",
+               lambda m: m.group() if C_TYPE_BEFORE.search(t[:m.start()]) else "\x02", t)
+    t = re.sub(r"\x02\s*\(([^()]*)\)", r" to the power \1 ", t)
+    t = re.sub(r"\x02\s*2\b", " squared", t)
+    t = re.sub(r"\x02\s*3\b", " cubed", t)
+    t = re.sub(r"\x02\s*(\w+)", r" to the power \1", t)
     t = re.sub(pw + r"\(([^()]*)\)", r" to the power \1 ", t)                        # e^(x+1)
     t = re.sub(pw + r"2\b", " squared", t)
     t = re.sub(pw + r"3\b", " cubed", t)
@@ -413,10 +475,14 @@ def spoken(text, lang=None):
     # a slash after a single letter or a bracket is "over" (x/y, n/2, (a + b)/2), and between numbers in a fraction
     # with a one-digit bottom (1/3); words keep theirs, and "3/15" (a date?) is left for the script gate
     # (not in a sentence about a day: "The deadline is 1/3." may be the 1st of March, or January the 3rd; the gate asks)
+    # (each sentence is read for a day once, not once per fraction)
+    cuts = [0] + [k.end() for k in re.finditer(r"[.?!]\s", t)] + [len(t) + 1]
+    dated = [bool(_day_named(t[x:y])) for x, y in zip(cuts, cuts[1:])]
+
     def over(m):
-        start = max(t.rfind(". ", 0, m.start()), t.rfind("? ", 0, m.start()), t.rfind("! ", 0, m.start()), 0)
-        end = min([i for i in (t.find(". ", m.end()), t.find("? ", m.end()), t.find("! ", m.end())) if i >= 0] or [len(t)])
-        if DATE_CONTEXT.search(t[start:end]) and not re.match(r"\d\s+of\b", t[m.end():]):
+        k = bisect.bisect_right(cuts, m.start()) - 1
+        if (dated[min(k, len(dated) - 1)] or DATE_BEFORE.search(t[max(0, m.start() - 30):m.start()])) \
+                and not re.match(r"\d\s+of\b", t[m.end():]):
             return m.group()
         return m.group(1) + " over "
     t = re.sub(r"(?<![\w/])(\d+)\s*/\s*(?=\d(?![\d/])|\()", over, t)        # 1/3, 1/(1 + x); "3/15" is left
@@ -969,10 +1035,17 @@ def _neg_base(w):
 # not; a Spanish "¿no?" ending a line is a tag question)
 # a 'not' inside a run of characters with no spaces: Japanese ない/ません (not 少ない "few", 危ない "dangerous"),
 # Chinese 不/没/未 (one character each)
-# (nor こんな/そんな/みんな before い: "こんないい方法"; nor the words 不过 but, 不断 always, 不久 soon, 不仅 and 不但 not only,
-# 不少 many, 不错 good, 不管 and 不论 whatever, 未来 future)
-_JA_NOT_AFTER = r"(?<![少危ん])(?<!あぶ)(?<!すく)"
-_ZH_NOT = re.compile(r"不(?![过断久仅但少错管论])|没|未(?!来)")
+# (nor こんな/そんな/あんな/どんな/みんな before い: "こんないい方法"; a contracted ない after ん is one: わかんない;
+# nor the words 不过 but, 不断 always, 不久 soon, 不仅 and 不但 not only, 不少 many (不少于 "no fewer than" is a
+# comparison, read below), 不管 and 不论 whatever, 未来 future; 不错 "not bad" stays a 'not': it is the opposite of 错)
+_JA_NOT_AFTER = r"(?<![少危])(?<![こそあど]ん)(?<!みん)(?<!あぶ)(?<!すく)"
+_ZH_NOT = re.compile(r"不(?![过断久仅但管论]|少(?!于))|没|未(?!来)")
+# the comparisons written with 不 and without: 不少于 and 至少 are at least, 少于 is fewer than (longest first; each
+# is taken out of the line before its 'not' is read)
+ZH_COMPARE = [("不少于", "ge"), ("不低于", "ge"), ("不小于", "ge"), ("大于等于", "ge"), ("至少", "ge"),
+              ("不多于", "le"), ("不超过", "le"), ("不大于", "le"), ("不高于", "le"), ("小于等于", "le"), ("至多", "le"),
+              ("最多", "le"), ("少于", "lt"), ("小于", "lt"), ("低于", "lt"), ("不到", "lt"),
+              ("多于", "gt"), ("大于", "gt"), ("超过", "gt"), ("高于", "gt")]
 NOT_IN_TEXT = {"ja": re.compile(_JA_NOT_AFTER + r"(?:な|無)い|なかっ|" + _JA_NOT_AFTER + r"なく|ません"), "zh": _ZH_NOT,
                "cmn": _ZH_NOT}
 NOT_BY_LANG = {"es": {"no", "nunca", "ni", "jamás"}, "fr": {"pas", "non", "jamais", "rien", "aucun", "aucune", "ni"},
@@ -1221,7 +1294,13 @@ def meaning(text, lang=None, counts=False, unchain=False):
             nxt = next((w for w in ws[i + 1:] if w in ("plus", "guère", "personne", "que", "qu")), None)
             return nxt is not None and nxt not in ("que", "qu")
         ne = any(w in ("ne", "n") and ne_not(i) for i, w in enumerate(ws))
-        if nots & set(ws) or (ne and code == "fr") or (code in NOT_IN_TEXT and NOT_IN_TEXT[code].search(str(text))):
+        raw = str(text)
+        if code in ("zh", "cmn"):
+            for k, c in ZH_COMPARE:
+                if k in raw:
+                    found.add(c)
+                    raw = raw.replace(k, "\u3000")
+        if nots & set(ws) or (ne and code == "fr") or (code in NOT_IN_TEXT and NOT_IN_TEXT[code].search(raw)):
             found.add("not")
         return found if counts else set(found)
     # "Ages 18+": eighteen plus, at least 18; "100+ samples" glued before a word is a bound too ("plusend")
@@ -1799,19 +1878,25 @@ def _units(text, lang=None, ctx=False):
             # 5 s: give up after 5 min")
             cur = ""
             for piece in part.split(":"):
-                if cur and re.search(r"\d", cur):
+                if cur and re.search(r"\d", cur) and not re.fullmatch(r"\s*[A-Za-z]+\s+\d+\s*", cur):
                     parts.append(cur)
                     cur = piece
                 else:
                     cur = cur + ":" + piece if cur else piece
             parts.append(cur)
         for part in parts:
-            found, ws = _units_at(part, lang)
+            # a list label ("Step 1: wait 5 seconds") places every amount after it: step 1's 5 seconds is not step 2's
+            lab = re.match(r"\s*([A-Za-z]+)\s+(\d+|[A-Za-z]+)\s*:", part)
+            if lab and not lab.group(2).isdigit() and lab.group(2).lower() not in UNIT_VALUE:
+                lab = None
+            part_ = part[lab.end():] if lab else part
+            found, ws = _units_at(part_, lang)
             for n, (v, fam, u, k, j) in enumerate(found):
                 lo = found[n - 1][4] + 1 if n else 0
                 hi = found[n + 1][3] if n + 1 < len(found) else len(ws)
                 out.append((v, fam, u, {w for w in ws[lo:k] + ws[j + 1:hi] if w not in UNIT_CTX_SKIP
-                                        and not w[:1].isdigit() and w not in UNIT_VALUE and w not in UNIT_OF}))
+                                        and not w[:1].isdigit() and w not in UNIT_VALUE and w not in UNIT_OF}
+                            | ({f"{lab.group(1).lower()} {UNIT_VALUE.get(lab.group(2).lower(), lab.group(2))}"} if lab else set())))
         return out
     return [x[:3] for x in _units_at(text, lang)[0]]
 
@@ -1929,6 +2014,10 @@ def _ranges(text, lang=None):
     return out
 
 
+ACTION_FILLER = {"we", "you", "i", "they", "then", "so", "just", "and", "now", "also", "always", "simply", "please",
+                 "it", "the", "a", "an", "this", "that", "them", "do", "don't", "should", "must", "can", "will", "to"}
+
+
 def contradiction(cap, say, lang=None):
     """(what the caption has, what the voice has) when a caption says the opposite of its voice: one side has a
     'not' or a minus the other lacks, the two take opposite ends of a comparison, or each shows a number the other
@@ -1944,9 +2033,24 @@ def contradiction(cap, say, lang=None):
         unl = lambda t: len(re.findall(r"\bunless\b", str(t), re.I))  # noqa: E731
         till = lambda t: re.search(r"\b(?:until|till)\b", str(t), re.I)  # noqa: E731
         only = lambda t: re.search(r"\bonly\s+(?:\w+\s+){0,4}?(?:if|when)\b", str(t), re.I)  # noqa: E731
-        plain = lambda t: [w for w in words(t, lang) if w not in ("unless", "only", "if", "when")]  # noqa: E731
+        # (the action is the main clause's verb: a shortened caption, "Skip unless changed" for "Skip it only if it
+        # changed", is still the same action)
+        def action(t):
+            ws = words(t, lang)
+            if "unless" in ws:
+                k = ws.index("unless")
+                head = ws[:k] if k else []
+            elif ws[:1] == ["only"]:
+                head = ws[1:]
+            else:
+                head = ws[:ws.index("only")] if "only" in ws else ws
+            if not head:   # "Unless it changed, skip it": the clause after the comma
+                rest = str(t).split(",", 1)
+                head = words(rest[1], lang) if len(rest) > 1 else []
+            head = [w for w in head if w not in ACTION_FILLER]
+            return re.sub(r"(?:es|s)$", "", head[0]) if head else None
         for c, mine_t, other_t in ((ca, cap, say), (cb, say, cap)):
-            if unl(mine_t) and not unl(other_t) and (till(other_t) or (only(other_t) and plain(mine_t) != plain(other_t))):
+            if unl(mine_t) and not unl(other_t) and (till(other_t) or (only(other_t) and action(mine_t) != action(other_t))):
                 c["not"] -= min(c["not"], unl(mine_t))
                 if not c["not"]:
                     del c["not"]

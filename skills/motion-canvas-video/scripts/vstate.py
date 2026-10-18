@@ -340,6 +340,12 @@ def gate_brief(pr):
                 # LIFO.", "`Stacks` push"), not after an abbreviation (vs., e.g., i.e., Dr., 9 a.m.)
                 flat = re.sub(r"\b(?:vs|e\.g|i\.e|etc|cf|Dr|Mr|Ms|Mrs|St|approx|no|a\.m|p\.m|et al|fig|eq)\.", "_",
                               " ".join(body.split()), flags=re.I)
+                flat = re.sub(r"\b(?:[A-Za-z]\.){2,}", "_", flat)            # "U.S.", "e.g." written any way
+                # (and the short forms of units and titles: "3.5 pct. in a year"; an ellipsis before a small letter
+                # goes on: "Wait... the stack grows down")
+                flat = re.sub(r"\b(?:pct|approx|avg|est|vol|ch|sec|hr|hrs|yr|yrs|mo|wk|dept|govt|inc|ltd|co|corp|jr|sr|"
+                              r"min|max|ca|op|pp|al)\.(?=\s+[a-z])", "_", flat)
+                flat = re.sub(r"(?:\.\.\.|…)(?=\s+[a-z])", "_", flat)
                 said = [x for x in re.split(r"(?<=[.!?])\s+(?=[^\W_]|[\"“‘'(`*])", flat) if x.strip()]
                 g.ok(not listed and len(said) <= 2, "'One idea' is one idea (one or two sentences, not a list)"
                      + (f" ({len(said)} sentences)" if not listed and len(said) > 2 else " (a list)" if listed else ""),
@@ -499,7 +505,7 @@ def gate_script(pr):
          'name each chapter with a short text, e.g. "The trap"')
     g.ok(len(lines) >= 3, f"script has lines ({len(lines)})")
     sys.path.insert(0, SCRIPTS)
-    from spoken import spoken as _spoken  # noqa: E402  (ships next to this file; stdlib only)
+    from spoken import english, spoken as _spoken  # noqa: E402  (ships next to this file; stdlib only)
     ids, bad_ids, missing, hostile = set(), [], [], []
     for ln in lines:
         if not isinstance(ln, dict):
@@ -557,7 +563,10 @@ def gate_script(pr):
             if re.search(r"(?<![\w!])(?<!\w['\u2019])[a-z]!(?![=\w])", sp_):  # "Choose option b!": a shout here, or a factorial
                 chars.append("'b!' (write 'b factorial', or the name in capitals: 'option B!')")
             if re.search(r"(?<![\w.\-/:])\d+-\d+(?![\w\-/:]|\.\d)", sp_):  # "won 3-1", "a 50-50 split", "3-5 = -2"
-                chars.append("'3-1' (write '3 to 1', '3 minus 1', or the words: 'three one', 'fifty fifty')")
+                chars.append("'3-1' (a range: '3 to 5'; a sum: '3 minus 1'; a name or a score in words: 'the zero-one "
+                             "knapsack', 'a two-three tree', 'won three one'"
+                             + ("" if english(meta.get("lang")) else "; in the film's own language: '3 a 5', '3 à 5', "
+                                "'3 bis 5'") + ")")
             if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
                 chars.append("'3!' (write '3 factorial', or end the sentence)")
             if re.search(r"(?<![\w-])[a-z]-[a-z](?![\w-])", sp_):  # "n-k": the voice drops the hyphen
@@ -594,6 +603,9 @@ def gate_script(pr):
             # out too
             if re.search(r"(?<![\w.@])@[A-Za-z_]\w*", sp_):
                 chars.append("'@cache' (write 'the cache decorator', or 'at cache'; a handle '@sam' as 'at sam')")
+            if re.search(r"\d\s*/\s*\d", sp_):  # "1/3" left: a date beside it, or not a one-digit bottom
+                chars.append(" ('1/3' was left as written: it may be a date here; write 'one third' or 'one over three',"
+                             " or the date in words: 'March the first')")
             if chars:
                 hostile.append(f"{i}: {''.join(chars)}")
         ch = ln.get("chapter")

@@ -246,8 +246,10 @@ SCALE_SPELT = {"half", "halves", "halved", "quarter", "quarters", "squared", "cu
 COUNT_SPELT = {"both", "single", "pair", "pairs", "couple", "dozen", "dozens", "once"}
 # the top of the band a caption may be read in, as a share of the frame's height from the top: wide kits draw captions
 # in the bottom 180 px (0.83 down; two lines from about 0.78), square ones from 0.81 and tall ones above the platform's
-# bottom 430 px (from about 0.68)
-CAPTION_BAND_TOP = 0.55
+# bottom 430 px (from about 0.68). A box's middle is placed, so a wide or square frame's band starts at 0.75 and a
+# tall one's at 0.6: a diagram's label at 0.72 of a wide frame cannot stand in for its caption
+CAPTION_BAND_TOP = 0.75
+CAPTION_BAND_TOP_TALL = 0.6
 CAPTION_SOON = 0.5    # a cue longer than CAPTION_SOON_CUE is read this long after it starts, too
 CAPTION_SOON_CUE = 1.0  # (a 1.2 s cue whose caption turns up at 0.55 s was missing for half its line)
 CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
@@ -281,8 +283,10 @@ def caption_numbers(text, ocr=False):
     text = re.sub(r"(?<![\w.])[0Oo][xX]([0-9a-fA-F]+)\b", lambda m: f"0x{m.group(1).lower()}", text)
     for m in re.finditer(r"(-?)(0x[0-9a-f]+\b|(?:(?<![\d.])\.\d+|\d+(?:[.:]\d+)*)(?:[eE][-+]?\d+(?!\.\d))?)", text):  # .5 is not 5; 1e-3 is not 1e3
         before = text[:m.start()][-1:]
-        # 5M is not 5B; on screen OCR may run the letter into the next word ("5Mafter")
-        scale = re.match(r"\s?(bn|[kmb])\b", text[m.end():], re.I) or (ocr and re.match(r"(bn|[KMB])(?=[a-z])", text[m.end():]))
+        # 5M is not 5B; on screen OCR may run the letter into the next word ("5Mafter"). Apart from the number only a
+        # capital is a scale ("5 M"): "300 m tall" is metres, "Option 3 b" a label
+        scale = re.match(r"(bn|[kmb])\b", text[m.end():], re.I) or re.match(r"\s(bn|[KMB])\b", text[m.end():]) \
+            or (ocr and re.match(r"(bn|[KMB])(?=[a-z])", text[m.end():]))
         n = m.group(2).lower() + (scale.group(1).lower()[:1] if scale else "")
         if not m.group(1) or re.match(r"[\d.:)\]]", before):
             out.append(n)                                   # no sign, or a hyphen after a number ("10-20")
@@ -384,7 +388,9 @@ def cue_span(cue, seen):
 # thin strokes it may add or drop ("Iist", "cty"); "Invert" for Insert, "short" for sort, "catch" for cache are
 # other words, not a slip
 OCR_PAIRS = {frozenset(p) for p in ("il", "i1", "l1", "l|", "ij", "tf", "lt", "o0", "oc", "ce", "uv", "vy", "nh", "nr",
-                                    "s5", "z2", "g9", "gq", "b6", "bh", "ao", "eo")}
+                                    "s5", "z2", "g9", "gq", "b6", "bh", "ao", "eo",
+                                    # in the handdrawn kit's Patrick Hand at caption size: "recalu", "stiul", "Dep+h"
+                                    "lu", "t+")}
 OCR_THIN = set("iltfjr.,'|-")
 
 
@@ -392,6 +398,9 @@ def ocr_slip(w, h):
     """Whether h may be OCR's misreading of the word w: each change is a lookalike letter (OCR_PAIRS), "rn"/"m",
     "vv"/"w", or a thin stroke added or dropped."""
     import difflib
+    # the same length: letter by letter ("trce" for "tree": difflib would line the e's up and see a c added)
+    if len(w) == len(h) and all(x == y or frozenset((x, y)) in OCR_PAIRS for x, y in zip(w, h)):
+        return True
     for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, w, h, autojunk=False).get_opcodes():
         a, b = w[i1:i2], h[j1:j2]
         if op == "equal":
@@ -404,6 +413,15 @@ def ocr_slip(w, h):
             continue
         return False
     return True
+
+
+def one_more_or_less(w, h):
+    """Whether h is w with one letter added or dropped inside it (not its first letter), in a word of 5 letters or
+    more: OCR's "smaull" for small, "suare" for square."""
+    if len(w) < 5 or abs(len(w) - len(h)) != 1:
+        return False
+    long_, short = (w, h) if len(w) > len(h) else (h, w)
+    return any(long_[:k] + long_[k + 1:] == short for k in range(1, len(long_)))
 
 
 def caption_seen(cue, seen, lang=None, extra=True):
@@ -487,6 +505,8 @@ def caption_seen(cue, seen, lang=None, extra=True):
     # the words as written and as read, or both with digit slips folded ("1O-2O"): the numbers are checked below
     # an O read as 0 inside a word ("0ne", "n0de") is tried as a third read; the numbers below use the text as seen
     seen_o = re.sub(r"(?<![\w.])0(?=[a-z]{2,}\b)|(?<=[a-z])0(?=[a-z])", "o", seen)
+    seen_o = re.sub(r"(?<=[a-z])1(?=[a-z])", "l", seen_o)                 # "stab1e" inside a word
+    seen_o = re.sub(r"(?<=[a-z])\+(?=[a-z])", "t", seen_o)                # "Dep+h": a t read as a plus
     share, missing = max(score(words(cue), words(seen)),
                          score(words(fold_digits(cue)), words(fold_digits(seen, ocr=True))),
                          score(words(cue), words(seen_o)), key=lambda r: r[0])
@@ -563,9 +583,11 @@ def caption_seen(cue, seen, lang=None, extra=True):
     lost += caption_units(cue, seen)
     # a word on screen in the cue word's place that reads alike but is another word ("Invert" for Insert, "short" for
     # sort, "catch" for cache) names something else: that miss counts in full
-    other = [w for w in missing if len(w) >= 4 and w not in spelt and any(
+    # (a word read in one of the other reads, "stab1e" as "stable", is there; and one letter more or less inside a word
+    # of five letters or more, "smaull", "suare", "Binry", is OCR losing a stroke, not another word)
+    other = [w for w in missing if len(w) >= 4 and w not in spelt and w not in words(seen_o) and any(
         h not in cue_w and h[:1] == w[:1] and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ
-        and not ocr_slip(w, h) for h in seen_w)]
+        and not ocr_slip(w, h) and not one_more_or_less(w, h) for h in seen_w)]
     return share, missing + ["#" + n for n in lost] + ["#" + w for w in missing if w in spelt] + ["#" + w for w in lost_not] \
         + ["#" + w for w in other]
 
@@ -633,7 +655,12 @@ def case_changes(cue, seen):
     code = set()
     for m in re.finditer(r"(?<=\w)\(([^()]*)\)|(?<=[\w\]])\[([^\[\]]*)\]", str(cue)):
         code.update(re.findall(r"[A-Za-z]+", m.group(1) or m.group(2) or ""))
-    code.update(re.findall(r"(?<![A-Za-z])[A-Za-z]+(?=[=+\-*/^<>%]\w)|(?<=\w[=+\-*/^<>%])[A-Za-z]+(?![A-Za-z])", str(cue)))
+    # (a hyphen only onto a number, "n-1": "p-value", "k-means" and "top-k" are words; a slash only between single
+    # letters or a letter and a number, "x/y", "n/2": "read/write" and "and/or" are words)
+    code.update(re.findall(r"(?<![A-Za-z])[A-Za-z]+(?=[=+*^<>%]\w)|(?<=\w[=+*^<>%])[A-Za-z]+(?![A-Za-z])", str(cue)))
+    code.update(re.findall(r"(?<![A-Za-z])[A-Za-z]+(?=-\d)|(?<=\d-)[A-Za-z]+(?![A-Za-z])", str(cue)))
+    code.update(re.findall(r"(?<![A-Za-z])[A-Za-z](?=/(?:[A-Za-z](?![A-Za-z])|\d))|(?<![A-Za-z]/)(?<=(?<![A-Za-z])[A-Za-z]/)"
+                           r"[A-Za-z](?![A-Za-z])|(?<=\d/)[A-Za-z](?![A-Za-z])", str(cue)))
     code -= {w for w in code if len(w) > 1 and not re.search(r"[=+*/^<>%(\[]", str(cue))}
     out, prose = [], []
     for blk in difflib.SequenceMatcher(a=[w.lower() for w in a], b=[w.lower() for w in b], autojunk=False).get_matching_blocks():
@@ -794,7 +821,7 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
     tmp = tempfile.mkdtemp(prefix="qa-captions-")
     last = (duration - 1.0 / max(1.0, fps)) if duration else None
 
-    seen_frames, size = {}, [0]
+    seen_frames, size = {}, [0, 0]   # the frame's height and width
 
     def read(t, k):
         """The OCR lines of the frame at t, top to bottom, with their heights ([] when no frame could be read)."""
@@ -808,7 +835,8 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
             return []
         with open(f, "rb") as fh:                                         # a PNG's height sits in its header
             head = fh.read(24)
-        size[0] = size[0] or (int.from_bytes(head[20:24], "big") if head[12:16] == b"IHDR" else 0)
+        if not size[0] and head[12:16] == b"IHDR":
+            size[0], size[1] = int.from_bytes(head[20:24], "big"), int.from_bytes(head[16:20], "big")
         res, _ = eng(f)
         got = [(box, str(txt)) for box, txt, conf in (res or []) if float(conf) >= 0.5]
         seen_frames[k] = placed_lines(got)
@@ -843,7 +871,8 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
             # the platform's buttons tall), so a diagram's own words higher up ("Binary search" shown for this cue
             # only) cannot stand in for a caption that is not there
             if size[0]:
-                got = [(x, y) for x, y in got if y is None or y >= CAPTION_BAND_TOP * size[0]]
+                top = CAPTION_BAND_TOP_TALL if size[0] > 1.2 * size[1] else CAPTION_BAND_TOP
+                got = [(x, y) for x, y in got if y is None or y >= top * size[0]]
             if drop:
                 got = [(x, y) for x, y in got if not label(t, n0, x, y)]
             boxes = [x for x, _ in got]

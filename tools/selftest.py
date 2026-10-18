@@ -58,6 +58,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import time
 import os
 import pathlib
 import shlex
@@ -2457,6 +2458,94 @@ def test_round32(tmp):
     check(any("in a row" in m for m in got) and any("third" in m for m in got), "article and path-word variants of one motion repeat", got)
     check(not shows_fail(["cursor walks cells left to right", "cursor walks cells right to left", "counter ticks to 6",
                           "pair boxes rise", "boxes merge", "the answer glows"]), "two directions of a walk are two motions")
+    # round 32 cold review: a short range is said with "to" only where it is plainly a range
+    for x, want in (("Solve the 0-1 knapsack problem.", "0-1 knapsack"), ("A 2-3 tree keeps leaves level.", "2-3 tree"),
+                    ("Use 0-1 BFS here.", "0-1 BFS"), ("Set x = 3-5.", "3-5"), ("Call max(0, 3-5) here.", "3-5"),
+                    ("Use indices 3-5 after checking every item", "indices 3 to 5"), ("Wait 3-5 seconds.", "3 to 5 seconds"),
+                    ("From 1990-2000 the web grew.", "1990 to 2000"), ("about 10-20% of nodes", "10 to 20 percent")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    check(bool(gate([("A 2-3 tree keeps leaves level.",) * 2])), "a range-like name is left for the writer to spell")
+    # 不少于 is at least, 不错 the opposite of 错, a contracted ない after ん a 'not'
+    for cap, say, lang in (("少于5个", "不少于5个", "zh"), ("错", "不错", "zh"), ("わかる", "わかんない", "ja")):
+        check(bool(sp.contradiction(cap, say, lang)), f"{cap!r} contradicts {say!r}")
+    for cap, say, lang in (("至少5个", "不少于5个", "zh"), ("不少人喜欢", "很多人喜欢", "zh"), ("つまらない", "つまんない", "ja"),
+                           ("こんないい方法です。", "この方法はいい。", "ja")):
+        check(not sp.contradiction(cap, say, lang), f"{cap!r} agrees with {say!r}", str(sp.contradiction(cap, say, lang)))
+    # a fraction is a date only beside a day
+    for x in ("The probability on each roll is 1/6.", "The answer may be 1/3.", "Since p is 1/2, the coin is fair."):
+        check("over" in sp.spoken(x), f"spoken({x!r}) says the fraction", sp.spoken(x))
+    for x in ("The deadline is 1/3.", "Ship it on 1/3.", "It is due 1/3."):
+        check("1/3" in sp.spoken(x), f"spoken({x!r}) leaves the date for the writer", sp.spoken(x))
+    t0 = time.time()
+    sp.spoken("1/3 and " * 1000)
+    check(time.time() - t0 < 1.0, "a long line of fractions is read in time")
+    # OCR slips of the handdrawn font are slips, not other words; another word is still another word
+    for cue, seen in (("F1 is the harmonic mean of precision and recall.", "F1 is the harmonic mean of precision and recalu."),
+                      ("Walk the tree", "Walk the trce"), ("The tree is still small", "The tree is stiul smalu"),
+                      ("Find the depth of the grid", "Find the Dep+h of the grid"), ("The tree is small and stable now",
+                                                                                      "The tree is smaull and stab1e now")):
+        check(q.cue_ok(*q.caption_seen(cue, seen), cue), f"{seen!r} is OCR's slip for {cue!r}", str(q.caption_seen(cue, seen)))
+    for cue, seen in (("Insert the key into the array", "Invert the key into the array"),
+                      ("Sort the list before the search", "Short the list before the search")):
+        check(not q.cue_ok(*q.caption_seen(cue, seen), cue), f"{seen!r} is another word than {cue!r}")
+    # a spaced small m is metres, not a million; a capital M glued on is
+    check(q.cue_ok(*q.caption_seen("The tower is 300 m tall.", "The tower is 300 tall."), "The tower is 300 m tall."),
+          "a lost metre sign is a missed word, not a lost million")
+    check(not q.cue_ok(*q.caption_seen("The model has 5M parameters", "The model has 5B parameters"), "x"), "5M on screen as 5B fails")
+    # capitals keep words with a hyphen or a slash as words; code stays code
+    for c in ("The p-value is 0.03", "Run k-means on the data", "Take the top-k items", "Use read/write locks"):
+        check(not q.case_changes(c, c.upper()), f"{c!r} in capitals is the style", str(q.case_changes(c, c.upper())))
+    check(q.case_changes("Loop to n-1 here", "LOOP TO N-1 HERE") == ["n->N"], "n-1 in capitals is another name")
+    # "unless" against "only if" with the same action, in fewer words, is the opposite rule
+    for cap, say in (("Skip unless changed", "Skip it only if it changed"),
+                     ("Cache it unless it is large", "Cache the result only if it is large")):
+        check(bool(sp.contradiction(cap, say)), f"{cap!r} contradicts {say!r}")
+    check(not sp.contradiction("Skip it unless it changed.", "Process it only if it changed."), "the action turned round agrees")
+    # ** is a power whatever the names, but not a C pointer
+    for x, want in (("Then rate ** 2 gives the variance.", "rate squared"), ("Compute 10 ** digits first.", "10 to the power digits"),
+                    ("base ** exp", "base to the power exp"), ("char ** argv", "char ** argv"), ("def f(**kwargs)", "**kwargs")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    # a scale glued to a count is said as its word; a label keeps its letter
+    for x, want in (("The model has 5M parameters", "5 million parameters"), ("10k users", "10 thousand users"),
+                    ("Option 3B is right.", "Option 3B"), ("4K video", "4K video"), ("a 5m wall", "5m wall")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    check(bool(sc.compare(sp.spoken("The model has 5M parameters"), "The model has 5B parameters")[1]), "5M heard as 5B is a number error")
+    # a list label places its amounts: step 1's 5 seconds swapped with step 2's 5 minutes contradicts
+    check(bool(sp.contradiction("Step 1: wait 5 seconds. Step 2: wait 5 minutes.", "Step one: wait five minutes. Step two: wait five seconds.")),
+          "amounts swapped between list steps contradict")
+    check(not sp.contradiction("Step 1: wait 5 seconds. Step 2: wait 5 minutes.", "Step one: wait five seconds. Step two: wait five minutes."),
+          "the same steps agree")
+    # One idea: abbreviations and an ellipsis do not end a sentence
+    secs = ["Topic", "Audience", "Picture first", "Format", "Persistent subject", "Style", "Facts", "Output"]
+    for idea in ("The U.S. census counts people every ten years. It shapes the map.",
+                 "Wait... the stack grows down. That is why it overflows.", "Prices rose 3.5 pct. in a year. Wages did not."):
+        open(pr.p("brief.md"), "w").write("".join(f"## {x}\n{x} with enough words to count as written.\n\n" for x in secs)
+                                          + f"## One idea\n{idea}\n")
+        check(not [m for st_, m, _ in v.gate_brief(pr).items if st_ == "FAIL" and "One idea" in m], f"{idea!r} is one idea")
+    # a diagram's label inside the lower part of a wide frame, above the caption band, does not stand in for its caption
+    font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
+                 if os.path.isfile(f)), None)
+    if not have(exe="ffmpeg"):
+        return skip("the low label film needs ffmpeg")
+    if not font:
+        return skip("the low label film needs the DejaVu Sans font", optional=True)
+    caps3 = ["We halve the range each step.", "Binary search.", "Then we compare the middle item."]
+    lines3 = [{"id": i, "cap": c, "voiceAt": 3.0 * n + 0.3, "voiceDur": 2.4, "end": 3.0 * n + 3.0}
+              for n, (i, c) in enumerate(zip("abc", caps3))]
+    tm3 = {"width": 1280, "height": 720, "total": 9.0, "lines": lines3}
+    for y in (420, 490):
+        d = os.path.join(tmp, f"low{y}")
+        os.makedirs(os.path.join(d, "build"))
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=9:r=30", "-vf",
+                        f"drawtext=fontfile={font}:text='Binary search':x=400:y={y}:fontsize=48:fontcolor=white:enable='between(t,3,6)'",
+                        "-pix_fmt", "yuv420p", os.path.join(d, "build", "silent.mp4")], check=True)
+        json.dump(dict(tm3, lines=[dict(ln, cap=c) for ln, c in zip(lines3, [caps3[0], " ", caps3[2]])]),
+                  open(os.path.join(d, "timing.json"), "w"))
+        r3 = subprocess.run([sys.executable, os.path.join(S, "captions.py"), "--project", d, "--burn", "build/silent.mp4"],
+                            capture_output=True, text=True)
+        rows = q.captions_on_screen(os.path.join(d, "build", "silent-captioned.mp4"), tm3) if r3.returncode == 0 else []
+        check(len(rows) == 3 and [r["ok"] for r in rows] == [True, False, True],
+              f"a label at y={y} of 720 does not stand in for the missing caption", json.dumps(rows)[:400] + r3.stderr[-200:])
 
 
 def test_round31(tmp):
