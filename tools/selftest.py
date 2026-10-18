@@ -2978,6 +2978,30 @@ console.log(JSON.stringify([Math.abs(t.word('l', {json.dumps(phrase)}) - want) <
               open(pr.p("script.json"), "w"))
     check(any("nothing asks the viewer to click" in m for st_, m, _ in v.gate_script(pr).items if st_ == "FAIL"),
           "the gate reads a French voice's script as French ('Cliquez ici' asks for a click)")
+    # Codex on f692bc3: "Hit Enter to continue" asks for a key like "Press Enter" does ("Hit escape velocity" is prose);
+    # a formula on screen keeps its operators ("5 3 8" is not "5 + 3 = 8"); asynchronous is not synchronous
+    for say in ("Hit Enter to continue.", "Hit space to continue.", "Hit the Enter key.", "Hit return to go back.",
+                "Hit the space bar.", "Press the space bar to jump.", "Hit any key to start."):
+        check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to press a key")
+    for say in ("Hit escape velocity and the rocket leaves.", "Hit return on investment first.", "The rocket hit space in 1957.",
+                "Hit pause on the work for a second, and think."):
+        check(not v.viewer_clicks(say), f"{say!r} is prose")
+    okc = lambda cue, seen: q.cue_ok(*q.caption_seen(cue, seen), cue)  # noqa: E731
+    for cue, seen in (("5 + 3 = 8", "5 3 8"), ("5 - 3 = 2", "5 3 2"), ("n / 2 = 4", "n 2 = 4"), ("i += 1", "i = 1"),
+                      ("synchronous calls block", "asynchronous calls block"), ("The graph is cyclic", "The graph is acyclic")):
+        check(not okc(cue, seen), f"{seen!r} on screen is not the caption {cue!r}")
+    for cue, seen in (("5 + 3 = 8", "Then5+3=8"), ("9 - 4 = 5", "So 9-4=5 now"), ("4 × 3 = 12", "4 x 3 = 12"), ("n * 2", "n \uff0a 2"),
+                      ("x-axis and the y-axis", "x axis and the y axis"), ("10 ÷ 2 = 5", "10 2 = 5"), ("Pick a node", "Pickanode"),
+                      ("The graph is acyclic", "The graph is acyclic")):
+        check(okc(cue, seen), f"{seen!r} on screen is the caption {cue!r}")
+    check(sp.contradiction("The operation is synchronous", "The operation is asynchronous") == (["sync"], ["async"]),
+          "a caption's 'synchronous' against the voice's 'asynchronous' is a contradiction")
+    for e, h in (("The operation is synchronous after checking every input carefully",
+                  "The operation is asynchronous after checking every input carefully"), ("Is the matrix symmetric?", "Is the matrix asymmetric?")):
+        check(bool(sc.compare(e, h)[1]), f"{h!r} heard for {e!r} is an error")
+    check(not sc.compare("It is a directed acyclic graph", "It is a directed a cyclic graph")[1]
+          and not sc.compare("An async call returns at once", "An asynchronous call returns at once")[1],
+          "'a cyclic' for 'acyclic' and 'asynchronous' for 'async' are the same words")
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")

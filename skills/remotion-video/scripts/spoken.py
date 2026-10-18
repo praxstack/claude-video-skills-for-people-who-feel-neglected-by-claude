@@ -1519,12 +1519,18 @@ OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min
             ("mul", "div"), ("start", "stop"), ("before", "after"), ("inside", "outside"), ("and", "or"),
             ("succeed", "fail"), ("univ", "some"), ("if", "unless"), ("odd", "even"), ("union", "inter"), ("sub", "sup"), ("bfs", "dfs"),
             ("fifo", "lifo"), ("preord", "postord"), ("preord", "inord"), ("inord", "postord"), ("gt", "ge"), ("lt", "le"),
-            ("grow", "mul"), ("grow", "div"), ("shrink", "mul"), ("shrink", "div"))  # strict against inclusive: "> 5" is not "at least 5"; (the
+            ("grow", "mul"), ("grow", "div"), ("shrink", "mul"), ("shrink", "div"), ("sync", "async"), ("cyclic", "acyclic"),
+            ("sym", "asym"))  # strict against inclusive: "> 5" is not "at least 5"; (the
 # middle two are not meaning() classes: contradiction asks _relations; the speech check and captions use the pairs)
 # the four operations are each other's opposites, not only in pairs: "Multiply the value" heard "Add the value"
 # order and scope: "Visit the parent before the child" against "after the child"; "inside the loop" against "outside".
 # Only on the same thing: "Retry after a pause" and "Wait five seconds before retrying" say one thing two ways
 RELATION = {"before": "before", "after": "after", "inside": "inside", "outside": "outside"}
+# an execution model or a shape and its opposite, one prefix apart: synchronous against asynchronous, a cyclic graph
+# against an acyclic one, a symmetric matrix against an asymmetric one
+PAIRED = {"synchronous": "sync", "synchronously": "sync", "sync": "sync", "asynchronous": "async",
+          "asynchronously": "async", "async": "async", "cyclic": "cyclic", "acyclic": "acyclic", "symmetric": "sym",
+          "asymmetric": "asym"}
 RELATION_SKIP = {"the", "a", "an", "this", "that", "its", "their", "each", "every", "we", "you", "it", "of"}
 
 
@@ -1818,6 +1824,8 @@ def meaning(text, lang=None, counts=False, unchain=False):
             out.add("fifo" if w == "fifo" or (w in ("first", "last") and at(i + 2) == w) else "lifo")
         elif w in TRAVERSAL or (w in ("pre", "post") and nxt == "order"):    # ("in order" is mostly plain English)
             out.add(TRAVERSAL.get(w, {"pre": "preord", "post": "postord"}.get(w)))  # preorder against postorder
+        elif w in PAIRED:
+            out.add(PAIRED[w])                                               # synchronous against asynchronous
         elif w in DIRECTION:
             # ("counter-clockwise" and "anti clockwise" come here as two words)
             out.add("ccw" if w == "clockwise" and prev in ("counter", "anti") else DIRECTION[w])
@@ -1897,7 +1905,8 @@ def opposite_words(w):
                ({"breadth", "bfs"}, {"depth", "dfs"}), ({"fifo"}, {"lifo", "filo"}),
                ({"preorder"}, {"postorder", "inorder"}), ({"postorder"}, {"inorder"})]
     ends = {}
-    for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()) + list(RELATION.items()) + list(QUANT.items()) + [
+    for d, cls in list(DIRECTION.items()) + list(ACTION_OF.items()) + list(RELATION.items()) + list(QUANT.items()) + list(
+            PAIRED.items()) + [
             ("if", "if"), ("unless", "unless")]:
         ends.setdefault(cls, set()).add(d)
     classes += [(ends[a], ends[b]) for a, b in OPPOSITE if a in ends and b in ends]

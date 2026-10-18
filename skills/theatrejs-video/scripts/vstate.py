@@ -93,6 +93,11 @@ _ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click
         rf"|(?:hit|select)\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI_SOFT})"
         rf"|check\s+(?:on\s+)?(?:{_DET}{_UI}\b|{_BARE_UI_CHECK})"
         r"|press\s+(?:play|pause|enter|return|space(?:bar)?|escape)\b|press\s+any\s+key\s+to\b"
+        # (hit names a key only where the instruction ends or goes on: "Hit Enter to continue", "Hit space."; "Hit
+        # escape velocity" and "Hit return on investment" are prose)
+        r"|hit\s+(?:the\s+)?(?:play|pause|enter|return|space(?:\s?bar)?|escape|esc)\b"
+        r"(?=\s*(?:[.!?,;:]|$|\s+(?:key|button|to|and|then|again|once|twice|now)\b))|hit\s+any\s+key\b"
+        r"|(?:press|hit)\s+the\s+(?:enter|return|space|escape|esc|tab|backspace|delete|shift|ctrl|alt)\s+(?:key|bar)\b"
         r"|press\s+(?:ctrl|cmd|command|alt|option|shift)\b"
         r"|(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click|tap)(?=\s*(?:[.!?]|$|to\b|and\b|here\b))|scroll\s+(?:down|up|back\s+up)\b"
         r"|try\s+(?:clicking|tapping|dragging|scrolling|hovering|toggling|sliding|pressing)\b"

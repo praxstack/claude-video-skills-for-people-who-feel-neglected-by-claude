@@ -514,8 +514,8 @@ def caption_seen(cue, seen, lang=None, extra=True):
                                           or re.fullmatch(re.escape(w.rstrip("e")) + r"(?:e|i)?(?:th|teen|ty)", h))):
             return False
         if w in h:  # run together ("cheapestflights"), but "invalid" is not "valid" and "unsorted" is not "sorted"
-            k = h.find(w)
-            return not re.search(r"(?:un|in|im|il|ir|non|dis|mis|anti|counter)$", h[:k])
+            k = h.find(w)       # (nor "asynchronous" "synchronous", or "acyclic" "cyclic")
+            return not re.search(r"(?:un|in|im|il|ir|non|dis|mis|anti|counter)$", h[:k]) and h[:k] != "a"
         # one OCR slip keeps the first letter ("clty" for "city"); "decrease" for "increase" is another word
         same = lambda c: "l" if c in "il" else c  # noqa: E731  ("Iist" for "list": OCR reads an l as I)
         return same(w[0]) == same(h[:1]) and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ \
@@ -614,6 +614,18 @@ def caption_seen(cue, seen, lang=None, extra=True):
         else:
             at = j + 1
     lost += caption_units(cue, seen)
+    # the operators of a formula the cue shows must be on screen: "5 3 8" is not "5 + 3 = 8". OCR reads +, -, =, ×, *
+    # and / in the kits' fonts (Patrick Hand, Caveat Brush, JetBrains Mono, Inter at 26 to 42 px); it may run them
+    # into their numbers ("5+3=8", "9-4") or read the times sign as an x, so the signs on screen count as well as the
+    # words. "÷" it drops, so that one is not asked
+    if not foreign:
+        sign = {"plus": r"[+\uff0b]", "minus": r"[-\u2212\u2013]", "equals": r"[=\uff1d]",
+                "times": r"[×*\uff0a]|(?<![\w.])[xX](?![\w.])", "over": r"/"}
+        flat = str(seen).translate({0xFF0A: "*", 0xFF0B: "+", 0xFF1D: "="})
+        for w, pat in sign.items():
+            need = min(cue_all.count(w), len(re.findall(pat, str(cue))))
+            if need and need > max(max(r.count(w) for r in reads), len(re.findall(pat, flat))):
+                lost_not.append(w)
     # a word on screen in the cue word's place that reads alike but is another word ("Invert" for Insert, "short" for
     # sort, "catch" for cache) names something else: that miss counts in full
     # (a word read in one of the other reads, "stab1e" as "stable", is there; and one letter more or less inside a word
