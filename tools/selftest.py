@@ -1539,7 +1539,7 @@ def test_spoken(tmp):
                        ("I - and only I - can", "I — and only I - can"),
                        # Codex on 887b01b: modulo, degrees with a unit, unary not
                        ("if i % 2 == 0", "if i modulo 2 equals 0"), ("i % width", "i modulo width"),
-                       ("about 50 % of people", "about 50 percent of people"), ("10°C today", "10 degrees C today"),
+                       ("about 50 % of people", "about 50 percent of people"), ("10°C today", "10 degrees Celsius today"),
                        ("If !visited, enqueue it", "If not visited, enqueue it"), ("while (!done)", "while (not done)"),
                        ("Wow! Great", "Wow! Great"), ("$1", "1 dollar"), ("$0.99", "99 cents"), ("€5", "5 euros"),
                        ("£2.50", "2 pounds and 50 pence"), ("$1,000", "1,000 dollars"), ("$5M", "5 million dollars"),
@@ -2751,6 +2751,23 @@ try {{ t.word('l', 'nowhere'); out.push(false); }} catch (e) {{ out.push(true); 
 console.log(JSON.stringify(out));""", tmp)
         check(r.stdout.strip() == "[true,true,true]", "three.js and Theatre: a phrase written as in say is timed where the voice says it",
               r.stdout + r.stderr[-300:])
+    # Codex on 2fbf6c6: the four operations against each other, a lost "once", a temperature's scale, "Let's click"
+    for want, heard in (("Multiply the value before checking every item carefully", "Add the value before checking every item carefully"),
+                        ("Divide the total by the count", "Subtract the total by the count"),
+                        ("Run the loop once after checking every item carefully", "Run the loop after checking every item carefully"),
+                        ("Keep the sample at 10 degrees Celsius after checking every reading", "Keep the sample at 10 degrees Fahrenheit after checking every reading")):
+        check(bool(sc.compare(sp.spoken(want), heard)[1]), f"{want!r} heard as {heard!r} is an error")
+    check(not sc.compare(sp.spoken("Keep it at 10°C."), "Keep it at 10 degrees Celsius.")[1] and not sc.compare(
+        sp.spoken("Add two, then multiply by three."), "Add 2, then multiply by 3.")[1], "a temperature and two operations heard right pass")
+    check(bool(sp.contradiction("Add the value first.", "Multiply the value first.")), "a caption adding where the voice multiplies contradicts it")
+    check(not sp.contradiction("Multiply by 3.", "Add two, then multiply by three."), "a shorter caption with one of two operations agrees")
+    check(q.caption_units("Keep it at 10°C.", "keep it at 10°f.") == ["10 celsius as fahrenheit"], "10°C on screen as 10°F is caught",
+          q.caption_units("Keep it at 10°C.", "keep it at 10°f."))
+    check(not q.caption_units("Turn it 90 degrees.", "turn it 90 degrees."), "an angle's degrees have no scale to lose")
+    for say in ("Let's click the button to continue.", "Let\u2019s click the button to continue.", "Let's click Run.", "Let us tap the icon."):
+        check(bool(v.viewer_clicks(say)), f"{say!r} asks the viewer to click")
+    for say in ("Let's add the node.", "Let's see what happens."):
+        check(not v.viewer_clicks(say), f"{say!r} asks for no click")
     # French: describing a click is not asking for one; the imperative still is
     for say in ("L'utilisateur clique sur le bouton.", "Le lecteur appuie sur la touche."):
         check(not any("nothing asks the viewer to click" in m for m in gate([(say, say)], "fr")), f"{say!r} only describes")

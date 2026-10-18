@@ -88,8 +88,9 @@ _ACT = (rf"(?:(?:(?:double|right|left|ctrl|cmd|shift|alt|option)[-\s]?)?(?:click
         r"|type\s+(?:in|into)\b)")
 # what the viewer is told they can do: here any object counts ("you can drag the point")
 _YOUR_ACT = rf"(?:{_ACT}|drag\s+{_DET}[\w-]+)"
+# ("let's" asks the viewer along: "Let's click the button to continue")
 _LEAD = (r"(?:(?:now|so|okay|ok|go\s+ahead\s+and|feel\s+free\s+to|just|please|first|then|next|and|here|again|also|"
-         r"simply)[,\s]+)*")
+         r"simply|let['\u2019]s|let\s+us)[,\s]+)*")
 _SENT = r"(?:^|(?<=[.!?;:,—–(\"“])\s*|\n\s*)"
 _MODAL = r"(?:can|could|should|will|may|might|must|need\s+to|have\s+to|get\s+to|now|just|then|also)"
 VIEWER_CLICKS = re.compile(
@@ -114,7 +115,7 @@ VIEWER_CLICKS = re.compile(
 # Click and Tap name a button before "and", "to", "then"...; Press, Hit and Select also start prose ("Hit Points and
 # Mana drop", "select Kruskal and compare"), so for them only punctuation, the line's end or "button" may follow
 _LEAD_CAP = (r"(?:^|[.!?;:,]\s+|\n\s*|\b[Yy]ou(?:'ll|'d|\s+(?:can|could|should|will|may|might|must|need\s+to|have\s+to|"
-             r"get\s+to|just|then|now|also))\s+)(?:(?:[Nn]ow|[Tt]hen|[Ss]o|[Jj]ust|[Nn]ext|also|simply)\s+)?")
+             r"get\s+to|just|then|now|also))\s+)(?:(?:[Nn]ow|[Tt]hen|[Ss]o|[Jj]ust|[Nn]ext|also|simply|[Ll]et['\u2019]s|[Ll]et\s+us)\s+)?")
 NAMED_BUTTON = re.compile(
     _LEAD_CAP + r"(?:[Cc]lick|[Tt]ap)\s+(?:on\s+)?[A-Z][\w-]*(?=\s*(?:[.!?,;:]|$|\s+(?:button|then|and|to|again|now|or)\b))"
     r"|" + _LEAD_CAP + r"(?:[Pp]ress|[Hh]it|[Ss]elect)\s+(?:on\s+)?[A-Z][\w-]*(?=\s*(?:[.!?;:]|$|\s+button\b))"

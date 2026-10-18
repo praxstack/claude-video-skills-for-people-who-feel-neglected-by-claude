@@ -747,7 +747,8 @@ def spoken(text, lang=None):
     t = re.sub(r"(?<=\d)\s*%", " percent", t)
     t = re.sub(r"(?<=[A-Za-z_)\]])(?:%|\s+%\s+)(?=[A-Za-z_(])", " modulo ", t)
     t = re.sub(r"(?<=\w)\s*%", " percent", t)
-    t = re.sub(r"(?<=\d)\s*°\s*([CFK])\b", r" degrees \1", t)                    # 10°C
+    # 10°C is "10 degrees Celsius": a scale said in full, which the speech check holds beside its number
+    t = re.sub(r"(?<=\d)\s*°\s*([CFK])\b", lambda m: " degrees " + {"C": "Celsius", "F": "Fahrenheit", "K": "kelvin"}[m.group(1)], t)
     t = re.sub(r"(?<=\d)\s*°", " degrees", t)
     t = t.translate({2: "<<=", 3: ">>=", 4: "<=>", 5: ">", 6: "<"})
     t = re.sub(r"\s+", " ", t).strip()
@@ -793,7 +794,8 @@ NEAR_NUMBER = {"one", "point", "over"}
 SPEECH_BOUND = {"up", "most", "least", "under", "below", "above", "beneath", "max", "maximum", "min", "minimum", "fewer",
                 "less", "more", "greater", "within", "exceed", "exceeds", "exceeding"}
 # words that count without a digit ("both pointers", "a single pass", "a pair of nodes")
-SPEECH_COUNT = {"both", "single", "pair", "pairs", "couple", "twin", "twins", "dual", "trio", "dozen"}
+# ("once" too: "Run the loop once" heard "Run the loop" has lost how many times)
+SPEECH_COUNT = {"both", "single", "pair", "pairs", "couple", "twin", "twins", "dual", "trio", "dozen", "once"}
 # a lost "no" or "never" reverses the line however few words it is ("Use no more than five" heard "Use more than five")
 SPEECH_NOT = {"no", "never", "none", "nothing", "nobody", "noone", "neither", "nor"}
 # a lost factor changes the amount: "Use twice the memory" heard "Use the memory"
@@ -1364,8 +1366,10 @@ OPPOSITE = (("lt", "gt"), ("lt", "ge"), ("gt", "le"), ("le", "ge"), ("max", "min
             ("grow", "shrink"), ("accept", "reject"), ("open", "close"), ("lock", "unlock"), ("encode", "decode"),
             ("mul", "div"), ("start", "stop"), ("before", "after"), ("inside", "outside"), ("and", "or"),
             ("succeed", "fail"), ("univ", "some"), ("if", "unless"), ("odd", "even"), ("union", "inter"), ("sub", "sup"), ("bfs", "dfs"),
-            ("fifo", "lifo"), ("preord", "postord"), ("preord", "inord"), ("inord", "postord"), ("gt", "ge"), ("lt", "le"))  # strict against inclusive: "> 5" is not "at least 5"; (the
+            ("fifo", "lifo"), ("preord", "postord"), ("preord", "inord"), ("inord", "postord"), ("gt", "ge"), ("lt", "le"),
+            ("grow", "mul"), ("grow", "div"), ("shrink", "mul"), ("shrink", "div"))  # strict against inclusive: "> 5" is not "at least 5"; (the
 # middle two are not meaning() classes: contradiction asks _relations; the speech check and captions use the pairs)
+# the four operations are each other's opposites, not only in pairs: "Multiply the value" heard "Add the value"
 # order and scope: "Visit the parent before the child" against "after the child"; "inside the loop" against "outside".
 # Only on the same thing: "Retry after a pause" and "Wait five seconds before retrying" say one thing two ways
 RELATION = {"before": "before", "after": "after", "inside": "inside", "outside": "outside"}
@@ -2130,12 +2134,18 @@ for _fam, _names in (("time", {"nanosecond": "ns", "microsecond": "us µs", "mil
                      ("length", {"millimetre": "mm millimeter millimeters", "centimetre": "cm centimeter centimeters",
                                  "metre": "meter meters", "kilometre": "km kilometer kilometers", "inch": "in inches",
                                  "foot": "ft feet", "yard": "yd yds", "mile": "mi"}),
-                     ("weight", {"milligram": "mg", "gram": "", "kilogram": "kg kilo kilos", "tonne": "ton tons"})):
+                     ("weight", {"milligram": "mg", "gram": "", "kilogram": "kg kilo kilos", "tonne": "ton tons"}),
+                     ("temp", {"celsius": "centigrade", "fahrenheit": "", "kelvin": "kelvins"})):
     for _unit, _more in _names.items():
         for _w in [_unit, _unit + "s"] + _more.split():
             UNIT_OF[_w] = (_fam, _unit)
 for _w, _unit in (("gig", "gigabyte"), ("gigs", "gigabyte"), ("meg", "megabyte"), ("megs", "megabyte")):
     UNIT_OF[_w] = ("size", _unit)                                    # "16 gig" is 16 gigabytes
+
+
+def unit_plural(u):
+    """"seconds", but "celsius" (a scale has no plural)."""
+    return u if u in ("celsius", "fahrenheit") else u + "s"
 
 
 # the units spelt out, which the speech check holds beside a number ("5 s" is spoken "5 seconds"; "in", "min", "h"
@@ -2186,6 +2196,8 @@ def _units_at(text, lang=None):
     """_units' (values, family, unit), each with where its number starts and where its unit is in the words, and
     the words."""
     # a capital before a small b is bits ("8 Gb", "100 Mb"), which lower case would read as bytes
+    text = re.sub(r"(?<=\d)\s*°\s*([CF])\b", lambda m: " degrees " + {"c": "celsius", "f": "fahrenheit"}[m.group(1).lower()],
+                  str(text), flags=re.I)
     text = re.sub(r"(?<=\d)\s?([KMGT])b(?:it)?s?\b", lambda m: " " + {"K": "kilo", "M": "mega", "G": "giga", "T": "tera"}[
         m.group(1)] + "bits", str(text))
     ws, out, k = words(text, lang), [], 0
@@ -2198,7 +2210,10 @@ def _units_at(text, lang=None):
         while j < len(ws) and isnum(ws[j]):
             j += 1
         vals = numbers(" ".join(ws[k:j]), lang)
-        if vals and j < len(ws) and ws[j] in UNIT_OF:
+        # a temperature's scale comes after "degrees": "10 degrees Celsius" ("90 degrees" alone may be an angle)
+        if vals and j + 1 < len(ws) and ws[j] in ("degree", "degrees") and UNIT_OF.get(ws[j + 1], ("",))[0] == "temp":
+            out.append((vals[-1],) + UNIT_OF[ws[j + 1]] + (k, j + 1))
+        elif vals and j < len(ws) and ws[j] in UNIT_OF:
             out.append((vals[-1],) + UNIT_OF[ws[j]] + (k, j))
         k = j
     return out, ws
@@ -2461,8 +2476,8 @@ def contradiction(cap, say, lang=None):
                     alien = [u2 for v2, f2, u2, _ in theirs_u if f2 != fam and v & v2
                              and not any(f3 == f2 and v2 & v3 for v3, f3, _, _ in mine_u)]
                     if alien:
-                        side.add(f"{show(v)} {u}s")
-                        there.add(f"{show(v)} {alien[0]}s")
+                        side.add(f"{show(v)} {unit_plural(u)}")
+                        there.add(f"{show(v)} {unit_plural(alien[0])}")
                         flagged = True
                     continue
                 best = max((n for _, n, _ in same), default=0)
@@ -2470,8 +2485,8 @@ def contradiction(cap, say, lang=None):
                 if other and u not in [u2 for u2, _ in other]:
                     # (with the words that place it, when the line has both units: "5 seconds (not)")
                     at = " (" + " ".join(sorted(other[0][1])[:3]) + ")" if other[0][1] and len(theirs_u) > 1 else ""
-                    side.add(f"{show(v)} {u}s{at}")
-                    there.add(f"{show(v)} {other[0][0]}s{at}")
+                    side.add(f"{show(v)} {unit_plural(u)}{at}")
+                    there.add(f"{show(v)} {unit_plural(other[0][0])}{at}")
                     flagged = True
     # a range turned round: "from 2 to 4" against "from 4 to 2"
     ra, rb = _ranges(cap, lang), _ranges(say, lang)

@@ -653,7 +653,7 @@ def caption_units(cue, seen):
             lost.append(f"{sign if sign != '%' else ''}{n}{'%' if sign == '%' else ''} as {got or 'no sign'}")
     # and a unit of time, size, length or weight on a number: "5 seconds" on screen as "5 minutes", "8 GB" as "8 MB"
     # (in lower case: OCR may read a small b as B, so "Gb" and "GB" are not told apart on screen)
-    from spoken import _units
+    from spoken import _units, unit_plural
     # Amounts pair up in order, like the signs above: "wait 5 seconds then 5 minutes" on screen as "wait 5 minutes
     # then 5 seconds" has both units, each on the wrong number
     shown_u, at = _units(str(seen).lower()), {}
@@ -666,11 +666,11 @@ def caption_units(cue, seen):
                 alien = [u2 for v2, f2, u2 in shown_u if f2 != fam and v & v2
                          and not any(f3 == f2 and v2 & v3 for v3, f3, _ in cue_u)]
                 if alien:
-                    lost.append(f"{'/'.join(str(x) for x in sorted(v, key=str))} {u}s as {alien[0]}s")
+                    lost.append(f"{'/'.join(str(x) for x in sorted(v, key=str))} {unit_plural(u)} as {unit_plural(alien[0])}")
             continue                                    # not read, or read out of order: caption_seen's to report
         at[fam] = j + 1
         if shown_u[j][2] != u:
-            lost.append(f"{'/'.join(str(x) for x in sorted(v, key=str))} {u}s as {shown_u[j][2]}s")
+            lost.append(f"{'/'.join(str(x) for x in sorted(v, key=str))} {unit_plural(u)} as {unit_plural(shown_u[j][2])}")
     return lost
 
 
