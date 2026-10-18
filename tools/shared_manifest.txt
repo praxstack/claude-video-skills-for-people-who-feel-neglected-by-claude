@@ -16,9 +16,12 @@ assets/sfx/tick.ogg
 assets/sfx/whoosh.ogg
 references/dsa-five-part-format.md
 references/environment.md
+references/film-contract.md
+references/film-runbook.md
 references/kai-paper-look.md
 references/lessons-learned.md
 references/quality-bar.md
+references/reviewer-checklist.md
 references/script-format.md
 references/state-machine.md
 references/themes.md

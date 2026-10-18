@@ -1,0 +1,63 @@
+# Reviewer checklist: the independent film review
+
+The reviewer is a fresh session or subagent, never the one that made the film. It sees only the artifacts, not the
+maker's conversation, and reviews against `film-contract.md`. Two passes per film at most (C32). Gates have already
+run; the reviewer checks what no gate can, and never re-argues a gate that passed.
+
+## What the maker hands over
+
+| Pass | When | Inputs |
+|---|---|---|
+| P1 | after the script gate, before scenes | `brief.md`, `script.json`, the gate output |
+| P2 | after the visuals gate, before any render | the stills (one per line, chapter starts), the 1 fps strip of the opening 30 s, the contact sheet, the speech-check transcript, `legibility` report, `script.json` |
+
+Brief the reviewer with this file, `film-contract.md` and the inputs above, nothing else. It is read-only: it
+writes `review-p1.md` or `review-p2.md` beside the film and changes nothing.
+
+## Pass 1: brief and script
+
+- C7, C8: the one idea is one sentence; every line serves it; the first lines show the everyday picture before any
+  term. Name the first line where a term appears and check its picture came earlier.
+- C3, C9, C10: the persistent subject is named and every chapter grows out of it; the slow way's cost is visible
+  and the payoff is a comparison readable at a glance.
+- C11: every spoken sentence is 6 to 16 words (count them; "Just one." fails).
+- C13: no formula is read out; it is explained.
+- C21: every `show` differs from every other `show` in its chapter, not only from its neighbour.
+- C35: every number in `cap` and on screen is consistent with the Facts (recompute a few).
+- C2 for coding films: each part of the five-part format is there and in order.
+
+## Pass 2: stills
+
+Open every still and the strip. For each, check:
+- C22: nothing fixed (title, labels) is cropped by the camera.
+- C23: no line crosses a label.
+- C25: no empty half frame; the camera starts framed on the subject. C9: the subject stays visible when the scale
+  changes.
+- C26: the punchline is the largest, darkest text in its frame.
+- C27: colour by role only (orange question, green counted, gold answer, teal new term); chapter badges ink on
+  paper; nothing decorative in a role colour.
+- C24: digits in the mono face, no 7 or 9 that could be misread. C34: no ligatures in code.
+- C19: captions sit on the bottom label, never over the subject; punctuation is clean.
+- C21: the strip shows a different motion per line, no mark re-drawing itself.
+- C33: chapter cards are gone before the voice starts.
+- C4, C5, C28: every visual explains something; the frame looks made by hand, warm and calm.
+- The transcript: numbers and code words heard as written (C15).
+
+## Writing findings
+
+One finding per problem:
+
+```
+[BLOCKING|PROPOSED] C<n> <line id or still name / timestamp>: what is wrong, what a viewer sees, the fix.
+```
+
+- **Blocking** only when it breaks a contract rule; cite the rule. A finding without a rule is a PROPOSED new rule
+  for the owner, and does not hold up the film.
+- Verdict at the top: `pass` or `blocking: <count>`.
+- Pass 2 raises new findings only on what changed since pass 1 or what pass 1 could not see. Anything still open
+  after pass 2 goes to the owner as one decision, not a third pass.
+
+## For the maker
+
+Every blocking finding is checked before it is fixed: confirm it on the still or the line, or answer it with
+evidence (a measurement, the frame, the rule's text). Log the findings in `cost-log.json` (runbook step 9).
