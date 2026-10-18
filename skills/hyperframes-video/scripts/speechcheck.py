@@ -195,7 +195,9 @@ def compare(expected, heard, lang=None):
                 and not {"min", "mins"} & set(a[i1:i2]):
             continue
         # a bound said one way and heard another the same way round: "ninety and above" heard "ninety and up"
-        if len(a[i1:i2]) == len(b[j1:j2]) == 1 and a[i1] != b[j1] and any(
+        # (only right after "<number> and" or "or": "Stop after 5 steps" heard "Stop over 5 steps" is an error)
+        if len(a[i1:i2]) == len(b[j1:j2]) == 1 and a[i1] != b[j1] and i1 >= 2 and a[i1 - 1] in ("and", "or") \
+                and (ta[i1 - 2][1] or a[i1 - 2][:1].isdigit()) and any(
                 a[i1] in d and b[j1] in d for d in (AND_UP, AND_DOWN)):
             continue
         # a decimal said in words and written by whisper in digits: "tres coma ciento cuarenta y uno" heard "3,141"
@@ -210,9 +212,13 @@ def compare(expected, heard, lang=None):
                     and len(frac(a[i1:i2])) % 3 == 0 and frac(a[i1:i2]):
                 continue
             # and "tres coma cinco" heard "3,5": the mark between the digits is the decimal word
+            # (whisper wrote the mark: "2, 5" or "2 5" heard is two numbers, not two point five)
             if op == "delete" and set(a[i1:i2]) <= dec and 0 < i1 and i2 < len(a) and a[i1 - 1][:1].isdigit() \
                     and a[i2][:1].isdigit():
-                continue
+                if 0 < j1 < len(b) and re.search(
+                        rf"(?<![\d.,]){re.escape(b[j1 - 1])}[,.]{re.escape(b[j1])}(?![\d])", str(heard)):
+                    continue
+                hard = True
         errs += max(i2 - i1, j2 - j1)
         diff.append(f"said '{want}', heard '{got}'")
         if hard or soft or opp:

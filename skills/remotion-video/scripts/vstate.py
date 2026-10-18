@@ -307,9 +307,11 @@ def gate_brief(pr):
             if g.ok(len(body) >= 12, f"'{n.title()}' section is filled in", "write real content under it"
                     + (f" ({what[n]})" if n in what else "")) and n == "one idea":
                 listed = re.search(r"^\s*(?:[-*+]|\d+[.)])\s", body, re.M)
-                # a sentence ends at . ! ? before a capital, not after an abbreviation (vs., e.g., i.e., Dr.)
-                flat = re.sub(r"\b(?:vs|e\.g|i\.e|etc|cf|Dr|Mr|Ms|Mrs|St|approx|no)\.", "_", " ".join(body.split()), flags=re.I)
-                said = [x for x in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"“(])", flat) if x.strip()]
+                # a sentence ends at . ! ? before the next word, whatever its case or a code mark ("FIFO. stacks are
+                # LIFO.", "`Stacks` push"), not after an abbreviation (vs., e.g., i.e., Dr., 9 a.m.)
+                flat = re.sub(r"\b(?:vs|e\.g|i\.e|etc|cf|Dr|Mr|Ms|Mrs|St|approx|no|a\.m|p\.m|et al|fig|eq)\.", "_",
+                              " ".join(body.split()), flags=re.I)
+                said = [x for x in re.split(r"(?<=[.!?])\s+(?=[^\W_]|[\"“‘'(`*])", flat) if x.strip()]
                 g.ok(not listed and len(said) <= 2, "'One idea' is one idea (one or two sentences, not a list)"
                      + (f" ({len(said)} sentences)" if not listed and len(said) > 2 else " (a list)" if listed else ""),
                      "a film teaches one thing: write it as the one sentence a viewer should be able to repeat after "
@@ -517,8 +519,10 @@ def gate_script(pr):
                 chars.append("'+x' (write 'x as a number', or 'plus x')")
             if re.search(r"(?:^|[(\[{,=])\s*\.\.\.[A-Za-z_][\w.]*(?:\(\))?\s*[)\]},]", sp_):  # fn(...args), [...a, b], {...obj}: a spread
                 chars.append("'...args' (write 'every item of args', or 'spread args')")
-            if re.search(r"(?<![\w!'\u2019])[a-z]!(?![=\w])", sp_):  # "Choose option b!": a shout here, or a factorial
+            if re.search(r"(?<![\w!])(?<!\w['\u2019])[a-z]!(?![=\w])", sp_):  # "Choose option b!": a shout here, or a factorial
                 chars.append("'b!' (write 'b factorial', or the name in capitals: 'option B!')")
+            if re.search(r"(?<![\w.\-/:])\d+-\d+(?![\w\-/:]|\.\d)", sp_):  # "won 3-1", "a 50-50 split", "3-5 = -2"
+                chars.append("'3-1' (write '3 to 1', '3 minus 1', or the words: 'three one', 'fifty fifty')")
             if re.search(r"\d!(?=\s+[a-z]|[,.;:)])", sp_):  # "3! ways" or "Count to 3! then": factorial or a shout
                 chars.append("'3!' (write '3 factorial', or end the sentence)")
             if re.search(r"(?<![\w-])[a-z]-[a-z](?![\w-])", sp_):  # "n-k": the voice drops the hyphen

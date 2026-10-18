@@ -2363,8 +2363,11 @@ def test_round30(tmp):
                      ("Process every node", "Process some of the nodes"), ("Retry on failure", "Retry on success"),
                      ("x = 5 - 3", "x is five minus four")):
         check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
-    check(sp.numbers("one e minus three") == [{1}, {-3}] and sp.numbers("ten minus three") == [{10}, {3, -3}],
-          "an exponent's minus is a sign; a minus after a number is either", str(sp.numbers("ten minus three")))
+    # (after "<n> e" too: "2e − 1" may be Euler's e minus one, so the voice's minus there is either; the minus class
+    # still catches a lost one)
+    check(sp.numbers("one e minus three") == [{1}, {3, -3}] and sp.numbers("ten minus three") == [{10}, {3, -3}]
+          and bool(sp.contradiction("Learning rate 3e-4", "Learning rate three e four.")),
+          "a minus after a number or an e is either sign; a lost exponent minus still contradicts", str(sp.numbers("ten minus three")))
     for say, heard in (("Run 3 epochs and after that evaluate.", "Run 3 epochs, after that evaluate."),
                        ("Sort the 10 items and later merge them.", "Sort the 10 items, later merge them."),
                        ("Ninety and above pass.", "Ninety and up pass."), ("Vale tres coma cinco.", "Vale 3,5.")):
@@ -2381,6 +2384,129 @@ def test_round30(tmp):
         check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
     check(not q.case_changes("x is sorted", "X IS SORTED") and q.case_changes("Runs in O(n) time", "Runs in O(N) time"),
           "a short caption drawn all in capitals is the style; O(N) beside lower case is still a case change")
+
+
+def test_round31(tmp):
+    print("review round 31")
+    sp, q, sc, v = load("spoken"), load("qa"), load("speechcheck"), load("vstate")
+    v, pr = make_project(tmp, "r31")
+
+    def gate(pairs):
+        pad = [("We look at the array.",) * 2, ("The pointer moves right.",) * 2, ("Each step halves the range.",) * 2,
+               ("The loop ends there.",) * 2, ("Then we return the answer.",) * 2, ("That is the whole idea.",) * 2,
+               ("Try it on a small case.",) * 2, ("It works every time.",) * 2]
+        lines = [{"id": f"l{i}", "chapter": 0, "cap": c, "say": s, "show": f"event number {i}"}
+                 for i, (c, s) in enumerate(list(pairs) + pad)]
+        json.dump({"meta": {"title": "t", "chapters": ["Intro"]}, "lines": lines}, open(pr.p("script.json"), "w"))
+        return [m for st, m, _ in v.gate_script(pr).items if st == "FAIL"]
+    # "unless" against "only if" with the same action is the opposite rule; the action turned round is the same one
+    for cap, say in (("Skip it unless it changed.", "Skip it only if it changed."),
+                     ("Recompute only if the input changed.", "Recompute unless the input changed."),
+                     ("Free the block unless it is still in use.", "Free the block only when it is still in use.")):
+        check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
+    # "and later" after a version is a bound, "and later remove it" a step
+    check(bool(sc.compare("Python 3.8 and later is supported.", "Python 3.8 and earlier is supported.")[1]),
+          "'3.8 and later' heard as '3.8 and earlier' is a number error")
+    for cap, say in (("Python 3.8 and later is supported.", "Python three point eight and earlier is supported."),
+                     ("Python 3.8 and later.", "Python three point eight."),
+                     ("Use 100+ samples per class.", "Use a hundred samples per class."),
+                     ("It needs 16+ GB of RAM.", "It needs sixteen gigabytes of RAM.")):
+        check(bool(sp.contradiction(cap, say)), f"caption {cap!r} contradicts voice {say!r}")
+    for cap, say in (("Versions 3.8 and later work.", "Versions three point eight and newer work."),
+                     ("Values of 5 and more are kept.", "Values of five or more are kept."),
+                     ("Insert 5, then remove it.", "Insert five and later remove it.")):
+        check(not sp.contradiction(cap, say), f"caption {cap!r} agrees with voice {say!r}", str(sp.contradiction(cap, say)))
+    check(sp._bounded("Python 3.8 and later is supported.") and sp._bounded("Use 100+ samples per class."),
+          "'3.8 and later' and '100+ samples' are bounds a caption must keep")
+    # a short unit before an operator is said in full; a unit range is not a subtraction
+    for x, want in (("Total: 2 h + 30 min.", "2 hours plus 30 minutes"), ("Run it for 2 h * 3 days.", "2 hours times 3 days"),
+                    ("Distance 5 mi / 2 h.", "5 miles"), ("The tree has 2 h - 1 nodes.", "2 h minus 1")):
+        check(want in sp.spoken(x), f"spoken({x!r}) says {want!r}", sp.spoken(x))
+    check("minus" not in sp.spoken("Typical latency is 5 ms - 10 ms."), "a unit range is not read as a minus",
+          sp.spoken("Typical latency is 5 ms - 10 ms."))
+    # Japanese こんな/みんな + い is not a 'not'
+    check(not sc.compare("こんないい方法があります。", "こんな良い方法があります。", "ja")[1]
+          and not sp.contradiction("こんないい方法です。", "こんないい方法です。", "ja"),
+          "こんないい (such a good) is not a Japanese 'not'")
+    # minors: Euler's e, a colon after an amount, same-direction bounds only after "<number> and", a lost decimal word
+    check(not sp.contradiction("The expected count is 2e − 1.", "The expected count is two e minus one."),
+          "'2e − 1' said 'two e minus one' agrees")
+    check(not sp.contradiction("Retry after 5 s: give up after 5 min.", "Retry after five seconds, give up after five minutes."),
+          "a colon after an amount ends its clause")
+    for say, heard in (("Stop after 5 steps", "Stop over 5 steps"), ("Insert before index 3", "Insert below index 3")):
+        check(bool(sc.compare(say, heard)[1]), f"{say!r} heard as {heard!r} is an error")
+    check(bool(sc.compare("Usa dos coma cinco y tres.", "Usa 2, 5 y 3.", "es")[1])
+          and not sc.compare("Usa dos coma cinco y tres.", "Usa 2,5 y 3.", "es")[1],
+          "'dos coma cinco' heard '2, 5' is two numbers; heard '2,5' it is the decimal")
+    check(sp.contradiction("不过它很快。", "但是它很快。", "zh") is None and sp.contradiction("在未来的版本中。", "在将来的版本中。", "zh") is None,
+          "不过 (but) and 未来 (future) are not a Chinese 'not'")
+    check(bool(gate([("We write it as 'n!' in the code.", "We write it as 'n!' in the code.")])),
+          "a quoted n! in the voice is flagged for the writer")
+    check(sp.contradiction("Wait 5 s (not 5 min).", "Wait five minutes, not five seconds.") == (["5 minutes (not)"], ["5 seconds (not)"]),
+          "a unit swap names each side's own unit", str(sp.contradiction("Wait 5 s (not 5 min).", "Wait five minutes, not five seconds.")))
+    check(sp.spoken("The answer is n! That is huge.").startswith("The answer is n factorial."),
+          "a factorial before a new sentence keeps its full stop", sp.spoken("The answer is n! That is huge."))
+    # Codex on 6a925a0: algorithm words OCR could not have slipped on, a range, breadth against depth, one-word labels,
+    # scale suffixes, O(N) in an all-caps caption, N!, short dates
+    for cue, seen in (("Insert the value after checking every item in the array", "Invert the value after checking every item in the array"),
+                      ("Sort the list after checking every item in the array", "Short the list after checking every item in the array"),
+                      ("Check the cache after reading every item in the array", "Check the catch after reading every item in the array"),
+                      ("Revenue reaches 5M after checking every account carefully", "Revenue reaches 5 after checking every account carefully"),
+                      ("Revenue reaches 10k after checking every account carefully", "Revenue reaches 10 after checking every account carefully"),
+                      ("The scan takes O(n) time after checking every item", "THE SCAN TAKES O(N) TIME AFTER CHECKING EVERY ITEM"),
+                      ("Hay veinte nodos activos despues de revisar toda la lista", "Hay treinta nodos activos despues de revisar toda la lista"),
+                      ("Save fifty percent after checking every account carefully", "Save fifty after checking every account carefully"),
+                      ("Wait 5 seconds after every retry completes", "Wait 5 meters after every retry completes")):
+        lang = "es" if cue.startswith("Hay") else None
+        check(not q.cue_ok(*q.caption_seen(cue, seen, lang), cue), f"caption {seen!r} for the cue {cue!r} fails",
+              str(q.caption_seen(cue, seen, lang)))
+    for cue, seen in (("The list is sorted", "The Iist is sorted"), ("It has seven nodes", "It has seyen nodes"),
+                      ("Use n", "USE N"), ("Set n to 5", "SET N TO 5"), ("Wait 5 mins", "Wait 5mins")):
+        check(q.cue_ok(*q.caption_seen(cue, seen), cue), f"caption {seen!r} for the cue {cue!r} passes", str(q.caption_seen(cue, seen)))
+    check(sp.spoken("Use indices 3-5 after checking every item") == "Use indices 3 to 5 after checking every item"
+          and bool(gate([("Use 3-1 split.", "Use 3-1 split.")])), "3-5 is said '3 to 5'; '3-1' is flagged for the writer",
+          sp.spoken("Use indices 3-5 after checking every item"))
+    check(bool(sp.contradiction("Search breadth first after checking every node", "Search depth first after checking every node"))
+          and "dfs" in sp.opposite_words("bfs"), "breadth first against depth first contradicts")
+    check("N factorial" in sp.spoken("N! grows faster than any polynomial") and "B!" in sp.spoken("Pick option B!"),
+          "N! is a factorial; 'option B!' is an exclamation", sp.spoken("Pick option B!"))
+    check(sp.spoken("The deadline is 1/3.") == "The deadline is 1/3." and "over" in sp.spoken("Take 1/3 of the cake."),
+          "a short date is left for the gate, a fraction is said", sp.spoken("The deadline is 1/3."))
+    hint = json.load(open(os.path.join(ROOT, "skills", "motion-video", "tool.json")))["hints"]["script"]
+    check("show" in hint, "motion-video's script hint asks for each line's show")
+    secs = ["Topic", "Audience", "Picture first", "Format", "Persistent subject", "Style", "Facts", "Output"]
+
+    def brief(idea):
+        pathlib.Path(pr.p("brief.md")).write_text("".join(f"## {x}\n{x} with enough words to count as written.\n\n" for x in secs)
+                                                  + f"## One idea\n{idea}\n")
+        return v.gate_brief(pr)
+    for idea in ("Queues are FIFO. stacks are LIFO. heaps pick the minimum. tries share prefixes.",
+                 "`Queues` are FIFO. `Stacks` are LIFO. `Heaps` pick the min."):
+        check(failed(brief(idea), "'One idea' is one idea"), f"One idea {idea!r} is more than one idea")
+    check(not failed(brief("Meet at 9 a.m. and a queue serves people in the order they came."), "'One idea' is one idea"),
+          "'9 a.m.' does not end a sentence")
+    # a scene's words shown only during a cue, above the caption band, do not stand in for its caption
+    font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
+                 if os.path.isfile(f)), None)
+    if not font:
+        return skip("the cue-local label film needs the DejaVu Sans font", optional=True)
+    caps3 = ["We halve the range each step.", "Binary search.", "Then we compare the middle item."]
+    lines3 = [{"id": i, "cap": c, "voiceAt": 3.0 * n + 0.3, "voiceDur": 2.4, "end": 3.0 * n + 3.0}
+              for n, (i, c) in enumerate(zip("abc", caps3))]
+    tm3 = {"width": 1280, "height": 720, "total": 9.0, "lines": lines3}
+    d = os.path.join(tmp, "local")
+    os.makedirs(os.path.join(d, "build"))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=9:r=30", "-vf",
+                    f"drawtext=fontfile={font}:text='Binary search':x=400:y=300:fontsize=48:fontcolor=white:enable='between(t,3,6)'",
+                    "-pix_fmt", "yuv420p", os.path.join(d, "build", "silent.mp4")], check=True)
+    json.dump(dict(tm3, lines=[dict(ln, cap=c) for ln, c in zip(lines3, [caps3[0], " ", caps3[2]])]),
+              open(os.path.join(d, "timing.json"), "w"))
+    r3 = subprocess.run([sys.executable, os.path.join(S, "captions.py"), "--project", d, "--burn", "build/silent.mp4"],
+                        capture_output=True, text=True)
+    rows = q.captions_on_screen(os.path.join(d, "build", "silent-captioned.mp4"), tm3) if r3.returncode == 0 else []
+    check(len(rows) == 3 and [r["ok"] for r in rows] == [True, False, True],
+          "a diagram's 'Binary search' shown only during that cue does not stand in for its missing caption",
+          json.dumps(rows)[:400] + r3.stderr[-200:])
 
 
 def test_round29(tmp):
@@ -2867,7 +2993,7 @@ def main():
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
                   test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_examples_teach, test_teaching_gates,
-                  test_captions_on_screen, test_round28, test_round29, test_round30):
+                  test_captions_on_screen, test_round28, test_round29, test_round30, test_round31):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)

@@ -240,6 +240,10 @@ CAPTION_FUZZ = 0.75   # a word OCR slipped on still counts when it reads this al
 # words that change a number by their own: a caption must keep each one (qa.caption_seen)
 SCALE_SPELT = {"half", "halves", "halved", "quarter", "quarters", "squared", "cubed", "twice", "double", "doubles", "doubled",
                "triple", "triples", "tripled", "thrice"}
+# the top of the band a caption may be read in, as a share of the frame's height from the top: wide kits draw captions
+# in the bottom 180 px (0.83 down; two lines from about 0.78), square ones from 0.81 and tall ones above the platform's
+# bottom 430 px (from about 0.68)
+CAPTION_BAND_TOP = 0.55
 CAPTION_SOON = 0.5    # a cue longer than CAPTION_SOON_CUE is read this long after it starts, too
 CAPTION_SOON_CUE = 1.6
 CAPTION_LEAD = 0.15   # read the frame this long before the cue ends: the whole cue is drawn and not yet fading
@@ -273,7 +277,8 @@ def caption_numbers(text, ocr=False):
     text = re.sub(r"(?<![\w.])[0Oo][xX]([0-9a-fA-F]+)\b", lambda m: f"0x{m.group(1).lower()}", text)
     for m in re.finditer(r"(-?)(0x[0-9a-f]+\b|(?:(?<![\d.])\.\d+|\d+(?:[.:]\d+)*)(?:[eE][-+]?\d+(?!\.\d))?)", text):  # .5 is not 5; 1e-3 is not 1e3
         before = text[:m.start()][-1:]
-        scale = re.match(r"\s?(bn|[kmb])\b", text[m.end():], re.I)            # 5M is not 5B
+        # 5M is not 5B; on screen OCR may run the letter into the next word ("5Mafter")
+        scale = re.match(r"\s?(bn|[kmb])\b", text[m.end():], re.I) or (ocr and re.match(r"(bn|[KMB])(?=[a-z])", text[m.end():]))
         n = m.group(2).lower() + (scale.group(1).lower()[:1] if scale else "")
         if not m.group(1) or re.match(r"[\d.:)\]]", before):
             out.append(n)                                   # no sign, or a hyphen after a number ("10-20")
@@ -287,12 +292,13 @@ def caption_numbers(text, ocr=False):
 def same_number(cue_n, seen_n):
     """Whether the number on screen is the cue's: "~N" (a minus stuck to a word, either sign) on screen is the cue's
     -N or ~N, never its plain N ("is-5" is not "is 5"); the cue's ~N ("GPT-4") takes any sign on screen. 5M is
-    not 5B, and 5M is 5 when the M is not read."""
+    not 5B, and the cue's 5M is not a 5 on screen: its scale is lost (a thousand-fold change). A suffix on screen the
+    cue lacks may be a unit run in ("5mins")."""
     if cue_n == seen_n:
         return True
     (cue_n, cs), (seen_n, ss) = [(n.rstrip("kmb"), n[len(n.rstrip("kmb")):]) for n in (cue_n, seen_n)]
-    if cs and ss and cs != ss:
-        return False                                        # 5M on screen as 5B; a suffix OCR ran into a word is lost
+    if cs and cs != ss:
+        return False                                        # 5M on screen as 5B, or as 5
     if cue_n == seen_n:
         return True
     if cue_n.lstrip("-~") != seen_n.lstrip("-~"):
@@ -370,6 +376,32 @@ def cue_span(cue, seen):
     return " ".join(raw[lo:hi + 1])
 
 
+# letters OCR reads one for the other in the kits' fonts ("clty" for city, "seyen" for seven, "rn" for m), and the
+# thin strokes it may add or drop ("Iist", "cty"); "Invert" for Insert, "short" for sort, "catch" for cache are
+# other words, not a slip
+OCR_PAIRS = {frozenset(p) for p in ("il", "i1", "l1", "l|", "ij", "tf", "lt", "o0", "oc", "ce", "uv", "vy", "nh", "nr",
+                                    "s5", "z2", "g9", "gq", "b6", "bh", "ao", "eo")}
+OCR_THIN = set("iltfjr.,'|-")
+
+
+def ocr_slip(w, h):
+    """Whether h may be OCR's misreading of the word w: each change is a lookalike letter (OCR_PAIRS), "rn"/"m",
+    "vv"/"w", or a thin stroke added or dropped."""
+    import difflib
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, w, h, autojunk=False).get_opcodes():
+        a, b = w[i1:i2], h[j1:j2]
+        if op == "equal":
+            continue
+        if op == "replace" and len(a) == len(b) and all(x == y or frozenset((x, y)) in OCR_PAIRS for x, y in zip(a, b)):
+            continue
+        if op == "replace" and {a, b} in ({"m", "rn"}, {"w", "vv"}, {"m", "nn"}, {"d", "cl"}):
+            continue
+        if op in ("insert", "delete") and set(a + b) <= OCR_THIN:
+            continue
+        return False
+    return True
+
+
 def caption_seen(cue, seen, lang=None, extra=True):
     """(share of the cue's words found in the OCR text `seen`, what was not found). Words are compared in
     spoken.words form (numbers as words, punctuation gone) and in order, each on-screen word used once: a label
@@ -421,6 +453,8 @@ def caption_seen(cue, seen, lang=None, extra=True):
     spelt |= {t for t in toks if t in ORDINAL_VALUE or (t.endswith("th") and t in NUMBER_WORDS)}
     # and a word that scales a number: "Use the buffer" for "Use half the buffer", "n" for "n squared"
     spelt |= {t for t in toks if t in SCALE_SPELT} if not foreign else set()
+    # and "percent": "Save fifty" is not "Save fifty percent" ("per cent" too)
+    spelt |= {"percent", "cent"} & set(toks) | ({"percent"} if re.search(r"\bper\s+cent\b", cue, re.I) else set())
 
     def match(w, h):
         if w == h:
@@ -433,7 +467,8 @@ def caption_seen(cue, seen, lang=None, extra=True):
             return not re.search(r"(?:un|in|im|il|ir|non|dis|mis|anti)$", h[:k])
         # one OCR slip keeps the first letter ("clty" for "city"); "decrease" for "increase" is another word
         same = lambda c: "l" if c in "il" else c  # noqa: E731  ("Iist" for "list": OCR reads an l as I)
-        return same(w[0]) == same(h[:1]) and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ
+        return same(w[0]) == same(h[:1]) and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ \
+            and ocr_slip(w, h)
 
     def score(want, got):
         missing, at = [], 0
@@ -522,7 +557,13 @@ def caption_seen(cue, seen, lang=None, extra=True):
         else:
             at = j + 1
     lost += caption_units(cue, seen)
-    return share, missing + ["#" + n for n in lost] + ["#" + w for w in missing if w in spelt] + ["#" + w for w in lost_not]
+    # a word on screen in the cue word's place that reads alike but is another word ("Invert" for Insert, "short" for
+    # sort, "catch" for cache) names something else: that miss counts in full
+    other = [w for w in missing if len(w) >= 4 and w not in spelt and any(
+        h not in cue_w and h[:1] == w[:1] and difflib.SequenceMatcher(None, w, h, autojunk=False).ratio() >= CAPTION_FUZZ
+        and not ocr_slip(w, h) for h in seen_w)]
+    return share, missing + ["#" + n for n in lost] + ["#" + w for w in missing if w in spelt] + ["#" + w for w in lost_not] \
+        + ["#" + w for w in other]
 
 
 # the money and percent signs on a number: OCR reads "$" and "%" reliably in the kits' fonts (Patrick Hand at 26 to
@@ -557,9 +598,16 @@ def caption_units(cue, seen):
     # Amounts pair up in order, like the signs above: "wait 5 seconds then 5 minutes" on screen as "wait 5 minutes
     # then 5 seconds" has both units, each on the wrong number
     shown_u, at = _units(str(seen).lower()), {}
-    for v, fam, u in _units(str(cue).lower()):
+    cue_u = _units(str(cue).lower())
+    for v, fam, u in cue_u:
         j = next((j for j in range(at.get(fam, 0), len(shown_u)) if shown_u[j][1] == fam and v & shown_u[j][0]), None)
         if j is None:
+            # the number on screen in a unit of another kind the cue does not give it: "5 seconds" as "5 meters"
+            if not any(f2 == fam and v & v2 for v2, f2, _ in shown_u):
+                alien = [u2 for v2, f2, u2 in shown_u if f2 != fam and v & v2
+                         and not any(f3 == f2 and v2 & v3 for v3, f3, _ in cue_u)]
+                if alien:
+                    lost.append(f"{'/'.join(str(x) for x in sorted(v, key=str))} {u}s as {alien[0]}s")
             continue                                    # not read, or read out of order: caption_seen's to report
         at[fam] = j + 1
         if shown_u[j][2] != u:
@@ -576,11 +624,21 @@ def case_changes(cue, seen):
     lex = lambda t: re.findall(r"[A-Za-z]+", re.sub(r"(?<=\d)[A-Za-z]+|[A-Za-z]+(?=\d)", " 0 ",  # noqa: E731
                                                    str(t).replace("\u00d7", "x")))
     a, b = lex(cue), lex(seen)
+    # the cue's words in code: inside a call's or index's brackets ("O(n)", "a[i]") or joined to an operator
+    # ("n-1", "x=5"); a capital there is a different name, whatever the caption's style
+    code = set()
+    for m in re.finditer(r"(?<=\w)\(([^()]*)\)|(?<=[\w\]])\[([^\[\]]*)\]", str(cue)):
+        code.update(re.findall(r"[A-Za-z]+", m.group(1) or m.group(2) or ""))
+    code.update(re.findall(r"(?<![A-Za-z])[A-Za-z]+(?=[=+\-*/^<>%]\w)|(?<=\w[=+\-*/^<>%])[A-Za-z]+(?![A-Za-z])", str(cue)))
+    code -= {w for w in code if len(w) > 1 and not re.search(r"[=+*/^<>%(\[]", str(cue))}
     out, prose = [], []
     for blk in difflib.SequenceMatcher(a=[w.lower() for w in a], b=[w.lower() for w in b], autojunk=False).get_matching_blocks():
         for x, y in zip(a[blk.a:blk.a + blk.size], b[blk.b:blk.b + blk.size]):
             if len(x) >= 3 and x.islower():
                 prose.append(x != y)
+            # a capitalised word ("Use", "The") drawn in capitals says the same about the style
+            elif len(x) >= 2 and x[0].isupper() and x[1:].islower() and y.isupper():
+                prose.append(True)
             # (c, o, s, v, w, x and z look the same in either case: OCR read the kit's "x" as "X" at 28 px, and a
             # short word of them only ("vs", "ox") is no news either)
             if x != y and x.lower() not in ("a", "i") and not (len(x) <= 3 and set(x.lower()) <= set("cosvwxz")) \
@@ -590,7 +648,7 @@ def case_changes(cue, seen):
     # every plain word of the cue came out turned, so case says nothing here
     # (a short one with one plain word, "X IS SORTED" for "x is sorted", when nothing on screen is lower case)
     if (len(prose) >= 2 or (prose and not re.search(r"[a-z]", str(seen)))) and all(prose):
-        return []
+        return [c for c in out if c.split("->")[0] in code]
     return out
 
 
@@ -623,6 +681,23 @@ FOREIGN_NUMBER = {"cero", "dos", "tres", "cuatro", "cinco", "seis", "siete", "oc
                   "zero", "deux", "trois", "quatre", "cinq", "sept", "huit", "neuf", "dix", "cent", "mille",
                   "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "cento",
                   "dois", "duas", "sete", "oito", "dez", "cem"}
+
+
+def _foreign_numbers():
+    """Every one-word spelling of 0 to 999 in es, fr, pt and it (veinte, vingt, venti, vinte, doscientos,
+    ventitre), the words of their longer ones (cuarenta y dos: cuarenta, dos), and their thousands and millions;
+    not the articles, nor the "and" that joins them (y, e, et)."""
+    from spoken import ARTICLE, LIST_JOIN, _forms
+    out = set()
+    for code in ("es", "fr", "pt", "it"):
+        for spellings in _forms(code).values():
+            for sp in spellings:
+                out.update(sp.split())
+    return (out | {"mil", "mille", "mila", "millon", "millones", "million", "millions", "milliard", "milliards",
+                   "milione", "milioni", "miliardo", "miliardi", "milhao", "milhoes", "bilhao"}) - ARTICLE - LIST_JOIN
+
+
+FOREIGN_NUMBER |= _foreign_numbers()
 FOREIGN_NEGATION = {"pas", "jamais", "rien", "aucun", "aucune", "non", "nunca", "nada", "nadie", "ninguno", "ninguna",
                     "ningun", "tampoco", "niente", "nessuno", "nessuna", "mai", "nao", "nenhum", "nenhuma", "nem"}
 HAN_NEGATION = "不没沒无無未非别別"
@@ -742,7 +817,9 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
         caption changes with its cue, a scene's title or label stays ("Binary search" across three cues). A line
         the other cue says too ("onto the stack" in "Push 3 onto the stack" and "Push 5 onto the stack", split off at a
         highlighted word) may be either, so it is not taken for a label."""
-        if y is None or len(words_of(x)) < 2:
+        # (one word counts too when it is a word, not a lone number or letter: a "Done" tag that stays put)
+        ws = words_of(x)
+        if y is None or not ws or (len(ws) == 1 and not re.fullmatch(r"[^\W\d_]{3,}", ws[0])):
             return False
         tol = 0.03 * (size[0] or 720)
         key = re.sub(r"\W+", " ", x).strip().lower()
@@ -758,6 +835,11 @@ def captions_on_screen(video, tm, qa_dir=None, width=1280, duration=None, fps=30
         """The rows; with drop, a scene's own labels (lines that stay put from cue to cue) are left out of each read."""
         def best(text, t, k, n0):
             got = read(t, k)
+            # only the caption band: every kit draws captions in the frame's lower part (the bottom 180 px wide, above
+            # the platform's buttons tall), so a diagram's own words higher up ("Binary search" shown for this cue
+            # only) cannot stand in for a caption that is not there
+            if size[0]:
+                got = [(x, y) for x, y in got if y is None or y >= CAPTION_BAND_TOP * size[0]]
             if drop:
                 got = [(x, y) for x, y in got if not label(t, n0, x, y)]
             boxes = [x for x, _ in got]
