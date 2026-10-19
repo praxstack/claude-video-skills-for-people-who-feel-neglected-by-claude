@@ -39,11 +39,13 @@ Create a pending review, add one inline comment per finding, and submit it as CO
 
 This covers your reviewer's threads and every bot's or person's. Before building a fix for a bot finding, trace a real path from a caller or input to the failure. Then do one of two things:
 - fix it, or
-- reply why not (does not reproduce, or not worth its code).
+- reply why not: it does not reproduce (show the evidence), or it doesn't block and is logged in the backlog issue.
 
 Run the repo's fast checks before each push, and push once per round of fixes. Reply on each thread naming the commit. Resolve the threads you fixed or answered, but only if a bot or Claude opened them. Never resolve a thread the owner opened or wrote in until the owner agrees there.
 
-A round that changes logic gets a fresh reviewer on the new diff. Repeat until a round finds no blocker.
+Review is bounded. Every PR description states its scope and acceptance tests. A finding blocks only if it breaks those tests (breaking behaviour main already has counts) or a written rule: the owner's rules and the rules adopted in this repo's docs, such as the film contract. Every finding is still checked: fix it, disprove it with evidence, or, if it doesn't block, link it in one backlog issue. Never change code only because a reviewer asked. The bound covers reviewer and bot findings; a thread the owner opened is the owner's call, so ask there whether it blocks or goes to the backlog, and resolve it once the owner says.
+
+A round that changes logic gets a fresh reviewer on the new diff, until a round finds no blocker. Each reviewed head is one round, whoever reviewed it (the first review is round 1). If round 3's review still has blockers, stop and ask the owner in one decision before a fourth round, and again before every round after that.
 
 ## 5. Merge
 
