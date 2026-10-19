@@ -529,13 +529,25 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
         for j in (k - 1, k + 1):
             if not (0 <= j < len(cues) and cues[j][2] != cues[k][2] and cued[j][3] is not cued[k][3]):
                 continue
-            # every read of the other cue's frames: whole-frame and band, first look and second (a title OCR found
-            # only on one of them is still a label)
-            for fk in [fk for fk in list(seen_frames) if fk == j or re.fullmatch(rf"{j}[ems]?\+?b?", str(fk))]:
-                if any(
-                        re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
-                        and not needed(j, i, fk) for i, (x2, y2) in enumerate(seen_frames[fk])):
+            # every read of the other cue's end frames: whole-frame and band, first look and second (a title OCR
+            # found only on one of them is still a label). Not its mid or soon reads: those can fall while this
+            # cue's own caption is still fading out there
+            for fk in [fk for fk in list(seen_frames) if fk == j or re.fullmatch(rf"{j}e?\+?b?", str(fk))]:
+                lines = seen_frames[fk]
+                if any(re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
+                       and not needed(j, i, fk) for i, (x2, y2) in enumerate(lines)):
                     return True
+                # and each of its rows joined into one line: OCR may split a title into pieces on one read
+                # ("Binary" | "search") and read it whole, or joined by a band read, on another
+                row = []
+                for i, (x2, y2) in enumerate(lines + [(None, None)]):
+                    if row and (y2 is None or abs(y2 - row[0][2]) > tol):
+                        if len(row) > 1 and abs(row[0][2] - y) <= tol and not any(needed(j, i2, fk) for i2, _, _ in row) \
+                                and re.sub(r"\W+", " ", " ".join(x3 for _, x3, _ in row)).strip().lower() == key:
+                            return True
+                        row = []
+                    if y2 is not None:
+                        row.append((i, x2, y2))
         return False
 
     def judge(drop):

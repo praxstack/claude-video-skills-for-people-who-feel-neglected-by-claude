@@ -3794,10 +3794,22 @@ def test_caption_band(tmp):
     import rapidocr_onnxruntime as ro
     real = ro.RapidOCR
 
-    def skipping(only):
+    def split(r):
+        """An OCR box for 'Binary search' cut into one box per word, as OCR sometimes reads it."""
+        box, txt, conf = r
+        if txt.strip() != "Binary search":
+            return [r]
+        x0, x1 = min(p[0] for p in box), max(p[0] for p in box)
+        y0, y1 = min(p[1] for p in box), max(p[1] for p in box)
+        xm = x0 + (x1 - x0) * 0.55
+        return [([[x0, y0], [xm - 8, y0], [xm - 8, y1], [x0, y1]], "Binary", conf),
+                ([[xm + 8, y0], [x1, y0], [x1, y1], [xm + 8, y1]], "search", conf)]
+
+    def skipping(only, splits=False):
         class SkipsBand:
             """RapidOCR that finds nothing in the caption band of a whole 720-high frame (of cue `only`'s frames, read
-            as c<cue>*.png, when given); a cut-out band reads as usual."""
+            as c<cue>*.png, when given), and with `splits` reads the title on other whole frames as one box per word;
+            a cut-out band reads as usual."""
             def __init__(self, *a, **kw):
                 self.eng = real(*a, **kw)
 
@@ -3807,10 +3819,13 @@ def test_caption_band(tmp):
                     tall = int.from_bytes(fh.read(24)[20:24], "big") == 720
                 if tall and res and (only is None or os.path.basename(str(path)).startswith(f"c{only}")):
                     res = [r for r in res if sum(p[1] for p in r[0]) / len(r[0]) < 540] or None
+                elif tall and res and splits:
+                    res = [piece for r in res for piece in split(r)]
                 return res, el
         return SkipsBand
-    for only, name in ((None, "every whole frame"), (1, "the missing cue's whole frames only")):
-        ro.RapidOCR = skipping(only)
+    for only, splits, name in ((None, False, "every whole frame"), (1, False, "the missing cue's whole frames only"),
+                               (1, True, "the missing cue's whole frames, the title split into words on the others")):
+        ro.RapidOCR = skipping(only, splits)
         try:
             rows = q.captions_on_screen(f, tmT, duration=9.0)
         finally:
