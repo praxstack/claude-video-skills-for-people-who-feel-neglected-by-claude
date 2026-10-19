@@ -394,21 +394,40 @@ def reading_order(got):
     return [t for t, _ in placed_lines(got)]
 
 
-def placed_lines(got):
-    """reading_order's texts, each with the middle height of its box on the frame ((text, y); y None when the box
-    could not be read)."""
+def _placed_rows(got):
+    """OCR boxes grouped into rows, top to bottom: [(y of the row's first box, [(x, text, y), ...] left to right)];
+    None when a box could not be read."""
     try:
         items = sorted(((sum(p[1] for p in b) / len(b), max(p[1] for p in b) - min(p[1] for p in b),
                          min(p[0] for p in b), t) for b, t in got))
     except (TypeError, ValueError, IndexError, ZeroDivisionError):
-        return [(t, None) for _, t in got]
+        return None
     rows = []
     for yc, h, x, t in items:
         if rows and abs(yc - rows[-1][0]) < max(4.0, 0.5 * max(h, rows[-1][1])):
             rows[-1][2].append((x, t, yc))
         else:
             rows.append([yc, h, [(x, t, yc)]])
-    return [(t, yc) for _, _, row in rows for _, t, yc in sorted(row)]
+    return [(yc, sorted(row)) for yc, _, row in rows]
+
+
+def placed_lines(got):
+    """reading_order's texts, each with the middle height of its box on the frame ((text, y); y None when the box
+    could not be read)."""
+    rows = _placed_rows(got)
+    if rows is None:
+        return [(t, None) for _, t in got]
+    return [(t, yc) for _, row in rows for _, t, yc in row]
+
+
+def placed_rows(got):
+    """placed_lines with each row joined into one line ((text, y of its first box)): a band cut out of a frame can
+    split a title that stays put ("Binary search") into pieces that OCR read whole on the full frame, and only a
+    whole line matches it as a label."""
+    rows = _placed_rows(got)
+    if rows is None:
+        return [(t, None) for _, t in got]
+    return [(" ".join(t for _, t, _ in row), row[0][2]) for _, row in rows]
 
 
 def _num(x):
@@ -477,7 +496,7 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
         y0 = int(size[0] * top)
         res, _ = eng(f)
         got = [([[p[0], p[1] + y0] for p in box], str(txt)) for box, txt, conf in (res or []) if float(conf) >= 0.5]
-        seen_frames[key] = placed_lines(got)
+        seen_frames[key] = placed_rows(got)
         return seen_frames[key]
 
     cued = list(captions.cues(tm, with_line=True))
@@ -541,7 +560,7 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
             # OCR found no text at all in the band of the whole frame: read the band cut out of the same frame. Only
             # then: a band holding other text (a title that stays put) was read, and cut out it could split into
             # pieces that no longer match the label they are
-            if band and not got and not cue_ok(r[1]):
+            if band and not got:   # (the share is 0 then)
                 r = run_of(read_band(t, k, top))
             return r
         rows, runs = [], []

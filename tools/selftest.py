@@ -3775,6 +3775,49 @@ def test_caption_band(tmp):
     other = dict(tm, lines=[dict(tm["lines"][0], cap="Then the second layer adds up three new totals of its own.")])
     rows = q.captions_on_screen(film, other, duration=1.0)
     check(len(rows) == 1 and not rows[0]["ok"], "the band read still fails a cue whose words are not drawn", json.dumps(rows)[:300])
+    # review of PR #21: when OCR skips the band of every whole frame, the band read must still take a title that stays
+    # put for a label, though OCR on the cut-out band splits it into pieces ("Binary" | "search")
+    font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf")
+                 if os.path.isfile(f)), None)
+    if not font:
+        return skip("the stay-put title film needs the DejaVu Sans font", optional=True)
+    capsT = ["We halve the range each step.", "Binary search.", "Then compare the middle."]
+    tmT = {"width": 1280, "height": 720, "total": 9.0,
+           "lines": [{"id": i, "cap": c, "voiceAt": 3.0 * n + 0.3, "voiceDur": 2.4, "end": 3.0 * n + 3.0}
+                     for n, (i, c) in enumerate(zip("abc", capsT))]}
+    draw = [f"drawtext=fontfile={font}:text='Binary search':x=100:y=590:fontsize=40:fontcolor=white"] + [
+        f"drawtext=fontfile={font}:text='{c}':x=300:y=650:fontsize=40:fontcolor=white:enable='between(t,{3 * n},{3 * n + 3})'"
+        for n, c in enumerate(capsT) if n != 1]   # cue b's caption is never drawn
+    f = os.path.join(tmp, "stay-band.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=9:r=30", "-vf",
+                    ",".join(draw), "-pix_fmt", "yuv420p", f], check=True)
+    import rapidocr_onnxruntime as ro
+    real = ro.RapidOCR
+
+    def skipping(only):
+        class SkipsBand:
+            """RapidOCR that finds nothing in the caption band of a whole 720-high frame (of cue `only`'s frames, read
+            as c<cue>*.png, when given); a cut-out band reads as usual."""
+            def __init__(self, *a, **kw):
+                self.eng = real(*a, **kw)
+
+            def __call__(self, path, *a, **kw):
+                res, el = self.eng(path, *a, **kw)
+                with open(path, "rb") as fh:
+                    tall = int.from_bytes(fh.read(24)[20:24], "big") == 720
+                if tall and res and (only is None or os.path.basename(str(path)).startswith(f"c{only}")):
+                    res = [r for r in res if sum(p[1] for p in r[0]) / len(r[0]) < 540] or None
+                return res, el
+        return SkipsBand
+    for only, name in ((None, "every whole frame"), (1, "the missing cue's whole frames only")):
+        ro.RapidOCR = skipping(only)
+        try:
+            rows = q.captions_on_screen(f, tmT, duration=9.0)
+        finally:
+            ro.RapidOCR = real
+        check([r["ok"] for r in rows] == [True, False, True],
+              f"with the band skipped on {name}, the title that stays put is a label, not the missing caption",
+              json.dumps(rows)[:500])
 
 
 def main():

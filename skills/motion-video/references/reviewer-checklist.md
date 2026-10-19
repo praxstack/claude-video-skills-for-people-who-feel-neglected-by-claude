@@ -20,7 +20,7 @@ writes `review-p1.md` or `review-p2.md` beside the film and changes nothing.
   each one, name the earlier line where the example shows that idea working. A term with no such line blocks. Judge
   it as a learner who has never met the topic would.
 - C7, C8: the one idea is one sentence; every line serves it; the first lines show the everyday picture before any
-  term. Name the first line where a term appears and check its picture came earlier.
+  term (the term-by-term check is C36 above).
 - C3, C9, C10: the persistent subject is named and every chapter grows out of it; the slow way's cost is visible
   and the payoff is a comparison readable at a glance.
 - C11: every spoken sentence is about 6 to 16 words (count them; up to 19 as in the approved kai-paper starter). A label such as "Question." counts with the sentence it opens; a bare "Just one." fails.

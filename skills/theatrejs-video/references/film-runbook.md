@@ -80,7 +80,7 @@ chapter entry, which only warns). The gate allows a true peak up to -0.5 dBTP; r
 not under -1 dBTP (C18). A QA failure here means an earlier step missed it: fix it, and add the missed check to the ledger
 if it is new. Never `--waive` a check that applies to the film (C37): if a check misreads a correct film, look at the
 frames, fix the check in a pipeline PR, and re-run QA. A waiver is only for a check that cannot apply (a film drawn
-without captions, captions in letters the OCR cannot read); name it and its reason in the report to the owner.
+without captions, captions in letters the OCR cannot read) or an effect the brief asks for (an intended flash cut); name it and its reason in the report to the owner.
 
 ## 9. Deliver
 
