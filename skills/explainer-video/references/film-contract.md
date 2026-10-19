@@ -1,13 +1,22 @@
-# Film contract (version 1, 18 Oct 2026)
+# Film contract (version 2, 19 Oct 2026)
 
 The rules every film is made and reviewed against: the owner's stated rules (C1 to C32, numbered as they were
-collected) plus rules that came from reviews (C33 on). Each says where it is checked. **Gate** means a script blocks
+collected, and C36 on, added later) plus rules that came from reviews (C33 to C35). Each says where it is checked. **Gate** means a script blocks
 the step; **P1** and **P2** are the independent reviewer's two passes (`reviewer-checklist.md`): P1 on the brief and
 script before scenes are built, P2 on the stills before the full render. **Owner** means only the owner can judge it, on
 the pilot. Why each rule exists: `lessons-learned.md` (row ids in brackets).
 
 A film records the contract version it was made under in its NOTES. A rule the owner adds applies from the next
 film; earlier films are re-checked only if the owner asks.
+
+## First priority
+
+C36 comes before every other rule. When rules pull against each other (length, pace, coverage), C36 wins.
+
+| Rule | Checked |
+|---|---|
+| C36. Intuition first, always. A worked everyday example builds every concept before its name. The learner watches the idea work, then the term is taped onto the part they already understand. No nomenclature, notation or jargon before that, so anyone can follow it. The reference is the dl-01 remake (one neuron as a picnic decision: weigh, add, squash; terms only in its last chapter). The owner (19 Oct 2026): "the best one I've seen ... this should be kept as the highest priority". [L06, L70] | gate `brief` (Picture first); P1 (first term line, every term); P2; owner |
+| C37. Every film ships with every check passed: every spoken line heard as written (speechcheck), no text on screen too small or too faint, -16 LUFS, QA passed, and every caption read on screen. A waiver is only for a check that cannot apply to the film (a film drawn without captions, captions in letters the OCR cannot read). It is never a cover for a check that missed: fix the check instead. [L71] | gates `voice`, `visuals`, `qa`; runbook step 8 |
 
 ## Once per course (or per new look, voice or sound)
 

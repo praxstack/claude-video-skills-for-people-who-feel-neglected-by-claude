@@ -16,6 +16,9 @@ writes `review-p1.md` or `review-p2.md` beside the film and changes nothing.
 
 ## Pass 1: brief and script
 
+- C36 first, and always blocking: list every term (name, notation, jargon) with the line that first says it. For
+  each one, name the earlier line where the example shows that idea working. A term with no such line blocks. Judge
+  it as a learner who has never met the topic would.
 - C7, C8: the one idea is one sentence; every line serves it; the first lines show the everyday picture before any
   term. Name the first line where a term appears and check its picture came earlier.
 - C3, C9, C10: the persistent subject is named and every chapter grows out of it; the slow way's cost is visible
@@ -29,6 +32,7 @@ writes `review-p1.md` or `review-p2.md` beside the film and changes nothing.
 ## Pass 2: stills
 
 Open every still and the strip. For each, check:
+- C36: the picture shows the idea working before any term is on screen; terms appear only on parts already seen.
 - C22: nothing fixed (title, labels) is cropped by the camera.
 - C23: no line crosses a label.
 - C25: no empty half frame; the camera starts framed on the subject. C9: the subject stays visible when the scale

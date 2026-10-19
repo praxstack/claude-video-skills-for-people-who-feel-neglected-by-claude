@@ -460,6 +460,26 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
         seen_frames[k] = placed_lines(got)
         return seen_frames[k]
 
+    def read_band(t, k, top):
+        """read()'s lines for the caption band alone (the frame below `top` of its height, cut out before OCR), at the
+        frame's own heights. OCR's text finder now and then finds no text at all in the band of the whole frame yet
+        reads the caption on the band: dl-01's last-but-one caption at 107.5 s and 109.9 s, both frames checked by eye.
+        The same frame, so a caption that is not drawn cannot pass this way."""
+        key = f"{k}b"
+        if key in seen_frames:
+            return seen_frames[key]
+        f = os.path.join(tmp, f"c{key}.png")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0.0, t):.3f}", "-i", video, "-frames:v", "1", "-vf",
+                        f"scale='min({width},iw)':-2,crop=iw:ih-{int(size[0] * top)}:0:{int(size[0] * top)}", f], check=False)
+        if not os.path.isfile(f):
+            seen_frames[key] = []
+            return []
+        y0 = int(size[0] * top)
+        res, _ = eng(f)
+        got = [([[p[0], p[1] + y0] for p in box], str(txt)) for box, txt, conf in (res or []) if float(conf) >= 0.5]
+        seen_frames[key] = placed_lines(got)
+        return seen_frames[key]
+
     cued = list(captions.cues(tm, with_line=True))
     cues = [c[:3] for c in cued]
     # a question line's caption may be on its question card instead (the GSAP kit's K.question hides the bottom
@@ -500,14 +520,24 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
             # only the caption band: every kit draws captions in the frame's lower part (the bottom 180 px wide, above
             # the platform's buttons tall), so a diagram's own words higher up ("Binary search" shown for this cue
             # only) cannot stand in for a caption that is not there
-            if size[0] and n0 not in asks:
+            band = bool(size[0]) and n0 not in asks
+            if band:
                 top = CAPTION_BAND_TOP_TALL if size[0] > 1.2 * size[1] else CAPTION_BAND_TOP
                 got = [(x, y) for x, y in got if y is None or y >= top * size[0]]
-            if drop:
-                got = [(x, y) for x, y in got if not label(t, n0, x, y)]
-            boxes = [x for x, _ in got]
-            share, missing, seen, j, n = best_caption_run(text, boxes, lang)
-            return boxes, share, missing, seen, got[j:j + n]
+
+            def run_of(got):
+                if drop:
+                    got = [(x, y) for x, y in got if not label(t, n0, x, y)]
+                boxes = [x for x, _ in got]
+                share, missing, seen, j, n = best_caption_run(text, boxes, lang)
+                return boxes, share, missing, seen, got[j:j + n]
+            r = run_of(got)
+            # OCR found no text at all in the band of the whole frame: read the band cut out of the same frame. Only
+            # then: a band holding other text (a title that stays put) was read, and cut out it could split into
+            # pieces that no longer match the label they are
+            if band and not got and not cue_ok(r[1]):
+                r = run_of(read_band(t, k, top))
+            return r
         rows, runs = [], []
         for k, (a, b, text) in enumerate(cues):
             def look(t, tag):

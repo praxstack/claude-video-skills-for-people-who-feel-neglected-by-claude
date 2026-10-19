@@ -3757,6 +3757,24 @@ console.log(JSON.stringify(out));
           {key: meta.get(key) for key in want})
 
 
+def test_caption_band(tmp):
+    print("caption read on its band when OCR skips it on the whole frame")
+    if not have("numpy"):
+        return skip("qa.py needs numpy")
+    q = load("qa")
+    # one frame of the dl-01 remake (18 Oct 2026, 109.9 s): the caption is plainly drawn, yet OCR on the whole frame
+    # finds no text there; QA failed the film until the band was read on its own
+    film = os.path.join(ROOT, "tools", "fixtures", "caption-band-skip.mp4")
+    cap = "So a neuron weighs each input, adds them up with the bias, then squashes."
+    tm = {"width": 1920, "height": 1080, "total": 1.0, "lines": [{"id": "n4", "cap": cap, "voiceAt": 0.1, "voiceDur": 0.8, "end": 1.0}]}
+    rows = q.captions_on_screen(film, tm, duration=1.0)
+    check(len(rows) == 1 and rows[0]["ok"], "a caption OCR skips on the whole frame is read on the caption band of the same frame",
+          json.dumps(rows)[:300])
+    other = dict(tm, lines=[dict(tm["lines"][0], cap="Then the second layer adds up three new totals of its own.")])
+    rows = q.captions_on_screen(film, other, duration=1.0)
+    check(len(rows) == 1 and not rows[0]["ok"], "the band read still fails a cue whose words are not drawn", json.dumps(rows)[:300])
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
@@ -3766,7 +3784,7 @@ def main():
                   test_voice_engines, test_qa_holes, test_text_gates, test_file_server, test_segment_manifest,
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
                   test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_examples_teach, test_teaching_gates,
-                  test_captions_on_screen, test_round28, test_round29, test_round30, test_round31, test_round32,
+                  test_captions_on_screen, test_caption_band, test_round28, test_round29, test_round30, test_round31, test_round32,
                   test_kai_paper):
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
