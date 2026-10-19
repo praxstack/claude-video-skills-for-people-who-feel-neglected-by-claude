@@ -529,10 +529,10 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
         for j in (k - 1, k + 1):
             if not (0 <= j < len(cues) and cues[j][2] != cues[k][2] and cued[j][3] is not cued[k][3]):
                 continue
-            # the other cue's whole-frame read, and its band read when it had one (a title OCR missed on the whole
-            # frame there too is still a label)
-            for fk in (j, f"{j}b"):
-                if fk in seen_frames and any(
+            # every read of the other cue's frames: whole-frame and band, first look and second (a title OCR found
+            # only on one of them is still a label)
+            for fk in [fk for fk in list(seen_frames) if fk == j or re.fullmatch(rf"{j}[ems]?\+?b?", str(fk))]:
+                if any(
                         re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
                         and not needed(j, i, fk) for i, (x2, y2) in enumerate(seen_frames[fk])):
                     return True
