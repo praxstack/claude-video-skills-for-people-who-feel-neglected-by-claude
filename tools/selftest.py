@@ -3759,8 +3759,10 @@ console.log(JSON.stringify(out));
 
 def test_caption_band(tmp):
     print("caption read on its band when OCR skips it on the whole frame")
-    if not have("numpy"):
-        return skip("qa.py needs numpy")
+    if not (have("numpy") and have(exe="ffmpeg")):
+        return skip("the band read needs numpy and ffmpeg")
+    if not have("rapidocr_onnxruntime") or not have("cv2"):
+        return skip("reading the captions needs RapidOCR (rapidocr-onnxruntime) and OpenCV", optional=True)
     q = load("qa")
     # one frame of the dl-01 remake (18 Oct 2026, 109.9 s): the caption is plainly drawn, yet OCR on the whole frame
     # finds no text there; QA failed the film until the band was read on its own

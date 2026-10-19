@@ -486,11 +486,12 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
     # caption and shows the line's text on a card mid-frame): there it is read anywhere in the frame
     asks = {k for k, c in enumerate(cued) if _num(c[3].get("think")) > 0}
 
-    def needed(j, i):
-        """Whether line i of cue j's frame is part of cue j's own caption there: a line the other cue says too ("onto
-        the stack" split off "Push 5 onto the stack" at a highlighted word) is; a title that stays put while the cue
-        has its own caption line ("Binary search" above "Binary search halves the range") is not."""
-        boxes = [x2 for x2, _ in seen_frames[j]]
+    def needed(j, i, key=None):
+        """Whether line i of cue j's frame (its whole-frame read, or the read cached under `key`: its band read) is part
+        of cue j's own caption there: a line the other cue says too ("onto the stack" split off "Push 5 onto the stack"
+        at a highlighted word) is; a title that stays put while the cue has its own caption line ("Binary search" above
+        "Binary search halves the range") is not."""
+        boxes = [x2 for x2, _ in seen_frames[j if key is None else key]]
         _, _, _, at, n = best_caption_run(cues[j][2], boxes, lang)
         return at <= i < at + n
 
@@ -507,10 +508,15 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
         tol = 0.03 * (size[0] or 720)
         key = re.sub(r"\W+", " ", x).strip().lower()
         for j in (k - 1, k + 1):
-            if 0 <= j < len(cues) and cues[j][2] != cues[k][2] and cued[j][3] is not cued[k][3] and j in seen_frames \
-                    and any(re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
-                            and not needed(j, i) for i, (x2, y2) in enumerate(seen_frames[j])):
-                return True
+            if not (0 <= j < len(cues) and cues[j][2] != cues[k][2] and cued[j][3] is not cued[k][3]):
+                continue
+            # the other cue's whole-frame read, and its band read when it had one (a title OCR missed on the whole
+            # frame there too is still a label)
+            for fk in (j, f"{j}b"):
+                if fk in seen_frames and any(
+                        re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
+                        and not needed(j, i, fk) for i, (x2, y2) in enumerate(seen_frames[fk])):
+                    return True
         return False
 
     def judge(drop):
