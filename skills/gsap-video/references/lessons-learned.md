@@ -35,6 +35,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 | L09 | A sentence of two words ("Just one.") and others outside 6 to 16 words. | reviewer | Rewrite to 6 to 16 spoken words. | review C11; **gate: none yet** |
 | L10 | A number nearly reached the screen wrong (the C film's code size: 213 bytes, where `size` had added other sections; the real figure was 91). | making session | Every fact comes from a real run; every number on screen is computed by a small script and the picture draws what the script counts. | gate `brief` (Facts, verified outputs for coding films); review C35; runbook step 2 |
 | L11 | Formulas were read aloud ("Y equals 1 slash 1 plus E minus S", a whole Pythagoras formula). | owner | Explain a formula; don't recite it. | gate `script` (plain-words `say` refuses the symbols); review C13 |
+| L70 | Not a mistake, a confirmed method: the dl-01 remake built every idea from one everyday example (a picnic decision) and named the parts only in its last chapter. The owner called it the best film so far and made intuition-first the highest priority. | owner (19 Oct) | Keep the dl-01 pattern: one worked example carries the whole film, and the terms come last, taped onto parts already seen working. | contract C36; review P1 and P2; owner on the pilot |
 
 ## C. Speech and numbers
 
@@ -55,6 +56,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 | L19 | Captions showed formulas the voice said differently ("σ(−10) = 0.00005"). | owner | `cap` is the written form of exactly what `say` says. | gate `script` (caption agreement, and numbers, negations and comparisons kept) |
 | L20 | Stray spaces round punctuation, captions missing full stops. | making session | Captions rebuilt from `cap`. | review C19; **gate: none yet** |
 | L21 | The caption OCR check failed the approved pilot on 3 of 6 cues (it read the hand-drawn "7" as "+"). | audit | QA only checks that a caption shows up (reads at 1920 px, looks again 0.1 s later); meaning is checked in the script gate. | gate `qa` (rebuilt); the approved pilot passes 6 of 6 |
+| L71 | The caption check missed a drawn caption in the dl-01 remake: OCR found no text on either frame it read (107.5 s and 109.9 s), and the film passed only on a waiver after both frames were checked by eye. The owner: "Caption reading should not be missed." | gate (qa), then the making session | A read that finds no text at all in the caption band reads the band cut out of the same frame, which OCR reads in full. No more reads at other times, so a caption that is not drawn still fails. The film then passes 23 of 23 with no waiver. A waiver only covers a check that cannot apply. | gate `qa` (captions-on-screen, band read); gate CI `selftest.py` (test_caption_band, the real frame); contract C37 |
 
 ## E. Picture and layout
 

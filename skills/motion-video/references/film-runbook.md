@@ -78,7 +78,9 @@ waits for the answer.
 One full render. Pass the render, mix and qa gates (format, loudness, voice sync, captions on screen, moving text,
 chapter entry, which only warns). The gate allows a true peak up to -0.5 dBTP; read the loudness line and re-mix if the peak is
 not under -1 dBTP (C18). A QA failure here means an earlier step missed it: fix it, and add the missed check to the ledger
-if it is new.
+if it is new. Never `--waive` a check that applies to the film (C37): if a check misreads a correct film, look at the
+frames, fix the check in a pipeline PR, and re-run QA. A waiver is only for a check that cannot apply (a film drawn
+without captions, captions in letters the OCR cannot read) or an effect the brief asks for (an intended flash cut); name it and its reason in the report to the owner.
 
 ## 9. Deliver
 
@@ -88,7 +90,7 @@ version, voice, limits) and `cost-log.json` beside the film. `package.py` writes
 yet:
 
 ```json
-{"film": "<id>", "contract": 1, "full_renders": 1, "reviewer_passes": 2, "gate_retries": {"script": 0, "voice": 0, "visuals": 0},
+{"film": "<id>", "contract": 2, "full_renders": 1, "reviewer_passes": 2, "gate_retries": {"script": 0, "voice": 0, "visuals": 0},
  "redos_before_full_render": {"script": 0, "stills": 0}, "redos_after_owner": 0,
  "findings": {"pass1": ["<rule id>: <what>"], "pass2": []}, "session_cost_usd": null}
 ```

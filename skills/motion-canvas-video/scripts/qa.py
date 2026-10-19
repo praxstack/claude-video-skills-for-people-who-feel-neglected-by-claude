@@ -394,21 +394,40 @@ def reading_order(got):
     return [t for t, _ in placed_lines(got)]
 
 
-def placed_lines(got):
-    """reading_order's texts, each with the middle height of its box on the frame ((text, y); y None when the box
-    could not be read)."""
+def _placed_rows(got):
+    """OCR boxes grouped into rows, top to bottom: [(y of the row's first box, [(x, text, y), ...] left to right)];
+    None when a box could not be read."""
     try:
         items = sorted(((sum(p[1] for p in b) / len(b), max(p[1] for p in b) - min(p[1] for p in b),
                          min(p[0] for p in b), t) for b, t in got))
     except (TypeError, ValueError, IndexError, ZeroDivisionError):
-        return [(t, None) for _, t in got]
+        return None
     rows = []
     for yc, h, x, t in items:
         if rows and abs(yc - rows[-1][0]) < max(4.0, 0.5 * max(h, rows[-1][1])):
             rows[-1][2].append((x, t, yc))
         else:
             rows.append([yc, h, [(x, t, yc)]])
-    return [(t, yc) for _, _, row in rows for _, t, yc in sorted(row)]
+    return [(yc, sorted(row)) for yc, _, row in rows]
+
+
+def placed_lines(got):
+    """reading_order's texts, each with the middle height of its box on the frame ((text, y); y None when the box
+    could not be read)."""
+    rows = _placed_rows(got)
+    if rows is None:
+        return [(t, None) for _, t in got]
+    return [(t, yc) for _, row in rows for _, t, yc in row]
+
+
+def placed_rows(got):
+    """placed_lines with each row joined into one line ((text, y of its first box)): a band cut out of a frame can
+    split a title that stays put ("Binary search") into pieces that OCR read whole on the full frame, and only a
+    whole line matches it as a label."""
+    rows = _placed_rows(got)
+    if rows is None:
+        return [(t, None) for _, t in got]
+    return [(" ".join(t for _, t, _ in row), row[0][2]) for _, row in rows]
 
 
 def _num(x):
@@ -460,17 +479,38 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
         seen_frames[k] = placed_lines(got)
         return seen_frames[k]
 
+    def read_band(t, k, top):
+        """read()'s lines for the caption band alone (the frame below `top` of its height, cut out before OCR), at the
+        frame's own heights. OCR's text finder now and then finds no text at all in the band of the whole frame yet
+        reads the caption on the band: dl-01's last-but-one caption at 107.5 s and 109.9 s, both frames checked by eye.
+        The same frame, so a caption that is not drawn cannot pass this way."""
+        key = f"{k}b"
+        if key in seen_frames:
+            return seen_frames[key]
+        f = os.path.join(tmp, f"c{key}.png")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0.0, t):.3f}", "-i", video, "-frames:v", "1", "-vf",
+                        f"scale='min({width},iw)':-2,crop=iw:ih-{int(size[0] * top)}:0:{int(size[0] * top)}", f], check=False)
+        if not os.path.isfile(f):
+            seen_frames[key] = []
+            return []
+        y0 = int(size[0] * top)
+        res, _ = eng(f)
+        got = [([[p[0], p[1] + y0] for p in box], str(txt)) for box, txt, conf in (res or []) if float(conf) >= 0.5]
+        seen_frames[key] = placed_rows(got)
+        return seen_frames[key]
+
     cued = list(captions.cues(tm, with_line=True))
     cues = [c[:3] for c in cued]
     # a question line's caption may be on its question card instead (the GSAP kit's K.question hides the bottom
     # caption and shows the line's text on a card mid-frame): there it is read anywhere in the frame
     asks = {k for k, c in enumerate(cued) if _num(c[3].get("think")) > 0}
 
-    def needed(j, i):
-        """Whether line i of cue j's frame is part of cue j's own caption there: a line the other cue says too ("onto
-        the stack" split off "Push 5 onto the stack" at a highlighted word) is; a title that stays put while the cue
-        has its own caption line ("Binary search" above "Binary search halves the range") is not."""
-        boxes = [x2 for x2, _ in seen_frames[j]]
+    def needed(j, i, key=None):
+        """Whether line i of cue j's frame (its whole-frame read, or the read cached under `key`: its band read) is part
+        of cue j's own caption there: a line the other cue says too ("onto the stack" split off "Push 5 onto the stack"
+        at a highlighted word) is; a title that stays put while the cue has its own caption line ("Binary search" above
+        "Binary search halves the range") is not."""
+        boxes = [x2 for x2, _ in seen_frames[j if key is None else key]]
         _, _, _, at, n = best_caption_run(cues[j][2], boxes, lang)
         return at <= i < at + n
 
@@ -487,10 +527,27 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
         tol = 0.03 * (size[0] or 720)
         key = re.sub(r"\W+", " ", x).strip().lower()
         for j in (k - 1, k + 1):
-            if 0 <= j < len(cues) and cues[j][2] != cues[k][2] and cued[j][3] is not cued[k][3] and j in seen_frames \
-                    and any(re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
-                            and not needed(j, i) for i, (x2, y2) in enumerate(seen_frames[j])):
-                return True
+            if not (0 <= j < len(cues) and cues[j][2] != cues[k][2] and cued[j][3] is not cued[k][3]):
+                continue
+            # every read of the other cue's end frames: whole-frame and band, first look and second (a title OCR
+            # found only on one of them is still a label). Not its mid or soon reads: those can fall while this
+            # cue's own caption is still fading out there
+            for fk in [fk for fk in list(seen_frames) if fk == j or re.fullmatch(rf"{j}e?\+?b?", str(fk))]:
+                lines = seen_frames[fk]
+                if any(re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
+                       and not needed(j, i, fk) for i, (x2, y2) in enumerate(lines)):
+                    return True
+                # and each of its rows joined into one line: OCR may split a title into pieces on one read
+                # ("Binary" | "search") and read it whole, or joined by a band read, on another
+                row = []
+                for i, (x2, y2) in enumerate(lines + [(None, None)]):
+                    if row and (y2 is None or abs(y2 - row[0][2]) > tol):
+                        if len(row) > 1 and abs(row[0][2] - y) <= tol and not any(needed(j, i2, fk) for i2, _, _ in row) \
+                                and re.sub(r"\W+", " ", " ".join(x3 for _, x3, _ in row)).strip().lower() == key:
+                            return True
+                        row = []
+                    if y2 is not None:
+                        row.append((i, x2, y2))
         return False
 
     def judge(drop):
@@ -500,14 +557,24 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
             # only the caption band: every kit draws captions in the frame's lower part (the bottom 180 px wide, above
             # the platform's buttons tall), so a diagram's own words higher up ("Binary search" shown for this cue
             # only) cannot stand in for a caption that is not there
-            if size[0] and n0 not in asks:
+            band = bool(size[0]) and n0 not in asks
+            if band:
                 top = CAPTION_BAND_TOP_TALL if size[0] > 1.2 * size[1] else CAPTION_BAND_TOP
                 got = [(x, y) for x, y in got if y is None or y >= top * size[0]]
-            if drop:
-                got = [(x, y) for x, y in got if not label(t, n0, x, y)]
-            boxes = [x for x, _ in got]
-            share, missing, seen, j, n = best_caption_run(text, boxes, lang)
-            return boxes, share, missing, seen, got[j:j + n]
+
+            def run_of(got):
+                if drop:
+                    got = [(x, y) for x, y in got if not label(t, n0, x, y)]
+                boxes = [x for x, _ in got]
+                share, missing, seen, j, n = best_caption_run(text, boxes, lang)
+                return boxes, share, missing, seen, got[j:j + n]
+            r = run_of(got)
+            # OCR found no text at all in the band of the whole frame: read the band cut out of the same frame. Only
+            # then: a band holding other text (a title that stays put) was read, and cut out it could split into
+            # pieces that no longer match the label they are
+            if band and not got:   # (the share is 0 then)
+                r = run_of(read_band(t, k, top))
+            return r
         rows, runs = [], []
         for k, (a, b, text) in enumerate(cues):
             def look(t, tag):
