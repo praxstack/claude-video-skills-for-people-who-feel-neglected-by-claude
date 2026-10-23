@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""factsheet.py: every real-world number in a film is cited, and the citation is checked against a saved page.
+
+A film about the real world (a year, a percentage, a size, a speed) can state a number nobody checked, and the
+mistake only shows when a viewer writes in. The fact sheet is one file, factsheet.json, beside script.json:
+
+  {"sources": [{"id": "s1", "title": "...", "url": "https://...", "accessed": "2026-10-23",
+                "snapshot": "sources/s1.txt", "sha256": "<of the snapshot file>"}],
+   "claims":  [{"line": "h4", "number": "1969", "source": "s1", "quote": "the words on the page that say it"}]}
+
+Commands (all but `fetch` work offline):
+  init   script.json                    list the lines that state a real-world number and need a claim
+  fetch  --id s1 --url URL [--title T]  save a page as sources/s1.txt (text only) and print its entry; URL may be
+                                        an https address or a local file (a local file is
+                                        recorded as file://, which `check` refuses as a citation); https needs network
+  check  script.json [factsheet.json]   fail unless every such line has a claim, each claim's number is on its
+                                        line and in its quote, and each quote is in the saved snapshot
+  render script.json [factsheet.json]   write factsheet.md, a one-page table a reviewer can read in a minute
+
+What counts as a real-world number on a line (`cap`): a year (1000 to 2100), a percentage, a number of 1000 or
+more, or a number followed by a unit or scale word (ms, years, GB, km, million, ...; seconds and minutes are the film's own pacing, not facts). Small numbers in the film's own
+worked example ("2 x 1.5 = 3") are not facts. A line that states such a number about the film's own example
+carries "fact_ok": "<why>" in script.json and is listed, not failed.
+"""
+import argparse
+import datetime
+import hashlib
+import html
+import json
+import os
+import re
+import sys
+import urllib.parse
+import urllib.request
+
+UNITS = ("ms|years?|bytes?|kb|mb|gb|tb|kib|mib|gib|hz|khz|mhz|ghz|m|km|cm|mm|kg|g|mg|"
+         "percent|degrees?|watts?|volts?|dollars?|bits?|fps|px|thousand|million|billion|trillion")
+NUM = r"\d[\d,]*(?:\.\d+)?"
+FACT_PATTERNS = [
+    ("year", re.compile(r"(?<![\d.,])(1[0-9]{3}|20[0-9]{2}|2100)(?![\d.,]*\d)")),
+    ("percent", re.compile(r"(?<![\w.])(" + NUM + r")\s*%")),
+    ("large", re.compile(r"(?<![\w.,])(\d{1,3}(?:,\d{3})+|\d{4,})(?![\d,]*\d)")),
+    ("unit", re.compile(r"(?<![\w.,])(" + NUM + r")\s*(?:" + UNITS + r")\b", re.I)),
+]
+ISO = re.compile(r"\d{4}-\d{2}-\d{2}$")
+
+
+def norm(s):
+    s = html.unescape(s or "")
+    s = re.sub(r"[‘’]", "'", s)
+    s = re.sub(r"[“”]", '"', s)
+    s = re.sub(r"[‐-―−]", "-", s)
+    return re.sub(r"\s+", " ", s).strip().lower()
+
+
+def digits(s):
+    return re.sub(r"[,\s]", "", s or "")
+
+
+def fact_numbers(cap):
+    """The real-world looking numbers in a caption, as written (without commas), in order."""
+    found = []
+    for _, pat in FACT_PATTERNS:
+        for m in pat.finditer(cap):
+            found.append((m.start(), digits(m.group(1))))
+    seen, out = set(), []
+    for _, n in sorted(found):
+        if n not in seen:
+            seen.add(n)
+            out.append(n)
+    return out
+
+
+def excused(ln, key):
+    why = ln.get(key)
+    return isinstance(why, str) and bool(why.strip())
+
+
+def load(path, default=None):
+    if not os.path.exists(path):
+        return default
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def sheet_path(script_path, given=None):
+    return given or os.path.join(os.path.dirname(os.path.abspath(script_path)), "factsheet.json")
+
+
+def needs(script):
+    """[(line id, cap, [numbers])] for every line that states a real-world number and is not excused."""
+    out = []
+    for ln in script.get("lines", []):
+        if isinstance(ln, dict) and isinstance(ln.get("cap"), str) and not excused(ln, "fact_ok"):
+            nums = fact_numbers(ln["cap"])
+            if nums:
+                out.append((ln.get("id"), ln["cap"], nums))
+    return out
+
+
+def check(script, sheet, base):
+    """List of problem strings; empty means the fact sheet holds."""
+    problems = []
+    sheet = sheet or {}
+    sources = {}
+    for s in sheet.get("sources", []):
+        sid = s.get("id")
+        if not sid or sid in sources:
+            problems.append(f"source id {sid!r} is missing or repeated")
+            continue
+        sources[sid] = s
+        if not str(s.get("url", "")).startswith("https://"):
+            problems.append(f"source {sid}: url must be https://")
+        if not ISO.match(str(s.get("accessed", ""))):
+            problems.append(f"source {sid}: 'accessed' must be a date like 2026-10-23")
+        if not str(s.get("title", "")).strip():
+            problems.append(f"source {sid}: title is missing")
+    text = {}
+    for sid, s in sources.items():
+        snap = s.get("snapshot")
+        if not snap:
+            problems.append(f"source {sid}: no snapshot saved (run fetch), so its quotes cannot be checked")
+            continue
+        p = os.path.join(base, snap)
+        if not os.path.realpath(p).startswith(os.path.realpath(base) + os.sep):
+            problems.append(f"source {sid}: snapshot {snap} is outside the film folder")
+            continue
+        if not os.path.isfile(p):
+            problems.append(f"source {sid}: snapshot {snap} is missing")
+            continue
+        raw = open(p, "rb").read()
+        if s.get("sha256") and hashlib.sha256(raw).hexdigest() != s["sha256"]:
+            problems.append(f"source {sid}: snapshot {snap} changed since it was saved (sha256 differs)")
+        text[sid] = norm(raw.decode("utf-8", "replace"))
+    lines = {ln.get("id"): ln for ln in script.get("lines", []) if isinstance(ln, dict)}
+    claimed = {}
+    for c in sheet.get("claims", []):
+        lid, num, sid, quote = c.get("line"), digits(str(c.get("number", ""))), c.get("source"), c.get("quote", "")
+        tag = f"claim on line {lid}"
+        if lid not in lines:
+            problems.append(f"{tag}: no such line in the script")
+            continue
+        if sid not in sources:
+            problems.append(f"{tag}: source {sid!r} is not in sources")
+            continue
+        if not num or num not in digits(lines[lid].get("cap", "")):
+            problems.append(f"{tag}: number {c.get('number')!r} is not in the line's caption")
+        if not norm(quote):
+            problems.append(f"{tag}: quote is empty")
+        else:
+            if num and num not in digits(quote):
+                problems.append(f"{tag}: the quote does not contain {c.get('number')!r}")
+            if sid in text and norm(quote) not in text[sid]:
+                problems.append(f"{tag}: the quote is not in the saved page for {sid}")
+        claimed.setdefault(lid, set()).add(num)
+    for lid, cap, nums in needs(script):
+        missing = [n for n in nums if n not in claimed.get(lid, set())]
+        if missing:
+            problems.append(f"line {lid} states {', '.join(missing)} with no claim: cite it, or add "
+                            f"\"fact_ok\": \"<why>\" if it is the film's own example")
+    return problems
+
+
+def render(script, sheet):
+    lines = {ln.get("id"): ln for ln in script.get("lines", []) if isinstance(ln, dict)}
+    src = {s.get("id"): s for s in sheet.get("sources", [])}
+    out = [f"# Fact sheet: {script.get('meta', {}).get('title', '')}", "",
+           "| Line | Number | Caption | Source | Quote |", "|---|---|---|---|---|"]
+    for c in sheet.get("claims", []):
+        s = src.get(c.get("source"), {})
+        cap = lines.get(c.get("line"), {}).get("cap", "")
+        out.append(f"| {c.get('line')} | {c.get('number')} | {cap} | [{s.get('title', c.get('source'))}]({s.get('url', '')})"
+                   f" ({s.get('accessed', '')}) | \"{c.get('quote', '')}\" |".replace("\n", " "))
+    return "\n".join(out) + "\n"
+
+
+def page_text(raw):
+    s = raw.decode("utf-8", "replace")
+    s = re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", " ", s)
+    s = re.sub(r"(?s)<!--.*?-->", " ", s)
+    s = re.sub(r"(?s)<[^>]+>", " ", s)
+    return re.sub(r"\s+", " ", html.unescape(s)).strip()
+
+
+def fetch(sid, url, title, out_dir):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", sid or ""):
+        sys.exit("--id must be 1 to 32 letters, digits, - or _")
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme == "https":
+        req = urllib.request.Request(url, headers={"User-Agent": "kai-mori-factsheet/1"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read(5_000_000)
+        shown = url
+    else:
+        path = parsed.path if parsed.scheme == "file" else url
+        raw = open(path, "rb").read()
+        shown = "file://" + os.path.abspath(path)  # check refuses it: a citation must be https
+    body = page_text(raw).encode("utf-8")
+    os.makedirs(os.path.join(out_dir, "sources"), exist_ok=True)
+    rel = os.path.join("sources", sid + ".txt")
+    with open(os.path.join(out_dir, rel), "wb") as f:
+        f.write(body)
+    return {"id": sid, "title": title or sid, "url": shown, "accessed": datetime.date.today().isoformat(),
+            "snapshot": rel.replace(os.sep, "/"), "sha256": hashlib.sha256(body).hexdigest()}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("init", "check", "render"):
+        p = sub.add_parser(name)
+        p.add_argument("script")
+        if name != "init":
+            p.add_argument("sheet", nargs="?")
+    f = sub.add_parser("fetch")
+    f.add_argument("--id", required=True)
+    f.add_argument("--url", required=True)
+    f.add_argument("--title")
+    f.add_argument("--out", default=".")
+    a = ap.parse_args(argv)
+    if a.cmd == "fetch":
+        print(json.dumps(fetch(a.id, a.url, a.title, a.out), indent=1))
+        return 0
+    script = load(a.script)
+    if a.cmd == "init":
+        rows = needs(script)
+        for lid, cap, nums in rows:
+            print(f"{lid}: {', '.join(nums)}  <- {cap}")
+        print(f"factsheet: {len(rows)} line(s) state a real-world number")
+        return 0
+    sp = sheet_path(a.script, a.sheet)
+    sheet = load(sp, {})
+    base = os.path.dirname(os.path.abspath(sp))
+    if a.cmd == "render":
+        out = os.path.join(base, "factsheet.md")
+        open(out, "w", encoding="utf-8").write(render(script, sheet))
+        print(out)
+        return 0
+    problems = check(script, sheet, base)
+    print(f"factsheet: {len(sheet.get('claims', []))} claim(s), {len(sheet.get('sources', []))} source(s), "
+          f"{len(problems)} problem(s)")
+    for p in problems:
+        print("  FAIL " + p)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

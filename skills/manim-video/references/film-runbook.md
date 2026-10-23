@@ -37,6 +37,9 @@ Pass the script gate, then check what it cannot (L09, L36, L37, L10):
 - no motion appears twice in a chapter, not just not twice in a row (C21);
 - every number on screen is computed by a small script, and the picture draws what the script counts (C35);
 - a question gets `think: 2`, its answer the next line; no formula is recited (C13).
+- run the research tools, which take a second and need no render (`research-tools.md`):
+  `numcheck.py script.json` (arithmetic on screen), `intuition_lint.py script.json brief.md` (no term before the
+  naming chapter, C36), and, when the film states a real-world number, `factsheet.py check script.json`.
 
 ## 3. Reviewer pass 1 (before scenes)
 

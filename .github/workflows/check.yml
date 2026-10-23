@@ -39,5 +39,7 @@ jobs:
           for f in $(git ls-files 'films/*.mjs'); do node --check "$f"; done
       - name: Regression tests (every fix the audit claims; see tools/selftest.py)
         run: python3 tools/selftest.py
+      - name: Research tools (numcheck, factsheet, intuition_lint, filmcost; offline)
+        run: python3 tools/test_research.py
       - name: Skills validate and package
         run: python3 tools/build_dist.py

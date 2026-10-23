@@ -98,4 +98,4 @@ Do not downgrade the deliverable. Build the same thing by hand, in this order:
 
 `references/film-runbook.md` (start here for any film), `film-contract.md`, `reviewer-checklist.md`,
 `quality-bar.md`, `dsa-five-part-format.md`, `script-format.md`, `voice-and-audio.md`, `state-machine.md`,
-`themes.md`, `environment.md`, `lessons-learned.md` (every past mistake, its fix and the guard that stops it).
+`themes.md`, `environment.md`, `research-tools.md` (numcheck, intuition_lint, factsheet, filmcost: checks and cost reading before any render), `lessons-learned.md` (every past mistake, its fix and the guard that stops it).

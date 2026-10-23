@@ -21,6 +21,7 @@ references/film-runbook.md
 references/kai-paper-look.md
 references/lessons-learned.md
 references/quality-bar.md
+references/research-tools.md
 references/reviewer-checklist.md
 references/script-format.md
 references/state-machine.md
@@ -29,9 +30,13 @@ references/voice-and-audio.md
 scripts/captions.py
 scripts/capture.mjs
 scripts/edge_voice_swap.py
+scripts/factsheet.py
+scripts/filmcost.py
+scripts/intuition_lint.py
 scripts/legibility.py
 scripts/mix.py
 scripts/music.py
+scripts/numcheck.py
 scripts/package.py
 scripts/pydeps.py
 scripts/qa.py
