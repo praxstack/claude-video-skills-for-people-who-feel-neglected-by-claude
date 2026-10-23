@@ -1,7 +1,7 @@
 # Research tools: checks and readings before any render
 
 Four small scripts in `scripts/`. All run offline in about a second (except `factsheet.py fetch`, which downloads
-one page), read only `script.json`, `brief.md`, `factsheet.json` and `cost-log.json`, and cost no tokens. They exist
+one page), read `script.json`, `brief.md`, `factsheet.json` and `cost-log.json`, and cost no tokens. Only `factsheet.py fetch`, `factsheet.py render`, `filmcost.py --md` and `filmcost.py --set-cost` write a file, each one named in its usage, and none writes through a symlink (`factsheet`) or outside the folder it was given. They exist
 because 42 of the 43 redos in the October cost audit could have been caught before the full render, and because
 "cheap enough for 300-film courses" was a target with no reading.
 
@@ -9,25 +9,27 @@ because 42 of the 43 redos in the October cost audit could have been caught befo
 |---|---|---|
 | `numcheck.py script.json` | Is every sum, product, percentage and power written in a `cap` right? | an equation is wrong; `"math_ok": "<why>"` lists it instead |
 | `intuition_lint.py script.json brief.md` | Does the viewer see the idea work before hearing its name (C36)? | a term from the brief appears before the naming chapter or in the first line; `"term_ok": "<why>"` lists it |
-| `factsheet.py check script.json` | Is every real-world number (year, %, 1000 or more, number with a unit) cited, and is the quote on the saved page? | a number has no claim, a quote is not in the snapshot, a snapshot changed, a source is not https; `"fact_ok": "<why>"` excuses a line about the film's own example |
-| `filmcost.py DIR` | What does a film cost per minute, and how many pass first time? | the batch is over `--target-per-min` (default 0.75); fewer than `--batch` films (default 10) reads as INCOMPLETE, never as a pass |
+| `factsheet.py check script.json` | Is every real-world number (year, %, 1000 or more, number with a unit) cited, and is the quote on the saved page? | a number has no claim, a quote is not in the snapshot, a snapshot changed or has no hash, a source is not a public https address, a snapshot is not under `sources/`; `"fact_ok": "<why>"` excuses a line about the film's own example |
+| `filmcost.py DIR` | What does a film cost per minute, and how many pass first time? | exit 1: the batch is over `--target-per-min` (default 0.75). Exit 2: INCOMPLETE, meaning fewer than `--batch` films (default 10), a film with no dollar cost or no first-pass fields, or an unreadable log. Only WITHIN BUDGET exits 0 |
 
 ## When to run them
 
 Runbook step 2, right after the script gate: `numcheck`, `intuition_lint`, and `factsheet check` if the film states a
-real-world number. Runbook step 9: `filmcost.py` on the film folder (and on the course folder for a batch). None of
+real-world number. Runbook step 9: `filmcost.py` on the film folder (and on the course folder for a batch).
+Exit codes: 1 means a check failed, 2 means the input could not be read or judged (a message says why). None of
 them is wired into `vstate.py` yet, so a pass is something the maker reports, and the reviewer re-runs.
 
 ## numcheck
 
 Understands `+ - x * × · / ÷ ^`, brackets, `N% of M`, negative numbers, `1,000`, chains (`3 - 1 - 0.5 = 1.5`) and a
 value that is an expression. A plain `=` must match exactly when the answer has an exact decimal form (`7/2 = 3.5`);
-only an endless decimal may be rounded (`1/3 = 0.33`). `≈` allows 2%. Algebra (`x = 3`, `f(x) = 2x`) is skipped and
-counted, never failed.
+only an endless decimal may be rounded (`1/3 = 0.33`). `≈` allows 2%. Algebra (`x = 3`, `2x + 2 = 8`), units (`2 km`), currency, scale words (`2.07 million`) and non-ASCII digits are
+skipped and counted, never failed. A range hyphen reads as minus, so a caption like "2020-2025 = 5 years" needs
+`math_ok`. An "x" is a times sign only between numbers.
 
 ## intuition_lint
 
-Terms come from the brief's `## Terms` section (one per line or comma separated), else from the double-quoted words
+`cap` and `say` are read, not `show`. Plural and verb forms count (weight, weights, weighted, weighting). Terms come from the brief's `## Terms` section (one per line or comma separated), else from the double-quoted words
 in `## Picture first` (the dl-01 brief lists its five terms there), else `--terms`. The naming chapter is
 `meta.name_chapter`, `--name-chapter`, or the last chapter. It warns when a listed term is never named, when no line
 before the naming chapter asks a question with `think`, and when no terms were given (so a silent pass is visible).

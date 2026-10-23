@@ -19,6 +19,7 @@ Warns (never fails) when
   - no line before the naming chapter asks a question and waits ("think"),
   - the naming chapter is the first chapter, so the check has nothing to guard.
 A line that must use a term early carries "term_ok": "<why>" in script.json; it is listed, not failed.
+Only `cap` and `say` are read, not `show`. Exit 2 (not 1) when the script cannot be judged.
 
 Usage:
   python3 intuition_lint.py script.json [brief.md] [--terms a,b,c] [--name-chapter N] [--json]
@@ -35,12 +36,14 @@ def section(md, title):
 
 
 def terms_from_brief(md):
+    md = md.lstrip("\ufeff")
     body = section(md, "Terms")
+    out = []
     if body is not None:
-        out = []
         for ln in body.splitlines():
             ln = re.sub(r"^\s*[-*]\s*", "", ln).strip()
             out += [t.strip(" \"'`") for t in ln.split(",") if t.strip(" \"'`")]
+    if out:
         return out
     body = section(md, "Picture first")
     if body is not None:
@@ -48,9 +51,17 @@ def terms_from_brief(md):
     return []
 
 
+SUFFIX = r"(?:e?s|e?d|ing|ings|ly|al|ness)?"
+
+
 def term_regex(term):
+    """Whole-word match that also catches plural and verb forms: weight -> weights, weighted, weighting."""
     words = [re.escape(w) for w in term.split()]
-    return re.compile(r"(?<![A-Za-z])" + r"\s+".join(words) + r"(?:s|es)?(?![A-Za-z])", re.I)
+    last = term.split()[-1]
+    tail = words[-1] + SUFFIX
+    if last.lower().endswith("e") and len(last) > 3:
+        tail = "(?:" + words[-1] + SUFFIX + "|" + re.escape(last[:-1]) + "ing)"
+    return re.compile(r"(?<![A-Za-z])" + r"\s+".join(words[:-1] + [tail]) + r"(?![A-Za-z])", re.I)
 
 
 def excused(ln):
@@ -58,14 +69,26 @@ def excused(ln):
     return isinstance(why, str) and bool(why.strip())
 
 
+def as_int(v, what):
+    if isinstance(v, bool) or not isinstance(v, int):
+        raise ValueError(f"{what} must be a whole number, got {v!r}")
+    return v
+
+
 def lint(script, terms, name_chapter=None):
-    meta = script.get("meta", {})
-    chapters = meta.get("chapters") or []
+    """Raises ValueError when the script cannot be judged (no naming chapter, a chapter that is not a number)."""
+    meta = script.get("meta") if isinstance(script.get("meta"), dict) else {}
+    chapters = meta.get("chapters") if isinstance(meta.get("chapters"), list) else []
     if name_chapter is None:
         name_chapter = meta.get("name_chapter")
     if name_chapter is None:
-        name_chapter = max(len(chapters) - 1, 0)
+        if not chapters:
+            raise ValueError("no naming chapter: set meta.name_chapter, meta.chapters, or pass --name-chapter")
+        name_chapter = len(chapters) - 1
+    name_chapter = as_int(name_chapter, "name_chapter")
     lines = [ln for ln in script.get("lines", []) if isinstance(ln, dict)]
+    for ln in lines:
+        as_int(ln.get("chapter", 0), f"line {ln.get('id')}: chapter")
     fails, warns, waived, seen = [], [], [], set()
     rx = {t: term_regex(t) for t in terms}
     for idx, ln in enumerate(lines):
@@ -99,13 +122,24 @@ def main(argv=None):
     ap.add_argument("--name-chapter", type=int)
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    with open(a.script, encoding="utf-8") as f:
-        script = json.load(f)
+    try:
+        with open(a.script, encoding="utf-8-sig") as f:
+            script = json.load(f)
+        if not isinstance(script, dict) or not isinstance(script.get("lines"), list):
+            raise ValueError("not a script.json (an object with a lines list)")
+    except (OSError, ValueError) as e:
+        sys.exit(f"intuition_lint: cannot read {a.script}: {e}")
     terms = [t.strip() for t in a.terms.split(",") if t.strip()] if a.terms else []
     if not terms and a.brief:
-        with open(a.brief, encoding="utf-8") as f:
-            terms = terms_from_brief(f.read())
-    res = lint(script, terms, a.name_chapter)
+        try:
+            with open(a.brief, encoding="utf-8-sig") as f:
+                terms = terms_from_brief(f.read())
+        except OSError as e:
+            sys.exit(f"intuition_lint: cannot read {a.brief}: {e}")
+    try:
+        res = lint(script, terms, a.name_chapter)
+    except ValueError as e:
+        sys.exit(f"intuition_lint: {e}")
     if a.json:
         print(json.dumps(res, indent=1, ensure_ascii=False))
     else:

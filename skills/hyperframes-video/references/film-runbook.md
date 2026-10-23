@@ -98,6 +98,8 @@ yet:
  "findings": {"pass1": ["<rule id>: <what>"], "pass2": []}, "session_cost_usd": null}
 ```
 
+Then run `filmcost.py` on the film folder (`research-tools.md`) and, once the session's bill is known, record it with `filmcost.py --set-cost cost-log.json <usd>`.
+
 ## 10. Report and feedback
 
 Report from `vstate.py report`: lead with what you need from the owner, then what passed, the voice, every limit

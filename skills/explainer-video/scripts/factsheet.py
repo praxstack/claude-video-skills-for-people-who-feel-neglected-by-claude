@@ -33,13 +33,15 @@ import sys
 import urllib.parse
 import urllib.request
 
-UNITS = ("ms|years?|bytes?|kb|mb|gb|tb|kib|mib|gib|hz|khz|mhz|ghz|m|km|cm|mm|kg|g|mg|"
+UNITS = ("ms|years?|miles?|tib|bytes?|kb|mb|gb|tb|kib|mib|gib|hz|khz|mhz|ghz|m|km|cm|mm|kg|g|mg|"
          "percent|degrees?|watts?|volts?|dollars?|bits?|fps|px|thousand|million|billion|trillion")
 NUM = r"\d[\d,]*(?:\.\d+)?"
 FACT_PATTERNS = [
     ("year", re.compile(r"(?<![\d.,])(1[0-9]{3}|20[0-9]{2}|2100)(?![\d.,]*\d)")),
     ("percent", re.compile(r"(?<![\w.])(" + NUM + r")\s*%")),
     ("large", re.compile(r"(?<![\w.,])(\d{1,3}(?:,\d{3})+|\d{4,})(?![\d,]*\d)")),
+    ("money", re.compile(r"[$\u20ac\u00a3\u20b9]\s?(" + NUM + r")")),
+    ("degrees", re.compile(r"(?<![\w.,])(" + NUM + r")\s?\u00b0")),
     ("unit", re.compile(r"(?<![\w.,])(" + NUM + r")\s*(?:" + UNITS + r")\b", re.I)),
 ]
 ISO = re.compile(r"\d{4}-\d{2}-\d{2}$")
@@ -76,11 +78,25 @@ def excused(ln, key):
     return isinstance(why, str) and bool(why.strip())
 
 
-def load(path, default=None):
+def load(path, default=None, what="file"):
+    """A JSON object, or `default` when the file is absent; exit 2 with a plain message when unreadable."""
     if not os.path.exists(path):
+        if default is None:
+            sys.exit(f"factsheet: {path} does not exist")
         return default
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            d = json.load(f)
+    except (OSError, ValueError) as e:
+        sys.exit(f"factsheet: cannot read {path}: {e}")
+    if not isinstance(d, dict):
+        sys.exit(f"factsheet: {path} must hold a JSON object")
+    return d
+
+
+def number_tokens(text):
+    """Every number written in text, without thousands commas: "2,500" -> 2500, "19,69" -> 19 and 69."""
+    return {t.replace(",", "") for t in re.findall(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?", text or "")}
 
 
 def sheet_path(script_path, given=None):
@@ -103,14 +119,20 @@ def check(script, sheet, base):
     problems = []
     sheet = sheet or {}
     sources = {}
-    for s in sheet.get("sources", []):
+    srcs, claims = sheet.get("sources", []), sheet.get("claims", [])
+    if not isinstance(srcs, list) or not all(isinstance(x, dict) for x in srcs):
+        return ["'sources' must be a list of objects"]
+    if not isinstance(claims, list) or not all(isinstance(x, dict) for x in claims):
+        return ["'claims' must be a list of objects"]
+    for s in srcs:
         sid = s.get("id")
         if not sid or sid in sources:
             problems.append(f"source id {sid!r} is missing or repeated")
             continue
         sources[sid] = s
-        if not str(s.get("url", "")).startswith("https://"):
-            problems.append(f"source {sid}: url must be https://")
+        u = urllib.parse.urlparse(str(s.get("url", "")))
+        if u.scheme != "https" or not u.hostname or u.hostname in ("localhost", "local.invalid") or "." not in u.hostname:
+            problems.append(f"source {sid}: url must be a public https:// address")
         if not ISO.match(str(s.get("accessed", ""))):
             problems.append(f"source {sid}: 'accessed' must be a date like 2026-10-23")
         if not str(s.get("title", "")).strip():
@@ -118,8 +140,14 @@ def check(script, sheet, base):
     text = {}
     for sid, s in sources.items():
         snap = s.get("snapshot")
+        if snap is not None and not isinstance(snap, str):
+            problems.append(f"source {sid}: snapshot must be a path")
+            continue
         if not snap:
             problems.append(f"source {sid}: no snapshot saved (run fetch), so its quotes cannot be checked")
+            continue
+        if not snap.replace("\\", "/").startswith("sources/"):
+            problems.append(f"source {sid}: snapshot {snap} must be a file under sources/")
             continue
         p = os.path.join(base, snap)
         if not os.path.realpath(p).startswith(os.path.realpath(base) + os.sep):
@@ -129,13 +157,15 @@ def check(script, sheet, base):
             problems.append(f"source {sid}: snapshot {snap} is missing")
             continue
         raw = open(p, "rb").read()
-        if s.get("sha256") and hashlib.sha256(raw).hexdigest() != s["sha256"]:
+        if not s.get("sha256"):
+            problems.append(f"source {sid}: sha256 is missing, so an edit to {snap} would go unseen (run fetch)")
+        elif hashlib.sha256(raw).hexdigest() != str(s["sha256"]).lower():
             problems.append(f"source {sid}: snapshot {snap} changed since it was saved (sha256 differs)")
         text[sid] = norm(raw.decode("utf-8", "replace"))
     lines = {ln.get("id"): ln for ln in script.get("lines", []) if isinstance(ln, dict)}
     claimed = {}
-    for c in sheet.get("claims", []):
-        lid, num, sid, quote = c.get("line"), digits(str(c.get("number", ""))), c.get("source"), c.get("quote", "")
+    for c in claims:
+        lid, num, sid, quote = c.get("line"), digits(str(c.get("number", ""))), c.get("source"), str(c.get("quote", ""))
         tag = f"claim on line {lid}"
         if lid not in lines:
             problems.append(f"{tag}: no such line in the script")
@@ -143,12 +173,12 @@ def check(script, sheet, base):
         if sid not in sources:
             problems.append(f"{tag}: source {sid!r} is not in sources")
             continue
-        if not num or num not in digits(lines[lid].get("cap", "")):
+        if not num or num not in number_tokens(str(lines[lid].get("cap", ""))):
             problems.append(f"{tag}: number {c.get('number')!r} is not in the line's caption")
         if not norm(quote):
             problems.append(f"{tag}: quote is empty")
         else:
-            if num and num not in digits(quote):
+            if num and num not in number_tokens(quote):
                 problems.append(f"{tag}: the quote does not contain {c.get('number')!r}")
             if sid in text and norm(quote) not in text[sid]:
                 problems.append(f"{tag}: the quote is not in the saved page for {sid}")
@@ -161,6 +191,10 @@ def check(script, sheet, base):
     return problems
 
 
+def cell(v):
+    return str(v if v is not None else "").replace("|", "\\|").replace("\n", " ")
+
+
 def render(script, sheet):
     lines = {ln.get("id"): ln for ln in script.get("lines", []) if isinstance(ln, dict)}
     src = {s.get("id"): s for s in sheet.get("sources", [])}
@@ -169,8 +203,9 @@ def render(script, sheet):
     for c in sheet.get("claims", []):
         s = src.get(c.get("source"), {})
         cap = lines.get(c.get("line"), {}).get("cap", "")
-        out.append(f"| {c.get('line')} | {c.get('number')} | {cap} | [{s.get('title', c.get('source'))}]({s.get('url', '')})"
-                   f" ({s.get('accessed', '')}) | \"{c.get('quote', '')}\" |".replace("\n", " "))
+        out.append(f"| {cell(c.get('line'))} | {cell(c.get('number'))} | {cell(cap)} | "
+                   f"[{cell(s.get('title', c.get('source')))}]({cell(s.get('url', ''))}) ({cell(s.get('accessed', ''))}) | "
+                   f"\"{cell(c.get('quote', ''))}\" |")
     return "\n".join(out) + "\n"
 
 
@@ -182,22 +217,38 @@ def page_text(raw):
     return re.sub(r"\s+", " ", html.unescape(s)).strip()
 
 
+def safe_target(base, rel):
+    """Refuse to write through a symlink or to a path that leaves base."""
+    p = os.path.join(base, rel)
+    real_base, real_dir = os.path.realpath(base), os.path.realpath(os.path.dirname(p))
+    inside = real_dir == real_base or real_dir.startswith(real_base + os.sep)
+    if os.path.islink(p) or not inside:
+        sys.exit(f"factsheet: {rel} is a link or leaves the film folder; refusing to write it")
+
+
 def fetch(sid, url, title, out_dir):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", sid or ""):
         sys.exit("--id must be 1 to 32 letters, digits, - or _")
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme == "https":
-        req = urllib.request.Request(url, headers={"User-Agent": "kai-mori-factsheet/1"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            raw = r.read(5_000_000)
-        shown = url
-    else:
-        path = parsed.path if parsed.scheme == "file" else url
-        raw = open(path, "rb").read()
+    try:
+        if parsed.scheme == "https":
+            req = urllib.request.Request(url, headers={"User-Agent": "kai-mori-factsheet/1"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                raw = r.read(5_000_000)
+            shown = url
+        elif parsed.scheme in ("", "file"):
+            path = parsed.path if parsed.scheme == "file" else url
+            raw = open(path, "rb").read()
+        else:
+            sys.exit(f"factsheet: {parsed.scheme}: is not supported; use https:// or a local file")
+    except OSError as e:
+        sys.exit(f"factsheet: cannot fetch {url}: {e}")
+    if parsed.scheme != "https":
         shown = "file://" + os.path.abspath(path)  # check refuses it: a citation must be https
     body = page_text(raw).encode("utf-8")
     os.makedirs(os.path.join(out_dir, "sources"), exist_ok=True)
     rel = os.path.join("sources", sid + ".txt")
+    safe_target(out_dir, rel)
     with open(os.path.join(out_dir, rel), "wb") as f:
         f.write(body)
     return {"id": sid, "title": title or sid, "url": shown, "accessed": datetime.date.today().isoformat(),
@@ -221,7 +272,9 @@ def main(argv=None):
     if a.cmd == "fetch":
         print(json.dumps(fetch(a.id, a.url, a.title, a.out), indent=1))
         return 0
-    script = load(a.script)
+    script = load(a.script, what="script")
+    if not isinstance(script.get("lines"), list):
+        sys.exit(f"factsheet: {a.script} is not a script.json (needs a lines list)")
     if a.cmd == "init":
         rows = needs(script)
         for lid, cap, nums in rows:
@@ -233,6 +286,7 @@ def main(argv=None):
     base = os.path.dirname(os.path.abspath(sp))
     if a.cmd == "render":
         out = os.path.join(base, "factsheet.md")
+        safe_target(base, "factsheet.md")
         open(out, "w", encoding="utf-8").write(render(script, sheet))
         print(out)
         return 0

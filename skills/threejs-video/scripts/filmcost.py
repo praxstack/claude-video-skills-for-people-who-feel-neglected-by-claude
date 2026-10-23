@@ -19,10 +19,12 @@ write); it is labelled "from tokens" so it is never mistaken for a billed figure
 Usage:
   python3 filmcost.py PATH [PATH ...] [--target-per-min 0.75] [--min-fpy 0.8] [--batch 10] [--json] [--md OUT.md]
   python3 filmcost.py --set-cost cost-log.json 12.34      record the dollar cost once the session's bill is known
-PATH is a cost-log.json or a folder searched recursively. Exit 1 when the batch is over budget.
+PATH is a cost-log.json or a folder searched recursively. Exit 1 when the batch is over budget, 2 when it is INCOMPLETE (too few films, or films with no cost or no
+first-pass reading), 0 only when it is WITHIN BUDGET.
 """
 import argparse
 import json
+import math
 import os
 import sys
 
@@ -31,6 +33,17 @@ LOG = "cost-log.json"
 
 
 def find_logs(paths):
+    """Every cost-log.json named or found, each real file once (a folder plus a file inside it is one film)."""
+    out, seen = [], set()
+    for p in _find_logs(paths):
+        real = os.path.realpath(p)
+        if real not in seen:
+            seen.add(real)
+            out.append(p)
+    return out
+
+
+def _find_logs(paths):
     out = []
     for p in paths:
         if os.path.isdir(p):
@@ -45,7 +58,9 @@ def find_logs(paths):
 
 
 def number(v):
-    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    """A finite, non-negative number, else None (NaN, Infinity, negatives and strings are not readings)."""
+    ok = isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
+    return float(v) if ok else None
 
 
 def tokens_cost(usage, prices):
@@ -59,9 +74,11 @@ def tokens_cost(usage, prices):
 
 
 def film_row(path, prices):
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         d = json.load(f)
-    length = number(d.get("film_length_s"))
+    if not isinstance(d, dict):
+        raise ValueError("not a JSON object")
+    length = number(d.get("film_length_s")) or None
     cost, how = number(d.get("session_cost_usd")), "billed"
     if cost is None:
         cost, how = tokens_cost(d.get("usage"), prices), "from tokens"
@@ -84,6 +101,7 @@ def film_row(path, prices):
 def summarize(rows, target, min_fpy, batch):
     priced = [r for r in rows if r["per_min"] is not None]
     judged = [r for r in rows if r["first_pass"] is not None]
+    unreadable = [r["film"] for r in rows if r.get("error")]
     s = {"films": len(rows), "priced": len(priced), "unpriced": len(rows) - len(priced),
          "minutes_priced": sum(r["minutes"] for r in priced),
          "cost_priced": sum(r["cost_usd"] for r in priced),
@@ -102,6 +120,11 @@ def summarize(rows, target, min_fpy, batch):
             f"first-pass yield {s['fpy']:.0%} of {s['judged']} film(s), target {min_fpy:.0%}")
     if s["unpriced"]:
         notes.append(f"{s['unpriced']} film(s) have no dollar cost yet, so the cost reading is partial")
+    if unreadable:
+        notes.append(f"unreadable cost log(s): {', '.join(unreadable)}")
+    if len(judged) < len(rows) - len(unreadable):
+        notes.append(f"{len(rows) - len(unreadable) - len(judged)} film(s) lack full_renders or redos_after_prax, "
+                     "so first-pass yield is unknown for them")
     if len(rows) < batch:
         notes.append(f"trial incomplete: {len(rows)} of {batch} films logged")
     s["over_budget"] = reasons
@@ -162,8 +185,13 @@ def set_cost(path, value):
         sys.exit("filmcost: cost must be a number")
     if v < 0 or v != v or v in (float("inf"),):
         sys.exit("filmcost: cost must be a finite number of dollars, zero or more")
-    with open(path, encoding="utf-8") as f:
-        d = json.load(f)
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            d = json.load(f)
+    except (OSError, ValueError) as e:
+        sys.exit(f"filmcost: cannot read {path}: {e}")
+    if not isinstance(d, dict):
+        sys.exit(f"filmcost: {path} is not a JSON object")
     d["session_cost_usd"] = v
     d.pop("session_cost_note", None)
     with open(path, "w", encoding="utf-8") as f:
@@ -190,20 +218,28 @@ def main(argv=None):
         ap.error("give a cost-log.json or a folder")
     try:
         prices = tuple(float(x) for x in a.prices.split(","))
-        assert len(prices) == 4
+        assert len(prices) == 4 and all(math.isfinite(x) and x >= 0 for x in prices)
     except (ValueError, AssertionError):
         ap.error('--prices wants four numbers: "4,20,0.2,8"')
     logs = find_logs(a.paths)
     if not logs:
         print("filmcost: no cost-log.json found")
         return 1
-    rows = [film_row(p, prices) for p in logs]
+    rows = []
+    for p in logs:
+        try:
+            rows.append(film_row(p, prices))
+        except (OSError, ValueError) as e:
+            rows.append({"film": os.path.basename(os.path.dirname(os.path.abspath(p))) or p, "path": p, "error": str(e),
+                         "minutes": None, "cost_usd": None, "cost_how": None, "per_min": None, "redos_before_render": None,
+                         "redos_after_owner": None, "full_renders": None, "pilot_renders": None, "reviewer_passes": None,
+                         "wall_clock_min": None, "first_pass": None})
     s = summarize(rows, a.target_per_min, a.min_fpy, a.batch)
     if a.md:
         with open(a.md, "w", encoding="utf-8") as f:
             f.write(as_md(rows, s))
     print(json.dumps({"films": rows, "summary": s}, indent=1) if a.json else as_text(rows, s))
-    return 1 if s["over_budget"] else 0
+    return 1 if s["over_budget"] else (2 if s["verdict"] == "INCOMPLETE" else 0)
 
 
 if __name__ == "__main__":

@@ -23,15 +23,24 @@ import re
 import sys
 from fractions import Fraction
 
-MINUS = "-−–‒"
-TIMES = "x*×·"
-DIVIDE = "/÷"
-NUM = re.compile(r"\d[\d,]*(?:\.\d+)?|\.\d+")
-APPROX = re.compile(r"≈|~=|=~")
+MINUS = "-\u2212\u2013\u2012\u2014"
+TIMES = "x*\u00d7\u00b7\u22c5\u2217\u2715\u2716"
+DIVIDE = "/\u00f7"
+NUM = re.compile(r"[0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+")
+SCALE = re.compile(r"\s*(thousand|million|billion|trillion|[kKmMbB]n?)\b")
+APPROX = re.compile(r"\u2248|~=|=~")
 
 
 class Skip(Exception):
     """The text is not pure arithmetic."""
+
+
+def times_x(text, i, out):
+    """An "x" is a times sign only between numbers: "2 x 3", "2 x -1", never "2x + 2" or "max"."""
+    if not out or out[-1][0] not in ("num", "pct", ")"):
+        return False
+    rest = text[i + 1:].lstrip()
+    return bool(rest) and (rest[0] in "0123456789(." or (rest[0] in MINUS and rest[1:2] in tuple("0123456789.")))
 
 
 def tokens(text):
@@ -61,6 +70,8 @@ def tokens(text):
         elif c in MINUS:
             out.append(("op", "-"))
         elif c in TIMES:
+            if c == "x" and not times_x(text, i, out):
+                raise Skip
             out.append(("op", "*"))
         elif c in DIVIDE:
             out.append(("op", "/"))
@@ -170,7 +181,8 @@ def left_value(seg):
     """Longest tail of seg that is pure arithmetic with at least one operator, or None."""
     seg = seg.rstrip()
     for i in range(len(seg)):
-        if i and (seg[i - 1].isalnum() or seg[i - 1] in "_.") and seg[i].isalnum():
+        before = seg[:i].rstrip()
+        if before and (before[-1].isalnum() or before[-1] in "_.^+*/=(" + MINUS + TIMES + DIVIDE):
             continue
         tail = seg[i:].strip()
         if not tail or not (tail[0].isdigit() or tail[0] in "(.+" + MINUS):
@@ -197,15 +209,15 @@ def right_value(seg):
             v = parse_all(head)
         except (Skip, ZeroDivisionError):
             continue
-        lit = re.fullmatch(r"[+" + MINUS + r"]?\s*(\d[\d,]*(?:\.\d+)?|\.\d+)", head)
+        lit = re.fullmatch(r"[+" + MINUS + r"]?\s*([0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+)", head)
         dec = literal(lit.group(1))[1] if lit else None
-        return head, v, dec
+        return head, v, dec, seg[j:]
     return None
 
 
 def equations(cap):
     """Yield (left text, left value, right text, right value, approx) for every checkable "a op b = c"."""
-    text = APPROX.sub("≈", cap)
+    text = re.sub(r"={2,}", "=", APPROX.sub("\u2248", cap))
     segs = re.split(r"(=|≈)", text)
     for k in range(1, len(segs) - 1, 2):
         sign, before, after = segs[k], segs[k - 1], segs[k + 1]
@@ -223,7 +235,7 @@ def equations(cap):
             yield None
             continue
         rv = right_value(after)
-        if not rv:
+        if not rv or SCALE.match(rv[3]):  # "= 2.07 million": a scale word the arithmetic cannot see
             yield None
             continue
         yield lv[0], lv[1], rv[0], rv[1], rv[2], sign == "≈"
@@ -249,12 +261,12 @@ def check_cap(cap):
 
 
 def terminating(v):
-    """True when v has an exact decimal form of at most 6 places (a quarter, 1.5), false for 1/3 and the like."""
+    """True when v has an exact decimal form (a quarter, 1.5), false for 1/3 and the like."""
     d = v.denominator
     for p in (2, 5):
         while d % p == 0:
             d //= p
-    return d == 1 and (v * 10 ** 6).denominator == 1
+    return d == 1
 
 
 def rounded(v, dec):
@@ -291,13 +303,24 @@ def run(script):
     return {"checked": checked, "skipped": skipped, "wrong": problems, "waived": waived}
 
 
+def load_script(path):
+    """The script as a dict, or exit 2 with a plain message (never a traceback)."""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            d = json.load(f)
+    except (OSError, ValueError) as e:
+        sys.exit(f"numcheck: cannot read {path}: {e}")
+    if not isinstance(d, dict) or not isinstance(d.get("lines"), list):
+        sys.exit(f"numcheck: {path} is not a script.json (an object with a lines list)")
+    return d
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("script")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    with open(a.script, encoding="utf-8") as f:
-        res = run(json.load(f))
+    res = run(load_script(a.script))
     if a.json:
         print(json.dumps(res, indent=1, ensure_ascii=False))
     else:

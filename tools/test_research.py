@@ -61,8 +61,25 @@ ok(wrong("x = 3 and f(x) = 2x and a-b = c") == [] and numcheck.check_cap("x = 3 
 ok(wrong("1 / 0 = 5") == [], "numcheck: division by zero is skipped, not a crash")
 ok(wrong("Stop 2 x 1.5 and say hello") == [], "numcheck: no = means nothing to check")
 ok(wrong("the max = 3 x 4 = 12") == [], "numcheck: a word ending in x is not a times sign")
+for alg in ("2x + 2 = 8", "3x - 1 = 2", "y = 2x + 1 = 7", "x^2 + 1 = 5", "a + 2 x 3 = 7"):
+    ok(wrong(alg) == [], f"numcheck: algebra is skipped, not failed: {alg}")
+ok(wrong("2 x -1 = -2") == [] and wrong("2 x -1 = 2") != [], "numcheck: 2 x -1 is a product")
+ok(wrong("2 + 2 == 5") != [] and wrong("3 \u22c5 4 = 13") != [] and wrong("3 \u2014 1 = 3") != [], "numcheck: == and the other times/minus signs are read")
+ok(wrong("1920 x 1080 = 2.07 million") == [], "numcheck: a scale word after the answer is skipped")
+ok(wrong("\uff13 + \uff13 = \uff17") == [], "numcheck: full-width digits are skipped, not misread")
+ok(wrong("1/128 = 0.01") != [] and wrong("1/128 = 0.0078125") == [], "numcheck: an exact decimal is exact however long")
 with tempfile.TemporaryDirectory() as d:
     p = os.path.join(d, "s.json")
+    open(p, "w", encoding="utf-8-sig").write(json.dumps(script("1 + 1 = 2")))
+    ok(quiet(numcheck.main, [p])[0] == 0, "numcheck: a UTF-8 BOM file reads")
+    for bad in ('{"lines": null}', "[]", '{"lines": 5}', "not json"):
+        open(p, "w").write(bad)
+        try:
+            quiet(numcheck.main, [p])
+            code = "no exit"
+        except SystemExit as e:
+            code = str(e)
+        ok(code.startswith("numcheck:"), f"numcheck: unreadable input exits with a message: {bad}")
     json.dump(script("1 + 1 = 3"), open(p, "w"))
     ok(quiet(numcheck.main, [p])[0] == 1, "numcheck: exit 1 on a wrong equation")
     json.dump(script("1 + 1 = 3", math_ok="a riddle"), open(p, "w"))
@@ -114,6 +131,39 @@ with tempfile.TemporaryDirectory() as d:
     esc = json.loads(json.dumps(good))
     esc["sources"][0]["snapshot"] = "../outside.txt"
     ok(any("outside" in p or "missing" in p for p in factsheet.check(sc, esc, d)), "factsheet: a snapshot path cannot leave the film folder")
+    nosha = json.loads(json.dumps(good))
+    del nosha["sources"][0]["sha256"]
+    ok(any("sha256 is missing" in p for p in factsheet.check(sc, nosha, d)), "factsheet: a missing sha256 fails, so an edit cannot slip through")
+    glue = json.loads(json.dumps(good))
+    glue["claims"][0]["quote"] = "in 2019, 69% agreed"
+    ok(factsheet.check(sc, glue, d) != [], "factsheet: digits glued across a comma do not make 1969")
+    self_cite = json.loads(json.dumps(good))
+    self_cite["sources"][0]["snapshot"] = "script.json"
+    ok(any("under sources/" in p for p in factsheet.check(sc, self_cite, d)), "factsheet: a snapshot must live under sources/")
+    ok(factsheet.check(sc, {"sources": None, "claims": ["x"]}, d) != [], "factsheet: odd JSON shapes are a problem, not a traceback")
+    for u in ("https://", "https://localhost/x"):
+        bad_url = json.loads(json.dumps(good))
+        bad_url["sources"][0]["url"] = u
+        ok(any("public https" in p for p in factsheet.check(sc, bad_url, d)), f"factsheet: url {u!r} is refused")
+    ok(factsheet.fact_numbers("It cost $5 and ran at 37 \u00b0C on 2 TiB") == ["5", "37", "2"], "factsheet: money, degrees and TiB are facts")
+    link_dir = os.path.join(d, "linkdir")
+    os.makedirs(os.path.join(link_dir, "sources"))
+    victim = os.path.join(d, "victim.txt")
+    open(victim, "w").write("keep")
+    os.symlink(victim, os.path.join(link_dir, "sources", "a.txt"))
+    try:
+        factsheet.fetch("a", page, "t", link_dir)
+        refused = False
+    except SystemExit:
+        refused = True
+    ok(refused and open(victim).read() == "keep", "factsheet: fetch does not write through a symlink")
+    open(os.path.join(d, "bad.json"), "w").write("[1]")
+    try:
+        factsheet.main(["check", os.path.join(d, "bad.json")])
+        code = "no exit"
+    except SystemExit as e:
+        code = str(e)
+    ok(code.startswith("factsheet:"), "factsheet: a script that is not an object exits with a message")
     ok("| l0 | 1969 |" in factsheet.render(sc, good), "factsheet: render writes one row per claim")
     json.dump(sc, open(os.path.join(d, "script.json"), "w"))
     json.dump(good, open(os.path.join(d, "factsheet.json"), "w"))
@@ -140,13 +190,29 @@ ok([f["line"] for f in r["fail"]] == ["l1"], "intuition: a term before the namin
 ok(intuition_lint.lint(film((1, "Weights pull.", {}), (2, "x", {})), ["weight"])["fail"] != [], "intuition: a plural counts")
 ok(intuition_lint.lint(film((1, "A weightless clue.", {}), (2, "x", {})), ["weight"])["fail"] == [], "intuition: whole words only")
 r = intuition_lint.lint(film((0, "Meet the neuron?", {"think": 1}), (2, "x", {})), ["neuron"], name_chapter=2)
-ok(r["fail"] and "first line" in r["fail"][0]["why"] or r["fail"], "intuition: the opening line holding a term fails")
+ok(len(r["fail"]) == 1 and r["fail"][0]["line"] == "l0", "intuition: the opening line holding a term fails")
 r = intuition_lint.lint(film((0, "Hello?", {"think": 1}), (1, "A weight, early.", {"term_ok": "the owner's own word"}), (2, "x", {})), ["weight"])
 ok(r["fail"] == [] and len(r["waived"]) == 1, "intuition: term_ok with a reason is listed, not failed")
 ok(any("never named" in w for w in intuition_lint.lint(good_film, ["sigmoid"])["warn"]), "intuition: a promised term never named warns")
 ok(any("asks a question" in w for w in intuition_lint.lint(film((0, "Statement.", {}), (2, "A weight.", {})), ["weight"])["warn"]),
    "intuition: no question before the naming chapter warns")
 ok(any("no terms" in w for w in intuition_lint.lint(good_film, [])["warn"]), "intuition: no terms warns, so a silent pass is visible")
+
+ok(intuition_lint.lint(film((0, "Hi?", {"think": 1}), (1, "A weighted sum, a biased coin.", {}), (2, "x", {})), ["weight", "bias"])["fail"][0]["term"] == "weight"
+   and len(intuition_lint.lint(film((0, "Hi?", {"think": 1}), (1, "A weighted sum, a biased coin.", {}), (2, "x", {})), ["weight", "bias"])["fail"]) == 2,
+   "intuition: verb and adjective forms count (weighted, biased)")
+ok(intuition_lint.lint(film((0, "Hi?", {"think": 1}), (1, "Activating it.", {}), (2, "x", {})), ["activate"])["fail"] != [], "intuition: activate -> activating")
+ok(intuition_lint.terms_from_brief("\ufeff## Terms\n- bias\n") == ["bias"], "intuition: a BOM before ## Terms does not hide it")
+ok(intuition_lint.terms_from_brief("## Terms\n\n## Picture first\nThe word \"neuron\" comes late.\n") == ["neuron"], "intuition: an empty Terms section falls back to Picture first")
+for odd in ({"lines": [{"id": "a", "chapter": 0, "cap": "x"}]}, {"meta": {"chapters": ["a", "b"]}, "lines": [{"id": "a", "chapter": None, "cap": "x"}]},
+            {"meta": {"chapters": ["a", "b"]}, "lines": [{"id": "a", "chapter": "0", "cap": "x"}]}):
+    try:
+        intuition_lint.lint(odd, ["x"])
+        raised = False
+    except ValueError:
+        raised = True
+    ok(raised, "intuition: a script that cannot be judged raises, so the CLI exits 2")
+ok(intuition_lint.lint({"meta": None, "lines": [{"id": "a", "chapter": 0, "cap": "x"}]}, ["x"], name_chapter=1)["fail"] != [], "intuition: meta null does not crash")
 
 # ---- filmcost
 with tempfile.TemporaryDirectory() as d:
@@ -180,6 +246,28 @@ with tempfile.TemporaryDirectory() as d:
         with contextlib.redirect_stderr(io.StringIO()):
             filmcost.set_cost(p1, "nan")
     ok(json.load(open(p1))["session_cost_usd"] == 2.5, "filmcost: --set-cost refuses nan")
+    ok(quiet(filmcost.main, [p1, p1, p1, "--batch", "3", "--target-per-min", "5"])[0] == 2 and len(filmcost.find_logs([p1, os.path.dirname(p1)])) == 1,
+       "filmcost: the same log named twice is one film, so a trial of 1 is INCOMPLETE (exit 2)")
+    for bad in ("NaN", "-100", "Infinity", '"12.3"'):
+        bd = os.path.join(d, "bad" + str(abs(hash(bad))))
+        os.makedirs(bd)
+        open(os.path.join(bd, "cost-log.json"), "w").write('{"film_length_s": 120, "session_cost_usd": %s, "full_renders": 1, "redos_after_prax": 0}' % bad)
+        row = filmcost.film_row(os.path.join(bd, "cost-log.json"), filmcost.DEFAULT_PRICES)
+        ok(row["per_min"] is None, f"filmcost: session_cost_usd {bad} is not a reading")
+    zl = os.path.join(d, "zl")
+    os.makedirs(zl)
+    open(os.path.join(zl, "cost-log.json"), "w").write('{"film_length_s": -60, "session_cost_usd": 99, "full_renders": 1, "redos_after_prax": 0}')
+    ok(filmcost.film_row(os.path.join(zl, "cost-log.json"), filmcost.DEFAULT_PRICES)["per_min"] is None, "filmcost: a negative film length is not a reading")
+    nf = os.path.join(d, "nf")
+    os.makedirs(nf)
+    open(os.path.join(nf, "cost-log.json"), "w").write('{"film_length_s": 120, "session_cost_usd": 1}')
+    ro = filmcost.film_row(os.path.join(nf, "cost-log.json"), filmcost.DEFAULT_PRICES)
+    ok(filmcost.summarize([ro], 0.75, 0.8, 1)["verdict"] == "INCOMPLETE", "filmcost: no first-pass reading is INCOMPLETE, not within budget")
+    junk = os.path.join(d, "junk")
+    os.makedirs(junk)
+    open(os.path.join(junk, "cost-log.json"), "w").write("[1]")
+    code, out = quiet(filmcost.main, [junk, p1, "--batch", "2", "--target-per-min", "5"])
+    ok(code == 2 and "unreadable" in out, "filmcost: one unreadable log is listed and the rest still report")
     md = os.path.join(d, "r.md")
     quiet(filmcost.main, [d, "--md", md])
     ok(open(md).read().startswith("# Film cost report"), "filmcost: --md writes the report")
