@@ -98,6 +98,7 @@ yet:
  "findings": {"pass1": ["<rule id>: <what>"], "pass2": []}, "session_cost_usd": null}
 ```
 
+`cost-log.json` carries `film_length_s` (without it the film has no per-minute cost), `session_cost_usd` (null until the bill is known), `full_renders`, `redos_after_prax`, `redos_before_full_render` {name: count}, `pilot_renders`, `reviewer_passes` and `wall_clock_min`; `filmcost.py` reads exactly these.
 Then run `filmcost.py` on the film folder (`research-tools.md`) and, once the session's bill is known, record it with `filmcost.py --set-cost cost-log.json <usd>`.
 
 ## 10. Report and feedback

@@ -30,6 +30,12 @@ import re
 import sys
 
 
+def die(msg):
+    """A plain message on stderr and exit 2: the input could not be read or judged (1 means a check failed)."""
+    print(msg, file=sys.stderr)
+    sys.exit(2)
+
+
 def section(md, title):
     m = re.search(r"(?ims)^##\s+" + re.escape(title) + r"\s*$(.*?)(?=^##\s|\Z)", md)
     return m.group(1) if m else None
@@ -66,7 +72,7 @@ def term_regex(term):
 
 def excused(ln):
     why = ln.get("term_ok")
-    return isinstance(why, str) and bool(why.strip())
+    return isinstance(why, str) and bool(re.sub(r"[\s\u200b-\u200f\u2060\ufeff]", "", why))
 
 
 def as_int(v, what):
@@ -105,8 +111,8 @@ def lint(script, terms, name_chapter=None):
         if t not in seen:
             warns.append(f"term {t!r} is never named in the film")
     early = [ln for ln in lines if ln.get("chapter", 0) < name_chapter]
-    if early and not any(ln.get("think") for ln in early):
-        warns.append("no line before the naming chapter asks a question and waits (think)")
+    if early and not any(ln.get("think") and "?" in str(ln.get("cap", "")) for ln in early):
+        warns.append("no line before the naming chapter asks a question (a question mark in cap) and waits (think)")
     if name_chapter == 0 and terms:
         warns.append("the naming chapter is chapter 0, so nothing is guarded: set meta.name_chapter")
     if not terms:
@@ -127,19 +133,19 @@ def main(argv=None):
             script = json.load(f)
         if not isinstance(script, dict) or not isinstance(script.get("lines"), list):
             raise ValueError("not a script.json (an object with a lines list)")
-    except (OSError, ValueError) as e:
-        sys.exit(f"intuition_lint: cannot read {a.script}: {e}")
+    except (OSError, ValueError, RecursionError) as e:
+        die(f"intuition_lint: cannot read {a.script}: {e}")
     terms = [t.strip() for t in a.terms.split(",") if t.strip()] if a.terms else []
     if not terms and a.brief:
         try:
             with open(a.brief, encoding="utf-8-sig") as f:
                 terms = terms_from_brief(f.read())
-        except OSError as e:
-            sys.exit(f"intuition_lint: cannot read {a.brief}: {e}")
+        except (OSError, ValueError) as e:
+            die(f"intuition_lint: cannot read {a.brief}: {e}")
     try:
         res = lint(script, terms, a.name_chapter)
     except ValueError as e:
-        sys.exit(f"intuition_lint: {e}")
+        die(f"intuition_lint: {e}")
     if a.json:
         print(json.dumps(res, indent=1, ensure_ascii=False))
     else:

@@ -32,6 +32,12 @@ DEFAULT_PRICES = (4.0, 20.0, 0.20, 8.0)  # Opus-class list price, USD per millio
 LOG = "cost-log.json"
 
 
+def die(msg):
+    """A plain message on stderr and exit 2: the input could not be read or judged (1 means a check failed)."""
+    print(msg, file=sys.stderr)
+    sys.exit(2)
+
+
 def find_logs(paths):
     """Every cost-log.json named or found, each real file once (a folder plus a file inside it is one film)."""
     out, seen = [], set()
@@ -53,7 +59,7 @@ def _find_logs(paths):
         elif os.path.isfile(p):
             out.append(p)
         else:
-            sys.exit(f"filmcost: {p} is not a file or folder")
+            die(f"filmcost: {p} is not a file or folder")
     return out
 
 
@@ -182,16 +188,16 @@ def set_cost(path, value):
     try:
         v = float(value)
     except ValueError:
-        sys.exit("filmcost: cost must be a number")
+        die("filmcost: cost must be a number")
     if v < 0 or v != v or v in (float("inf"),):
-        sys.exit("filmcost: cost must be a finite number of dollars, zero or more")
+        die("filmcost: cost must be a finite number of dollars, zero or more")
     try:
         with open(path, encoding="utf-8-sig") as f:
             d = json.load(f)
     except (OSError, ValueError) as e:
-        sys.exit(f"filmcost: cannot read {path}: {e}")
+        die(f"filmcost: cannot read {path}: {e}")
     if not isinstance(d, dict):
-        sys.exit(f"filmcost: {path} is not a JSON object")
+        die(f"filmcost: {path} is not a JSON object")
     d["session_cost_usd"] = v
     d.pop("session_cost_note", None)
     with open(path, "w", encoding="utf-8") as f:
@@ -221,6 +227,12 @@ def main(argv=None):
         assert len(prices) == 4 and all(math.isfinite(x) and x >= 0 for x in prices)
     except (ValueError, AssertionError):
         ap.error('--prices wants four numbers: "4,20,0.2,8"')
+    for name in ("target_per_min", "min_fpy"):
+        v = getattr(a, name)
+        if not math.isfinite(v) or v <= 0:
+            ap.error(f"--{name.replace('_', '-')} must be a positive number")
+    if a.batch < 1:
+        ap.error("--batch must be 1 or more")
     logs = find_logs(a.paths)
     if not logs:
         print("filmcost: no cost-log.json found")
@@ -229,7 +241,7 @@ def main(argv=None):
     for p in logs:
         try:
             rows.append(film_row(p, prices))
-        except (OSError, ValueError) as e:
+        except (OSError, ValueError, OverflowError, RecursionError) as e:
             rows.append({"film": os.path.basename(os.path.dirname(os.path.abspath(p))) or p, "path": p, "error": str(e),
                          "minutes": None, "cost_usd": None, "cost_how": None, "per_min": None, "redos_before_render": None,
                          "redos_after_owner": None, "full_renders": None, "pilot_renders": None, "reviewer_passes": None,

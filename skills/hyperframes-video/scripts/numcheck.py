@@ -27,12 +27,19 @@ MINUS = "-\u2212\u2013\u2012\u2014"
 TIMES = "x*\u00d7\u00b7\u22c5\u2217\u2715\u2716"
 DIVIDE = "/\u00f7"
 NUM = re.compile(r"[0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+")
+UNITY = re.compile(r"\s*(%|out of\b|of\b|in\b)")
 SCALE = re.compile(r"\s*(thousand|million|billion|trillion|[kKmMbB]n?)\b")
 APPROX = re.compile(r"\u2248|~=|=~")
 
 
 class Skip(Exception):
     """The text is not pure arithmetic."""
+
+
+def die(msg):
+    """A plain message on stderr and exit 2: the input could not be read or judged (1 means a check failed)."""
+    print(msg, file=sys.stderr)
+    sys.exit(2)
 
 
 def times_x(text, i, out):
@@ -226,7 +233,7 @@ def equations(cap):
             # a chain "a = b = c": the whole segment between two signs is b
             try:
                 whole = before.strip()
-                if has_operator(whole):
+                if whole and (whole[0].isdigit() or whole[0] in "(.+" + MINUS):
                     lv = (whole, parse_all(whole))
             except (Skip, ZeroDivisionError):
                 lv = None
@@ -235,7 +242,7 @@ def equations(cap):
             yield None
             continue
         rv = right_value(after)
-        if not rv or SCALE.match(rv[3]):  # "= 2.07 million": a scale word the arithmetic cannot see
+        if not rv or SCALE.match(rv[3]) or UNITY.match(rv[3]) or rv[0].rstrip().endswith("%"):  # "= 2.07 million": a scale word the arithmetic cannot see
             yield None
             continue
         yield lv[0], lv[1], rv[0], rv[1], rv[2], sign == "≈"
@@ -285,7 +292,7 @@ def fmt(v):
 
 def excused(ln):
     why = ln.get("math_ok")
-    return isinstance(why, str) and bool(why.strip())
+    return isinstance(why, str) and bool(re.sub(r"[\s\u200b-\u200f\u2060\ufeff]", "", why))
 
 
 def run(script):
@@ -309,9 +316,9 @@ def load_script(path):
         with open(path, encoding="utf-8-sig") as f:
             d = json.load(f)
     except (OSError, ValueError) as e:
-        sys.exit(f"numcheck: cannot read {path}: {e}")
+        die(f"numcheck: cannot read {path}: {e}")
     if not isinstance(d, dict) or not isinstance(d.get("lines"), list):
-        sys.exit(f"numcheck: {path} is not a script.json (an object with a lines list)")
+        die(f"numcheck: {path} is not a script.json (an object with a lines list)")
     return d
 
 

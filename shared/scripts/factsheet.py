@@ -26,6 +26,7 @@ import argparse
 import datetime
 import hashlib
 import html
+import ipaddress
 import json
 import os
 import re
@@ -33,7 +34,7 @@ import sys
 import urllib.parse
 import urllib.request
 
-UNITS = ("ms|years?|miles?|tib|bytes?|kb|mb|gb|tb|kib|mib|gib|hz|khz|mhz|ghz|m|km|cm|mm|kg|g|mg|"
+UNITS = ("ms|years?|miles?|mph|kph|tib|meters?|metres?|kilometers?|kilometres?|feet|foot|inch(?:es)?|tons?|tonnes?|people|bytes?|kb|mb|gb|tb|kib|mib|gib|hz|khz|mhz|ghz|m|km|cm|mm|kg|g|mg|"
          "percent|degrees?|watts?|volts?|dollars?|bits?|fps|px|thousand|million|billion|trillion")
 NUM = r"\d[\d,]*(?:\.\d+)?"
 FACT_PATTERNS = [
@@ -45,6 +46,32 @@ FACT_PATTERNS = [
     ("unit", re.compile(r"(?<![\w.,])(" + NUM + r")\s*(?:" + UNITS + r")\b", re.I)),
 ]
 ISO = re.compile(r"\d{4}-\d{2}-\d{2}$")
+
+
+def die(msg):
+    """A plain message on stderr and exit 2: the input could not be read or judged (1 means a check failed)."""
+    print(msg, file=sys.stderr)
+    sys.exit(2)
+
+
+PRIVATE_SUFFIXES = (".localhost", ".internal", ".local", ".lan", ".invalid", ".test", ".example", ".home.arpa", ".corp")
+
+
+def public_https(url):
+    """True for an https address of a named public host: no IP literal, no localhost or internal-looking name."""
+    try:
+        u = urllib.parse.urlparse(url)
+        host = (u.hostname or "").lower()
+    except ValueError:
+        return False
+    if u.scheme != "https" or not host or host.endswith(".") or "." not in host:
+        return False
+    try:
+        ipaddress.ip_address(host)
+        return False
+    except ValueError:
+        pass
+    return host != "localhost" and not host.endswith(PRIVATE_SUFFIXES)
 
 
 def norm(s):
@@ -75,22 +102,22 @@ def fact_numbers(cap):
 
 def excused(ln, key):
     why = ln.get(key)
-    return isinstance(why, str) and bool(why.strip())
+    return isinstance(why, str) and bool(re.sub(r"[\s\u200b-\u200f\u2060\ufeff]", "", why))
 
 
 def load(path, default=None, what="file"):
     """A JSON object, or `default` when the file is absent; exit 2 with a plain message when unreadable."""
     if not os.path.exists(path):
         if default is None:
-            sys.exit(f"factsheet: {path} does not exist")
+            die(f"factsheet: {path} does not exist")
         return default
     try:
         with open(path, encoding="utf-8-sig") as f:
             d = json.load(f)
     except (OSError, ValueError) as e:
-        sys.exit(f"factsheet: cannot read {path}: {e}")
+        die(f"factsheet: cannot read {path}: {e}")
     if not isinstance(d, dict):
-        sys.exit(f"factsheet: {path} must hold a JSON object")
+        die(f"factsheet: {path} must hold a JSON object")
     return d
 
 
@@ -103,13 +130,19 @@ def sheet_path(script_path, given=None):
     return given or os.path.join(os.path.dirname(os.path.abspath(script_path)), "factsheet.json")
 
 
-def needs(script):
-    """[(line id, cap, [numbers])] for every line that states a real-world number and is not excused."""
+def needs(script, waived=None):
+    """[(line id, cap, [numbers])] for every line that states a real-world number and is not excused.
+    Excused lines are appended to `waived` as (line id, numbers, reason) when a list is given."""
     out = []
     for ln in script.get("lines", []):
-        if isinstance(ln, dict) and isinstance(ln.get("cap"), str) and not excused(ln, "fact_ok"):
+        if isinstance(ln, dict) and isinstance(ln.get("cap"), str):
             nums = fact_numbers(ln["cap"])
-            if nums:
+            if not nums:
+                continue
+            if excused(ln, "fact_ok"):
+                if waived is not None:
+                    waived.append((ln.get("id"), nums, ln["fact_ok"]))
+            else:
                 out.append((ln.get("id"), ln["cap"], nums))
     return out
 
@@ -126,12 +159,11 @@ def check(script, sheet, base):
         return ["'claims' must be a list of objects"]
     for s in srcs:
         sid = s.get("id")
-        if not sid or sid in sources:
+        if not isinstance(sid, str) or not sid or sid in sources:
             problems.append(f"source id {sid!r} is missing or repeated")
             continue
         sources[sid] = s
-        u = urllib.parse.urlparse(str(s.get("url", "")))
-        if u.scheme != "https" or not u.hostname or u.hostname in ("localhost", "local.invalid") or "." not in u.hostname:
+        if not public_https(str(s.get("url", ""))):
             problems.append(f"source {sid}: url must be a public https:// address")
         if not ISO.match(str(s.get("accessed", ""))):
             problems.append(f"source {sid}: 'accessed' must be a date like 2026-10-23")
@@ -146,7 +178,7 @@ def check(script, sheet, base):
         if not snap:
             problems.append(f"source {sid}: no snapshot saved (run fetch), so its quotes cannot be checked")
             continue
-        if not snap.replace("\\", "/").startswith("sources/"):
+        if not os.path.normpath(snap).replace("\\", "/").startswith("sources/"):
             problems.append(f"source {sid}: snapshot {snap} must be a file under sources/")
             continue
         p = os.path.join(base, snap)
@@ -165,6 +197,9 @@ def check(script, sheet, base):
     lines = {ln.get("id"): ln for ln in script.get("lines", []) if isinstance(ln, dict)}
     claimed = {}
     for c in claims:
+        if not all(isinstance(c.get(k), str) for k in ("line", "source")):
+            problems.append("a claim needs string 'line' and 'source' fields")
+            continue
         lid, num, sid, quote = c.get("line"), digits(str(c.get("number", ""))), c.get("source"), str(c.get("quote", ""))
         tag = f"claim on line {lid}"
         if lid not in lines:
@@ -189,6 +224,14 @@ def check(script, sheet, base):
             problems.append(f"line {lid} states {', '.join(missing)} with no claim: cite it, or add "
                             f"\"fact_ok\": \"<why>\" if it is the film's own example")
     return problems
+
+
+def claims_of(sheet):
+    return sheet.get("claims") if isinstance(sheet.get("claims"), list) else []
+
+
+def sources_of(sheet):
+    return sheet.get("sources") if isinstance(sheet.get("sources"), list) else []
 
 
 def cell(v):
@@ -223,12 +266,12 @@ def safe_target(base, rel):
     real_base, real_dir = os.path.realpath(base), os.path.realpath(os.path.dirname(p))
     inside = real_dir == real_base or real_dir.startswith(real_base + os.sep)
     if os.path.islink(p) or not inside:
-        sys.exit(f"factsheet: {rel} is a link or leaves the film folder; refusing to write it")
+        die(f"factsheet: {rel} is a link or leaves the film folder; refusing to write it")
 
 
 def fetch(sid, url, title, out_dir):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", sid or ""):
-        sys.exit("--id must be 1 to 32 letters, digits, - or _")
+        die("--id must be 1 to 32 letters, digits, - or _")
     parsed = urllib.parse.urlparse(url)
     try:
         if parsed.scheme == "https":
@@ -240,9 +283,9 @@ def fetch(sid, url, title, out_dir):
             path = parsed.path if parsed.scheme == "file" else url
             raw = open(path, "rb").read()
         else:
-            sys.exit(f"factsheet: {parsed.scheme}: is not supported; use https:// or a local file")
+            die(f"factsheet: {parsed.scheme}: is not supported; use https:// or a local file")
     except OSError as e:
-        sys.exit(f"factsheet: cannot fetch {url}: {e}")
+        die(f"factsheet: cannot fetch {url}: {e}")
     if parsed.scheme != "https":
         shown = "file://" + os.path.abspath(path)  # check refuses it: a citation must be https
     body = page_text(raw).encode("utf-8")
@@ -274,25 +317,35 @@ def main(argv=None):
         return 0
     script = load(a.script, what="script")
     if not isinstance(script.get("lines"), list):
-        sys.exit(f"factsheet: {a.script} is not a script.json (needs a lines list)")
+        die(f"factsheet: {a.script} is not a script.json (needs a lines list)")
     if a.cmd == "init":
-        rows = needs(script)
+        waived = []
+        rows = needs(script, waived)
         for lid, cap, nums in rows:
             print(f"{lid}: {', '.join(nums)}  <- {cap}")
-        print(f"factsheet: {len(rows)} line(s) state a real-world number")
+        for lid, nums, why in waived:
+            print(f"waived {lid}: {', '.join(nums)} ({why})")
+        print(f"factsheet: {len(rows)} line(s) state a real-world number, {len(waived)} waived")
         return 0
     sp = sheet_path(a.script, a.sheet)
     sheet = load(sp, {})
     base = os.path.dirname(os.path.abspath(sp))
     if a.cmd == "render":
+        bad = check(script, sheet, base)
+        if any("must be a list" in p for p in bad):
+            die("factsheet: " + bad[0])
         out = os.path.join(base, "factsheet.md")
         safe_target(base, "factsheet.md")
         open(out, "w", encoding="utf-8").write(render(script, sheet))
         print(out)
         return 0
     problems = check(script, sheet, base)
-    print(f"factsheet: {len(sheet.get('claims', []))} claim(s), {len(sheet.get('sources', []))} source(s), "
+    print(f"factsheet: {len(claims_of(sheet))} claim(s), {len(sources_of(sheet))} source(s), "
           f"{len(problems)} problem(s)")
+    waived = []
+    needs(script, waived)
+    for lid, nums, why in waived:
+        print(f"  waived line {lid}: {', '.join(nums)} ({why})")
     for p in problems:
         print("  FAIL " + p)
     return 1 if problems else 0

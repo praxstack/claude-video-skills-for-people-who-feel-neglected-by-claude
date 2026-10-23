@@ -34,6 +34,15 @@ def quiet(fn, *a):
     return code, buf.getvalue()
 
 
+def exit_code(fn, *a):
+    """The exit status a CLI call ends with, stderr kept quiet; SystemExit(2) is the 'cannot read or judge' code."""
+    with contextlib.redirect_stderr(io.StringIO()):
+        try:
+            return fn(*a)
+        except SystemExit as e:
+            return e.code
+
+
 def script(*caps, **extra):
     return {"meta": {"chapters": ["a", "b", "c"]},
             "lines": [dict({"id": f"l{i}", "chapter": 0, "cap": c, "say": "x"}, **extra) for i, c in enumerate(caps)]}
@@ -74,12 +83,7 @@ with tempfile.TemporaryDirectory() as d:
     ok(quiet(numcheck.main, [p])[0] == 0, "numcheck: a UTF-8 BOM file reads")
     for bad in ('{"lines": null}', "[]", '{"lines": 5}', "not json"):
         open(p, "w").write(bad)
-        try:
-            quiet(numcheck.main, [p])
-            code = "no exit"
-        except SystemExit as e:
-            code = str(e)
-        ok(code.startswith("numcheck:"), f"numcheck: unreadable input exits with a message: {bad}")
+        ok(exit_code(numcheck.main, [p]) == 2, f"numcheck: unreadable input exits 2: {bad}")
     json.dump(script("1 + 1 = 3"), open(p, "w"))
     ok(quiet(numcheck.main, [p])[0] == 1, "numcheck: exit 1 on a wrong equation")
     json.dump(script("1 + 1 = 3", math_ok="a riddle"), open(p, "w"))
@@ -137,14 +141,26 @@ with tempfile.TemporaryDirectory() as d:
     glue = json.loads(json.dumps(good))
     glue["claims"][0]["quote"] = "in 2019, 69% agreed"
     ok(factsheet.check(sc, glue, d) != [], "factsheet: digits glued across a comma do not make 1969")
+    for sn in ("sources/../script.json", "sources/../other.txt", "../outside.txt"):
+        trav = json.loads(json.dumps(good))
+        trav["sources"][0]["snapshot"] = sn
+        ok(any("under sources/" in p or "missing" in p or "outside" in p for p in factsheet.check(sc, trav, d)), f"factsheet: snapshot {sn} is refused")
+    ok(factsheet.fact_numbers("It is 100 meters tall, 5 kilometers away, 40 feet deep, 3 tons, 12 inches, 7 people") == ["100", "5", "40", "3", "12", "7"],
+       "factsheet: spelled-out units are facts")
+    ok(factsheet.check(sc, {"sources": [src], "claims": [{"line": [], "source": {}}]}, d) != [], "factsheet: claim fields of the wrong type are a problem, not a crash")
     self_cite = json.loads(json.dumps(good))
     self_cite["sources"][0]["snapshot"] = "script.json"
     ok(any("under sources/" in p for p in factsheet.check(sc, self_cite, d)), "factsheet: a snapshot must live under sources/")
     ok(factsheet.check(sc, {"sources": None, "claims": ["x"]}, d) != [], "factsheet: odd JSON shapes are a problem, not a traceback")
-    for u in ("https://", "https://localhost/x"):
+    for u in ("https://", "https://localhost/x", "https://127.0.0.1/x", "https://10.0.0.5/", "https://169.254.169.254/",
+              "https://foo.internal/", "https://x.localhost/", "https://localhost./", "https://[::1]/", "https://[bad/"):
         bad_url = json.loads(json.dumps(good))
         bad_url["sources"][0]["url"] = u
         ok(any("public https" in p for p in factsheet.check(sc, bad_url, d)), f"factsheet: url {u!r} is refused")
+    ok(factsheet.fact_numbers("The car reached 60 mph") == ["60"], "factsheet: mph is a unit")
+    _w = []
+    ok(factsheet.needs(script("Apollo landed in 1969.", fact_ok="our own story"), _w) == [] and _w and _w[0][2] == "our own story",
+       "factsheet: a waived line is reported with its reason")
     ok(factsheet.fact_numbers("It cost $5 and ran at 37 \u00b0C on 2 TiB") == ["5", "37", "2"], "factsheet: money, degrees and TiB are facts")
     link_dir = os.path.join(d, "linkdir")
     os.makedirs(os.path.join(link_dir, "sources"))
@@ -158,16 +174,16 @@ with tempfile.TemporaryDirectory() as d:
         refused = True
     ok(refused and open(victim).read() == "keep", "factsheet: fetch does not write through a symlink")
     open(os.path.join(d, "bad.json"), "w").write("[1]")
-    try:
-        factsheet.main(["check", os.path.join(d, "bad.json")])
-        code = "no exit"
-    except SystemExit as e:
-        code = str(e)
-    ok(code.startswith("factsheet:"), "factsheet: a script that is not an object exits with a message")
+    ok(exit_code(factsheet.main, ["check", os.path.join(d, "bad.json")]) == 2, "factsheet: a script that is not an object exits 2")
+    ok(exit_code(factsheet.main, ["check", os.path.join(d, "missing.json")]) == 2, "factsheet: a missing script exits 2")
     ok("| l0 | 1969 |" in factsheet.render(sc, good), "factsheet: render writes one row per claim")
     json.dump(sc, open(os.path.join(d, "script.json"), "w"))
     json.dump(good, open(os.path.join(d, "factsheet.json"), "w"))
     ok(quiet(factsheet.main, ["check", os.path.join(d, "script.json")])[0] == 1, "factsheet: CLI check exits 1 on the edited snapshot")
+
+ok(wrong("10 + 5 = 15%") == [] and wrong("10% = 10 out of 100") == [], "numcheck: a % or 'out of' after the answer is not arithmetic")
+ok(not numcheck.excused({"math_ok": "\u200b"}) and numcheck.excused({"math_ok": "riddle"}), "numcheck: a zero-width space is no reason")
+ok(wrong("1 + 1 = 2 = 999") != [] and wrong("1 + 1 = 2 = 2") == [], "numcheck: a plain number between two equals signs is a link too")
 
 # ---- intuition_lint
 BRIEF = "# T\n\n## Picture first\nA picnic. The words \"neuron\" and \"weight\" come only in the last chapter.\n\n## Format\nx\n"
@@ -194,6 +210,8 @@ ok(len(r["fail"]) == 1 and r["fail"][0]["line"] == "l0", "intuition: the opening
 r = intuition_lint.lint(film((0, "Hello?", {"think": 1}), (1, "A weight, early.", {"term_ok": "the owner's own word"}), (2, "x", {})), ["weight"])
 ok(r["fail"] == [] and len(r["waived"]) == 1, "intuition: term_ok with a reason is listed, not failed")
 ok(any("never named" in w for w in intuition_lint.lint(good_film, ["sigmoid"])["warn"]), "intuition: a promised term never named warns")
+ok(any("asks a question" in w for w in intuition_lint.lint(film((0, "Watch this.", {"think": 2}), (2, "A weight.", {})), ["weight"])["warn"]),
+   "intuition: a pause on a statement is not a question")
 ok(any("asks a question" in w for w in intuition_lint.lint(film((0, "Statement.", {}), (2, "A weight.", {})), ["weight"])["warn"]),
    "intuition: no question before the naming chapter warns")
 ok(any("no terms" in w for w in intuition_lint.lint(good_film, [])["warn"]), "intuition: no terms warns, so a silent pass is visible")
@@ -238,6 +256,14 @@ with tempfile.TemporaryDirectory() as d:
     s_unp = filmcost.summarize([by["c"]], 0.75, 0.8, 1)
     ok(s_unp["per_min"] is None and s_unp["verdict"] != "WITHIN BUDGET", "filmcost: nothing priced is never within budget")
     ok(filmcost.summarize([by["c"]], 0.75, 0.8, 10)["over_budget"] == [], "filmcost: first-pass yield of a small batch is a note, not a failure")
+    for bad_args in (["--batch", "0"], ["--target-per-min", "nan"], ["--min-fpy", "-1"]):
+        ok(exit_code(filmcost.main, [p1] + bad_args) == 2, f"filmcost: {' '.join(bad_args)} is refused")
+    ok(exit_code(filmcost.main, ["--set-cost", os.path.join(d, "nope.json"), "1"]) == 2, "filmcost: --set-cost on a missing file exits 2")
+    big = os.path.join(d, "big")
+    os.makedirs(big)
+    open(os.path.join(big, "cost-log.json"), "w").write('{"film_length_s": 600, "usage": {"input": 1' + "0" * 400 + '}}')
+    code, out = quiet(filmcost.main, [big, p1, "--target-per-min", "5", "--batch", "2"])
+    ok(code == 2 and "unreadable" in out, "filmcost: an overflowing number is one unreadable log, not a crash")
     ok(quiet(filmcost.main, [d, "--batch", "3"])[0] == 1, "filmcost: CLI exits 1 over budget")
     ok(quiet(filmcost.main, [p1, "--batch", "1"])[0] == 0, "filmcost: CLI exits 0 within budget")
     quiet(filmcost.main, ["--set-cost", p1, "2.5"])

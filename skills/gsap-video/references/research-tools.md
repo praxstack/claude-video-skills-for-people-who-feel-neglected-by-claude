@@ -1,7 +1,7 @@
 # Research tools: checks and readings before any render
 
 Four small scripts in `scripts/`. All run offline in about a second (except `factsheet.py fetch`, which downloads
-one page), read `script.json`, `brief.md`, `factsheet.json` and `cost-log.json`, and cost no tokens. Only `factsheet.py fetch`, `factsheet.py render`, `filmcost.py --md` and `filmcost.py --set-cost` write a file, each one named in its usage, and none writes through a symlink (`factsheet`) or outside the folder it was given. They exist
+one page), read `script.json`, `brief.md`, `factsheet.json` and `cost-log.json`, and cost no tokens. Only `factsheet.py fetch` and `render` (into the film folder, never through a symlink), `filmcost.py --md` and `filmcost.py --set-cost` (the path you give) write a file. They exist
 because 42 of the 43 redos in the October cost audit could have been caught before the full render, and because
 "cheap enough for 300-film courses" was a target with no reading.
 
@@ -9,14 +9,14 @@ because 42 of the 43 redos in the October cost audit could have been caught befo
 |---|---|---|
 | `numcheck.py script.json` | Is every sum, product, percentage and power written in a `cap` right? | an equation is wrong; `"math_ok": "<why>"` lists it instead |
 | `intuition_lint.py script.json brief.md` | Does the viewer see the idea work before hearing its name (C36)? | a term from the brief appears before the naming chapter or in the first line; `"term_ok": "<why>"` lists it |
-| `factsheet.py check script.json` | Is every real-world number (year, %, 1000 or more, number with a unit) cited, and is the quote on the saved page? | a number has no claim, a quote is not in the snapshot, a snapshot changed or has no hash, a source is not a public https address, a snapshot is not under `sources/`; `"fact_ok": "<why>"` excuses a line about the film's own example |
+| `factsheet.py check script.json` | Is every real-world number (year, %, 1000 or more, number with a unit) cited, and is the quote on the saved page? | a number has no claim, a quote is not in the snapshot, a snapshot changed or has no hash, a source is not a named public https address (IP literals, localhost and internal-looking names are refused), a snapshot is not under `sources/`; `"fact_ok": "<why>"` excuses a line about the film's own example |
 | `filmcost.py DIR` | What does a film cost per minute, and how many pass first time? | exit 1: the batch is over `--target-per-min` (default 0.75). Exit 2: INCOMPLETE, meaning fewer than `--batch` films (default 10), a film with no dollar cost or no first-pass fields, or an unreadable log. Only WITHIN BUDGET exits 0 |
 
 ## When to run them
 
 Runbook step 2, right after the script gate: `numcheck`, `intuition_lint`, and `factsheet check` if the film states a
 real-world number. Runbook step 9: `filmcost.py` on the film folder (and on the course folder for a batch).
-Exit codes: 1 means a check failed, 2 means the input could not be read or judged (a message says why). None of
+Exit codes: 1 means a check failed (or, for `filmcost`, over budget), 2 means the input could not be read or judged, or the batch is INCOMPLETE (a message says why), 0 means all clear. None of
 them is wired into `vstate.py` yet, so a pass is something the maker reports, and the reviewer re-runs.
 
 ## numcheck
@@ -52,7 +52,7 @@ A quote is matched after collapsing case, spaces and curly quotes, so copy it as
 
 ## filmcost
 
-Reads every `cost-log.json` under the paths you give. A film's dollars come from `session_cost_usd`, or, if that is
+Reads every `cost-log.json` under the paths you give. The fields it needs are listed in runbook step 9; a film with no `film_length_s` has no per-minute cost and is reported as unpriced. A film's dollars come from `session_cost_usd`, or, if that is
 null, from `usage` token counts at list price (labelled "from tokens"). A session cannot read its own bill, so record
 it afterwards with `filmcost.py --set-cost film/cost-log.json 12.34`. A film is first-pass when it had one full
 render and no redo after the owner watched. The first-pass yield only counts against the budget once `--batch` films
