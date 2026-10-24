@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""numcheck.py: check the arithmetic a script writes on screen before anything is voiced or rendered.
+
+A film that shows "2 x 1.5 = 4" teaches the wrong thing, and nobody sees it until a person watches the finished
+cut. This reads every `cap` in script.json (what the viewer reads), finds each "expression = value" and recomputes
+it with exact fractions. Offline, stdlib only, a second to run.
+
+Understood: + - x * × · / ÷ ^ ( ), "N% of M", "-0.5", "1,000", a chain "3 - 1 - 0.5 = 1.5", a value that is itself an
+expression ("1 + 1 = 3 - 1"). "≈" or "~=" allows 2% error. A plain "=" must match exactly when the answer has an exact decimal form
+("7/2 = 3.5"; "7/2 = 3", "7/2 = 4" and "3 - 1 - 0.5 = 2" fail); only an endless decimal such as 1/3 may be written
+rounded ("1/3 = 0.33" passes). A value that is itself an expression must match exactly. A segment that is not pure arithmetic ("x = 3", "f(x) = 2x") is
+skipped and counted, never failed.
+
+A line whose arithmetic is rightly unusual can carry "math_ok": "<why>" in script.json; it is listed, not failed.
+
+Usage:
+  python3 numcheck.py script.json [--json]
+Exit status 1 when any equation is wrong.
+"""
+import argparse
+import json
+import re
+import sys
+from fractions import Fraction
+
+MINUS = "-\u2212\u2013\u2012\u2014"
+TIMES = "x*\u00d7\u00b7\u22c5\u2217\u2715\u2716"
+DIVIDE = "/\u00f7"
+NUM = re.compile(r"[0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+")
+UNITY = re.compile(r"\s*(%|out of\b|of\b|in\b)")
+SCALE = re.compile(r"\s*(thousand|million|billion|trillion|[kKmMbB]n?)\b")
+APPROX = re.compile(r"\u2248|~=|=~")
+
+
+class Skip(Exception):
+    """The text is not pure arithmetic."""
+
+
+def die(msg):
+    """A plain message on stderr and exit 2: the input could not be read or judged (1 means a check failed)."""
+    print(msg, file=sys.stderr)
+    sys.exit(2)
+
+
+def times_x(text, i, out):
+    """An "x" is a times sign only between numbers: "2 x 3", "2 x -1", never "2x + 2" or "max"."""
+    if not out or out[-1][0] not in ("num", "pct", ")"):
+        return False
+    if i == 0 or not text[i - 1].isspace():  # "2x -3" is algebra: a times sign stands apart from its numbers
+        return False
+    rest = text[i + 1:].lstrip()
+    return bool(rest) and (rest[0] in "0123456789(." or (rest[0] in MINUS and rest[1:2] in tuple("0123456789.")))
+
+
+def tokens(text):
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c.isspace():
+            i += 1
+            continue
+        m = NUM.match(text, i)
+        if m and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] == "_")):
+            lit = m.group(0)
+            if lit.endswith(","):
+                raise Skip
+            out.append(("num", lit))
+            i = m.end()
+            if i < n and text[i] == "%":
+                out.append(("pct", "%"))
+                i += 1
+            continue
+        if text.startswith("of", i) and out and out[-1][0] == "pct":
+            out.append(("of", "of"))
+            i += 2
+            continue
+        if c == "+":
+            out.append(("op", "+"))
+        elif c in MINUS:
+            out.append(("op", "-"))
+        elif c in TIMES:
+            if c == "x" and not times_x(text, i, out):
+                raise Skip
+            out.append(("op", "*"))
+        elif c in DIVIDE:
+            out.append(("op", "/"))
+        elif c == "^":
+            out.append(("op", "^"))
+        elif c in "()":
+            out.append((c, c))
+        else:
+            raise Skip
+        i += 1
+    return out
+
+
+def literal(lit):
+    """A written number as an exact fraction, plus how many decimals it shows."""
+    s = lit.replace(",", "")
+    dec = len(s.split(".")[1]) if "." in s else 0
+    return Fraction(s), dec
+
+
+class Parser:
+    def __init__(self, toks):
+        self.t, self.i = toks, 0
+
+    def peek(self):
+        return self.t[self.i] if self.i < len(self.t) else (None, None)
+
+    def take(self):
+        tok = self.peek()
+        self.i += 1
+        return tok
+
+    def expr(self):
+        v = self.term()
+        while self.peek()[0] == "op" and self.peek()[1] in "+-":
+            op = self.take()[1]
+            r = self.term()
+            v = v + r if op == "+" else v - r
+        return v
+
+    def term(self):
+        v = self.unary()
+        while self.peek()[0] == "op" and self.peek()[1] in "*/":
+            op = self.take()[1]
+            r = self.unary()
+            if op == "*":
+                v = v * r
+            else:
+                if r == 0:
+                    raise ZeroDivisionError
+                v = v / r
+        return v
+
+    def unary(self):
+        if self.peek() == ("op", "-"):
+            self.take()
+            return -self.unary()
+        if self.peek() == ("op", "+"):
+            self.take()
+            return self.unary()
+        return self.power()
+
+    def power(self):
+        base = self.atom()
+        if self.peek() == ("op", "^"):
+            self.take()
+            e = self.unary()
+            if e.denominator != 1 or abs(e) > 64:
+                raise Skip
+            return base ** int(e)
+        return base
+
+    def atom(self):
+        kind, val = self.take()
+        if kind == "num":
+            v, _ = literal(val)
+            if self.peek()[0] == "pct":
+                self.take()
+                v = v / 100
+                if self.peek()[0] == "of":
+                    self.take()
+                    return v * self.atom()
+            return v
+        if kind == "(":
+            v = self.expr()
+            if self.take()[0] != ")":
+                raise Skip
+            return v
+        raise Skip
+
+
+def parse_all(text):
+    p = Parser(tokens(text))
+    v = p.expr()
+    if p.i != len(p.t):
+        raise Skip
+    return v
+
+
+def has_operator(text):
+    toks = tokens(text)
+    nums = sum(1 for k, _ in toks if k == "num")
+    return nums >= 2 or any(k in ("pct", "op") for k, _ in toks[1:]) and nums >= 1
+
+
+def left_value(seg):
+    """Longest tail of seg that is pure arithmetic with at least one operator, or None."""
+    seg = seg.rstrip()
+    for i in range(len(seg)):
+        before = seg[:i].rstrip()
+        if before and (before[-1].isalnum() or before[-1] in "_.^+*/=(" + MINUS + TIMES + DIVIDE):
+            continue
+        tail = seg[i:].strip()
+        if not tail or not (tail[0].isdigit() or tail[0] in "(.+" + MINUS):
+            continue
+        try:
+            if not has_operator(tail):
+                continue
+            return tail, parse_all(tail)
+        except (Skip, ZeroDivisionError):
+            continue
+    return None
+
+
+def right_value(seg):
+    """(text, value, decimals-if-a-single-literal) for the longest arithmetic head of seg, or None."""
+    seg = seg.lstrip()
+    for j in range(len(seg), 0, -1):
+        head = seg[:j].rstrip()
+        if not head or not (head[0].isdigit() or head[0] in "(.+" + MINUS):
+            continue
+        if j < len(seg) and (seg[j - 1].isalnum() and seg[j].isalnum()):
+            continue
+        try:
+            v = parse_all(head)
+        except (Skip, ZeroDivisionError):
+            continue
+        lit = re.fullmatch(r"[+" + MINUS + r"]?\s*([0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+)", head)
+        dec = literal(lit.group(1))[1] if lit else None
+        return head, v, dec, seg[j:]
+    return None
+
+
+def equations(cap):
+    """Yield (left text, left value, right text, right value, approx) for every checkable "a op b = c"."""
+    text = re.sub(r"={2,}", "=", APPROX.sub("\u2248", cap))
+    segs = re.split(r"(=|≈)", text)
+    for k in range(1, len(segs) - 1, 2):
+        sign, before, after = segs[k], segs[k - 1], segs[k + 1]
+        lv = None
+        if k >= 3:
+            # a chain "a = b = c": the whole segment between two signs is b
+            try:
+                whole = before.strip()
+                if whole and (whole[0].isdigit() or whole[0] in "(.+" + MINUS):
+                    lv = (whole, parse_all(whole))
+            except (Skip, ZeroDivisionError):
+                lv = None
+        lv = lv or left_value(before)
+        if not lv:
+            yield None
+            continue
+        rv = right_value(after)
+        if not rv or SCALE.match(rv[3]) or UNITY.match(rv[3]) or rv[0].rstrip().endswith("%"):  # "= 2.07 million": a scale word the arithmetic cannot see
+            yield None
+            continue
+        yield lv[0], lv[1], rv[0], rv[1], rv[2], sign == "≈"
+
+
+def check_cap(cap):
+    """List of problems and a count of skipped segments for one caption."""
+    bad, skipped = [], 0
+    for eq in equations(cap):
+        if eq is None:
+            skipped += 1
+            continue
+        ltext, lval, rtext, rval, dec, approx = eq
+        if approx:
+            ok = abs(lval - rval) <= abs(rval) * Fraction(2, 100) + (Fraction(1, 10 ** (dec + 1)) if dec else 0)
+        elif dec is not None:
+            ok = lval == rval or (not terminating(lval) and rounded(lval, dec) == rval)
+        else:
+            ok = lval == rval
+        if not ok:
+            bad.append({"left": ltext, "computes": fmt(lval), "written": rtext.strip(), "approx": approx})
+    return bad, skipped
+
+
+def terminating(v):
+    """True when v has an exact decimal form (a quarter, 1.5), false for 1/3 and the like."""
+    d = v.denominator
+    for p in (2, 5):
+        while d % p == 0:
+            d //= p
+    return d == 1
+
+
+def rounded(v, dec):
+    """v rounded half away from zero to dec decimals, as an exact fraction."""
+    scale = 10 ** dec
+    n = abs(v) * scale + Fraction(1, 2)
+    return (1 if v >= 0 else -1) * Fraction(n.numerator // n.denominator, scale)
+
+
+def fmt(v):
+    if v.denominator == 1:
+        return str(v.numerator)
+    s = f"{float(v):.6f}".rstrip("0").rstrip(".")
+    return s if Fraction(s) == v else f"{s}..."
+
+
+def excused(ln):
+    why = ln.get("math_ok")
+    return isinstance(why, str) and bool(re.sub(r"[\s\u200b-\u200f\u2060\ufeff]", "", why))
+
+
+def run(script):
+    problems, skipped, checked, waived = [], 0, 0, []
+    for ln in script.get("lines", []):
+        if not isinstance(ln, dict) or not isinstance(ln.get("cap"), str):
+            continue
+        bad, sk = check_cap(ln["cap"])
+        skipped += sk
+        checked += sum(1 for _ in equations(ln["cap"])) - sk
+        if bad and excused(ln):
+            waived.append({"line": ln.get("id"), "why": ln["math_ok"], "wrong": bad})
+        for b in bad if not excused(ln) else []:
+            problems.append({"line": ln.get("id"), "cap": ln["cap"], **b})
+    return {"checked": checked, "skipped": skipped, "wrong": problems, "waived": waived}
+
+
+def load_script(path):
+    """The script as a dict, or exit 2 with a plain message (never a traceback)."""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            d = json.load(f)
+    except (OSError, ValueError) as e:
+        die(f"numcheck: cannot read {path}: {e}")
+    if not isinstance(d, dict) or not isinstance(d.get("lines"), list):
+        die(f"numcheck: {path} is not a script.json (an object with a lines list)")
+    return d
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("script")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    res = run(load_script(a.script))
+    if a.json:
+        print(json.dumps(res, indent=1, ensure_ascii=False))
+    else:
+        print(f"numcheck: {res['checked']} equations checked, {res['skipped']} skipped, {len(res['wrong'])} wrong")
+        for p in res["wrong"]:
+            print(f"  FAIL {p['line']}: {p['left']} computes {p['computes']}, caption writes {p['written']}")
+        for w in res["waived"]:
+            print(f"  waived {w['line']}: {w['why']}")
+    return 1 if res["wrong"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
