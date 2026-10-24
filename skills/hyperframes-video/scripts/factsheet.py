@@ -66,6 +66,9 @@ def public_https(url):
         return False
     if u.scheme != "https" or not host or host.endswith(".") or "." not in host:
         return False
+    labels = host.split(".")
+    if not host.isascii() or not re.fullmatch(r"[a-z]{2,63}", labels[-1]):  # shorthand IPs (127.1, 0x7f.1) end in a number
+        return False
     try:
         ipaddress.ip_address(host)
         return False
@@ -130,6 +133,11 @@ def sheet_path(script_path, given=None):
     return given or os.path.join(os.path.dirname(os.path.abspath(script_path)), "factsheet.json")
 
 
+def line_id(ln):
+    i = ln.get("id")
+    return i if isinstance(i, str) else repr(i)
+
+
 def needs(script, waived=None):
     """[(line id, cap, [numbers])] for every line that states a real-world number and is not excused.
     Excused lines are appended to `waived` as (line id, numbers, reason) when a list is given."""
@@ -141,9 +149,9 @@ def needs(script, waived=None):
                 continue
             if excused(ln, "fact_ok"):
                 if waived is not None:
-                    waived.append((ln.get("id"), nums, ln["fact_ok"]))
+                    waived.append((line_id(ln), nums, ln["fact_ok"]))
             else:
-                out.append((ln.get("id"), ln["cap"], nums))
+                out.append((line_id(ln), ln["cap"], nums))
     return out
 
 
@@ -167,7 +175,7 @@ def check(script, sheet, base):
             problems.append(f"source {sid}: url must be a public https:// address")
         if not ISO.match(str(s.get("accessed", ""))):
             problems.append(f"source {sid}: 'accessed' must be a date like 2026-10-23")
-        if not str(s.get("title", "")).strip():
+        if not isinstance(s.get("title"), str) or not s["title"].strip():
             problems.append(f"source {sid}: title is missing")
     text = {}
     for sid, s in sources.items():
@@ -182,8 +190,13 @@ def check(script, sheet, base):
             problems.append(f"source {sid}: snapshot {snap} must be a file under sources/")
             continue
         p = os.path.join(base, snap)
-        if not os.path.realpath(p).startswith(os.path.realpath(base) + os.sep):
-            problems.append(f"source {sid}: snapshot {snap} is outside the film folder")
+        try:
+            real_snap = os.path.realpath(p)
+        except ValueError:
+            problems.append(f"source {sid}: snapshot path is not a valid path")
+            continue
+        if not real_snap.startswith(os.path.realpath(os.path.join(base, "sources")) + os.sep):
+            problems.append(f"source {sid}: snapshot {snap} does not resolve to a file under sources/")
             continue
         if not os.path.isfile(p):
             problems.append(f"source {sid}: snapshot {snap} is missing")
@@ -194,7 +207,7 @@ def check(script, sheet, base):
         elif hashlib.sha256(raw).hexdigest() != str(s["sha256"]).lower():
             problems.append(f"source {sid}: snapshot {snap} changed since it was saved (sha256 differs)")
         text[sid] = norm(raw.decode("utf-8", "replace"))
-    lines = {ln.get("id"): ln for ln in script.get("lines", []) if isinstance(ln, dict)}
+    lines = {ln["id"]: ln for ln in script.get("lines", []) if isinstance(ln, dict) and isinstance(ln.get("id"), str)}
     claimed = {}
     for c in claims:
         if not all(isinstance(c.get(k), str) for k in ("line", "source")):
@@ -239,9 +252,10 @@ def cell(v):
 
 
 def render(script, sheet):
-    lines = {ln.get("id"): ln for ln in script.get("lines", []) if isinstance(ln, dict)}
+    lines = {ln["id"]: ln for ln in script.get("lines", []) if isinstance(ln, dict) and isinstance(ln.get("id"), str)}
     src = {s.get("id"): s for s in sheet.get("sources", [])}
-    out = [f"# Fact sheet: {script.get('meta', {}).get('title', '')}", "",
+    meta = script.get("meta") if isinstance(script.get("meta"), dict) else {}
+    out = [f"# Fact sheet: {cell(meta.get('title', ''))}", "",
            "| Line | Number | Caption | Source | Quote |", "|---|---|---|---|---|"]
     for c in sheet.get("claims", []):
         s = src.get(c.get("source"), {})

@@ -70,7 +70,7 @@ ok(wrong("x = 3 and f(x) = 2x and a-b = c") == [] and numcheck.check_cap("x = 3 
 ok(wrong("1 / 0 = 5") == [], "numcheck: division by zero is skipped, not a crash")
 ok(wrong("Stop 2 x 1.5 and say hello") == [], "numcheck: no = means nothing to check")
 ok(wrong("the max = 3 x 4 = 12") == [], "numcheck: a word ending in x is not a times sign")
-for alg in ("2x + 2 = 8", "3x - 1 = 2", "y = 2x + 1 = 7", "x^2 + 1 = 5", "a + 2 x 3 = 7"):
+for alg in ("2x -3 = 7", "3x -1 = 2", "2x +1 = 5", "2x3 = 6", "2x + 2 = 8", "3x - 1 = 2", "y = 2x + 1 = 7", "x^2 + 1 = 5", "a + 2 x 3 = 7"):
     ok(wrong(alg) == [], f"numcheck: algebra is skipped, not failed: {alg}")
 ok(wrong("2 x -1 = -2") == [] and wrong("2 x -1 = 2") != [], "numcheck: 2 x -1 is a product")
 ok(wrong("2 + 2 == 5") != [] and wrong("3 \u22c5 4 = 13") != [] and wrong("3 \u2014 1 = 3") != [], "numcheck: == and the other times/minus signs are read")
@@ -148,12 +148,28 @@ with tempfile.TemporaryDirectory() as d:
     ok(factsheet.fact_numbers("It is 100 meters tall, 5 kilometers away, 40 feet deep, 3 tons, 12 inches, 7 people") == ["100", "5", "40", "3", "12", "7"],
        "factsheet: spelled-out units are facts")
     ok(factsheet.check(sc, {"sources": [src], "claims": [{"line": [], "source": {}}]}, d) != [], "factsheet: claim fields of the wrong type are a problem, not a crash")
+    os.symlink(os.path.join(d, "script.json"), os.path.join(d, "sources", "self.txt")) if os.path.exists(os.path.join(d, "script.json")) else None
+    json.dump(sc, open(os.path.join(d, "script.json"), "w"))
+    if not os.path.islink(os.path.join(d, "sources", "self.txt")):
+        os.symlink(os.path.join("..", "script.json"), os.path.join(d, "sources", "self.txt"))
+    selfsrc = json.loads(json.dumps(good))
+    selfsrc["sources"][0].update(snapshot="sources/self.txt", sha256=hashlib.sha256(open(os.path.join(d, "script.json"), "rb").read()).hexdigest())
+    ok(any("under sources/" in p for p in factsheet.check(sc, selfsrc, d)), "factsheet: a symlink in sources/ cannot point a source at the film's own script")
+    odd_id = {"lines": [{"id": ["x"], "cap": "in 1969"}]}
+    ok(isinstance(factsheet.check(odd_id, good, d), list), "factsheet: a list as a line id is not a crash")
+    nul = json.loads(json.dumps(good))
+    nul["sources"][0]["snapshot"] = "sources/a\x00b"
+    ok(any("valid path" in p for p in factsheet.check(sc, nul, d)), "factsheet: a NUL in a snapshot path is a problem, not a crash")
+    nt = json.loads(json.dumps(good))
+    nt["sources"][0]["title"] = None
+    ok(any("title is missing" in p for p in factsheet.check(sc, nt, d)), "factsheet: a null title is missing")
+    ok(isinstance(factsheet.render({"meta": "x", "lines": []}, {"claims": []}), str), "factsheet: a script whose meta is a string still renders")
     self_cite = json.loads(json.dumps(good))
     self_cite["sources"][0]["snapshot"] = "script.json"
     ok(any("under sources/" in p for p in factsheet.check(sc, self_cite, d)), "factsheet: a snapshot must live under sources/")
     ok(factsheet.check(sc, {"sources": None, "claims": ["x"]}, d) != [], "factsheet: odd JSON shapes are a problem, not a traceback")
     for u in ("https://", "https://localhost/x", "https://127.0.0.1/x", "https://10.0.0.5/", "https://169.254.169.254/",
-              "https://foo.internal/", "https://x.localhost/", "https://localhost./", "https://[::1]/", "https://[bad/"):
+              "https://foo.internal/", "https://127.1/", "https://0x7f.1/", "https://10.1/", "https://1.2.3/", "https://\uff11\uff12\uff17.0.0.1/", "https://x.localhost/", "https://localhost./", "https://[::1]/", "https://[bad/"):
         bad_url = json.loads(json.dumps(good))
         bad_url["sources"][0]["url"] = u
         ok(any("public https" in p for p in factsheet.check(sc, bad_url, d)), f"factsheet: url {u!r} is refused")

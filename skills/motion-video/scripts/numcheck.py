@@ -46,6 +46,8 @@ def times_x(text, i, out):
     """An "x" is a times sign only between numbers: "2 x 3", "2 x -1", never "2x + 2" or "max"."""
     if not out or out[-1][0] not in ("num", "pct", ")"):
         return False
+    if i == 0 or not text[i - 1].isspace():  # "2x -3" is algebra: a times sign stands apart from its numbers
+        return False
     rest = text[i + 1:].lstrip()
     return bool(rest) and (rest[0] in "0123456789(." or (rest[0] in MINUS and rest[1:2] in tuple("0123456789.")))
 
