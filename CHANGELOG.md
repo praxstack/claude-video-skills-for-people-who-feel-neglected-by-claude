@@ -1,0 +1,24 @@
+# Changelog
+
+Releases of the video skills. Versions follow [semantic versioning](https://semver.org): a change that breaks a
+project made with an older release (the `.video-state.json` format, the `vstate.py` commands, a kit's scene API)
+bumps the major number.
+
+## 1.0.0 (2026-12-27)
+
+First public release.
+
+- **Eleven skills.** `explainer-video` routes a request and holds the shared rules. Ten tool skills make the film:
+  `manim-video`, `motion-canvas-video`, `remotion-video`, `revideo-video`, `hyperframes-video`, `gsap-video`,
+  `motion-video`, `threejs-video`, `theatrejs-video` and `handdrawn-js-video`.
+- **One state machine.** Every skill runs `vstate.py` through eight gated phases (brief, script, voice, visuals,
+  render, mix, QA, deliver). State is saved in `.video-state.json`, so an interrupted film resumes where it stopped.
+- **Voice.** Kokoro offline first, then edge-tts, then Piper. The picture is timed to the synthesized voice.
+- **Sound.** Music, ducking and seven recorded CC0 sound effects, each placed on its on-screen event, mixed to -16 LUFS.
+- **Checks.** Voice sync per line, loudness, text size and 4.5:1 contrast on stills, black frames and flicker, and
+  captions against the spoken words.
+- **Looks.** 30 colour themes for every kit and seven hand-drawn styles; `kai-paper` is the default style.
+- **Film contract.** Intuition before the term, numbers read aloud correctly, one idea per film
+  ([film-contract.md](shared/references/film-contract.md)).
+- **Research tools** to run before a render: `numcheck`, `intuition_lint`, `factsheet` and `filmcost`.
+- **Sample films** in Git LFS under [`films/`](films), with sources and notes.
