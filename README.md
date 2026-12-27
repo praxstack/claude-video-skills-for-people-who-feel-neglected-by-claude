@@ -144,7 +144,7 @@ deliver/
   history: the GSAP kit now ships the array and stack subject, and the Manim kit's graph reset bug and array
   scaling bug are fixed.
 - `motion-video` came later; its two films are in [`films/motion/`](films/motion).
-- Every push runs the checks in [`.github/workflows/check.yml`](.github/workflows/check.yml): shared copies in sync,
+- Every pull request and every push to `main` runs the checks in [`.github/workflows/check.yml`](.github/workflows/check.yml): shared copies in sync,
   scripts compile, the regression tests in `tools/selftest.py`, the research-tool tests and a package build.
 
 ## Repository layout

@@ -19,6 +19,8 @@ Open an issue and include:
    ```sh
    python3 -m pip install "pyyaml==6.0.2" "numpy==2.2.6" "soundfile==0.14.0" "opencv-python-headless==4.10.0.84"
    python3 tools/sync_shared.py --check
+   python3 -m py_compile shared/scripts/*.py tools/*.py audit/*.py
+   for f in shared/scripts/*.mjs skills/*/scripts/*.mjs; do node --check "$f"; done
    python3 tools/selftest.py
    python3 tools/test_research.py
    python3 tools/build_dist.py
