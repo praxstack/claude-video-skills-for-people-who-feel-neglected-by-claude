@@ -50,6 +50,9 @@ def terms_of(line):
     return [t for t in (x.strip(" \t\"'`*_\u201c\u201d.") for x in line.split(",")) if t and t.lower() not in ("none", "n/a")]
 
 
+NO_TERMS = r"\W*(?:none|no terms|n/a)\W*"
+
+
 def terms_from_brief(md):
     md = md.lstrip("\ufeff")
     body = section(md, "Terms")
@@ -57,8 +60,9 @@ def terms_from_brief(md):
     if body is not None:
         for ln in body.splitlines():
             out += terms_of(ln)
-    if out:
-        return out
+    # "None" says the film names nothing, so its quoted words are not taken for terms either
+    if out or re.fullmatch(NO_TERMS, body or "", re.I):
+        return [t for t in out if not re.fullmatch(NO_TERMS, t, re.I)]
     body = section(md, "Picture first")
     if body is not None:
         return [t.strip() for t in re.findall(r"[\"“]([^\"”]{2,40})[\"”]", body)]

@@ -34,6 +34,7 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+from fractions import Fraction
 
 UNITS = ("ms|years?|miles?|mph|kph|tib|meters?|metres?|kilometers?|kilometres?|feet|foot|inch(?:es)?|tons?|tonnes?|people|bytes?|kb|mb|gb|tb|kib|mib|gib|hz|khz|mhz|ghz|m|km|cm|mm|kg|g|mg|"
          "per\\s?cent|percent|degrees?|watts?|volts?|dollars?|bits?|fps|px|thousand|million|billion|trillion|bn|mn|(?-i:AD|BC|CE|BCE)")
@@ -104,26 +105,60 @@ def number(s):
     return d.rstrip("0").rstrip(".") if re.fullmatch(r"\d+\.\d+", d) else d
 
 
+SCALE = {"thousand": 10**3, "million": 10**6, "mn": 10**6, "billion": 10**9, "bn": 10**9, "trillion": 10**12}
 WORD_VALUE = dict(zip("two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty sixty seventy "
                       "eighty ninety".split(), (*range(2, 13), *range(20, 100, 10))))
 
 
-def states(text, num):
-    """Whether text states the number: 1969 as a whole number, "three billion" in words or as "3 billion"."""
-    if re.search(r"\d", num):
-        return num in number_tokens(text)
-    size, _, scale = num.rpartition(" ")
-    value = WORD_VALUE.get(size) or (0.5 if size.startswith("half") else 0.25 if "quarter" in size else 100 if size == "a hundred" else None)
-    forms = [num] + ([f"{value:g} {scale}"] if value else [])
-    return any(re.search(r"(?<![\w.,])" + re.escape(f) + r"\b", norm(text)) for f in forms)
+SIZE = (r"\d[\d," + GAPS + r"]*(?:\.\d+)?|(?:half|(?:a\s+)?quarter)(?:\s+of)?(?:\s+an?)?|(?:(?:a|one)\s+)?hundred|an?|one|" + "|".join(WORD_VALUE))
+SCALED = re.compile(r"(?<![\w.,])(" + SIZE + r")[\s-]*(" + "|".join(SCALE) + r")\b", re.I)
+
+
+def amounts(text):
+    """{number as number() writes it: its values with the scale word after it}: "3 billion", "three-billion" and "3bn"
+    are all 3000000000."""
+    out = {}
+    for m in SCALED.finditer(text or ""):
+        size = re.sub(r"\s+", " ", m.group(1).lower())
+        if size[0].isdigit():
+            size, key = number(size), number(size)
+            value = Fraction(size) if len(size) <= 30 else None
+        else:
+            key = norm(m.group(0))
+            value = Fraction(1, 2) if size.startswith("half") else Fraction(1, 4) if "quarter" in size else 100 if "hundred" in size else WORD_VALUE.get(size, 1)
+        if value is not None:
+            out.setdefault(key, set()).add(value * SCALE[m.group(2).lower()])
+    return out
+
+
+def last_groups(cap, num):
+    """What a number written with plain spaces may be instead: the "2 100" of "Step 2 100 ms" is also a 2 and a 100."""
+    out = set()
+    for m in re.finditer(r"(?<!\d)[1-9]\d{0,2}(?: \d{3})+(?!\d)(?:\.\d+)?", cap or ""):
+        if number(m.group(0)) == num:
+            parts = m.group(0).split(" ")
+            out |= {number(" ".join(parts[i:])) for i in range(1, len(parts)) if parts[i][0] != "0"}
+    return out
+
+
+def states(text, num, cap=""):
+    """Whether text states the number `num` of the caption `cap`: written the same, or the same amount in other words
+    ("3 billion" for "three billion", "2,500,000" for "2.5 million")."""
+    said, tokens = amounts(text), number_tokens(text)
+    if num in tokens or num in said or last_groups(cap, num) & tokens:
+        return True
+    plain = {Fraction(num)} if re.fullmatch(r"\d{1,30}(?:\.\d{1,30})?", num) else set()
+    want = amounts(cap).get(num) or amounts(num).get(num) or plain
+    have = set().union(*said.values(), (Fraction(t) for t in tokens if len(t) <= 30))
+    return bool(want & have)
 
 
 def bare_quote(quote):
     """A quote that is little more than its number says nothing about what the number is. Two words more, or one of six
-    letters ("Population: 8,804,190"), or four characters of a language written without spaces, say something."""
+    letters ("Population: 8,804,190"), or three characters of a language written without spaces, say something."""
     said = re.findall(r"[^\W\d_]{2,}", quote)
     unspaced = re.findall(r"[\u0e00-\u0eff\u3040-\u30ff\u3400-\u9fff]", quote)
-    return len(said) < 2 and len(unspaced) < 4 and not any(len(w) >= 6 for w in said if not unspaced)
+    return len(said) < 2 and len(unspaced) < 3 and not any(len(w) >= 6 for w in said if not unspaced)
 
 
 def fact_numbers(cap):
@@ -200,10 +235,11 @@ def uncited(script, sheet):
         if isinstance(c, dict) and isinstance(c.get("line"), str):
             claimed.setdefault(c["line"], []).append(number(str(c.get("number", ""))))
     out = []
-    for lid, _, nums in needs(script):
+    for lid, cap, nums in needs(script):
         left, missing = list(claimed.get(lid, [])), []
         for n in nums:
-            left.remove(n) if n in left else missing.append(n)
+            same = n if n in left else next((c for c in left if c in last_groups(cap, n) or c and c not in nums and states(c, n, cap)), None)
+            left.remove(same) if same is not None else missing.append(n)
         if missing:
             out.append((lid, missing))
     return out
@@ -286,7 +322,7 @@ def sheet_problems(script, sheet, base):
         if not norm(quote):
             problems.append(f"{tag}: quote is empty")
         else:
-            if num and not states(quote, num):
+            if num and not states(quote, num, str(lines[lid].get("cap", ""))):
                 problems.append(f"{tag}: the quote does not contain {c.get('number')!r}")
             elif bare_quote(quote):
                 problems.append(f"{tag}: the quote is only the number: copy the words round it that say what it is")

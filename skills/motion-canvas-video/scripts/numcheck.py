@@ -34,8 +34,12 @@ GAP = " \u00a0\u2009\u202f"   # a space that may group thousands ("1 000")
 NUM = re.compile(r"[0-9]{1,3}(?:[" + GAP + r"][0-9]{3})+(?![0-9,])(?:\.[0-9]+)?|[0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+")
 # a comma groups thousands ("1,000") or lakhs ("1,00,000"); anywhere else ("1,5", "1,2") it is not one we can read
 GROUPED = re.compile(r"[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3}")
-# after an answer: what the arithmetic cannot see ("= 9 of 10", "= 3 remainder 1", "= 3 r 1", "= 2 with 1 left over")
-UNITY = re.compile(r"\s*(%|out of\b|of\b|in\b|rem(?:ainder)?\b|r\s?\d|rounded\b|with\b|and\s.{0,20}\b(?:left|over|remain))", re.I)
+# after an answer: what the arithmetic cannot see ("= 9 of 10", "= 3 (rounded down)")
+UNITY = re.compile(r"\s*(?:%|out of\b|of\b|in\b|with\b)|[\s,;(]*rounded\b", re.I)
+# after a division that does not come out whole: "= 3 remainder 1", "= 3, r 1", "= 3 (1 left)", "= 2 plus 1 left over"
+REMAINDER = re.compile(r"[\s,;(]*(?:rem(?:ainder)?\b|r\s?\d|leaving\b|(?:(?:with|and|plus)\s)?[^.]{0,20}\b(?:left|over|remain))", re.I)
+# counting in another base: "in base 2 we get 1 + 1 = 10"
+OTHER_BASE = re.compile(r"\bbase[\s-]?(?:\d|two\b|three\b|eight\b|sixteen\b)|\b(?:binary|octal|hex(?:adecimal)?|mod(?:ulo)?)\b", re.I)
 SCALES = ("thousand", "million", "billion", "trillion", "k", "m", "b", "bn", "mn")
 APPROX = re.compile(r"\u2248|~=|=~")
 CURRENCY = "$\u20ac\u00a3\u20b9\u00a5"
@@ -43,13 +47,13 @@ UNIT = re.compile(r"[" + GAP + r"]?(km|cm|mm|kg|mg|ms|kb|mb|gb|tb|k?hz|mhz|ghz|m
                   r"ton|hour|minute|second|day|week|month|year|dollar|rupee|euro|pound|point|byte|bit|degree|"
                   r"thousand|million|billion|trillion)(?:s|es)?\b", re.I)
 # "2020-2025", written without spaces; years also with ("1939 \u2013 1945")
-RANGE = re.compile(r"([0-9]+)[" + MINUS + r"]([0-9]+)|([12][0-9]{3})\s*[" + MINUS + r"]\s*([12][0-9]{3})")
+RANGE = re.compile(r"([0-9]{1,15})[" + MINUS + r"]([0-9]{1,15})|([12][0-9]{3})\s*[" + MINUS + r"]\s*([12][0-9]{3})")
 STARTS = "(.+" + MINUS + CURRENCY   # what an expression may begin with, besides a digit
 LEAD_WORD = re.compile(r"(?:^|[^\w^+*/=.-])([^\W\d_]{2,})$")
 # only these words may stand right before an equation ("So 2 + 2 = 5"): any other may change what it means ("binary 1 + 1
 # = 10", "log 8 + 1 = 4", "Row 3 100 + 200 = 300"), so it is skipped
 LEAD_WORDS = set("so then now next here first finally again thus hence therefore because since that is are we get have "
-                 "gives means makes add adding compute check answer total and but yes indeed simply just".split())
+                 "gives means makes compute check answer total but yes indeed simply just".split())
 MAX_BITS = 4096   # a power bigger than this is no number a caption means: skipped, not computed
 
 
@@ -318,7 +322,7 @@ def equations(cap):
         rv = right_value(after)
         # "= 2.07 million", "= 9 of 10": the arithmetic cannot see the scale word or the "of"; and an answer in another
         # unit ("60 minutes + 60 minutes = 2 hours", or none at all, which algebra like "3m x 2 = 12" looks like)
-        if (not rv or UNITY.match(rv[4]) or rv[0].rstrip().endswith("%") or (lv[2] and lv[2] != rv[2])
+        if (not rv or UNITY.match(rv[4]) or (lv[1].denominator != 1 and REMAINDER.match(rv[4])) or OTHER_BASE.search(before) or rv[0].rstrip().endswith("%") or (lv[2] and lv[2] != rv[2])
                 or (not lv[2] and rv[2] and (rv[2] in SCALES or rv[2] in CURRENCY))):
             yield None
             continue

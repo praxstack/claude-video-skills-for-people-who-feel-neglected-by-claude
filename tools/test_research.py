@@ -434,6 +434,28 @@ with tempfile.TemporaryDirectory() as d:
     json.dump({"full_renders": 1, "redos_after_prax": 0, "redos_after_owner": None}, open(f, "w"))
     ok(filmcost.film_row(f, filmcost.DEFAULT_PRICES)["first_pass"] is True, "filmcost: the older redos_after_prax is read beside a null redos_after_owner")
 
+# ---- its second review
+for cap in ("10 / 3 = 3, remainder 1", "10 / 3 = 3 (remainder 1)", "10 / 3 = 3 leaving 1", "10 / 3 = 3 plus 1 left", "7 / 2 = 3 (rounded down)",
+            "the sum of 3 and 4 + 5 = 12", "half of 10 and 2 + 3 = 10", "In base 2 we get 1 + 1 = 10", "9" * 5000 + "-" + "9" * 5000 + " = 1"):
+    ok(numcheck.check_cap(cap)[0] == [], f"numcheck: never failed: {cap[:40]}")
+for cap in ("10 / 5 = 3, remainder 1", "So 2 + 2 = 5, leaving none", "4 + 4 = 9 left", "10 / 3 = 4. The rest is left out here"):
+    ok(len(wrong(cap)) == 1, f"numcheck: wrong and caught: {cap}")
+for cap, facts, want in (
+        ("3 billion people", "three billion people live there", True), ("2.5 million people", "It has 2,500,000 people", True),
+        ("two million people", "2.0 million", True), ("a hundred million", "one hundred million", True), ("half a million", "500,000 people", True),
+        ("three billion", "a 3-billion city", True), ("three billion", "3bn", True), ("1 billion people", "a billion people", True),
+        ("Step 2 100 ms", "It takes 100 ms", True), ("Top 10 100 m runners", "100 m", True), ("0 50 100%", "100%", True), ("10 000 km", "10,000 km", True),
+        ("3 billion people", "4 billion", False), ("3 billion people", "30 billion", False), ("2.5 million", "25 million", False),
+        ("10 000 km", "the 000 of it", False), ("5 km", "50 km", False)):
+    nums = factsheet.fact_numbers(cap)
+    ok(bool(nums) and all(factsheet.states(facts, n, cap) for n in nums) == want, f"factsheet: '{cap}' is {'' if want else 'not '}stated by '{facts}'")
+for cap, num, want in (("Step 2 100 ms", "100", []), ("3 billion people", "3", []), ("3 billion people", "three billion", []), ("2.5 million people", "2,500,000", []),
+                       ("3 billion people", "4 billion", [("a", ["3"])])):
+    ok(factsheet.uncited({"lines": [{"id": "a", "cap": cap}]}, {"claims": [{"line": "a", "number": num}]}) == want, f"factsheet: a claim for {num} on '{cap}'")
+for none in ("None", "(none)", "No terms.", "n/a"):
+    ok(intuition_lint.terms_from_brief(f'## Picture first\nThe "stop" is a city.\n## Terms\n{none}\n') == [], f"intuition: '## Terms: {none}' does not fall back on quoted words")
+ok(intuition_lint.terms_from_brief('## Picture first\nThe "stop" is a city.\n## Terms\n\n') == ["stop"], "intuition: an empty Terms section does")
+
 if FAILED:
     print(f"\n{len(FAILED)} FAILED")
     sys.exit(1)

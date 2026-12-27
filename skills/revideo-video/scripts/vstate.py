@@ -551,9 +551,10 @@ def research_checks(pr, g, sc):
             sheet, broken = {}, [f"factsheet.json cannot be read: {e}"]
     facts = brief_section(brief, "facts")
     known, loose = [], []
+    caps = {factsheet.line_id(ln): ln.get("cap") for ln in sc.get("lines", []) if isinstance(ln, dict) and isinstance(ln.get("cap"), str)}
     for lid, missing in factsheet.uncited(sc, sheet):
         for n in missing:
-            (known if factsheet.states(facts, n) else loose).append(f"{lid}: {n}")
+            (known if factsheet.states(facts, n, caps.get(lid)) else loose).append(f"{lid}: {n}")
     broken = broken or factsheet.sheet_problems(sc, sheet, pr.root)
     fix = ("cite it in factsheet.json (factsheet.py fetch, then check); a number the film computed belongs in the brief's "
            "Facts; for the film's own example: \"fact_ok\": \"<why>\" (factsheet.py)")
@@ -585,7 +586,7 @@ def cost_log_sync(pr):
     try:
         with open(pr.p("timing.json"), encoding="utf-8") as f:
             d["film_length_s"] = round(float(json.load(f)["total"]), 2)
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, OverflowError):
         pass
     tries = {}
     for x in pr.s.get("log", []):

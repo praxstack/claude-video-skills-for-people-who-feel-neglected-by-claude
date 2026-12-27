@@ -40,7 +40,7 @@ value that is an expression. A plain `=` must match exactly when the answer has 
 only an endless decimal may be rounded, to at least one decimal (`1/3 = 0.33`; `2/3 = 1` needs `≈`). `≈` allows 2% of the
 computed value, or the value rounded as written. One unit, currency or scale word is carried through
 (`2 km + 3 km = 5 km`, `$2 x 3 = $6`). These are skipped and counted, never failed: algebra (`x = 3`, `2x + 2 = 8`), mixed
-units (`10 km / 2 hours`, `60 minutes = 1 hour`), decimal commas (`1,5`), a range (`2020-2025 = 5 years`), a division with a remainder (`10 / 3 = 3 remainder 1`), an equation right after a word that
+units (`10 km / 2 hours`, `60 minutes = 1 hour`), decimal commas (`1,5`), a range (`2020-2025 = 5 years`), a division with a remainder (`10 / 3 = 3 remainder 1`), counting in another base, an equation right after a word that
 may change what it means (`binary 1 + 1 = 10`; plain lead-ins such as `So 2 + 2 = 5` are read), a scale word only
 in the answer (`1920 x 1080 = 2.07 million`) and non-ASCII digits. An "x" is a times sign only between numbers. A running
 total written with `=` (`3 + 4 = 7 x 2 = 14`) fails, because 3 + 4 is not 7 x 2: write two equations.
@@ -48,7 +48,7 @@ total written with `=` (`3 + 4 = 7 x 2 = 14`) fails, because 3 + 4 is not 7 x 2:
 ## intuition_lint
 
 `cap` and `say` are read, not `show`. Plural and verb forms count (weight, weighted; probability, probabilities; stop,
-stopped). Terms come from the brief's `## Terms` section (one per line or comma separated; list marks, bold and an explanation after a colon are ignored), else from the double-quoted words
+stopped; a word of three letters does not double its last, so "mapped" is not read as "map"). Terms come from the brief's `## Terms` section (one per line or comma separated; list marks, bold and an explanation after a colon are ignored; "None" means the film names nothing), else from the double-quoted words
 in `## Picture first` (the dl-01 brief lists its five terms there), else `--terms`. The naming chapter is
 `meta.name_chapter`, `--name-chapter`, or the last chapter; a number that is no chapter is refused. It warns when a listed term is never named, when no line
 before the naming chapter asks a question with `think`, and when no terms were given (so a silent pass is visible).
