@@ -404,6 +404,36 @@ with tempfile.TemporaryDirectory() as d:
     os.symlink(target, os.path.join(d, "l.md"))
     ok(exit_code(lambda a: quiet(filmcost.main, a)[0], [copies, "--md", os.path.join(d, "l.md")]) == 2 and open(target).read() == "keep", "filmcost: --md does not write through a link")
 
+# ---- the first review of PR #25
+for cap in ("5 000 + 5 000 = 11 000", "20\u00a0000 + 5\u202f000 = 26 000", "500 - 2 000 = -1 600", "2 km x 3 = 7 km", "2 million x 3 = 7 million"):
+    ok(len(wrong(cap)) == 1, f"numcheck: wrong and caught: {cap}")
+for cap in ("5 000 + 5 000 = 10 000", "20 000 + 5 000 = 25 000", "20\u00a0000 + 5\u202f000 = 25 000", "500 - 2 000 = -1 500", "500 - 2 000 = \u22121 500",
+            "2 + 8 = +10", "2 km x 3 = 6 km", "2 million x 3 = 6 million", "So 2 + 2 = 4"):
+    ok(numcheck.check_cap(cap) == ([], 0), f"numcheck: right and passed: {cap}")
+for cap in ("Two clues \u2014 3 + 2 = 5", "Step 2 \u2013 3 + 4 = 7", "So \u2014 3 + 2 = 5", "1939 \u2013 1945 = 6 years", "WWII 1939 \u2013 1945 = 6 years", "Row 3 100 + 200 = 300",
+            "XOR 1 + 1 = 0", "binary 1 + 1 = 10", "ReLU 3 - 5 = 0", "vector 3 + 4 = 5", "Seven less 2 + 1 = 4", "10 / 3 = 3 remainder 1", "10 / 3 = 3 r 1",
+            "7 / 3 = 2 with 1 left over", "7 / 3 = 2 and 1 left over", "1" * 5000 + " + 1 = 3", "(9^64)^20 x (9^64)^20 x (9^64)^20 x (9^64)^20 = 5"):
+    ok(numcheck.check_cap(cap)[0] == [], f"numcheck: never failed: {cap[:40]}")
+for cap, facts in (("\u20b91,00,000 a year.", "The fee is \u20b91,00,000 a year."), ("10 000 km away.", "Distance 10,000 km."), ("10\u202f000 away.", "10,000"),
+                   ("Three billion people.", "3 billion people"), ("Half a million came.", "0.5 million"), ("It is 4%.", "4.0% rate"), ("It is 4.0%.", "4% rate")):
+    nums = factsheet.fact_numbers(cap)
+    ok(len(nums) == 1 and factsheet.states(facts, nums[0]), f"factsheet: '{cap}' is stated by '{facts}'")
+for cap, facts in (("10 000 km away.", "Distance 100,000 km."), ("Three billion people.", "13 billion people"), ("It is 4%.", "4.5% rate")):
+    ok(not factsheet.states(facts, factsheet.fact_numbers(cap)[0]), f"factsheet: '{cap}' is not stated by '{facts}'")
+ok(factsheet.fact_numbers("The row is 100 200 700.") == [], "factsheet: small numbers in a row are not one big one")
+for q in ("1969\u5e74\u4eba\u985e\u304c\u6708\u306b\u7acb\u3063\u305f", "1969\u5e74\u4eba\u7c7b\u9996\u6b21\u767b\u4e0a\u6708\u7403\u3002", "Population: 8,804,190", "in July 1969"):
+    ok(not factsheet.bare_quote(q), f"factsheet: a quote that says what the number is: {q}")
+for q in ("1969", "1969\u5e74", "in 1969", "8,804,190 km"):
+    ok(factsheet.bare_quote(q), f"factsheet: a quote that is only its number: {q}")
+for term, text in (("sum", "One summer day."), ("set", "The setting sun."), ("bit", "A bitter cup."), ("mat", "It does not matter.")):
+    ok(not intuition_lint.term_regex(term).search(text), f"intuition: '{term}' is not in '{text}'")
+ok(intuition_lint.terms_from_brief("## Terms\nNone\n") == [], "intuition: '## Terms: None' names no term")
+ok(intuition_lint.terms_of("- O(n)") == ["O(n)"], "intuition: O(n) is a term, not O")
+with tempfile.TemporaryDirectory() as d:
+    f = os.path.join(d, "cost-log.json")
+    json.dump({"full_renders": 1, "redos_after_prax": 0, "redos_after_owner": None}, open(f, "w"))
+    ok(filmcost.film_row(f, filmcost.DEFAULT_PRICES)["first_pass"] is True, "filmcost: the older redos_after_prax is read beside a null redos_after_owner")
+
 if FAILED:
     print(f"\n{len(FAILED)} FAILED")
     sys.exit(1)

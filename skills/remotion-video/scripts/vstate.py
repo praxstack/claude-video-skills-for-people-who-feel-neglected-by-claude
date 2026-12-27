@@ -363,8 +363,8 @@ def enforced(pr, since=CONTRACT):
 
 
 # ----------------------------------------------------------------------------- gates
-def md_sections(text):
-    """(heading, body) for each '#', '##' or '###' heading. A heading needs a space after its #s, and lines inside
+def md_sections(text, depth=3):
+    """(heading, body) for each '#', '##' or '###' heading (down to `depth` #s; a deeper one is body text). A heading needs a space after its #s, and lines inside
     a ``` or ~~~ fence are body text, so `#include <vector>` or a `# comment` in a code block is not a heading.
     As in CommonMark, a fence is indented at most 3 spaces, and only a bare run of the opening character at least as
     long as the opening fence closes it."""
@@ -377,7 +377,7 @@ def md_sections(text):
                 fence = run
             elif run[0] == fence[0] and len(run) >= len(fence) and not rest.strip():
                 fence = None
-        h = None if (fence or m) else re.match(r"#{1,3}[ \t]+(.+)$", line)
+        h = None if (fence or m) else re.match(r"#{1,%d}[ \t]+(.+)$" % depth, line)
         if h:
             if head is not None:
                 out.append((head, "\n".join(body)))
@@ -485,10 +485,12 @@ def estimate_seconds(sc):
     return est
 
 
-def excuse(ln, key):
+def excuse(ln, key, strict=True):
     """A line's written reason to skip one check ("cap_ok": "<why>"); true, 1, a blank string or one made of
-    invisible characters or a lone letter is no reason."""
+    invisible characters or a lone letter is no reason (before contract 3, any text was: strict=False)."""
     v = ln.get(key)
+    if not strict:
+        return v.strip() if isinstance(v, str) else ""
     return v.strip() if isinstance(v, str) and len({c for c in v if c.isalnum()}) >= 2 else ""
 
 
@@ -501,7 +503,8 @@ def brief_text(pr):
 
 
 def brief_section(text, name):
-    return next((body for h, body in md_sections(text) if h.strip().lower().startswith(name)), "")
+    """The section's text with its own sub-headings ("### Dates" under "## Facts")."""
+    return next((body for d in (2, 3) for h, body in md_sections(text, d) if h.strip().lower().startswith(name)), "")
 
 
 def research_checks(pr, g, sc):
@@ -592,10 +595,14 @@ def cost_log_sync(pr):
     seen, n = len(pr.s.get("renders", [])), d.get("full_renders")
     d["full_renders"] = max(seen, n) if isinstance(n, (int, float)) and not isinstance(n, bool) else seen if n is None else n
     if d != old:
+        text = json.dumps(d, indent=1, ensure_ascii=False)
+        try:
+            text.encode("utf-8")
+        except UnicodeEncodeError:   # half of an emoji in a note: written as its escape
+            text = json.dumps(d, indent=1)
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(d, f, indent=1, ensure_ascii=False)
-            f.write("\n")
+            f.write(text + "\n")
         os.replace(tmp, path)
 
 
@@ -628,7 +635,7 @@ SHOW_FILLER = {"a", "an", "the", "this", "that", "these", "those", "its", "their
                "of", "then", "and", "again"}
 
 
-def teaching_lines(g, lines, lang=None):
+def teaching_lines(g, lines, lang=None, on=True):
     """The script gate's checks of what a viewer reads, hears and sees on each line (course films, Oct 2026):
     the caption is the written form of what is said, nothing asks the viewer to click, and each line names the visible
     event its animation performs, never the same one twice in a row or all film long."""
@@ -640,7 +647,7 @@ def teaching_lines(g, lines, lang=None):
     off, flip = [], []
     for ln in lines:
         cap, say = text(ln, "cap"), text(ln, "say")
-        if not cap.strip() or not say.strip() or excuse(ln, "cap_ok"):
+        if not cap.strip() or not say.strip() or excuse(ln, "cap_ok", on):
             continue
         r = difflib.SequenceMatcher(a=words(cap), b=words(say), autojunk=False).ratio()
         if r < CAP_AGREE:
@@ -657,7 +664,7 @@ def teaching_lines(g, lines, lang=None):
          "make both say the same thing. Only where they rightly differ: \"cap_ok\": \"<why>\"")
     clicks = []
     for ln in lines:
-        if excuse(ln, "ui_ok"):
+        if excuse(ln, "ui_ok", on):
             continue
         for k in ("say", "cap"):
             hit = viewer_clicks(text(ln, k), lang)
@@ -790,7 +797,7 @@ def gate_script(pr):
          "write `say` as the voice should say it: digits and symbols as words ('7' as 'seven', '0.5' as 'zero point "
          "five', '+' as 'plus', 'O(n)' as 'O of n', 'n-k' as 'n minus k', '1s' as 'ones' or 'one second'); `cap` keeps "
          "the written form")
-    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)], film_lang)
+    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)], film_lang, enforced(pr))
     # effect cues are placed by music.py, after the render: a misspelt kind or a text offset would stop it there
     def secs(v):  # what music.py's float() takes, and a finite time
         try:

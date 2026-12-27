@@ -108,7 +108,8 @@ def film_row(path, prices):
     pre = d.get("redos_before_full_render")
     pre_n = sum(v for v in pre.values() if isinstance(v, (int, float))) if isinstance(pre, dict) else None
     full = count(d.get("full_renders"))
-    after = count(d.get("redos_after_owner", d.get("redos_after_prax")))
+    after = d.get("redos_after_owner")   # (null in a log vstate.py started: the older name may still hold it)
+    after = count(d.get("redos_after_prax") if after is None else after)
     first_pass = None if full is None or after is None else (full == 1 and after == 0)
     minutes = length / 60 if length else None
     return {"film": d.get("film") or os.path.basename(os.path.dirname(os.path.abspath(path))), "path": path,

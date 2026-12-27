@@ -40,7 +40,8 @@ value that is an expression. A plain `=` must match exactly when the answer has 
 only an endless decimal may be rounded, to at least one decimal (`1/3 = 0.33`; `2/3 = 1` needs `≈`). `≈` allows 2% of the
 computed value, or the value rounded as written. One unit, currency or scale word is carried through
 (`2 km + 3 km = 5 km`, `$2 x 3 = $6`). These are skipped and counted, never failed: algebra (`x = 3`, `2x + 2 = 8`), mixed
-units (`10 km / 2 hours`, `60 minutes = 1 hour`), decimal commas (`1,5`), a range (`2020-2025 = 5 years`), a scale word only
+units (`10 km / 2 hours`, `60 minutes = 1 hour`), decimal commas (`1,5`), a range (`2020-2025 = 5 years`), a division with a remainder (`10 / 3 = 3 remainder 1`), an equation right after a word that
+may change what it means (`binary 1 + 1 = 10`; plain lead-ins such as `So 2 + 2 = 5` are read), a scale word only
 in the answer (`1920 x 1080 = 2.07 million`) and non-ASCII digits. An "x" is a times sign only between numbers. A running
 total written with `=` (`3 + 4 = 7 x 2 = 14`) fails, because 3 + 4 is not 7 x 2: write two equations.
 

@@ -45,9 +45,9 @@ def section(md, title):
 def terms_of(line):
     """The terms one line of the Terms section names: "1. **weight**: how much a clue counts" is weight."""
     line = re.sub(r"^\s*(?:[-*+\u2022]|\d+[.)])\s+", "", line)
-    line = re.sub(r"\([^)]*\)", " ", line)
+    line = re.sub(r"\s\([^)]*\)", " ", line)   # "weight (a pull)", not the brackets of "O(n)"
     line = re.split(r":(?=\s|$|\*)|\s[-\u2013\u2014]\s", line)[0]   # "a, b: ..." and "a - ..." explain what they name
-    return [t for t in (x.strip(" \t\"'`*_\u201c\u201d.") for x in line.split(",")) if t]
+    return [t for t in (x.strip(" \t\"'`*_\u201c\u201d.") for x in line.split(",")) if t and t.lower() not in ("none", "n/a")]
 
 
 def terms_from_brief(md):
@@ -78,8 +78,8 @@ def term_regex(term):
         tail = "(?:" + words[-1] + SUFFIX + "|" + re.escape(last[:-1]) + "ing)"
     elif re.search(r"[^aeiou]y$", last, re.I):                  # probability, probabilities; multiply, multiplied
         tail = "(?:" + words[-1] + SUFFIX + "|" + re.escape(last[:-1]) + "(?:ies|ied|ier|ically))"
-    elif re.search(r"(?:^|[^aeiou])[aeiou][^aeiouwxy]$", last, re.I):   # stop, stopped; bias, biassed
-        tail = "(?:" + words[-1] + SUFFIX + "|" + words[-1] + re.escape(last[-1]) + "(?:ed|ing|er|ings))"
+    elif re.search(r"(?:^|[^aeiou])[aeiou][^aeiouwxy]$", last, re.I) and len(last) > 3:   # stop, stopped; bias, biassed; "set" is not "setting"
+        tail = "(?:" + words[-1] + SUFFIX + "|" + words[-1] + re.escape(last[-1]) + "(?:ed|ing|ings))"
     return re.compile(r"(?<![A-Za-z])" + r"[\s-]+".join(words[:-1] + [tail]) + r"(?![A-Za-z])", re.I)
 
 

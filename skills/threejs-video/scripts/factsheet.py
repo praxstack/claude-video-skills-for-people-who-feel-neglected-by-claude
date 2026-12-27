@@ -37,11 +37,12 @@ import urllib.request
 
 UNITS = ("ms|years?|miles?|mph|kph|tib|meters?|metres?|kilometers?|kilometres?|feet|foot|inch(?:es)?|tons?|tonnes?|people|bytes?|kb|mb|gb|tb|kib|mib|gib|hz|khz|mhz|ghz|m|km|cm|mm|kg|g|mg|"
          "per\\s?cent|percent|degrees?|watts?|volts?|dollars?|bits?|fps|px|thousand|million|billion|trillion|bn|mn|(?-i:AD|BC|CE|BCE)")
-NUM = r"\d[\d,]*(?:\.\d+)?"
+GAPS = "\u00a0\u2009\u202f"   # a thin or no-break space groups thousands; a plain one only where a unit follows ("10 000 km")
+NUM = r"(?:[1-9]\d{0,2}(?:[ " + GAPS + r"]\d{3})+|\d[\d,]*)(?:\.\d+)?"
 FACT_PATTERNS = [
     ("year", re.compile(r"(?<![\d.,])(1[0-9]{3}|20[0-9]{2}|2100)(?![\d.,]*\d)")),
     ("percent", re.compile(r"(?<![\w.])(" + NUM + r")\s*%")),
-    ("large", re.compile(r"(?<![\w.,])((?:\d{1,3}(?:,\d{3})+|\d{4,})(?:\.\d+)?)(?![\d,]*\d)")),
+    ("large", re.compile(r"(?<![\w.,])((?:\d{1,3}(?:[," + GAPS + r"]\d{3})+|\d{1,2}(?:,\d{2})+,\d{3}|\d{4,})(?:\.\d+)?)(?![\d,]*\d)")),
     ("money", re.compile(r"[$\u20ac\u00a3\u20b9]\s?(" + NUM + r")")),
     ("degrees", re.compile(r"(?<![\w.,])(" + NUM + r")\s?\u00b0")),
     ("unit", re.compile(r"(?<![\w.,])(" + NUM + r")\s*(?:" + UNITS + r")\b", re.I)),
@@ -95,20 +96,34 @@ def digits(s):
 
 
 def number(s):
-    """A number as claims and captions are compared: digits without commas or spaces, a worded one in lower case."""
-    return digits(s) if re.search(r"\d", s or "") else norm(s)
+    """A number as claims and captions are compared: digits without commas, spaces or closing zeros (4.0 is 4), a worded
+    one in lower case."""
+    if not re.search(r"\d", s or ""):
+        return norm(s)
+    d = digits(s)
+    return d.rstrip("0").rstrip(".") if re.fullmatch(r"\d+\.\d+", d) else d
+
+
+WORD_VALUE = dict(zip("two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty sixty seventy "
+                      "eighty ninety".split(), (*range(2, 13), *range(20, 100, 10))))
 
 
 def states(text, num):
-    """Whether text states the number: 1969 as a whole number, "half a million" word for word."""
+    """Whether text states the number: 1969 as a whole number, "three billion" in words or as "3 billion"."""
     if re.search(r"\d", num):
         return num in number_tokens(text)
-    return re.search(r"\b" + re.escape(num) + r"\b", norm(text)) is not None
+    size, _, scale = num.rpartition(" ")
+    value = WORD_VALUE.get(size) or (0.5 if size.startswith("half") else 0.25 if "quarter" in size else 100 if size == "a hundred" else None)
+    forms = [num] + ([f"{value:g} {scale}"] if value else [])
+    return any(re.search(r"(?<![\w.,])" + re.escape(f) + r"\b", norm(text)) for f in forms)
 
 
 def bare_quote(quote):
-    """A quote that is little more than its number says nothing about what the number is: two more words are needed."""
-    return len(re.findall(r"[^\W\d_]{2,}", quote)) < 2
+    """A quote that is little more than its number says nothing about what the number is. Two words more, or one of six
+    letters ("Population: 8,804,190"), or four characters of a language written without spaces, say something."""
+    said = re.findall(r"[^\W\d_]{2,}", quote)
+    unspaced = re.findall(r"[\u0e00-\u0eff\u3040-\u30ff\u3400-\u9fff]", quote)
+    return len(said) < 2 and len(unspaced) < 4 and not any(len(w) >= 6 for w in said if not unspaced)
 
 
 def fact_numbers(cap):
@@ -145,8 +160,11 @@ def load(path, default=None, what="file"):
 
 
 def number_tokens(text):
-    """Every number written in text, without thousands commas: "2,500" -> 2500, "19,69" -> 19 and 69."""
-    return {t.replace(",", "") for t in re.findall(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?", text or "")}
+    """Every number written in text, as number() writes it: "2,500" -> 2500, "1,00,000" -> 100000, "19,69" -> 19 and 69;
+    "10 000" is 10000, and also the 10 and the 000 it may be."""
+    text = text or ""
+    one = r"\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d{1,2}(?:,\d{2})+,\d{3}(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?"
+    return {number(t) for t in re.findall(one, text) + re.findall(r"(?<!\d)\d{1,3}(?:[ " + GAPS + r"]\d{3})+(?!\d)(?:\.\d+)?", text)}
 
 
 def sheet_path(script_path, given=None):

@@ -27,25 +27,29 @@ import re
 import sys
 from fractions import Fraction
 
-MINUS = "-\u2212\u2013\u2012\u2014"
+MINUS = "\u2212\u2013\u2012\u2014-"   # the hyphen last: these go into [character classes], where it would make a range
 TIMES = "x*\u00d7\u00b7\u22c5\u2217\u2715\u2716"
 DIVIDE = "/\u00f7"
 GAP = " \u00a0\u2009\u202f"   # a space that may group thousands ("1 000")
 NUM = re.compile(r"[0-9]{1,3}(?:[" + GAP + r"][0-9]{3})+(?![0-9,])(?:\.[0-9]+)?|[0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+")
 # a comma groups thousands ("1,000") or lakhs ("1,00,000"); anywhere else ("1,5", "1,2") it is not one we can read
 GROUPED = re.compile(r"[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3}")
-UNITY = re.compile(r"\s*(%|out of\b|of\b|in\b)")
+# after an answer: what the arithmetic cannot see ("= 9 of 10", "= 3 remainder 1", "= 3 r 1", "= 2 with 1 left over")
+UNITY = re.compile(r"\s*(%|out of\b|of\b|in\b|rem(?:ainder)?\b|r\s?\d|rounded\b|with\b|and\s.{0,20}\b(?:left|over|remain))", re.I)
 SCALES = ("thousand", "million", "billion", "trillion", "k", "m", "b", "bn", "mn")
 APPROX = re.compile(r"\u2248|~=|=~")
 CURRENCY = "$\u20ac\u00a3\u20b9\u00a5"
 UNIT = re.compile(r"[" + GAP + r"]?(km|cm|mm|kg|mg|ms|kb|mb|gb|tb|k?hz|mhz|ghz|m|g|k|bn?|mn|mile|met(?:er|re)|feet|foot|inch|"
                   r"ton|hour|minute|second|day|week|month|year|dollar|rupee|euro|pound|point|byte|bit|degree|"
                   r"thousand|million|billion|trillion)(?:s|es)?\b", re.I)
-RANGE = re.compile(r"([0-9]+)[" + MINUS + r"]([0-9]+)")   # "2020-2025", written without spaces
+# "2020-2025", written without spaces; years also with ("1939 \u2013 1945")
+RANGE = re.compile(r"([0-9]+)[" + MINUS + r"]([0-9]+)|([12][0-9]{3})\s*[" + MINUS + r"]\s*([12][0-9]{3})")
 STARTS = "(.+" + MINUS + CURRENCY   # what an expression may begin with, besides a digit
 LEAD_WORD = re.compile(r"(?:^|[^\w^+*/=.-])([^\W\d_]{2,})$")
-MATH_WORDS = set("sin cos tan log ln lg exp sqrt root max min mod gcd lcm abs avg mean sum floor ceil round of times plus "
-                 "minus by over per to and or than from divided squared cubed half double twice triple".split())
+# only these words may stand right before an equation ("So 2 + 2 = 5"): any other may change what it means ("binary 1 + 1
+# = 10", "log 8 + 1 = 4", "Row 3 100 + 200 = 300"), so it is skipped
+LEAD_WORDS = set("so then now next here first finally again thus hence therefore because since that is are we get have "
+                 "gives means makes add adding compute check answer total and but yes indeed simply just".split())
 MAX_BITS = 4096   # a power bigger than this is no number a caption means: skipped, not computed
 
 
@@ -61,7 +65,7 @@ def die(msg):
 
 def times_x(text, i, out):
     """An "x" is a times sign only between numbers: "2 x 3", "2 x -1", never "2x + 2" or "max"."""
-    if not out or out[-1][0] not in ("num", "pct", ")"):
+    if not out or out[-1][0] not in ("num", "pct", "unit", ")"):
         return False
     if i == 0 or not text[i - 1].isspace():  # "2x -3" is algebra: a times sign stands apart from its numbers
         return False
@@ -122,7 +126,7 @@ def tokens(text):
 
 def literal(lit):
     """A written number as an exact fraction, plus how many decimals it shows."""
-    s = lit.replace(",", "")
+    s = re.sub("[," + GAP + "]", "", lit)
     dec = len(s.split(".")[1]) if "." in s else 0
     return Fraction(s), dec
 
@@ -226,8 +230,10 @@ def parse_all(text):
     p = Parser(tokens(text))
     try:
         v = p.expr()
-    except RecursionError:   # hundreds of nested brackets
+    except (RecursionError, ValueError, OverflowError):   # hundreds of nested brackets, a number thousands of digits long
         raise Skip from None
+    if max(v[0].numerator.bit_length(), v[0].denominator.bit_length()) > 2 * MAX_BITS:
+        raise Skip
     if p.i != len(p.t):
         raise Skip
     return v
@@ -248,15 +254,17 @@ def left_value(seg):
             # a plain word may lead in ("So 2 + 2 = 5"); a digit, a one-letter name or a maths word goes on into the
             # expression ("a 2 x 3", "log 8 + 1 = 4", "half of 8 + 2")
             word = LEAD_WORD.search(before)
-            if not word or i == len(before) or word.group(1).lower() in MATH_WORDS:
+            if not word or i == len(before) or word.group(1).lower() not in LEAD_WORDS:
                 continue
         if seg[i - 1:i] == "," and seg[i].isdigit():   # the "5" of "1,5"
             continue
         tail = seg[i:].strip()
         if not tail or not (tail[0].isdigit() or tail[0] in STARTS):
             continue
+        if before and re.match(r"[\u2012-\u2014-]\s", tail):   # "So \u2014 3 + 2 = 5": a dash after a word is punctuation
+            continue
         r = RANGE.fullmatch(tail)
-        if r and int(r.group(1)) < int(r.group(2)):   # the years 2020-2025, not a subtraction
+        if r and int(r.group(1) or r.group(3)) < int(r.group(2) or r.group(4)):   # the years 2020-2025, not a subtraction
             return None
         try:
             if not has_operator(tail):

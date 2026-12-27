@@ -3876,6 +3876,19 @@ def test_research_gates(tmp):
     for body in ("[1]", "{", '{"sources": 5}', '{"claims": [1]}', "[" * 5000):
         check(level(film([(0, "x", {})], files={"factsheet.json": body})[1], "fact sheet's sources") == "FAIL", f"an unreadable fact sheet blocks: {body[:20]}")
 
+    # an older project (no contract stamp) that passed the script gate still passes it, whatever its captions and reasons
+    for cap in ("Here 5 000 + 5 000 = 10 000 steps.", "Here " + "1" * 5000 + " + 1 = 2 steps."):
+        for contract in (None, 3):
+            film([(0, cap, {"math_ok": "test"})], contract=contract)   # (a crash here would stop the test)
+    for why in (".", "\u4f8b"):
+        for on, want in ((False, True), (True, False)):
+            g = v.Gate("script")
+            v.teaching_lines(g, [{"id": "a", "cap": "One thing.", "say": "Quite another matter entirely.", "show": "x", "cap_ok": why}], None, on)
+            check(not failed(g, "written form of what the voice says") is want, f"cap_ok {why!r} is {'kept for an older project' if want else 'no reason in a new one'}")
+    g = film([(0, "It happened in 1969.", {})], "## Facts\nSome text.\n### Dates\nLanding: 1969\n## Output\nx\n")[1]
+    check(g.passed, "a number under a sub-heading of Facts is in Facts", str(g.items))
+    check(not film([(0, "It happened in 1969.", {})], "## Facts\nSome text.\n## Output\n1969\n")[1].passed, "a number in the next section is not")
+
     # cost-log.json: init starts it, vstate keeps its own fields, the maker's are never invented or overwritten
     proj = os.path.join(tmp, "cost")
     os.makedirs(proj)
@@ -3893,6 +3906,10 @@ def test_research_gates(tmp):
     open(log, "w").write("{broken")
     vstate(proj, "advance")
     check(open(log).read() == "{broken", "a cost log that cannot be read is left for a person to fix")
+    open(log, "w").write('{"note": "\\ud83d"}')
+    r = vstate(proj, "advance")
+    check("Traceback" not in r.stderr and json.load(open(log))["note"] == "\ud83d" and not os.path.exists(log + ".tmp"), "half an emoji in a cost log is kept, not a crash", r.stderr)
+    open(log, "w").write("{broken")
     pr = v.Project(proj)
     pr.load()
     g = v.Gate("visuals")
