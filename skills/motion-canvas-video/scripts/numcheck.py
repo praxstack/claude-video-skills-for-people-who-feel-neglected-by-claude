@@ -34,8 +34,8 @@ GAP = " \u00a0\u2009\u202f"   # a space that may group thousands ("1 000")
 NUM = re.compile(r"[0-9]{1,3}(?:[" + GAP + r"][0-9]{3})+(?![0-9,])(?:\.[0-9]+)?|[0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+")
 # a comma groups thousands ("1,000") or lakhs ("1,00,000"); anywhere else ("1,5", "1,2") it is not one we can read
 GROUPED = re.compile(r"[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3}")
-# after an answer: what the arithmetic cannot see ("= 9 of 10", "= 3 (rounded down)")
-UNITY = re.compile(r"\s*(?:%|out of\b|of\b|in\b|with\b)|[\s,;(]*rounded\b", re.I)
+# after an answer: what the arithmetic cannot see ("= 9 of 10")
+UNITY = re.compile(r"\s*(?:%|out of\b|of\b)", re.I)
 # the words that say a division was not finished; any other wording, and a sum in another base, takes math_ok
 REMAINDER = re.compile(r"[^=]*?\b(?:remainder|left over|leftover|rounded|r\s?\d+)\b", re.I)
 SCALES = ("thousand", "million", "billion", "trillion", "k", "m", "b", "bn", "mn")

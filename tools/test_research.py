@@ -498,6 +498,17 @@ for cap, facts, want in (
         ("250,000 users", "a quarter of a million", True), ("Twenty\u2011five million people", "25 million", True), ("Three hundred and twenty million", "320 million", True)):
     nums = factsheet.fact_numbers(cap)
     ok(bool(nums) and all(factsheet.states(facts, n, cap) for n in nums) == want, f"factsheet: '{cap}' is {'' if want else 'not '}stated by '{facts}'")
+# its fifth: words after an answer excuse nothing but "of"; a worded scale is reported whatever number word follows
+for cap in ("1 + 1 = 10 in binary", "10 / 3 = 4 with 1 left over", "2 + 2 = 5 with no carry", "9 + 5 = 2 with a mod 12 clock", "2 + 2 = 5 in total",
+            "2 x 1.5 = 4 in all", "7/2 = 4 rounded"):
+    ok(len(wrong(cap)) == 1, f"numcheck: a word after the answer excuses nothing: {cap}")
+for cap in ("2 + 2 = 4 in total", "10 / 3 = 3 with 1 left over", "7/2 = 3 rounded down", "3 x 3 = 9 of 10"):
+    ok(numcheck.check_cap(cap)[0] == [], f"numcheck: right as written: {cap}")
+for cap, want in (("Three million five-star reviews", ["three million"]), ("Four million five-year-olds start school", ["four million"]),
+                  ("Two and a half million five-star reviews", ["two and a half million"]), ("Two million one hundred people voted", ["two million one hundred"]),
+                  ("Eight billion two-legged animals", ["eight billion"]), ("Two million twenty-five people", ["two million twenty-five"])):
+    ok(factsheet.fact_numbers(cap) == want, f"factsheet: '{cap}' states {want[0]}: {factsheet.fact_numbers(cap)}")
+ok(factsheet.states("home to three million five-year-olds", "3 million"), "factsheet: 'three million five-year-olds' states 3 million")
 ok(factsheet.fact_numbers("On day one a million watched, and two or three left.") == [], "factsheet: 'one a million' is not one number")
 ok(factsheet.word_numbers("one hundred and " * 3000) != [], "factsheet: a long run of number words is read in one pass")
 

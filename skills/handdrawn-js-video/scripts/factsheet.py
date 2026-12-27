@@ -105,6 +105,10 @@ def number(s):
     return d.rstrip("0").rstrip(".") if re.fullmatch(r"\d+\.\d+", d) else d
 
 
+HYPHENS = ("-", "\u2010", "\u2011")
+NUMBER_WORDS = {*SMALL, *TENS, *SCALE, "hundred"}
+
+
 def word_numbers(text):
     """[(start, phrase, value)] of every number written in words, each read whole: "twenty-five million", "one hundred and
     fifty", "one and a half million", "half a million". "a" counts only before "hundred" or a scale word."""
@@ -127,6 +131,9 @@ def word_numbers(text):
             now, k = 1, j
         while k < len(toks):
             w = toks[k][2] if k == i else word(k)
+            # "three million five-star reviews": the five belongs to the star
+            if last == "scale" and text[toks[k][1]:toks[k][1] + 1] in HYPHENS and word(k + 1) and word(k + 1) not in NUMBER_WORDS:
+                break
             if w in SMALL and last in ("", "and", "hundred", "scale") or w in SMALL and SMALL[w] < 10 and last == "tens":
                 now, last = now + SMALL[w], "small"
             elif w in TENS and last in ("", "and", "hundred", "scale"):
@@ -204,7 +211,7 @@ def fact_numbers(cap):
         for m in pat.finditer(cap):
             found.setdefault(m.start(1), number(m.group(1)))
     for at, phrase, value in word_numbers(cap):   # "three billion"; "a million" and "a thousand items" are a film's own round numbers
-        if value >= 10**5 and norm(phrase).split()[-1] in SCALE and not re.match(r"(?:an?|one)\s+\w+$", phrase, re.I):
+        if value >= 10**5 and set(norm(phrase).split()) & set(SCALE) and not re.match(r"(?:an?|one)\s+\w+$", phrase, re.I):
             found.setdefault(at, norm(phrase))
     return [found[at] for at in sorted(found)]
 
