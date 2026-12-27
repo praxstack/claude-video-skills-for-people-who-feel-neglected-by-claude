@@ -2,6 +2,10 @@
 
 > **Claude video generation skills for people who feel neglected by Claude because of being from poor countries like India.**
 
+[![skills.sh](https://skills.sh/b/praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude)](https://skills.sh/praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude)
+[![check](https://github.com/praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude/actions/workflows/check.yml/badge.svg)](https://github.com/praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude/actions/workflows/check.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Eleven Claude skills (a router plus one per animation tool) that turn "make me a video explaining this" into a finished, narrated MP4: a natural voice,
 music and sound design baked in, animation timed to the voice, checked frame by frame before it is delivered.
 All of them run the same state machine.
@@ -88,8 +92,12 @@ and `watercolor` (washes that bloom under a brush-pen line). Styles and themes c
 **Claude Code**, with the [skills CLI](https://skills.sh):
 
 ```bash
-npx skills add praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude --skill '*' -g -a claude-code
+npx skills add praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude --skill '*' -g -a claude-code -y
 ```
+
+`--skill '*'` installs all eleven, `-g` puts them in `~/.claude/skills` and `-y` skips the prompts. To see what is
+in the repo first, run `npx skills add praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude --list`.
+For one skill, name it: `--skill explainer-video --skill manim-video`. To pin a release, add `@v1.0.0` to the repo name.
 
 Or from a clone:
 
@@ -126,7 +134,7 @@ deliver/
 
 ## How the skills were tested
 
-- Each of the nine tool skills made its own starter film end to end (the five-part format cut to about a
+- Each of the first nine tool skills made its own starter film end to end (the five-part format cut to about a
   minute), and every one passed QA: H.264/AAC 1080p30, duration matching the voice timeline, -16 LUFS,
   every line's voice where the timeline says, no black, frozen or flickering frames.
 - Then two skills were handed to fresh sessions with nothing but the skill folder and a problem they had never
@@ -135,6 +143,9 @@ deliver/
   a subject the kit lacked (an array with a stack; a staircase), and their reports drove the fixes in the
   history: the GSAP kit now ships the array and stack subject, and the Manim kit's graph reset bug and array
   scaling bug are fixed.
+- `motion-video` came later; its two films are in [`films/motion/`](films/motion).
+- Every pull request and every push to `main` runs the checks in [`.github/workflows/check.yml`](.github/workflows/check.yml): shared copies in sync,
+  scripts compile, the regression tests in `tools/selftest.py`, the research-tool tests and a package build.
 
 ## Repository layout
 
@@ -152,6 +163,11 @@ films/                the sample films in Git LFS, with their sources and notes 
 `shared/` is the source of truth. Each skill carries a copy so it can be installed on its own; run
 `python3 tools/sync_shared.py` after editing `shared/` (`--check` fails if a copy is stale). To add a tool, follow
 [tools/AGENT_BRIEF.md](tools/AGENT_BRIEF.md).
+
+## Releases, contributing, security
+
+Releases are listed in [CHANGELOG.md](CHANGELOG.md). To report a bug or add a tool, read
+[CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem privately, read [SECURITY.md](SECURITY.md).
 
 ## License
 
