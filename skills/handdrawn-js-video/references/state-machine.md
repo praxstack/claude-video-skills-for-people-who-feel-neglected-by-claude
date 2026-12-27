@@ -18,7 +18,8 @@ exactly, and nothing reaches the person until every check before it has passed.
 ```
 <project>/                     one folder per video (keep it out of shared/synced folders while rendering)
   .video-state.json            the state (never edit by hand; use vstate.py)
-  brief.md                     phase 1
+  cost-log.json                started by init; vstate.py keeps length, gate retries and full renders in it
+  brief.md                     phase 1 (list the terms the film names under "## Terms")
   script.json                  phase 2 (references/script-format.md)
   voice/lines/<id>.wav         phase 3, one clip per line, cached by text + voice
   voice/narration.wav          phase 3, every clip at its time
@@ -49,9 +50,9 @@ timestamp: a re-voiced script makes the render stale, a changed video makes the 
 | Phase | You do | The gate checks |
 |---|---|---|
 | brief | Write `brief.md`: Topic, Audience, One idea, Picture first, Format, Persistent subject, Style, Facts, Output. Compile and run any code. | Every section exists and is filled; One idea is one or two sentences, not a list; for DSA, Facts records verified outputs; a theme set with `vstate.py set theme=<id>` is in the registry. |
-| script | Write `script.json`: chapters, lines with `cap` (shown), `say` (spoken), `show` (what moves), `think` pauses. | Unique ids; cap/say/chapter on every line; `say` is plain spoken words (no digit or symbol); each caption agrees with its `say` (0.6 of their words, or `cap_ok`); no click, drag, scroll or slider wording addressed to the viewer (or `ui_ok`); every line has a `show`, none the same as the line before, none on more than a third of a 6+ line film; DSA: five chapters in order, >= 4 problem-decoding lines, >= 2 timed questions, O(...) stated, a dry run. |
+| script | Write `script.json`: chapters, lines with `cap` (shown), `say` (spoken), `show` (what moves), `think` pauses. | Unique ids; cap/say/chapter on every line; `say` is plain spoken words (no digit or symbol); each caption agrees with its `say` (0.6 of their words, or `cap_ok`); no click, drag, scroll or slider wording addressed to the viewer (or `ui_ok`); every line has a `show`, none the same as the line before, none on more than a third of a 6+ line film; the research tools pass: arithmetic on screen (`math_ok`), no term before its naming chapter (`term_ok`), every real-world number cited or in the brief's Facts (`fact_ok`); DSA: five chapters in order, >= 4 problem-decoding lines, >= 2 timed questions, O(...) stated, a dry run. |
 | voice | `voice.py --emit <timing file the scenes read>`, then `speechcheck.py` | timing.json matches the current script; one natural engine for every clip, read from each clip's own record (a robotic one needs a `--kind voice` limit with two `--tried` and `set allow_robotic=yes`); a clip for every line; `speechcheck.py` heard every current clip say its line (`voice/speech-check.json`; a `--kind speech` limit for the environment, not one recorded with `--not-env`, turns this into a warning). |
-| visuals | Build scenes from the template, render stills, look at every one, run `legibility.py --project .`, fix, `attest visuals`. | Scene code reads the current timing hash (and, with a theme set, a theme file emitted for that id from the current registry); >= 1 still per chapter, newer than the timing and every scene source file; every text in the stills at least 26 px with 4.5:1 contrast (legibility.json newer than the stills, 0 failing, made with the strict rules); an attestation newer than the stills. |
+| visuals | Build scenes from the template, render stills, look at every one, run `legibility.py --project .`, fix, `attest visuals`. | Scene code reads the current timing hash (and, with a theme set, a theme file emitted for that id from the current registry); >= 1 still per chapter, newer than the timing and every scene source file; every text in the stills at least 26 px with 4.5:1 contrast (legibility.json newer than the stills, 0 failing, made with the strict rules); an attestation newer than the stills; `cost-log.json` reads, with a warning when the film is over its cost target. |
 | render | Full silent render to `build/silent.mp4`, segmented and resumable. | H.264, planned size and fps, duration equals the voice timing (within the larger of 1 s and 1%), newer than the timing and the scene source, made from the current scene source, which is the source whose stills you reviewed (an edit while rendering fails here), all segments done. |
 | mix | `music.py` then `mix.py`. | AAC voice track baked in, yuv420p, bed.m4a exists for voice swaps. |
 | qa | `qa.py`, then look at the contact sheet and stills, `attest qa`. | Report is for the current file; format, duration, loudness, voice-sync, black, flicker, moving-text and captions-on-screen pass (a Japanese or Hindi film, whose captions the OCR model cannot read, fails captions-on-screen until you watch every cue against the voice and `--waive captions-on-screen="<what you watched>"`, or a `--kind captions` limit for the environment names two tries; a check skipped with `--skip-flicker` cannot be waived; `--waive name="why"` needs its reason); attestation newer than the report. |
@@ -59,6 +60,9 @@ timestamp: a re-voiced script makes the render stale, a changed video makes the 
 
 Warnings (length outside the target, a frozen shot over 8 s) do not block, but they are carried into
 `vstate.py report` so you mention them.
+
+A check added in a later contract version (`film-contract.md`) blocks only the projects started with `vstate.py init` under
+that version. In an older project it is a warning, so updating these scripts never sends a finished phase back.
 
 ## Commands
 
@@ -68,7 +72,7 @@ vstate.py status | check [phase] | advance
 vstate.py attest <phase> "what you looked at and what you found"
 vstate.py note "a decision worth keeping (style choice, a cut, a version pin)"
 vstate.py limit "what is not possible here" --kind voice|speech|captions|render|font|network --tried "attempt and result" --tried "..."
-vstate.py set silent=build/silent.mp4 final=out/x.mp4 deliver=/path source=source stills=stills min_minutes=3 max_minutes=6
+vstate.py set silent=build/silent.mp4 final=out/x.mp4 deliver=/path source=source stills=stills min_minutes=3 max_minutes=6 cost_per_min=0.75
 vstate.py set theme=catppuccin-mocha    # a registry theme (references/themes.md); style=<name> for the hand-drawn kit
 vstate.py reopen <phase> --reason "qa found clipped text in chapter 4"
 vstate.py notes-md > NOTES.md      # skeleton with engine and limits filled in

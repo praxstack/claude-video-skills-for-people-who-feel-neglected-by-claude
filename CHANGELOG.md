@@ -4,6 +4,16 @@ Releases of the video skills. Versions follow [semantic versioning](https://semv
 project made with an older release (the `.video-state.json` format, the `vstate.py` commands, a kit's scene API)
 bumps the major number.
 
+## Unreleased
+
+- **The research tools run by themselves.** The script gate runs `numcheck`, `intuition_lint` and `factsheet`; the visuals
+  gate reads `cost-log.json` with `filmcost` before the full render. They block projects started from this release on. In a
+  project started earlier they are warnings, so updating does not send a finished phase back.
+- `vstate.py init` stamps the film contract's version (3) on the project and starts `cost-log.json`.
+- The research tools read units and currency, `1 000` and `1,00,000`, ranges and prose before an equation, and more term
+  forms. They refuse blank reasons, quotes that are only a number, and cost logs with malformed readings.
+- `filmcost.py` exits 2, not 1, when it finds no log.
+
 ## 1.0.0 (2026-12-27)
 
 First public release.

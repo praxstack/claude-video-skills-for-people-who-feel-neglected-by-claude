@@ -314,6 +314,96 @@ with tempfile.TemporaryDirectory() as d:
     quiet(filmcost.main, [d, "--md", md])
     ok(open(md).read().startswith("# Film cost report"), "filmcost: --md writes the report")
 
+# ---- the backlog of issue #23
+for cap in ("2 km + 3 km = 6 km", "$2 x 3 = $7", "2 million + 3 million = 6 million", "50% of 80 km = 30 km", "1 000 + 500 = 1 600",
+            "So 2 + 2 = 5", "2/3 = 1", "1/3 = 0", "3 - 5 = 2", "3 + 4 = 7 x 2 = 14", "9^64 = 5"):
+    ok(len(wrong(cap)) == 1, f"numcheck: wrong and caught: {cap}")
+for cap in ("2 km + 3 km = 5 km", "$2 x 3 = $6", "\u20b91,00,000 + \u20b950,000 = \u20b91,50,000", "1 000 + 500 = 1 500", "10 km / 2 km = 5",
+            "2/3 \u2248 1", "Day 1: 2 + 2 = 4", "90% = 9 of 10"):
+    ok(wrong(cap) == [], f"numcheck: right and passed: {cap}")
+for cap in ("2020-2025 = 5 years", "2020\u20132025 = 5 years", "1,5 + 1,5 = 4", "1,5 + 2 = 9,5", "1,2 + 1 = 13", "60 minutes + 60 minutes = 2 hours",
+            "10 km / 2 hours = 7", "3m x 2 = 12", "log 8 + 1 = 4", "half of 8 + 2 = 6", "(" * 900 + "1" + ")" * 900 + " + 1 = 3", "((9^64)^64)^64 = 5"):
+    ok(numcheck.check_cap(cap) == ([], 1), f"numcheck: skipped and counted: {cap[:40]}")
+ok(wrong("100 / 3 \u2248 34") == [] and wrong("100 / 3 \u2248 34.1") != [], "numcheck: \u2248 measures 2% from the computed value")
+ok(len(numcheck.check_cap("9^64 = 5")[0][0]["computes"]) < 40, "numcheck: a huge value is described, not printed")
+
+ok(intuition_lint.terms_from_brief("## Terms\n1. weight\n- **bias**\n- sigmoid: the squash\n- node (one box)\n- logit - before the squash\n")
+   == ["weight", "bias", "sigmoid", "node", "logit"], "intuition: list marks, bold and explanations are not part of a term")
+for term, form in (("multiply", "multiplied"), ("stop", "stopped"), ("probability", "probabilities"), ("Bellman-Ford", "Bellman Ford")):
+    ok(intuition_lint.term_regex(term).search(f"it {form} here") is not None, f"intuition: {form} is {term}")
+ok(not intuition_lint.term_regex("stop").search("a stopgap") and not intuition_lint.term_regex("play").search("plaied"), "intuition: other words are not")
+for nc in (-1, 3):
+    try:
+        intuition_lint.lint(good_film, ["weight"], name_chapter=nc)
+        raised = False
+    except ValueError:
+        raised = True
+    ok(raised, f"intuition: naming chapter {nc} of 3 is refused")
+
+ok(factsheet.fact_numbers("Half a million fans, 476 AD, 20 per cent, 5bn, 2,500.5 and three billion") ==
+   ["half a million", "476", "20", "5", "2500.5", "three billion"], "factsheet: worded scales, AD, per cent, bn and decimals of large numbers are read")
+ok(factsheet.fact_numbers("A thousand items in 3 ad breaks") == [], "factsheet: a round example number and an ad break are not facts")
+with tempfile.TemporaryDirectory() as d:
+    page = os.path.join(d, "p.html")
+    open(page, "w").write("<p>In 1969 half a million people came, and in 1969 it rained</p>")
+    src = dict(factsheet.fetch("s1", page, "t", d), url="https://example.org/a")
+    claim = lambda n, q: {"line": "l0", "number": n, "source": "s1", "quote": q}  # noqa: E731
+    probs = lambda cap, *cl: factsheet.check(script(cap), {"sources": [src], "claims": list(cl)}, d)  # noqa: E731
+    ok(probs("Half a million came.", claim("half a million", "half a million people came")) == [], "factsheet: a worded number is cited like any other")
+    ok(any("only the number" in p for p in probs("In 1969.", claim("1969", "1969"))), "factsheet: a quote that is only the number fails")
+    two = "In 1969 it opened; in 1969 it closed."
+    one = claim("1969", "in 1969 it rained")
+    ok(any("no claim" in p for p in probs(two, one)) and probs(two, one, one) == [], "factsheet: a number stated twice needs two claims")
+    for odd in ({"claims": [5, {"source": [], "line": {}}]}, {"claims": None, "sources": [{"id": []}]}, {"sources": [{"id": "s1"}], "claims": [{"line": "l0", "source": "s1"}]}):
+        ok(isinstance(factsheet.render(script("x"), odd), str), "factsheet: render does not crash on odd shapes")
+    keep = os.path.join(d, "keep.txt")
+    open(keep, "w").write("keep")
+    os.remove(os.path.join(d, "sources", "s1.txt"))
+    os.link(keep, os.path.join(d, "sources", "s1.txt"))
+    factsheet.fetch("s1", page, "t", d)
+    ok(open(keep).read() == "keep", "factsheet: fetch replaces a hard link, it does not empty the file behind it")
+    dang = os.path.join(d, "dangling")
+    os.makedirs(dang)
+    os.symlink(os.path.join(d, "nowhere"), os.path.join(dang, "sources"))
+    ok(exit_code(factsheet.main, ["fetch", "--id", "a", "--url", page, "--out", dang]) == 2, "factsheet: a dangling sources link exits 2")
+    deep = os.path.join(d, "deep.json")
+    open(deep, "w").write("[" * 100000)
+    ok(exit_code(factsheet.main, ["check", deep]) == 2 and exit_code(numcheck.main, [deep]) == 2 and exit_code(intuition_lint.main, [deep]) == 2
+       and exit_code(filmcost.main, ["--set-cost", deep, "1"]) == 2, "all four: a deeply nested file exits 2")
+    for enc in ("utf-16", "latin-1"):
+        open(deep, "w", encoding=enc).write('{"lines": [], "x": "\u00e9"}')
+        ok(exit_code(intuition_lint.main, [deep]) == 2, f"intuition: a {enc} script exits 2")
+for why in ("\u2063", "\u00ad\u00ad", ".", "x", " ", None, True, 1):
+    ok(not numcheck.excused({"math_ok": why}) and not intuition_lint.excused({"term_ok": why}) and not factsheet.excused({"fact_ok": why}, "fact_ok"),
+       f"all: {why!r} is no reason")
+
+with tempfile.TemporaryDirectory() as d:
+    def one_log(name, body):
+        os.makedirs(os.path.join(d, name))
+        json.dump(body, open(os.path.join(d, name, "cost-log.json"), "w"))
+        return os.path.join(d, name, "cost-log.json")
+    base = {"film_length_s": 60, "full_renders": 1, "redos_after_owner": 0, "session_cost_usd": 0.5}
+    row = lambda name, **kw: filmcost.film_row(one_log(name, {**base, **kw}), filmcost.DEFAULT_PRICES)  # noqa: E731
+    ok(row("ok")["first_pass"] is True, "filmcost: redos_after_owner is read")
+    ok(row("half", full_renders=1.5)["first_pass"] is None, "filmcost: half a render is not a reading")
+    full = {"input": 1, "output": 1, "cache_read": 1, "cache_write": 1}
+    ok(row("mal", session_cost_usd="12", usage=full)["cost_usd"] is None, "filmcost: a malformed bill does not fall back to tokens")
+    ok(row("miss", session_cost_usd=None, usage={"input": 5, "output": 5})["cost_usd"] is None
+       and row("neg", session_cost_usd=None, usage={**full, "input": -5})["cost_usd"] is None, "filmcost: a missing or negative counter leaves the film unpriced")
+    copies = os.path.join(d, "copies")
+    os.makedirs(copies)
+    for i in range(10):
+        os.makedirs(os.path.join(copies, str(i)))
+        json.dump(base, open(os.path.join(copies, str(i), "cost-log.json"), "w"))
+    ok(len(filmcost.find_logs([copies])) == 1, "filmcost: ten copies of one log are one film")
+    empty = os.path.join(d, "empty")
+    os.makedirs(empty)
+    ok(quiet(filmcost.main, [empty])[0] == 2, "filmcost: no log at all exits 2")
+    target = os.path.join(d, "t.md")
+    open(target, "w").write("keep")
+    os.symlink(target, os.path.join(d, "l.md"))
+    ok(exit_code(lambda a: quiet(filmcost.main, a)[0], [copies, "--md", os.path.join(d, "l.md")]) == 2 and open(target).read() == "keep", "filmcost: --md does not write through a link")
+
 if FAILED:
     print(f"\n{len(FAILED)} FAILED")
     sys.exit(1)

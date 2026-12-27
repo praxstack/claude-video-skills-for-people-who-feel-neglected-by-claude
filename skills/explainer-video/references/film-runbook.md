@@ -37,9 +37,9 @@ Pass the script gate, then check what it cannot (L09, L36, L37, L10):
 - no motion appears twice in a chapter, not just not twice in a row (C21);
 - every number on screen is computed by a small script, and the picture draws what the script counts (C35);
 - a question gets `think: 2`, its answer the next line; no formula is recited (C13).
-- run the research tools, which take a second and need no render (`research-tools.md`):
-  `numcheck.py script.json` (arithmetic on screen), `intuition_lint.py script.json brief.md` (no term before the
-  naming chapter, C36), and, when the film states a real-world number, `factsheet.py check script.json`.
+- the script gate runs the research tools (`research-tools.md`): arithmetic on screen, no term before its naming chapter
+  (list the terms under `## Terms` in the brief), and every real-world number cited or in the brief's Facts. Read its
+  warnings too.
 
 ## 3. Reviewer pass 1 (before scenes)
 
@@ -93,12 +93,13 @@ version, voice, limits) and `cost-log.json` beside the film. `package.py` writes
 yet:
 
 ```json
-{"film": "<id>", "contract": 2, "full_renders": 1, "reviewer_passes": 2, "gate_retries": {"script": 0, "voice": 0, "visuals": 0},
+{"film": "<id>", "contract": 3, "full_renders": 1, "reviewer_passes": 2, "gate_retries": {"script": 0, "voice": 0, "visuals": 0},
  "redos_before_full_render": {"script": 0, "stills": 0}, "redos_after_owner": 0,
  "findings": {"pass1": ["<rule id>: <what>"], "pass2": []}, "session_cost_usd": null}
 ```
 
-`cost-log.json` carries `film_length_s` (without it the film has no per-minute cost), `session_cost_usd` (null until the bill is known), `full_renders`, `redos_after_prax`, `redos_before_full_render` {name: count}, `pilot_renders`, `reviewer_passes` and `wall_clock_min`; `filmcost.py` reads exactly these.
+`vstate.py` starts this file and keeps `contract`, `film_length_s`, `gate_retries` and `full_renders` in it; fill in the rest.
+`cost-log.json` carries `film_length_s` (without it the film has no per-minute cost), `session_cost_usd` (null until the bill is known), `full_renders`, `redos_after_owner`, `redos_before_full_render` {name: count}, `pilot_renders`, `reviewer_passes` and `wall_clock_min`; `filmcost.py` reads exactly these (and `redos_after_prax`, the older name).
 Then run `filmcost.py` on the film folder (`research-tools.md`) and, once the session's bill is known, record it with `filmcost.py --set-cost cost-log.json <usd>`.
 
 ## 10. Report and feedback

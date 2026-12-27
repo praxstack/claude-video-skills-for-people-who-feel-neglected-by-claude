@@ -17,6 +17,9 @@ the viewer watches routes being flown on the map and stops being counted before 
 "stop" (a city landed in on the way), then "round" (one more flight for every route), then Bellman-Ford and its
 read-old, write-new rows.
 
+## Terms
+Bellman-Ford, memo
+
 ## Format
 dsa-5part: 0 intro, 1 Problem (decode every input, the output, each example), 2 Brute force (short),
 3 Intuition (questions with a pause to think, each answered on screen), 4 Every approach with time/space and how

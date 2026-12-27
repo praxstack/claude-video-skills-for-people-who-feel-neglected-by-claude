@@ -3835,7 +3835,95 @@ def test_caption_band(tmp):
               json.dumps(rows)[:500])
 
 
+def test_research_gates(tmp):
+    """The research tools run inside the gates, block a project started under contract 3 and warn an older one."""
+    print("research tools in the gates")
+    v = load("vstate")
+    n = [0]
+
+    def film(lines, brief="", contract=3, fmt="general", meta=None, files=None):
+        n[0] += 1
+        _, pr = make_project(tmp, f"rg{n[0]}")
+        pr.s.update(format=fmt, **({"contract": contract} if contract else {}))
+        chapters = ["Clues", "Add", "The name"]
+        lines = [{"id": f"l{i}", "chapter": c, "cap": t, "say": t, "show": f"event {i}", **kw} for i, (c, t, kw) in enumerate(lines)]
+        json.dump({"meta": {"title": "t", "chapters": chapters, **(meta or {})}, "lines": lines}, open(pr.p("script.json"), "w"))
+        open(pr.p("brief.md"), "w").write(brief)
+        for name, body in (files or {}).items():
+            open(pr.p(name), "w").write(body)
+        g = v.Gate("script")
+        v.research_checks(pr, g, json.load(open(pr.p("script.json"))))
+        return pr, g
+    level = lambda g, needle: next((st for st, m, _ in g.items if needle in m), None)  # noqa: E731
+    for needle, lines, brief in (
+            ("arithmetic on screen", [(0, "So 2 + 2 = 5.", {})], ""),
+            ("no term is used before", [(0, "A weight pulls.", {}), (2, "That is a weight.", {})], "## Terms\nweight\n"),
+            ("real-world number", [(0, "It happened in 1969.", {})], "## Facts\nnothing here\n")):
+        check(level(film(lines, brief)[1], needle) == "FAIL", f"a new project is blocked: {needle}")
+        check(level(film(lines, brief, contract=None)[1], needle) == "WARN", f"an older project is warned, not blocked: {needle}")
+    clean = film([(0, "So 2 + 2 = 4.", {}), (2, "That is a weight.", {})], "## Terms\nweight\n")[1]
+    check(clean.passed, "a script with nothing wrong passes", str(clean.items))
+    for key, cap in (("math_ok", "So 2 + 2 = 5."), ("fact_ok", "It happened in 1969."), ("term_ok", "A weight pulls.")):
+        check(film([(0, cap, {key: "on purpose"}), (2, "A weight.", {})], "## Terms\nweight\n")[1].passed, f"{key} with a reason excuses its line")
+        check(not film([(0, cap, {key: "\u2063"}), (2, "A weight.", {})], "## Terms\nweight\n")[1].passed, f"{key} with an invisible character does not")
+    g = film([(0, "You are 82% sure.", {})], "## Facts\nThe score is 0.8176, about 82%.\n")[1]
+    check(g.passed and level(g, "with no source") == "WARN", "a number worked out in the brief's Facts warns, it does not block (the approved dl-01)")
+    dsa = [(0, "A stop is a city.", {}), (2, "x", {})]
+    quoted = '## Picture first\nA map. After it: "stop".\n'
+    check(film(dsa, quoted, fmt="dsa-5part")[1].passed, "dsa-5part: a quoted word of the problem itself only warns")
+    check(not film(dsa, quoted, fmt="dsa-5part", meta={"name_chapter": 2})[1].passed, "dsa-5part: with a naming chapter set it blocks")
+    check(level(film(dsa, "## Terms\nx\n", meta={"name_chapter": -1})[1], "naming chapter can be found") == "FAIL", "a naming chapter of -1 cannot turn the check off")
+    for body in ("[1]", "{", '{"sources": 5}', '{"claims": [1]}', "[" * 5000):
+        check(level(film([(0, "x", {})], files={"factsheet.json": body})[1], "fact sheet's sources") == "FAIL", f"an unreadable fact sheet blocks: {body[:20]}")
+
+    # cost-log.json: init starts it, vstate keeps its own fields, the maker's are never invented or overwritten
+    proj = os.path.join(tmp, "cost")
+    os.makedirs(proj)
+    vstate(proj, "init", "--tool", "handdrawn", "--slug", "c", "--format", "general")
+    log = os.path.join(proj, "cost-log.json")
+    d = json.load(open(log))
+    st = json.load(open(os.path.join(proj, ".video-state.json")))
+    check(st["contract"] == v.CONTRACT == d["contract"] and d["redos_after_owner"] is None and d["session_cost_usd"] is None,
+          "init stamps the contract version and starts a cost log that claims nothing")
+    vstate(proj, "advance")
+    json.dump(dict(json.load(open(log)), reviewer_passes=2, note="mine"), open(log, "w"))
+    vstate(proj, "advance")
+    d = json.load(open(log))
+    check(d["gate_retries"] == {"brief": 2} and d["reviewer_passes"] == 2 and d["note"] == "mine", "gate retries are counted; the maker's fields stay", str(d))
+    open(log, "w").write("{broken")
+    vstate(proj, "advance")
+    check(open(log).read() == "{broken", "a cost log that cannot be read is left for a person to fix")
+    pr = v.Project(proj)
+    pr.load()
+    g = v.Gate("visuals")
+    v.cost_reading(pr, g)
+    check(failed(g, "cost-log.json can be read"), "and it blocks the visuals gate, the last one before the render")
+    json.dump({"film_length_s": 60, "session_cost_usd": 3}, open(log, "w"))
+    g = v.Gate("visuals")
+    v.cost_reading(pr, g)
+    check(g.passed and level(g, "over the $0.75 target") == "WARN", "a film over its cost target warns before the render")
+    os.remove(log)
+    g = v.Gate("visuals")
+    v.cost_reading(pr, g)
+    check(failed(g, "cost-log.json is there"), "a new project without its cost log is blocked")
+    del pr.s["contract"]
+    g = v.Gate("visuals")
+    v.cost_reading(pr, g)
+    check(g.passed, "an older project without one is not")
+    _, pr = make_project(tmp, "renders")
+    pr.s["contract"] = 3
+    for body in ("one", "one", "two"):
+        open(pr.p("silent.mp4"), "w").write(body)
+        v.artifact_identity(pr, "silent", pr.p("silent.mp4"))
+    v.cost_log_sync(pr)
+    check(json.load(open(pr.p("cost-log.json")))["full_renders"] == 2, "each different full render is counted once")
+
+
 def main():
+    only = sys.argv[1:]   # names of tests to run (test_captions ...); none runs them all
+    known = {n for n in globals() if n.startswith("test_")}
+    if set(only) - known:
+        sys.exit(f"no such test: {', '.join(sorted(set(only) - known))}")
     tmp = tempfile.mkdtemp(prefix="vskills-selftest-")
     try:
         for t in (test_stale_phase, test_download_hash, test_emit, test_fresh_machine, test_managed_python,
@@ -3845,7 +3933,9 @@ def main():
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
                   test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_examples_teach, test_teaching_gates,
                   test_captions_on_screen, test_caption_band, test_round28, test_round29, test_round30, test_round31, test_round32,
-                  test_kai_paper):
+                  test_kai_paper, test_research_gates):
+            if only and t.__name__ not in only:
+                continue
             d = os.path.join(tmp, t.__name__)
             os.makedirs(d)
             t(d)

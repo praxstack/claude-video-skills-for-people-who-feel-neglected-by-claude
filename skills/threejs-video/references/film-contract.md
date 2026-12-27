@@ -1,4 +1,4 @@
-# Film contract (version 2, 19 Oct 2026)
+# Film contract (version 3, 27 Dec 2026)
 
 The rules every film is made and reviewed against: the owner's stated rules (C1 to C32, numbered as they were
 collected, and C36 on, added later) plus rules that came from reviews (C33 to C35). Each says where it is checked. **Gate** means a script blocks
@@ -6,8 +6,11 @@ the step; **P1** and **P2** are the independent reviewer's two passes (`reviewer
 script before scenes are built, P2 on the stills before the full render. **Owner** means only the owner can judge it, on
 the pilot. Why each rule exists: `lessons-learned.md` (row ids in brackets).
 
-A film records the contract version it was made under in its NOTES. A rule the owner adds applies from the next
-film; earlier films are re-checked only if the owner asks.
+A film records the contract version it was made under: `vstate.py init` stamps it on the project and in
+`cost-log.json`. A rule the owner adds applies from the next film; earlier films are re-checked only if the owner asks.
+The gates follow the same rule: a check added in a version blocks films started under it and only warns on older ones.
+
+Version 3 changes no rule. It turns more of them into gates.
 
 ## First priority
 
@@ -15,7 +18,7 @@ C36 comes before every other rule. When rules pull against each other (length, p
 
 | Rule | Checked |
 |---|---|
-| C36. Intuition first, always. A worked everyday example builds every concept before its name. The learner watches the idea work, then the term is taped onto the part they already understand. No nomenclature, notation or jargon before that, so anyone can follow it. The reference is the dl-01 remake (one neuron as a picnic decision: weigh, add, squash; terms only in its last chapter). The owner (19 Oct 2026): "the best one I've seen ... this should be kept as the highest priority". [L06, L70] | gate `brief` (Picture first); P1 (first term line, every term); P2; owner |
+| C36. Intuition first, always. A worked everyday example builds every concept before its name. The learner watches the idea work, then the term is taped onto the part they already understand. No nomenclature, notation or jargon before that, so anyone can follow it. The reference is the dl-01 remake (one neuron as a picnic decision: weigh, add, squash; terms only in its last chapter). The owner (19 Oct 2026): "the best one I've seen ... this should be kept as the highest priority". [L06, L70] | gate `brief` (Picture first), gate `script` (no listed term before its naming chapter: `intuition_lint.py`); P1 (first term line, every term); P2; owner |
 | C37. Every film ships with every check passed: every spoken line heard as written (speechcheck), no text on screen too small or too faint, -16 LUFS, QA passed, and every caption read on screen. A waiver is only for a check that cannot apply to the film (a film drawn without captions, captions in letters the OCR cannot read), or one that flags an effect the brief asks for (an intended flash cut). It is never a cover for a check that missed: fix the check instead. [L71] | gates `voice`, `visuals`, `qa`; every waiver's reason checked by the maker (runbook step 8) and reported to the owner; **gate: none yet** for refusing a waiver on a check that applies |
 
 ## Once per course (or per new look, voice or sound)
@@ -45,7 +48,7 @@ approved pilot is the course's reference; later films match it. [L05, L56]
 | C11. Short spoken sentences, about 6 to 16 words (the owner-approved kai-paper starter goes to 19); a label such as "Question." counts with the sentence it opens, but a bare "Just one." fails. The `lc787` and `mini` examples predate this rule: take sentence length from the `kai-paper` example. One caption each. [L09] | P1 (no gate yet) |
 | C12. No interactive-page wording: slider, click, try it, drag. [L07] | gate `script` |
 | C13. Explain formulas; never recite them. [L11] | gate `script` (plain-words `say`); P1 |
-| C35. Every fact comes from a real run, and every number on screen is computed by a script; the picture draws what the script counts. [L10] | gate `brief` (Facts); P1, P2 |
+| C35. Every fact comes from a real run, and every number on screen is computed by a script; the picture draws what the script counts. [L10] | gate `brief` (Facts), gate `script` (arithmetic on screen: `numcheck.py`; real-world numbers cited or in Facts: `factsheet.py`); P1, P2 |
 
 ## Voice and sound
 

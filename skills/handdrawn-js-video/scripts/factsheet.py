@@ -19,7 +19,8 @@ Commands (all but `fetch` work offline):
 
 What counts as a real-world number on a line (`cap`): a year (1000 to 2100), a percentage, a number of 1000 or
 more, or a number followed by a unit or scale word (ms, years, GB, km, million, ...; seconds and minutes are the film's own pacing, not facts). Small numbers in the film's own
-worked example ("2 x 1.5 = 3") are not facts. A line that states such a number about the film's own example
+worked example ("2 x 1.5 = 3") are not facts, and only `cap` is read: `say` spells the same numbers as words, and the
+script gate fails a cap whose numbers differ from it. A number stated twice on a line needs two claims. A line that states such a number about the film's own example
 carries "fact_ok": "<why>" in script.json and is listed, not failed.
 """
 import argparse
@@ -35,15 +36,19 @@ import urllib.parse
 import urllib.request
 
 UNITS = ("ms|years?|miles?|mph|kph|tib|meters?|metres?|kilometers?|kilometres?|feet|foot|inch(?:es)?|tons?|tonnes?|people|bytes?|kb|mb|gb|tb|kib|mib|gib|hz|khz|mhz|ghz|m|km|cm|mm|kg|g|mg|"
-         "percent|degrees?|watts?|volts?|dollars?|bits?|fps|px|thousand|million|billion|trillion")
+         "per\\s?cent|percent|degrees?|watts?|volts?|dollars?|bits?|fps|px|thousand|million|billion|trillion|bn|mn|(?-i:AD|BC|CE|BCE)")
 NUM = r"\d[\d,]*(?:\.\d+)?"
 FACT_PATTERNS = [
     ("year", re.compile(r"(?<![\d.,])(1[0-9]{3}|20[0-9]{2}|2100)(?![\d.,]*\d)")),
     ("percent", re.compile(r"(?<![\w.])(" + NUM + r")\s*%")),
-    ("large", re.compile(r"(?<![\w.,])(\d{1,3}(?:,\d{3})+|\d{4,})(?![\d,]*\d)")),
+    ("large", re.compile(r"(?<![\w.,])((?:\d{1,3}(?:,\d{3})+|\d{4,})(?:\.\d+)?)(?![\d,]*\d)")),
     ("money", re.compile(r"[$\u20ac\u00a3\u20b9]\s?(" + NUM + r")")),
     ("degrees", re.compile(r"(?<![\w.,])(" + NUM + r")\s?\u00b0")),
     ("unit", re.compile(r"(?<![\w.,])(" + NUM + r")\s*(?:" + UNITS + r")\b", re.I)),
+    # a scale in words: "half a million", "three billion" ("a thousand items" is a film's own round number)
+    ("worded", re.compile(r"\b((?:(?:half|a\s+quarter\s+of)\s+an?|quarter\s+of\s+an?|two|three|four|five|six|seven|eight|nine|"
+                          r"ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|a\s+hundred)\s+"
+                          r"(?:million|billion|trillion))\b", re.I)),
 ]
 ISO = re.compile(r"\d{4}-\d{2}-\d{2}$")
 
@@ -89,23 +94,38 @@ def digits(s):
     return re.sub(r"[,\s]", "", s or "")
 
 
+def number(s):
+    """A number as claims and captions are compared: digits without commas or spaces, a worded one in lower case."""
+    return digits(s) if re.search(r"\d", s or "") else norm(s)
+
+
+def states(text, num):
+    """Whether text states the number: 1969 as a whole number, "half a million" word for word."""
+    if re.search(r"\d", num):
+        return num in number_tokens(text)
+    return re.search(r"\b" + re.escape(num) + r"\b", norm(text)) is not None
+
+
+def bare_quote(quote):
+    """A quote that is little more than its number says nothing about what the number is: two more words are needed."""
+    return len(re.findall(r"[^\W\d_]{2,}", quote)) < 2
+
+
 def fact_numbers(cap):
-    """The real-world looking numbers in a caption, as written (without commas), in order."""
-    found = []
+    """The real-world looking numbers in a caption, as written (without commas), in order. A number stated twice is
+    listed twice: each needs its claim."""
+    found = {}
     for _, pat in FACT_PATTERNS:
         for m in pat.finditer(cap):
-            found.append((m.start(), digits(m.group(1))))
-    seen, out = set(), []
-    for _, n in sorted(found):
-        if n not in seen:
-            seen.add(n)
-            out.append(n)
-    return out
+            found.setdefault(m.start(1), number(m.group(1)))
+    return [found[at] for at in sorted(found)]
 
 
 def excused(ln, key):
+    """Whether the line carries a written reason: at least two different letters or digits, so no blank, invisible
+    character or "." stands in for one."""
     why = ln.get(key)
-    return isinstance(why, str) and bool(re.sub(r"[\s\u200b-\u200f\u2060\ufeff]", "", why))
+    return isinstance(why, str) and len({c for c in why if c.isalnum()}) >= 2
 
 
 def load(path, default=None, what="file"):
@@ -117,7 +137,7 @@ def load(path, default=None, what="file"):
     try:
         with open(path, encoding="utf-8-sig") as f:
             d = json.load(f)
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, RecursionError) as e:
         die(f"factsheet: cannot read {path}: {e}")
     if not isinstance(d, dict):
         die(f"factsheet: {path} must hold a JSON object")
@@ -155,8 +175,31 @@ def needs(script, waived=None):
     return out
 
 
+def uncited(script, sheet):
+    """[(line id, [numbers with no claim])] for the lines that state a real-world number and are not excused."""
+    claimed = {}
+    for c in claims_of(sheet or {}):
+        if isinstance(c, dict) and isinstance(c.get("line"), str):
+            claimed.setdefault(c["line"], []).append(number(str(c.get("number", ""))))
+    out = []
+    for lid, _, nums in needs(script):
+        left, missing = list(claimed.get(lid, [])), []
+        for n in nums:
+            left.remove(n) if n in left else missing.append(n)
+        if missing:
+            out.append((lid, missing))
+    return out
+
+
 def check(script, sheet, base):
     """List of problem strings; empty means the fact sheet holds."""
+    return sheet_problems(script, sheet, base) + [
+        f"line {lid} states {', '.join(missing)} with no claim: cite it, or add "
+        f"\"fact_ok\": \"<why>\" if it is the film's own example" for lid, missing in uncited(script, sheet)]
+
+
+def sheet_problems(script, sheet, base):
+    """What is wrong with the sources and claims that are there (check adds the numbers with no claim)."""
     problems = []
     sheet = sheet or {}
     sources = {}
@@ -208,12 +251,11 @@ def check(script, sheet, base):
             problems.append(f"source {sid}: snapshot {snap} changed since it was saved (sha256 differs)")
         text[sid] = norm(raw.decode("utf-8", "replace"))
     lines = {ln["id"]: ln for ln in script.get("lines", []) if isinstance(ln, dict) and isinstance(ln.get("id"), str)}
-    claimed = {}
     for c in claims:
         if not all(isinstance(c.get(k), str) for k in ("line", "source")):
             problems.append("a claim needs string 'line' and 'source' fields")
             continue
-        lid, num, sid, quote = c.get("line"), digits(str(c.get("number", ""))), c.get("source"), str(c.get("quote", ""))
+        lid, num, sid, quote = c.get("line"), number(str(c.get("number", ""))), c.get("source"), str(c.get("quote", ""))
         tag = f"claim on line {lid}"
         if lid not in lines:
             problems.append(f"{tag}: no such line in the script")
@@ -221,21 +263,17 @@ def check(script, sheet, base):
         if sid not in sources:
             problems.append(f"{tag}: source {sid!r} is not in sources")
             continue
-        if not num or num not in number_tokens(str(lines[lid].get("cap", ""))):
+        if not num or not states(str(lines[lid].get("cap", "")), num):
             problems.append(f"{tag}: number {c.get('number')!r} is not in the line's caption")
         if not norm(quote):
             problems.append(f"{tag}: quote is empty")
         else:
-            if num and num not in number_tokens(quote):
+            if num and not states(quote, num):
                 problems.append(f"{tag}: the quote does not contain {c.get('number')!r}")
+            elif bare_quote(quote):
+                problems.append(f"{tag}: the quote is only the number: copy the words round it that say what it is")
             if sid in text and norm(quote) not in text[sid]:
                 problems.append(f"{tag}: the quote is not in the saved page for {sid}")
-        claimed.setdefault(lid, set()).add(num)
-    for lid, cap, nums in needs(script):
-        missing = [n for n in nums if n not in claimed.get(lid, set())]
-        if missing:
-            problems.append(f"line {lid} states {', '.join(missing)} with no claim: cite it, or add "
-                            f"\"fact_ok\": \"<why>\" if it is the film's own example")
     return problems
 
 
@@ -253,12 +291,15 @@ def cell(v):
 
 def render(script, sheet):
     lines = {ln["id"]: ln for ln in script.get("lines", []) if isinstance(ln, dict) and isinstance(ln.get("id"), str)}
-    src = {s.get("id"): s for s in sheet.get("sources", [])}
+    """The fact sheet as a table; entries of the wrong shape are left out (`check` names them)."""
+    src = {s["id"]: s for s in sources_of(sheet) if isinstance(s, dict) and isinstance(s.get("id"), str)}
     meta = script.get("meta") if isinstance(script.get("meta"), dict) else {}
     out = [f"# Fact sheet: {cell(meta.get('title', ''))}", "",
            "| Line | Number | Caption | Source | Quote |", "|---|---|---|---|---|"]
-    for c in sheet.get("claims", []):
-        s = src.get(c.get("source"), {})
+    for c in claims_of(sheet):
+        if not isinstance(c, dict) or not isinstance(c.get("source"), str) or not isinstance(c.get("line"), str):
+            continue
+        s = src.get(c["source"], {})
         cap = lines.get(c.get("line"), {}).get("cap", "")
         out.append(f"| {cell(c.get('line'))} | {cell(c.get('number'))} | {cell(cap)} | "
                    f"[{cell(s.get('title', c.get('source')))}]({cell(s.get('url', ''))}) ({cell(s.get('accessed', ''))}) | "
@@ -283,6 +324,14 @@ def safe_target(base, rel):
         die(f"factsheet: {rel} is a link or leaves the film folder; refusing to write it")
 
 
+def write_new(path, data):
+    """Write a file beside the target and move it into place, so a hard link to another file is replaced, not emptied."""
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "xb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+
+
 def fetch(sid, url, title, out_dir):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", sid or ""):
         die("--id must be 1 to 32 letters, digits, - or _")
@@ -303,11 +352,13 @@ def fetch(sid, url, title, out_dir):
     if parsed.scheme != "https":
         shown = "file://" + os.path.abspath(path)  # check refuses it: a citation must be https
     body = page_text(raw).encode("utf-8")
-    os.makedirs(os.path.join(out_dir, "sources"), exist_ok=True)
+    try:
+        os.makedirs(os.path.join(out_dir, "sources"), exist_ok=True)
+    except OSError as e:   # a file or a dangling link is in the way
+        die(f"factsheet: cannot make the sources folder: {e}")
     rel = os.path.join("sources", sid + ".txt")
     safe_target(out_dir, rel)
-    with open(os.path.join(out_dir, rel), "wb") as f:
-        f.write(body)
+    write_new(os.path.join(out_dir, rel), body)
     return {"id": sid, "title": title or sid, "url": shown, "accessed": datetime.date.today().isoformat(),
             "snapshot": rel.replace(os.sep, "/"), "sha256": hashlib.sha256(body).hexdigest()}
 
@@ -350,7 +401,7 @@ def main(argv=None):
             die("factsheet: " + bad[0])
         out = os.path.join(base, "factsheet.md")
         safe_target(base, "factsheet.md")
-        open(out, "w", encoding="utf-8").write(render(script, sheet))
+        write_new(out, render(script, sheet).encode("utf-8"))
         print(out)
         return 0
     problems = check(script, sheet, base)
