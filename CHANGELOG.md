@@ -13,6 +13,14 @@ bumps the major number.
 - The research tools read units and currency, `1 000` and `1,00,000`, ranges and prose before an equation, and more term
   forms. They refuse blank reasons, quotes that are only a number, and cost logs with malformed readings.
 - `filmcost.py` exits 2, not 1, when it finds no log.
+- **More of the film contract is checked by the gates**, for projects started from this release on (a warning in older
+  ones). Script: sentences of 6 to 19 words, caption punctuation, no motion twice in a chapter. Before the full render:
+  both reviews with a verdict, and the owner's yes to a pilot. QA: a waiver is refused on a check that applies to the
+  film (a flash or a black stretch needs a line `Allow: flash` or `Allow: black` in the brief). Deliver: `captions.vtt`, both reviews, `cost-log.json` and the contract version.
+- New commands: `vstate.py pilot`, `approve pilot|speech` and `waive pilot|review-p1|review-p2`.
+- `stills.py --at chapter-starts` and `capture.mjs --stills chapter-starts` take a still where each chapter's voice starts.
+- `say` may hold "…" and the dot inside a name, as in Jean·Paul.
+- `tools/golden.py` checks in CI that the approved examples pass the script gate and that planted mistakes fail it.
 
 ## 1.0.0 (2026-12-27)
 

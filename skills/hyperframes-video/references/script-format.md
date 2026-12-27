@@ -47,6 +47,9 @@
 | `cap_ok` | `"<why>"` excuses one line from the caption agreement (a caption that rightly says something else, e.g. a title card over a spoken question). |
 | `speech_ok` | `"<why>"`: the clip is right but whisper keeps mishearing it, so `speechcheck.py` lists the line instead of failing it. Listen to the clip before you write it. |
 | `ui_ok` | `"<why>"`: only for a line that names a screen action on purpose, e.g. a walkthrough where the viewer does the steps in their own app ("Click Deploy"), or a real button in a circuits lesson ("press the button and the light turns on"); a film itself cannot be clicked. |
+| `len_ok` | `"<why>"` lets one line keep a sentence outside 6 to 19 spoken words (a quote, a name read out on its own). |
+| `punct_ok` | `"<why>"` lets one caption end without a full stop or question mark, or keep a space before one. |
+| `math_ok`, `term_ok`, `fact_ok` | `"<why>"` for one line, for the research tools (`research-tools.md`). |
 | `think` | Seconds of silence after the line so the viewer can try first. Use 2 to 3 s on every intuition question. |
 | `min` | Minimum slot length when the picture needs more time than the words (a long route animation). |
 | `lead`, `pad` | Per-line overrides of the silence before/after the voice (a line's own `lead` also wins over `chapter_lead`). |

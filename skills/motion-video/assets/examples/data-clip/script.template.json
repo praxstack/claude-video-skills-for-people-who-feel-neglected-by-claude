@@ -20,16 +20,16 @@
    "id": "d1",
    "chapter": 0,
    "scene": "open",
-   "cap": "One pipeline, {{speeds.fps:count}} drawing kits.",
-   "say": "One pipeline. {{speeds.fps:count}} drawing kits.",
+   "cap": "One pipeline feeds {{speeds.fps:count}} drawing kits.",
+   "say": "One pipeline feeds {{speeds.fps:count}} drawing kits.",
    "show": "the title writes in and a counter counts up to the number of kits"
   },
   {
    "id": "d2",
    "chapter": 0,
    "scene": "open",
-   "cap": "Same voice, music, captions and checks. Only the drawing differs.",
-   "say": "Each one gets the same voice, music, captions and checks. Only the drawing differs.",
+   "cap": "Each one gets the same voice, music, captions and checks. The only thing that differs is the drawing.",
+   "say": "Each one gets the same voice, music, captions and checks. The only thing that differs is the drawing.",
    "show": "the shared parts (voice, music, captions, checks) are marked one by one in the line of text"
   },
   {
@@ -68,8 +68,8 @@
    "id": "d7",
    "chapter": 2,
    "scene": "gates",
-   "cap": "{{facts.value[fact=gates]}} gates from brief to delivery. Nothing ships unchecked.",
-   "say": "{{facts.value[fact=gates]}} gates, from brief to delivery. Nothing ships unchecked.",
+   "cap": "There are {{facts.value[fact=gates]}} gates from brief to delivery. So nothing ships before it is checked.",
+   "say": "There are {{facts.value[fact=gates]}} gates, from brief to delivery. So nothing ships before it is checked.",
    "show": "a gate counter counts up while the steps from brief to delivery tick off in order"
   },
   {
@@ -92,8 +92,8 @@
    "id": "e1",
    "chapter": 2,
    "scene": "end",
-   "cap": "Pick a kit. Ship a film.",
-   "say": "Pick a kit. Ship a film.",
+   "cap": "Pick a kit, and ship a film.",
+   "say": "Pick a kit, and ship a film.",
    "show": "the end card writes 'Pick a kit. Ship a film.'"
   }
  ]

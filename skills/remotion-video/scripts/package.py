@@ -3,9 +3,10 @@
 
 Copies into the deliver folder (default <project>/deliver, or --to <dir>):
   <slug>.mp4           the exact file that passed QA (checked by hash)
-  captions.srt         from timing.json
+  captions.srt, .vtt   from timing.json
   timeline.json        every line's start, duration, chapter, caption and spoken text
   NOTES.md             your project NOTES.md (tool + versions, voice, style, re-render commands, limits)
+  review-p1.md, review-p2.md, cost-log.json   the film's record, when the project has them
   contact-sheet.png    from qa/
   bed.m4a              music + effects without voice
   edge_voice_swap.py   re-voice on a laptop with any Microsoft neural voice
@@ -28,6 +29,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP = {"node_modules", "media", "build", "dist", "out", ".cache", "__pycache__", ".venv", "venv", "stills",
         "segments", ".parcel-cache", ".vite", "output", "renders", ".git"}
+RECORD = ("review-p1.md", "review-p2.md", "cost-log.json")
 MARKER = ".video-deliver"  # written into every folder package.py delivers to
 
 
@@ -146,7 +148,7 @@ def main():
     # would copy that outside file into a folder meant to be shared
     rr = os.path.realpath(root)
     ins = ("brief.md", "script.json", "script.template.json", "timing.json", "timeline.json", "NOTES.md",
-           "qa/contact-sheet.png", "audio/bed.m4a", "voice/narration.wav")
+           "qa/contact-sheet.png", "audio/bed.m4a", "voice/narration.wav") + RECORD
     away = [f for f in ins if os.path.lexists(os.path.join(root, f))
             and not within(os.path.realpath(os.path.join(root, f)), rr)]
     if away:
@@ -201,8 +203,8 @@ def main():
         sys.exit(f"the slug {slug!r} must be a plain file name (letters, digits, '.', '_', '-'); fix it in .video-state.json")
     # where a file goes there must be no folder, and where the voice/ folder goes no file, or a write fails halfway
     vd = os.path.join(dest, "voice")
-    outs = [MARKER, f"{slug}.mp4", "captions.srt", "timeline.json", "NOTES.md", "contact-sheet.png", "bed.m4a",
-            "edge_voice_swap.py"] + ([] if os.path.islink(vd) else [os.path.join("voice", "narration.wav")])  # a linked voice/ is replaced
+    outs = [MARKER, f"{slug}.mp4", "captions.srt", "captions.vtt", "timeline.json", "NOTES.md", "contact-sheet.png", "bed.m4a",
+            "edge_voice_swap.py", *RECORD] + ([] if os.path.islink(vd) else [os.path.join("voice", "narration.wav")])  # a linked voice/ is replaced
     blocked = [f for f in outs if os.path.isdir(os.path.join(dest, f)) and not os.path.islink(os.path.join(dest, f))]
     for d in ("voice", "source"):   # a linked voice/ is replaced; a linked source/ was refused above
         q = os.path.join(dest, d)
@@ -244,6 +246,13 @@ def main():
     import captions
     tm = json.load(open(os.path.join(root, "timing.json"), encoding="utf-8"))
     captions.write_srt(tm, clear(os.path.join(dest, "captions.srt")))
+    captions.write_vtt(tm, clear(os.path.join(dest, "captions.vtt")))
+    for f in RECORD:   # (an earlier delivery's copy goes even when the project no longer has the file, but an older
+        have = os.path.isfile(os.path.join(root, f))   # project's may be the only one: its runbook kept it beside the film)
+        if have or "contract" in st:
+            clear(os.path.join(dest, f))
+        if have:
+            shutil.copy2(os.path.join(root, f), os.path.join(dest, f))
     for rel, name in [("timeline.json", "timeline.json"), ("NOTES.md", "NOTES.md"), ("qa/contact-sheet.png", "contact-sheet.png"),
                       ("audio/bed.m4a", "bed.m4a")]:
         shutil.copy2(os.path.join(root, rel), clear(os.path.join(dest, name)))

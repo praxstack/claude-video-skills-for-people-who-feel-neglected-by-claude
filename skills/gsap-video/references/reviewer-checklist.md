@@ -9,7 +9,7 @@ run; the reviewer checks what no gate can, and never re-argues a gate that passe
 | Pass | When | Inputs |
 |---|---|---|
 | P1 | after the script gate, before scenes | `brief.md`, `script.json`, the gate output |
-| P2 | after the visuals gate, before the full render (a draft render for stills is fine) | the stills (one per line, one at each chapter's first voice start), the 1 fps strip of the whole film, the contact sheet, the speech-check transcript (absent only when a speech limit is recorded, see below), `legibility` report, `script.json` |
+| P2 | when the visuals gate asks for nothing but the reviews and the pilot, before the full render (a draft render for stills is fine) | the stills (one per line, one at each chapter's first voice start), the 1 fps strip of the whole film, the contact sheet, a clip or a few frames of the punchline as it lands, the speech-check transcript (absent only when a speech limit is recorded, see below), `legibility` report, `brief.md`, `script.json` |
 
 Brief the reviewer with this file, `film-contract.md` and the inputs above, nothing else. It is read-only: it
 writes `review-p1.md` or `review-p2.md` beside the film and changes nothing.
@@ -23,9 +23,9 @@ writes `review-p1.md` or `review-p2.md` beside the film and changes nothing.
   term (the term-by-term check is C36 above).
 - C3, C9, C10: the persistent subject is named and every chapter grows out of it; the slow way's cost is visible
   and the payoff is a comparison readable at a glance.
-- C11: every spoken sentence is about 6 to 16 words (count them; up to 19 as in the approved kai-paper starter). A label such as "Question." counts with the sentence it opens; a bare "Just one." fails.
+- C11: the gate counts the words (6 to 19); read the lines aloud for rhythm, and read each `len_ok` reason. In a film that is not in English, count them yourself.
 - C13: no formula is read out; it is explained.
-- C21: every `show` differs from every other `show` in its chapter, not only from its neighbour.
+- C21: no `show` is another `show` of its chapter in other words (the gate compares only the words).
 - C35: every number in `cap` is consistent with the Facts (recompute a few); numbers drawn only by scene code are checked in pass 2.
 - C2 for coding films: each part of the five-part format is there and in order.
 
@@ -39,12 +39,12 @@ Open every still and the strip. For each, check:
   changes.
 - C3: the stills show the problem's picture before the answer appears.
 - C10: the slow way's cost is visible, and the payoff comparison is on screen and readable at a glance.
-- C26: the punchline is the largest, darkest text in its frame.
+- C26: the punchline is the largest, darkest text in its frame, and lands as the voice says it (the clip).
 - C27: colour by role only, nothing decorative in a role colour (kai-paper: orange question, green counted, gold
   answer, teal new term; chapter badges ink on paper).
 - C24: no 7 or 9 that could be misread (kai-paper: digits in the mono face). C34: no ligatures in code.
 - C35: every number visible in a still matches the Facts and what the picture counts.
-- C19: captions sit on the bottom label, never over the subject; punctuation is clean.
+- C19: captions sit on the bottom label, never over the subject.
 - C21: the strip shows a different motion per line, no mark re-drawing itself.
 - C33: on each chapter's first-voice still, the chapter card is gone and the subject is on screen.
 - C4, C5, C28: every visual explains something; the frame is calm and, in kai-paper, looks made by hand.
@@ -62,7 +62,7 @@ One finding per problem:
 
 - **Blocking** only when it breaks a contract rule; cite the rule. A finding without a rule is a PROPOSED new rule
   for the owner, and does not hold up the film.
-- Verdict at the top: `pass` or `blocking: <count>`.
+- Verdict at the top, on a line of its own: `Verdict: pass` or `Verdict: blocking: <count>`. The visuals gate reads it.
 - Pass 2 raises new findings only on what changed since pass 1 or what pass 1 could not see. Anything still open
   after pass 2 goes to the owner as one decision, not a third pass.
 

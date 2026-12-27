@@ -17,6 +17,9 @@ Commands (run from anywhere; --project defaults to the current directory):
   advance                    run the current gate; if it passes, move to the next phase
   reopen   <phase> --reason "..."   go back (later phases become stale and must pass again)
   attest   <phase> "<what you looked at and what you found>" [--file path]
+  pilot    [--lines id,id,... | --seconds 20] [--to pilot]   start a 20 to 30 s pilot project from this film's lines
+  approve  pilot|speech "<what the owner said, and where>"   the owner heard the pilot, or the lines nobody could check
+  waive    pilot|review-p1|review-p2 "<why this film does not need it>"   (reported to the owner)
   note     "<decision or fact worth keeping>"
   limit    "<what is not possible here>" --tried "<attempt 1 and result>" --tried "<attempt 2 and result>"
   set      key=value [key=value ...]   (config: silent, final, deliver, source, stills, min_minutes, max_minutes,
@@ -36,6 +39,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 import urllib.parse
 
 PHASES = ["brief", "script", "voice", "visuals", "render", "mix", "qa", "deliver"]
@@ -215,13 +219,15 @@ _HINTS = {
              "robotic voice without a recorded limit; every line is listened to before the picture is built)",
     "visuals": "Build the scenes in source/ from the template, render stills for every chapter, LOOK at them, fix, "
                "check text size and contrast with python3 {S}/legibility.py --project . (fix every red box), "
-               "then: python3 {S}/vstate.py attest visuals \"<what you checked and fixed>\"",
+               "then: python3 {S}/vstate.py attest visuals \"<what you checked and fixed>\"  Before the full render the film also "
+               "needs review-p1.md and review-p2.md (references/reviewer-checklist.md) and the owner's yes to a pilot "
+               "(vstate.py pilot, then approve pilot; or waive, with the reason)",
     "render": "Render the full silent video to the `silent` path (segmented and resumable; see the skill's render step).",
     "mix": "python3 {S}/music.py --project .  then  python3 {S}/mix.py --project .",
     "qa": "python3 {S}/qa.py --project .  then open qa/contact-sheet.png and the qa/stills, and "
           "python3 {S}/vstate.py attest qa \"<what you saw>\"",
-    "deliver": "python3 {S}/package.py --project .  (copies the MP4, captions, timeline, NOTES.md, source, "
-               "voice-swap script into the deliver folder), then python3 {S}/vstate.py advance",
+    "deliver": "python3 {S}/package.py --project .  (copies the MP4, captions, timeline, NOTES.md, the reviews and cost "
+               "log, source and voice-swap script into the deliver folder), then python3 {S}/vstate.py advance",
 }
 SKILL_DIR = os.path.dirname(SCRIPTS)
 # a skill can override hints with tool-specific commands in <skill>/tool.json: {"hints": {"render": "..."}}
@@ -522,6 +528,9 @@ def research_checks(pr, g, sc):
            + some([f"{w['line']}: {w['left']} is {w['computes']}, the caption writes {w['written']}" for w in num["wrong"]]),
            "correct the caption (and `say`). Only where it is wrong on purpose: \"math_ok\": \"<why>\" (numcheck.py)")
 
+    if pr.s.get("pilot"):   # a cut of a script whose own gate reads its terms and numbers against the whole film
+        return
+
     # a five-part coding film decodes the problem's own words first (C2), so quoted words of its picture are not taken
     # for terms to hold back; a Terms section or meta.name_chapter says which are
     meta = sc.get("meta") or {}
@@ -636,7 +645,7 @@ SHOW_FILLER = {"a", "an", "the", "this", "that", "these", "those", "its", "their
                "of", "then", "and", "again"}
 
 
-def teaching_lines(g, lines, lang=None, on=True):
+def teaching_lines(g, lines, lang=None, on=True, pilot=False):
     """The script gate's checks of what a viewer reads, hears and sees on each line (course films, Oct 2026):
     the caption is the written form of what is said, nothing asks the viewer to click, and each line names the visible
     event its animation performs, never the same one twice in a row or all film long."""
@@ -687,10 +696,12 @@ def teaching_lines(g, lines, lang=None, on=True):
          "said, e.g. \"a cursor walks cells 1 to 6 while a counter ticks to 6\" or \"pair boxes rise out of the array, "
          "each showing its sum\"")
     twice = [f"{a.get('id')}/{b.get('id')}" for a, b, s, t in zip(lines, lines[1:], shows, shows[1:]) if s and s == t]
+    if pilot:
+        twice = []   # its lines were not neighbours in the film, and the film's own script passed
     g.ok(not twice, "no two lines in a row show the same motion" + (f" ({', '.join(twice[:5])})" if twice else ""),
          "each line's `show` is what is new on screen in that line: the same motion repeated reads as a loop and stops "
          "telling the viewer what changed")
-    if len(lines) >= 6:
+    if len(lines) >= 6 and not pilot:
         counts = {}
         for s in shows:
             if s:
@@ -699,9 +710,63 @@ def teaching_lines(g, lines, lang=None, on=True):
         g.ok(not over, "no one motion fills more than a third of the film" + (f" ({', '.join(over[:3])})" if over else ""),
              "the same motion repeated all film reads as a loop and stops telling the viewer what changed: give each "
              "event its own movement (counting ticks, combining merges, splitting splits, comparing sits side by side)")
+    back = []
+    for i, ln in enumerate(lines):
+        first = next((j for j in range(i) if shows[j] and shows[j] == shows[i] and lines[j].get("chapter") == ln.get("chapter")), None)
+        if first is not None and first != i - 1:   # (a line's own neighbour is named above)
+            back.append(f"{lines[first].get('id')}/{ln.get('id')}")
+    g.rule(on, not back, "no motion comes back within a chapter" + (f" ({', '.join(back[:5])})" if back else ""),
+           "give the later line the event that is new in it (C21)")
     long_ = [str(ln.get("id")) for ln in lines if isinstance(ln.get("show"), str) and len(ln["show"].split()) > 30]
     g.warn(not long_, f"`show` is one short phrase (over 30 words: {', '.join(long_[:5])})",
            "name the one visible event; the scene code holds the details")
+
+
+# a spoken sentence is 6 to 19 words (C11, calibrated on the approved English films). A label that opens a line counts
+# with the sentence it opens: one word ("Question."), or a kind of step and its number ("Question two.")
+SENTENCE_WORDS = (6, 19)
+LABEL = re.compile(r"\S+|(?:question|step|round|part|case|example|approach|rule|level|pass|option|way|trick|clue|idea)\s+"
+                   r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten)\W*", re.I)
+
+
+def sentence_lengths(say):
+    """(words, sentence) for each spoken sentence of a line, a label counted with the sentence it opens."""
+    import voice
+    out, label = [], ""
+    parts = voice.sentences(str(say))
+    for i, s in enumerate(parts):
+        if not label and i < len(parts) - 1 and LABEL.fullmatch(s):
+            label = s + " "
+            continue
+        out.append((len(re.findall(r"[^\s\u2014\u2013-]\S*", label + s)), label + s))
+        label = ""
+    return out
+
+
+def line_form(g, lines, lang=None, on=True):
+    """How each line is written: sentence length (C11) and caption punctuation (C19)."""
+    sys.path.insert(0, SCRIPTS)
+    text = lambda ln, k: ln.get(k) if isinstance(ln.get(k), str) else ""  # noqa: E731
+    code = str(lang or "en").lower().split("-")[0]
+    lo, hi = SENTENCE_WORDS
+    if code == "en":   # words are counted for English only: other languages have no approved film to set the numbers from
+        off = [f"{ln.get('id')}: {n} in \"{s[:44]}\"" for ln in lines if not excuse(ln, "len_ok")
+               for n, s in sentence_lengths(text(ln, "say")) if not lo <= n <= hi]
+        g.rule(on, not off, f"every spoken sentence is {lo} to {hi} words" + (f" ({'; '.join(off[:4])}" + (f"; and {len(off) - 4} more" if len(off) > 4 else "") + ")" if off else ""),
+               "join a short sentence to its neighbour or finish the thought, and split a long one (take the rhythm from the "
+               "kai-paper example). Only for a line that must: \"len_ok\": \"<why>\"")
+    odd = []
+    for ln in lines:
+        cap = text(ln, "cap").strip()
+        if not cap or excuse(ln, "punct_ok"):
+            continue
+        # a space before ? or ! is right in French and in code ("a > b ? a : b")
+        if re.search(r"\s[,.](?=\s|$)" if code == "fr" or " : " in cap else r"\s[,.?!](?=\s|$)", cap):
+            odd.append(f"{ln.get('id')}: a space before punctuation")
+        elif code not in ("ja", "zh") and not re.search(r"[.?!:\u2026\u0964\u061f](?:[\"'\u201d\u2019\u00bb)\]*]|\s\u00bb)*$", cap):
+            odd.append(f"{ln.get('id')}: no full stop or question mark at the end")
+    g.rule(on, not odd, "caption punctuation is clean" + (f" ({'; '.join(odd[:4])})" if odd else ""),
+           "write captions as sentences (C19). Only where the mark would be wrong: \"punct_ok\": \"<why>\"")
 
 
 # what `say` may hold: letters and marks of any script, spaces and the punctuation a voice reads as a pause. A digit
@@ -709,7 +774,9 @@ def teaching_lines(g, lines, lang=None, on=True):
 # them each their own way ("0.5" as "zero. five", ">" dropped), and guessing what a writer meant by one never ended
 SAY_PUNCT = set(" ,.'\u2019\u2018\"\u201c\u201d\u201e\u201a\u2039\u203a?!:;\u2014\u2013-()\u00bf\u00a1\u00ab\u00bb"
                 "\u300c\u300d\u300e\u300f\u3001\u3002\u3008\u3009\u300a\u300b\uff08\uff09"
-                "\uff0c\uff01\uff1f\uff1a\uff1b\u30fb\u0964\u0965\u060c\u061f")
+                "\uff0c\uff01\uff1f\uff1a\uff1b\u30fb\u0964\u0965\u060c\u061f\u2026")   # (\u2026: Kokoro pauses on it as on a comma)
+# the dot inside a name ("Jean\u00b7Paul", "\u8ba9\u00b7\u96c5\u514b"), which the voice reads as a space; "a\u00b7b" is a product
+NAME_DOT = re.compile(r"(?<=[^\W\d_]{2})\u00b7(?=[^\W\d_]{2})|(?<=[\u4e00-\u9fff])\u00b7(?=[\u4e00-\u9fff])")
 
 
 def not_plain(say):
@@ -719,6 +786,7 @@ def not_plain(say):
     script count ("बार-बार", "c'est-à-dire", "a-t-il" and "well-known" are words), and so does any kind of space."""
     import unicodedata
     word = lambda c: unicodedata.category(c)[0] in "LM"  # noqa: E731
+    say = NAME_DOT.sub(" ", say)
     odd = sorted({c for c in say if not (word(c) or c in SAY_PUNCT or unicodedata.category(c) == "Zs")})
     call = re.search(r"[^\W\d_]\(", say)   # a bracket right after a word is code: "parse()", "f(x)"
     if call:
@@ -798,7 +866,8 @@ def gate_script(pr):
          "write `say` as the voice should say it: digits and symbols as words ('7' as 'seven', '0.5' as 'zero point "
          "five', '+' as 'plus', 'O(n)' as 'O of n', 'n-k' as 'n minus k', '1s' as 'ones' or 'one second'); `cap` keeps "
          "the written form")
-    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)], film_lang, enforced(pr))
+    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)], film_lang, enforced(pr), bool(pr.s.get("pilot")))
+    line_form(g, [ln for ln in lines if isinstance(ln, dict)], film_lang, enforced(pr))
     # effect cues are placed by music.py, after the render: a misspelt kind or a text offset would stop it there
     def secs(v):  # what music.py's float() takes, and a finite time
         try:
@@ -1213,6 +1282,53 @@ def artifact_identity(pr, name, path):
     return True, "made from the current scene source"
 
 
+def approval(pr, step):
+    """The owner's latest yes to a step (`approve`), or the latest reason it was waived, or None."""
+    a = [x for x in pr.s.get("approvals", []) if x.get("step") == step]
+    return a[-1] if a else None
+
+
+# a reviewer's verdict (reviewer-checklist.md), on one line: "Verdict: pass" (more may follow after a comma or the like) or
+# "Verdict: blocking: 2". Only a file with no such line is read for a line that is just "pass" or "blocking: 2"
+VERDICTS = (re.compile(r"^(?:[^\n]{0,30}[^\w\n]|_*)verdict[^\w\n]+(?:pass(?=[\W_]*?$|[^\S\n]*[,.;:(*\u2013\u2014-])(?:[^\n]*?\bblocking[^\w\n]*(\d+))?|blocking[^\w\n]*(\d+|none)(?![^\W_]))", re.I | re.M),
+            re.compile(r"^[^\w\n]*(?:pass|blocking[^\w\n]*(\d+|none))[^\w\n]*$", re.I | re.M))
+
+
+def verdict(text):
+    """How many blocking findings a review names (0 for a pass), or None when it gives no verdict."""
+    m = VERDICTS[0].search(text) or VERDICTS[1].search(text)
+    return None if m is None else int(next((x for x in m.groups() if x and x.isdecimal()), 0))
+
+
+def before_full_render(pr, g):
+    """What the runbook wants before the render is paid for: both reviewer passes, and a pilot the owner heard."""
+    if pr.s.get("pilot"):
+        return
+    on = enforced(pr)
+    for step, what in (("review-p1", "the script"), ("review-p2", "the stills")):
+        a = approval(pr, step)
+        if a and a.get("waived"):
+            g.warn(False, f"{step} was waived: {a['text']}")
+            continue
+        try:
+            with open(pr.p(step + ".md"), encoding="utf-8-sig", errors="replace") as f:
+                blocking = verdict(f.read())
+        except OSError:
+            blocking = None
+        g.rule(on, blocking is not None, f"an independent reviewer read {what} ({step}.md with its verdict)",
+               "references/reviewer-checklist.md: a fresh reviewer writes it, with 'pass' or 'blocking: <count>' at the top; "
+               f"or vstate.py waive {step} \"<why>\"")
+        g.warn(not blocking, f"{step}.md lists blocking findings",
+               "fix each one, or answer it with evidence, before the full render")
+    a = approval(pr, "pilot")
+    if a and a.get("waived"):
+        g.warn(False, f"the pilot was waived: {a['text']}")
+    else:
+        g.rule(on, a is not None, "the owner heard a pilot and said keep",
+               "vstate.py pilot makes one from this film's lines; send it, then vstate.py approve pilot \"<what they said, and "
+               "where>\". Where the owner has said the course needs none: vstate.py waive pilot \"<their words>\"")
+
+
 def latest_attest(pr, phase):
     a = [x for x in pr.s.get("attest", []) if x["phase"] == phase]
     return a[-1] if a else None
@@ -1282,6 +1398,7 @@ def gate_visuals(pr):
     g.ok(a is None or a.get("source_hash") in (None, source_hash(pr)) and iso_to_ts(a.get("at", "")) >= source_newest(pr),
          "your review of the stills is for the current scene source",
          "a scene file changed after you attested: re-shoot the stills, run legibility.py and attest visuals again")
+    before_full_render(pr, g)
     cost_reading(pr, g)
     return g
 
@@ -1381,6 +1498,43 @@ def gate_mix(pr):
     return g
 
 
+# "Allow: flash" on a line of its own in brief.md: the brief asks for what the check would fail. A plain line and not a
+# search of the brief's prose, where "never cut to black" and "how flash memory wears out" say other things
+ALLOW = {"flicker": ("flash", "flicker"), "black": ("black",), "captions-on-screen": ("no captions",)}
+
+
+def allowed(pr):
+    lines = re.findall(r"^[^\S\n]*(?:[-*][^\S\n]+)?\**allow\**[^\S\n]*:\**([^\n]*)", brief_text(pr), re.I | re.M)
+    return {" ".join(x.split()).strip(" .*").lower() for ln in lines for x in ln.split(",")}
+
+
+def ocr_letters(ch):
+    """Latin and Chinese letters, all the caption reader's model knows."""
+    return unicodedata.name(ch, "").startswith(("LATIN", "CJK", "FULLWIDTH LATIN"))
+
+
+def waiver_applies(pr, name):
+    """Whether a hard check may be waived for this film (C37): captions it does not draw or the OCR cannot read, and a
+    flash or a black stretch its brief allows. Any other failure is fixed, or the check is."""
+    if allowed(pr) & set(ALLOW.get(name, ())):
+        return True
+    if name != "captions-on-screen":
+        return False
+    try:
+        sc = load_script(pr)
+    except (OSError, ValueError):
+        sc = {}
+    letters = [ch for ln in sc.get("lines") or [] if isinstance(ln, dict) for ch in str(ln.get("cap") or "") if ch.isalpha()]
+    if letters and sum(map(ocr_letters, letters)) < len(letters) / 2:
+        return True
+    sys.path.insert(0, SCRIPTS)
+    try:
+        import qa as _qa  # noqa: E402  (ships next to this file)
+    except ImportError:   # numpy sits in the pipeline's own environment: nothing here can tell, so the reason stands
+        return True
+    return bool(_qa.captions_off(pr.root, pr.cfg("source")) or _qa.ocr_unread(pr.root))
+
+
 def gate_qa(pr):
     g = Gate("qa")
     rp = pr.p("qa", "report.json")
@@ -1403,6 +1557,11 @@ def gate_qa(pr):
             waived = waived if waived and waived != "waived" else None
             g.ok(c["ok"] or waived, f"qa: {c['name']}: {c['detail']}" + (" (waived: " + waived + ")" if waived else ""),
                  "a skipped check cannot be waived, and a waiver needs its reason" if c.get("waived") and not waived else "")
+            if waived and not c["ok"]:
+                g.rule(enforced(pr), waiver_applies(pr, c["name"]), f"the waiver on {c['name']} is for a check that cannot apply to this film",
+                       "fix what it found, or fix the check (C37). Waivers are for captions the film does not draw or the "
+                       "OCR cannot read, and for a flash or black stretch the brief asks for: write that in brief.md on a line "
+                       "of its own, \"Allow: flash\", \"Allow: black\" or \"Allow: no captions\"")
         elif not c["ok"]:
             g.warn(False, f"qa: {c['name']}: {c['detail']}")
     a = latest_attest(pr, "qa")
@@ -1435,7 +1594,48 @@ def gate_deliver(pr):
         t = json.load(open(pr.p("timing.json")))
         g.ok(str(t.get("engine", "")).lower() in txt, "NOTES.md names the voice engine")
         g.ok("limit" in txt, "NOTES.md states the environment limits (or says there were none)")
+        v = pr.s.get("contract", CONTRACT)
+        g.rule(enforced(pr), re.search(rf"\bcontract\W+(?:version\W+|v)?{v}\b", txt) is not None, f"NOTES.md records the film contract version ({v})",
+               f"add a line: Contract: {v}")
+    record(pr, g, d)
     return g
+
+
+def risky_lines(sc):
+    """The lines a voice can misread: a digit, a symbol or code in the caption."""
+    return [str(ln.get("id")) for ln in sc.get("lines", []) if isinstance(ln, dict)
+            and re.search(r"[^\W_]*[\d_][^\W_]*|[^\w\s.,'\u2019\"\u201c\u201d?!:;()\u2014\u2013\u2026-]", str(ln.get("cap") or ""))]
+
+
+def record(pr, g, d):
+    """The film's record beside it: how it was made, reviewed and paid for."""
+    on = enforced(pr)
+    g.rule(on, os.path.exists(os.path.join(d, "captions.vtt")), "deliver/captions.vtt", HINTS["deliver"])
+    for step in ("review-p1", "review-p2"):
+        a = approval(pr, step)
+        if not (a and a.get("waived")):
+            g.rule(on, os.path.exists(os.path.join(d, step + ".md")), f"deliver/{step}.md", f"put {step}.md in the project folder, then run package.py")
+    log = {}
+    try:
+        with open(os.path.join(d, COST_LOG), encoding="utf-8-sig") as f:
+            log = json.load(f)
+    except (OSError, ValueError, RecursionError):
+        pass
+    log = log if isinstance(log, dict) else {}
+    g.rule(on, bool(log), f"deliver/{COST_LOG} can be read", HINTS["deliver"])
+    if log:
+        g.rule(on, log.get("contract") == pr.s.get("contract"), f"{COST_LOG} names the contract the film was made under",
+               "vstate.py advance writes it; then run package.py again")
+        empty = [k for k in ("reviewer_passes", "redos_after_owner", "session_cost_usd") if log.get(k) is None]
+        g.warn(not empty, f"{COST_LOG} is not filled in yet: {', '.join(empty)}", "fill in what you know (film-runbook.md, step 9)")
+    if any(L.get("kind") == "speech" and L.get("env", True) is not False for L in pr.s.get("limits", [])):
+        # no speech recognition could run, so nobody has checked how the numbers and code words are read (C15)
+        a, nar = approval(pr, "speech"), pr.p("voice", "narration.wav")
+        heard = bool(a) and os.path.isfile(nar) and a.get("narration") == sha(nar)
+        ids = risky_lines(load_script(pr))
+        g.rule(on, heard or not ids, "the owner listened to the lines no transcript could check" + ("" if heard or not ids else f" ({', '.join(ids[:12])}"
+               + (f" and {len(ids) - 12} more" if len(ids) > 12 else "") + ")"),
+               "send those clips (voice/lines/<id>.wav), then vstate.py approve speech \"<what they said, and where>\"")
 
 
 GATES = dict(brief=gate_brief, script=gate_script, voice=gate_voice, visuals=gate_visuals,
@@ -1443,6 +1643,10 @@ GATES = dict(brief=gate_brief, script=gate_script, voice=gate_voice, visuals=gat
 
 
 # ----------------------------------------------------------------------------- commands
+PILOT_DONE = ("the pilot passed QA. Send it to the owner with one question (keep or change?), then record the answer in the "
+              "film's own project: vstate.py approve pilot \"<what they said, and where>\"")
+
+
 def cmd_init(pr, a):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", a.slug):  # it names files: out/<slug>.mp4, deliver/<slug>.mp4
         sys.exit(f"--slug {a.slug!r}: use letters, digits, '.', '_' and '-' (no '/' or spaces), e.g. cheapest-flights")
@@ -1497,7 +1701,7 @@ def cmd_status(pr, a):
         cur = "  <- current" if p == s["phase"] else ""
         print(f"  {mark} {p}{cur}")
     if s["phase"] == "complete":
-        print("\nall phases passed; the video is delivered.")
+        print("\n" + (PILOT_DONE if s.get("pilot") else "all phases passed; the video is delivered."))
         return
     for L in s.get("limits", []):
         print(f"  limit: {L['what']}  (tried: {'; '.join(L['tried'])})")
@@ -1544,13 +1748,15 @@ def advance(pr):
         pr.save()
         return 1
     pr.s["phases"][phase] = {"status": "done", "at": now(), "warnings": [m for s, m, _ in g.items if s == "WARN"]}
-    nxt = PHASES[PHASES.index(phase) + 1] if phase != PHASES[-1] else "complete"
+    nxt = PHASES[PHASES.index(phase) + 1] if phase != PHASES[-1] and not (pr.s.get("pilot") and phase == "qa") else "complete"
     pr.s["phase"] = nxt
     pr.log("advance", f"{phase} -> {nxt}")
     pr.save()
     print(f"\n{phase} done. phase is now: {nxt}")
     if nxt != "complete":
         print(f"next: {HINTS[nxt]}")
+    elif pr.s.get("pilot"):
+        print(PILOT_DONE)
     return 0
 
 
@@ -1582,6 +1788,89 @@ def cmd_attest(pr, a):
     pr.s.setdefault("attest", []).append(entry)
     pr.save()
     print("recorded")
+
+
+def cmd_approve(pr, a):
+    pr.load()
+    if len(a.text.strip()) < 12:
+        sys.exit("write what the owner said and where they said it")
+    entry = {"step": a.step, "at": now(), "text": a.text.strip(), "waived": a.cmd == "waive"}
+    nar = pr.p("voice", "narration.wav")
+    if a.step == "speech":
+        if not os.path.isfile(nar):
+            sys.exit("voice the film first: the approval is for the current narration")
+        entry["narration"] = sha(nar)
+    pr.s.setdefault("approvals", []).append(entry)
+    pr.save()
+    print("recorded; it will appear in the final report")
+
+
+PILOT_MAX = 45   # seconds: the pilot's own max_minutes
+
+
+def pilot_lines(sc, seconds):
+    """The film's opening lines until they fill `seconds`, plus the first line of each sound the opening does not use
+    (C16: the owner hears every new sound before the full render)."""
+    lines, got = sc["lines"], []
+    kinds = lambda ln: {c.get("kind") for c in ln.get("sfx") or [] if isinstance(c, dict)}  # noqa: E731
+    long = lambda ls: estimate_seconds({**sc, "lines": ls, "meta": {**sc.get("meta", {}), "chapters": []}})  # noqa: E731
+    for ln in lines:
+        got.append(ln)
+        if len(got) >= 3 and long(got) >= seconds:
+            break
+    heard = set().union(*map(kinds, got))
+    for ln in lines[len(got):]:
+        if kinds(ln) - heard and long(got + [ln]) <= PILOT_MAX:   # `pilot` names the sounds that do not fit
+            heard |= kinds(ln)
+            got.append(ln)
+    return [ln["id"] for ln in got]
+
+
+def cmd_pilot(pr, a):
+    """A small project of its own, cut from the film's script: its timing and QA cover exactly the pilot."""
+    pr.load()
+    if pr.s.get("pilot"):
+        sys.exit("this project is a pilot already")
+    g = gate_script(pr)
+    if not g.passed:
+        g.show()
+        sys.exit("the film's own script gate must pass before a pilot is cut from it")
+    sc = load_script(pr)
+    ids = [x.strip() for x in a.lines.split(",") if x.strip()] if a.lines else pilot_lines(sc, a.seconds)
+    known = [ln["id"] for ln in sc["lines"]]
+    if [i for i in ids if i not in known] or len(set(ids)) < 3:
+        sys.exit(f"--lines names at least 3 lines of script.json: {', '.join(known)}")
+    lines = [dict(ln) for ln in sc["lines"] if ln["id"] in ids]
+    used = sorted({ln["chapter"] for ln in lines})
+    for ln in lines:
+        ln["chapter"] = used.index(ln["chapter"])
+    meta = {k: v for k, v in sc["meta"].items() if k != "name_chapter"}
+    meta.update(format="general", chapters=[sc["meta"]["chapters"][c] for c in used])
+    root = os.path.abspath(os.path.join(pr.root, a.to))
+    if os.path.lexists(root) and (not os.path.isdir(root) or os.listdir(root)):
+        sys.exit(f"{root} is not empty; name another folder with --to")
+    os.makedirs(root, exist_ok=True)
+    new = Project(root)
+    keep = {k: v for k, v in pr.s["config"].items() if k not in ("silent", "final", "deliver", "source", "stills")}
+    new.s = {
+        "version": 1, "tool": pr.s["tool"], "slug": pr.s["slug"] + "-pilot", "format": "general", "created": now(),
+        "phase": "brief", "phases": {p: {"status": "todo"} for p in PHASES},
+        "config": {**keep, "min_minutes": 0.25, "max_minutes": 0.75}, "attest": [], "limits": list(pr.s.get("limits", [])),
+        "notes": [], "log": [], "pilot": True,
+        **({"contract": pr.s["contract"]} if "contract" in pr.s else {}),   # an older film's pilot is held to its rules
+    }
+    with open(new.p("script.json"), "w", encoding="utf-8") as f:
+        json.dump({"meta": meta, "lines": lines}, f, indent=1, ensure_ascii=False)
+    with open(new.p("brief.md"), "w", encoding="utf-8") as f:
+        f.write(brief_text(pr))
+    new.save()
+    cost_log_sync(new)
+    kinds = lambda ls: {c["kind"] for ln in ls for c in ln.get("sfx") or []}  # noqa: E731
+    print(f"pilot project: {root}\nlines: {', '.join(ln['id'] for ln in lines)}  (about {estimate_seconds({'meta': meta, 'lines': lines}):.0f} s)")
+    if kinds(sc["lines"]) - kinds(lines):
+        print(f"not heard in it: {', '.join(sorted(kinds(sc['lines']) - kinds(lines)))} (add a line that uses each, with --lines)")
+    print(f"next: copy the scenes these lines need into {new.p('source')}, then take it through QA: "
+          f"python3 {SCRIPTS}/vstate.py --project {root} status")
 
 
 def cmd_note(pr, a):
@@ -1630,6 +1919,7 @@ def cmd_notes_md(pr, a):
         f"- **Voice:** {t.get('engine', '?')} `{t.get('voice', '?')}` at speed {t.get('speed', '?')}, baked into the MP4.",
         f"- **Length:** {float(t.get('total', 0)) / 60:.1f} min, {s['config']['width']}x{s['config']['height']} at {s['config']['fps']} fps.",
         f"- **Style:** theme `{s['config'].get('theme') or 'original'}` (palette, type, persistent subject: fill in)",
+        f"- **Contract:** {s.get('contract', 'made before versions were recorded')}",
         "- **Re-render:** (exact commands, in order)",
         "- **Swap the voice:** `python edge_voice_swap.py en-IN-NeerjaNeural` on a laptop (needs `pip install edge-tts` and ffmpeg).",
         "- **Limits:** " + ("; ".join(f"{L['what']} (tried: {', '.join(L['tried'])})" for L in lim) if lim
@@ -1653,6 +1943,10 @@ def cmd_report(pr, a):
     print(f"voice: {t.get('engine')} {t.get('voice')}")
     for L in s.get("limits", []):
         print(f"limit: {L['what']} (tried: {'; '.join(L['tried'])})")
+    for step in ("review-p1", "review-p2", "pilot", "speech"):
+        x = approval(pr, step)
+        if x:
+            print(f"{step} {'waived' if x.get('waived') else 'approved by the owner'}: {x['text']}")
     for p in PHASES:
         w = s["phases"][p].get("warnings")
         if w:
@@ -1682,6 +1976,16 @@ def main():
     at.add_argument("phase")
     at.add_argument("text")
     at.add_argument("--file", action="append")
+    pi = sub.add_parser("pilot")
+    pi.add_argument("--lines", help="line ids, comma separated; without it, the opening plus a line for each other sound")
+    pi.add_argument("--seconds", type=float, default=20)
+    pi.add_argument("--to", default="pilot", help="folder for the pilot project (inside this one unless absolute)")
+    ay = sub.add_parser("approve")
+    ay.add_argument("step", choices=["pilot", "speech"])
+    ay.add_argument("text")
+    wv = sub.add_parser("waive")
+    wv.add_argument("step", choices=["pilot", "review-p1", "review-p2"])
+    wv.add_argument("text")
     n = sub.add_parser("note")
     n.add_argument("text")
     lm = sub.add_parser("limit")
@@ -1696,7 +2000,7 @@ def main():
     a = ap.parse_args()
     pr = Project(a.project)
     fn = {"init": cmd_init, "status": cmd_status, "check": cmd_check, "advance": cmd_advance, "reopen": cmd_reopen,
-          "attest": cmd_attest, "note": cmd_note, "limit": cmd_limit, "set": cmd_set, "notes-md": cmd_notes_md,
+          "attest": cmd_attest, "approve": cmd_approve, "waive": cmd_approve, "pilot": cmd_pilot, "note": cmd_note, "limit": cmd_limit, "set": cmd_set, "notes-md": cmd_notes_md,
           "report": cmd_report}[a.cmd]
     sys.exit(fn(pr, a) or 0)
 

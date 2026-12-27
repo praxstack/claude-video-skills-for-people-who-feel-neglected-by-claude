@@ -19,7 +19,7 @@ C36 comes before every other rule. When rules pull against each other (length, p
 | Rule | Checked |
 |---|---|
 | C36. Intuition first, always. A worked everyday example builds every concept before its name. The learner watches the idea work, then the term is taped onto the part they already understand. No nomenclature, notation or jargon before that, so anyone can follow it. The reference is the dl-01 remake (one neuron as a picnic decision: weigh, add, squash; terms only in its last chapter). The owner (19 Oct 2026): "the best one I've seen ... this should be kept as the highest priority". [L06, L70] | gate `brief` (Picture first), gate `script` (no listed term before its naming chapter: `intuition_lint.py`); P1 (first term line, every term); P2; owner |
-| C37. Every film ships with every check passed: every spoken line heard as written (speechcheck), no text on screen too small or too faint, -16 LUFS, QA passed, and every caption read on screen. A waiver is only for a check that cannot apply to the film (a film drawn without captions, captions in letters the OCR cannot read), or one that flags an effect the brief asks for (an intended flash cut). It is never a cover for a check that missed: fix the check instead. [L71] | gates `voice`, `visuals`, `qa`; every waiver's reason checked by the maker (runbook step 8) and reported to the owner; **gate: none yet** for refusing a waiver on a check that applies |
+| C37. Every film ships with every check passed: every spoken line heard as written (speechcheck), no text on screen too small or too faint, -16 LUFS, QA passed, and every caption read on screen. A waiver is only for a check that cannot apply to the film (a film drawn without captions, captions in letters the OCR cannot read), or one that flags an effect the brief asks for (an intended flash cut), on a line of its own in `brief.md`: `Allow: flash`, `Allow: black` or `Allow: no captions`. It is never a cover for a check that missed: fix the check instead. [L71] | gates `voice`, `visuals`, `qa`; every waiver's reason checked by the maker (runbook step 8) and reported to the owner; gate `qa` refuses a waiver on a check that applies to the film |
 
 ## Once per course (or per new look, voice or sound)
 
@@ -45,7 +45,7 @@ approved pilot is the course's reference; later films match it. [L05, L56]
 | C8. Picture or analogy first, the term after; a problem before a term. [L06] | gate `brief` (Picture first section); P1 |
 | C9. One persistent subject on screen; new structure grows out of it, and it stays visible when the scale changes. [L33] | gate `brief` (section); P2 |
 | C10. The cost of the slow way is visible, and the payoff is a comparison readable at a glance (4 vs 6). | P1, P2 |
-| C11. Short spoken sentences, about 6 to 16 words (the owner-approved kai-paper starter goes to 19); a label such as "Question." counts with the sentence it opens, but a bare "Just one." fails. The `lc787` and `mini` examples predate this rule: take sentence length from the `kai-paper` example. One caption each. [L09] | P1 (no gate yet) |
+| C11. Short spoken sentences, about 6 to 16 words (the owner-approved kai-paper starter goes to 19); a label such as "Question." counts with the sentence it opens, but a bare "Just one." fails. Take the rhythm from the `kai-paper` example. One caption each. [L09] | gate `script` (6 to 19 words, English; `len_ok`) |
 | C12. No interactive-page wording: slider, click, try it, drag. [L07] | gate `script` |
 | C13. Explain formulas; never recite them. [L11] | gate `script` (plain-words `say`); P1 |
 | C35. Every fact comes from a real run, and every number on screen is computed by a script; the picture draws what the script counts. [L10] | gate `brief` (Facts), gate `script` (arithmetic on screen: `numcheck.py`; real-world numbers cited or in Facts: `factsheet.py`); P1, P2 |
@@ -56,7 +56,7 @@ approved pilot is the course's reference; later films match it. [L05, L56]
 |---|---|
 | C14. A natural human voice; Kokoro `af_heart` at 0.95 (the script template's setting) is the default. [L41, L42] | gate `voice` |
 | C15. Numbers and symbols read the way a person says them; every line checked against a transcript. [L12 to L16] | gate `script` (plain words), gate `voice` (speechcheck) |
-| C16. Every new voice or sound goes to the owner as a 20 to 30 s pilot before any batch. [L56] | owner |
+| C16. Every new voice or sound goes to the owner as a 20 to 30 s pilot before any batch. [L56] | `vstate.py pilot` (takes a line for each sound the film uses); gate `visuals` (owner approval recorded); owner |
 | C17. No sound out of sync: effects are recordings that land on on-screen events, and stay off until a sample is approved. [L43 to L45] | `music.py`; owner |
 | C18. A calm mix: music ducked under the voice, -16 LUFS, true peak under -1 dBTP. [L46] | gate `qa` (loudness; its peak limit is -0.5, so the maker reads the measured peak, runbook step 8) |
 
@@ -64,14 +64,14 @@ approved pilot is the course's reference; later films match it. [L05, L56]
 
 | Rule | Checked |
 |---|---|
-| C19. Captions are the written form of exactly what the voice says (digits and symbols welcome, nothing added or left out), never missing, at most two lines, clean punctuation, on the paper label in the bottom band, never over the subject. [L18 to L21] | gate `script` (agreement), gate `qa` (captions-on-screen); P2 (placement, punctuation) |
+| C19. Captions are the written form of exactly what the voice says (digits and symbols welcome, nothing added or left out), never missing, at most two lines, clean punctuation, on the paper label in the bottom band, never over the subject. [L18 to L21] | gate `script` (agreement; punctuation, `punct_ok`), gate `qa` (captions-on-screen); P2 (placement) |
 
 ## Picture
 
 | Rule | Checked |
 |---|---|
 | C20. Every text at least 26 px with 4.5:1 contrast, still and moving (a fade, sweep or scale-in shorter than 0.5 s may pass below it). [L22, L23] | gate `visuals`, gate `qa` (moving-text) |
-| C21. No motion repeated: one motion per line, and no motion twice in a chapter. [L36, L37] | gate `script` (adjacent lines, a third of the film); P1 (whole chapter) |
+| C21. No motion repeated: one motion per line, and no motion twice in a chapter. [L36, L37] | gate `script` (whole chapter, by the words of `show`); P1 (one motion in other words) |
 | C22. Fixed furniture (the title) rides outside the camera; nothing is cropped by a lean-in. [L26] | P2 |
 | C23. Labels are never crossed by lines; they sit beside or inside what they name. [L27] | P2 |
 | C24. No ambiguous digit (a 7 or 9 that could be misread); in kai-paper every digit, captions included, is JetBrains Mono Bold. [L28] | kit (kai-paper); P2 |
@@ -88,5 +88,5 @@ approved pilot is the course's reference; later films match it. [L05, L56]
 |---|---|
 | C29. Look at frames yourself; never relay a worker's "clean". Proof over adjectives: a rendered, measured still or clip. [L57] | gates `visuals`/`qa` (attestations) |
 | C30. Never call something impossible before trying the alternatives; name the environment limit exactly. [L41] | `vstate.py limit` |
-| C31. Pilot first, then batch. [L56, L63] | owner; `film-runbook.md` |
-| C32. Every review loop has a stopping rule: at most two reviewer passes per film; pipeline changes stop at round 3 and ask the owner. [L66] | `film-runbook.md`, `reviewer-checklist.md` |
+| C31. Pilot first, then batch. [L56, L63] | gate `visuals` (the owner's answer recorded with `vstate.py approve pilot`); `film-runbook.md` |
+| C32. Every review loop has a stopping rule: at most two reviewer passes per film; pipeline changes stop at round 3 and ask the owner. [L66] | gate `visuals` (both passes have a verdict before the full render); `film-runbook.md`, `reviewer-checklist.md` |

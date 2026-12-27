@@ -78,6 +78,15 @@ def write_srt(tm, path):
             f.write(f"{i}\n{ts(a)} --> {ts(b)}\n{text}\n\n")
 
 
+def write_vtt(tm, path):
+    """The same cues as WebVTT, which browsers play. &, < and > are its markup, so they are escaped."""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("WEBVTT\n\n")
+        for a, b, text in cues(tm):
+            text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            f.write(f"{ts(a, '.')} --> {ts(b, '.')}\n{text}\n\n")
+
+
 def ass_text(text):
     """A caption as literal ASS text. libass reads {...} as an override block and \\N, \\h, \\n as controls, so each
     backslash is kept apart from what follows by an invisible word joiner (U+2060) and each brace is escaped; a line

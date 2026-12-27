@@ -32,7 +32,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 | L06 | Course films opened on terms ("a of one to a of six" in line one, "log n" by 1:36), taught 4 to 6 ideas each, and put formulas before the picture: "nothing feels intuitive". | owner | Brief sections `One idea` and `Picture first`; the everyday picture comes before any term. | gate `brief` (sections present, One idea is one or two sentences); review C7 to C10 (whether the picture really comes first) |
 | L07 | Narration copied from an interactive lesson page reached a film: "Try it with the slider", "check by setting b". | owner | Say what the film does ("watch the curve as k grows"). | gate `script` (no click, drag, scroll or slider wording) |
 | L08 | Lesson-page text was voiced as written: paragraph captions, raw formulas, page instructions. One cause behind L07, L11, L12, L18, L19 and L36. | making session, from transcripts | `script.json` holds `say`, `cap` and `show` per line, written for speech. | gate `script` (every line has cap, say and show) |
-| L09 | A sentence of two words ("Just one.") and others outside 6 to 16 words. | reviewer | Rewrite to 6 to 16 spoken words. | review C11; **gate: none yet** |
+| L09 | A sentence of two words ("Just one.") and others outside 6 to 16 words. | reviewer | Rewrite to 6 to 16 spoken words. | gate `script` (6 to 19 words); review C11 |
 | L10 | A number nearly reached the screen wrong (the C film's code size: 213 bytes, where `size` had added other sections; the real figure was 91). | making session | Every fact comes from a real run; every number on screen is computed by a small script and the picture draws what the script counts. | gate `brief` (Facts, verified outputs for coding films); gate `script` (`numcheck.py`, `factsheet.py`); review C35 |
 | L11 | Formulas were read aloud ("Y equals 1 slash 1 plus E minus S", a whole Pythagoras formula). | owner | Explain a formula; don't recite it. | gate `script` (plain-words `say` refuses the symbols); review C13 |
 | L70 | Not a mistake, a confirmed method: the dl-01 remake built every idea from one everyday example (a picnic decision) and named the parts only in its last chapter. The owner called it the best film so far and made intuition-first the highest priority. | owner (19 Oct) | Keep the dl-01 pattern: one worked example carries the whole film, and the terms come last, taped onto parts already seen working. | contract C36; gate `script` (`intuition_lint.py`); review P1 and P2; owner on the pilot |
@@ -54,7 +54,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 |---|---|---|---|---|
 | L18 | Captions were whole paragraphs (up to 242 characters) clipped to two lines, so line ends never showed. | owner | A caption is one or two sentences, split into cues of up to 84 characters. | `captions.py` split; gate `qa` (captions-on-screen, read mid-cue and near its end) |
 | L19 | Captions showed formulas the voice said differently ("σ(−10) = 0.00005"). | owner | `cap` is the written form of exactly what `say` says. | gate `script` (caption agreement, and numbers, negations and comparisons kept) |
-| L20 | Stray spaces round punctuation, captions missing full stops. | making session | Captions rebuilt from `cap`. | review C19; **gate: none yet** |
+| L20 | Stray spaces round punctuation, captions missing full stops. | making session | Captions rebuilt from `cap`. | gate `script` (caption punctuation); review C19 |
 | L21 | The caption OCR check failed the approved pilot on 3 of 6 cues (it read the hand-drawn "7" as "+"). | audit | QA only checks that a caption shows up (reads at 1920 px, looks again 0.1 s later); meaning is checked in the script gate. | gate `qa` (rebuilt); the approved pilot passes 6 of 6 |
 | L71 | The caption check missed a drawn caption in the dl-01 remake: OCR found no text on either frame it read (107.5 s and 109.9 s), and the film passed only on a waiver after both frames were checked by eye. The owner: "Caption reading should not be missed." | gate (qa), then the making session | A read that finds no text at all in the caption band reads the band cut out of the same frame, which OCR reads in full. No more reads at other times, so a caption that is not drawn still fails. The film then passes 23 of 23 with no waiver. A waiver only covers a check that cannot apply. | gate `qa` (captions-on-screen, band read); gate CI `selftest.py` (test_caption_band, the real frame); contract C37 |
 
@@ -82,7 +82,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 | # | What went wrong | Caught by | Fix | Stops it now |
 |---|---|---|---|---|
 | L36 | One motion looped all film: a red bracket re-drew itself every ~3 s, because the export re-drew every mark at each caption chunk. | owner | Each line's `show` names its own visible event. | gate `script` (show on every line, never twice in a row, none on over a third of the film); `qa` static warns |
-| L37 | The same motion came back later in the same chapter (not adjacent, so the gate passed it). | reviewer | No motion twice in a chapter. | review C21; **gate: none yet** |
+| L37 | The same motion came back later in the same chapter (not adjacent, so the gate passed it). | reviewer | No motion twice in a chapter. | gate `script` (no motion comes back in a chapter); review C21 |
 | L38 | Animation times were guessed and drifted from the voice. | owner | Voice first; the picture reads `timing.json`. | gate `visuals` (timing hash) |
 | L39 | The kit timed cues on the written words; once speech was spelled out ("8 + 9" said "eight plus nine"), cues landed late or never. | making session | The kit's `sayAt()` searches the spoken text. | kit; P2 (still per line); **gate: none yet** (`qa` voice-sync checks the narration, not the picture) |
 | L40 | Undrawn lines showed arrowheads; z-order jumped; single-frame flickers. | review | Undrawn things are invisible; tweens never fight. | gate `qa` (flicker) |
@@ -110,7 +110,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 | L52 | Container restarts killed queued renders twice. | making session | Resumable queue; render to `.partial`, swap after QA. | runbook (batches); `capture.mjs` resume |
 | L53 | The full render ran in parallel with the stills review; the review found blockers and the render was thrown away. | making session | Render only after reviewer pass 2. | gate `render` (the source must be the one whose stills were reviewed); runbook step 6 |
 | L54 | `pkill -f vite` killed the shell running it. | making session | Kill by PID. | `environment.md` |
-| L55 | No checker's accuracy was ever measured: a speech check at 98.5% passed wrong numbers, and an OCR check failed an approved film. | audit | A golden set: approved films must pass every gate, planted defects must fail. | **gate: none yet** (golden set) |
+| L55 | No checker's accuracy was ever measured: a speech check at 98.5% passed wrong numbers, and an OCR check failed an approved film. | audit | A golden set: approved films must pass every gate, planted defects must fail. | `tools/golden.py` in CI (approved examples pass the script gate, 20 planted mistakes a class fail); **gate: none yet** for a golden set of pictures and sound |
 
 ## I. Process: pilots, review, feedback, cost
 
@@ -122,7 +122,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 | L59 | The final message said less, or more, than what was delivered. | owner | Report from `vstate.py report`: what passed, the voice, every limit and warning. | gate `deliver` |
 | L60 | One long session made a whole film and its fixes, re-reading 130k to 615k tokens on every step; 80% of all spend was context. | audit | A fresh, small session per film with a short handoff, and a budget. | runbook step 0; `cost-log.json` |
 | L61 | Checks and people looked only at finished films: 42 of 43 redos could have been caught earlier. | audit | Gates and two reviewer passes before the render. | runbook steps 3 and 6 |
-| L62 | Rules lived in memory files, docs and an old vendored copy of these skills (another team's narrator never got the later rules). | audit | One contract file here; other pipelines re-vendor after every merge. | `film-contract.md`; **gate: none yet** (contract version stamp) |
+| L62 | Rules lived in memory files, docs and an old vendored copy of these skills (another team's narrator never got the later rules). | audit | One contract file here; other pipelines re-vendor after every merge. | `film-contract.md`; the contract version is stamped by `vstate.py init` and checked by the deliver gate |
 | L63 | An autonomous overnight batch had no human checkpoint, and cloud credits kept burning after it. | owner | State the batch size up front; stop background jobs at the end; batch-10 trial before any big batch. | runbook "Batches" |
 
 ## J. Changing the pipeline
