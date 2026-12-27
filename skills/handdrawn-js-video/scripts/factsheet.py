@@ -40,6 +40,12 @@ UNITS = ("ms|years?|miles?|mph|kph|tib|meters?|metres?|kilometers?|kilometres?|f
          "per\\s?cent|percent|degrees?|watts?|volts?|dollars?|bits?|fps|px|thousand|million|billion|trillion|bn|mn|(?-i:AD|BC|CE|BCE)")
 GAPS = "\u00a0\u2009\u202f"   # a thin or no-break space groups thousands; a plain one only where a unit follows ("10 000 km")
 NUM = r"(?:[1-9]\d{0,2}(?:[ " + GAPS + r"]\d{3})+|\d[\d,]*)(?:\.\d+)?"
+WORD_VALUE = dict(zip("a an one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
+                      "eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred".split(),
+                      (1, 1, *range(1, 20), *range(20, 101, 10))))
+_W = "(?:" + "|".join(sorted(WORD_VALUE, key=len, reverse=True)) + ")"
+# a number in words, whole: "twenty-five", "one hundred and fifty", "one and a half", "half a", "a quarter of a"
+WORDED = r"(?:half|(?:a\s+)?quarter)(?:\s+of)?\s+an?\b|" + _W + r"(?:(?:\s+and\s+|[\s-]+)" + _W + r"\b)*(?:\s+and\s+a\s+half)?"
 FACT_PATTERNS = [
     ("year", re.compile(r"(?<![\d.,])(1[0-9]{3}|20[0-9]{2}|2100)(?![\d.,]*\d)")),
     ("percent", re.compile(r"(?<![\w.])(" + NUM + r")\s*%")),
@@ -48,9 +54,7 @@ FACT_PATTERNS = [
     ("degrees", re.compile(r"(?<![\w.,])(" + NUM + r")\s?\u00b0")),
     ("unit", re.compile(r"(?<![\w.,])(" + NUM + r")\s*(?:" + UNITS + r")\b", re.I)),
     # a scale in words: "half a million", "three billion" ("a thousand items" is a film's own round number)
-    ("worded", re.compile(r"\b((?:(?:half|a\s+quarter\s+of)\s+an?|quarter\s+of\s+an?|two|three|four|five|six|seven|eight|nine|"
-                          r"ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|a\s+hundred)\s+"
-                          r"(?:million|billion|trillion))\b", re.I)),
+    ("worded", re.compile(r"\b(?!(?:an?|one)\s+[mbt])((?:" + WORDED + r")[\s-]+(?:million|billion|trillion))\b", re.I)),
 ]
 ISO = re.compile(r"\d{4}-\d{2}-\d{2}$")
 
@@ -99,35 +103,42 @@ def digits(s):
 def number(s):
     """A number as claims and captions are compared: digits without commas, spaces or closing zeros (4.0 is 4), a worded
     one in lower case."""
-    if not re.search(r"\d", s or ""):
+    if not re.search(r"\d", s or "") or re.search(r"[^\W\d_]", s):
         return norm(s)
     d = digits(s)
     return d.rstrip("0").rstrip(".") if re.fullmatch(r"\d+\.\d+", d) else d
 
 
+def word_value(words):
+    """The number a run of number words names: "one hundred and fifty" is 150, "half a" 0.5."""
+    w = re.findall(r"[a-z]+", words.lower())
+    if "quarter" in w or w[0] == "half":
+        return Fraction(1, 4 if "quarter" in w else 2)
+    half = w[-3:] == ["and", "a", "half"]
+    total = 0
+    for x in w[:-3] if half else w:
+        total = max(total, 1) * 100 if x == "hundred" else total + WORD_VALUE.get(x, 0)
+    return total + (Fraction(1, 2) if half else 0)
+
+
 SCALE = {"thousand": 10**3, "million": 10**6, "mn": 10**6, "billion": 10**9, "bn": 10**9, "trillion": 10**12}
-WORD_VALUE = dict(zip("two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty sixty seventy "
-                      "eighty ninety".split(), (*range(2, 13), *range(20, 100, 10))))
-
-
-SIZE = (r"\d[\d," + GAPS + r"]*(?:\.\d+)?|(?:half|(?:a\s+)?quarter)(?:\s+of)?(?:\s+an?)?|(?:(?:a|one)\s+)?hundred|an?|one|" + "|".join(WORD_VALUE))
-SCALED = re.compile(r"(?<![\w.,])(" + SIZE + r")[\s-]*(" + "|".join(SCALE) + r")\b", re.I)
+DIGITS = r"\d[\d," + GAPS + r"]*(?:\.\d+)?"
+SCALED = re.compile(r"(?<![\w.,])(" + DIGITS + r"|(?:" + WORDED + r"))[\s-]*(" + "|".join(SCALE) + r")\b", re.I)
+SHORT = re.compile(r"(?<![\w.,])(" + DIGITS + r")([kKMB])\b")   # "$50k", "$5M": attached, and "5m" is metres
+PLAIN = re.compile(r"\b(" + WORDED + r")\b(?![\s-]*(?:" + "|".join(SCALE) + r")\b)", re.I)
 
 
 def amounts(text):
     """{number as number() writes it: its values with the scale word after it}: "3 billion", "three-billion" and "3bn"
     are all 3000000000."""
     out = {}
-    for m in SCALED.finditer(text or ""):
-        size = re.sub(r"\s+", " ", m.group(1).lower())
-        if size[0].isdigit():
-            size, key = number(size), number(size)
-            value = Fraction(size) if len(size) <= 30 else None
-        else:
-            key = norm(m.group(0))
-            value = Fraction(1, 2) if size.startswith("half") else Fraction(1, 4) if "quarter" in size else 100 if "hundred" in size else WORD_VALUE.get(size, 1)
-        if value is not None:
-            out.setdefault(key, set()).add(value * SCALE[m.group(2).lower()])
+    for m in [*SCALED.finditer(text or ""), *SHORT.finditer(text or "")]:
+        size, scale = m.group(1), m.group(2).lower()
+        scale = SCALE.get(scale) or {"k": 10**3, "m": 10**6, "b": 10**9}[scale]
+        if len(size) > 60:
+            continue
+        key, value = (number(size), Fraction(digits(size))) if size[0].isdigit() else (norm(m.group(0)), word_value(size))
+        out.setdefault(key, set()).add(value * scale)
     return out
 
 
@@ -148,8 +159,9 @@ def states(text, num, cap=""):
     if num in tokens or num in said or last_groups(cap, num) & tokens:
         return True
     plain = {Fraction(num)} if re.fullmatch(r"\d{1,30}(?:\.\d{1,30})?", num) else set()
-    want = amounts(cap).get(num) or amounts(num).get(num) or plain
-    have = set().union(*said.values(), (Fraction(t) for t in tokens if len(t) <= 30))
+    want = amounts(cap).get(num) or set().union(*amounts(num).values()) or plain
+    have = set().union(*said.values(), (Fraction(t) for t in tokens if len(t) <= 30),
+                       (Fraction(word_value(m.group(1))) for m in PLAIN.finditer(text or "") if norm(m.group(1)) not in ("a", "an")))
     return bool(want & have)
 
 

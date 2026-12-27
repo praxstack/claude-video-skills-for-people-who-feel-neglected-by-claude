@@ -456,6 +456,33 @@ for none in ("None", "(none)", "No terms.", "n/a"):
     ok(intuition_lint.terms_from_brief(f'## Picture first\nThe "stop" is a city.\n## Terms\n{none}\n') == [], f"intuition: '## Terms: {none}' does not fall back on quoted words")
 ok(intuition_lint.terms_from_brief('## Picture first\nThe "stop" is a city.\n## Terms\n\n') == ["stop"], "intuition: an empty Terms section does")
 
+# ---- its third review
+for cap in (
+        "Binary search halves it: 16 / 2 = 9", "Binary cross-entropy: 0.5 + 0.3 = 0.9", "Hex grid: 6 x 2 = 13 sides",
+        "Base 6, height 4: 6 x 4 = 25", "0.9 - 0.5 = 0.3 left", "2.5 - 1 = 2 left", "1 - 0.3 = 0.6 left over",
+        "Loss: 0.5 x 3 = 2, over the limit", "7 / 2 = 4 left", "10 / 3 = 4 remainder 1", "10 / 3 = 3", "10 / 5 = 3, remainder 1",
+        "$10.50 - $3 = $8 left"):
+    ok(len(wrong(cap)) == 1, f"numcheck: wrong and caught: {cap}")
+for cap in (
+        "10 / 3 = 3. Remainder 1.", "10 / 3 = 3 apples each and 1 apple left over", "10 / 3 = 3. One left over.",
+        "10 / 3 = 3 whole, 1 extra", "1 + 1 = 10 (binary)", "1 + 1 = 10, in binary", "In base 2 we get 1 + 1 = 10", "binary 1 + 1 = 10",
+        "9 + 5 = 2 (mod 12)", "10 / 3 = 3 plus 1 left", "7 / 2 = 3 (rounded down)", "10 apples / 3 = 3 apples, 1 left"):
+    ok(numcheck.check_cap(cap)[0] == [], f"numcheck: never failed: {cap}")
+for cap, facts, want in (
+        ("Twenty-five million people", "25 million", True), ("Twenty-five million people", "25,000,000", True),
+        ("One hundred and fifty million km", "150 million km", True), ("Twenty-five million people", "5 million", False),
+        ("a hundred million users", "two hundred million users", False), ("$50k a year", "$50,000", True),
+        ("5 years later", "It took five years", True), ("$5M", "$5,000,000", True), ("20 percent", "twenty percent", True),
+        ("1.5 million", "one and a half million", True), ("5 years", "fifty-five years", False), ("1 km", "a km", False),
+        ("5 m", "5M", True), ("three hundred million", "300 million", True), ("Half a million", "500,000", True)):
+    nums = factsheet.fact_numbers(cap)
+    ok(bool(nums) and all(factsheet.states(facts, n, cap) for n in nums) == want, f"factsheet: '{cap}' is {'' if want else 'not '}stated by '{facts}'")
+for num, want in (("3 billion", []), ("three billion", []), ("5 billion", [("a", ["3"])])):
+    ok(factsheet.uncited({"lines": [{"id": "a", "cap": "3 billion people"}]}, {"claims": [{"line": "a", "number": num}]}) == want
+       and factsheet.states("3 billion people", factsheet.number(num)) == (not want), f"factsheet: a claim for {num} on '3 billion people'")
+for none in ("None (the film names nothing)", "None: the film names nothing", "_None_", "none, n/a"):
+    ok(intuition_lint.terms_from_brief(f'## Picture first\nThe "stop" is a city.\n## Terms\n{none}\n') == [], f"intuition: '## Terms: {none}' names nothing")
+
 if FAILED:
     print(f"\n{len(FAILED)} FAILED")
     sys.exit(1)

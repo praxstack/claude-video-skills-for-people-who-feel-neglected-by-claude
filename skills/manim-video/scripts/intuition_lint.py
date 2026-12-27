@@ -60,8 +60,7 @@ def terms_from_brief(md):
     if body is not None:
         for ln in body.splitlines():
             out += terms_of(ln)
-    # "None" says the film names nothing, so its quoted words are not taken for terms either
-    if out or re.fullmatch(NO_TERMS, body or "", re.I):
+    if re.search(r"\w", body or ""):   # "None" says the film names nothing, so its quoted words are not taken for terms either
         return [t for t in out if not re.fullmatch(NO_TERMS, t, re.I)]
     body = section(md, "Picture first")
     if body is not None:

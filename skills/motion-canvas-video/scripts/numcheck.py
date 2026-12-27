@@ -36,10 +36,12 @@ NUM = re.compile(r"[0-9]{1,3}(?:[" + GAP + r"][0-9]{3})+(?![0-9,])(?:\.[0-9]+)?|
 GROUPED = re.compile(r"[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3}")
 # after an answer: what the arithmetic cannot see ("= 9 of 10", "= 3 (rounded down)")
 UNITY = re.compile(r"\s*(?:%|out of\b|of\b|in\b|with\b)|[\s,;(]*rounded\b", re.I)
-# after a division that does not come out whole: "= 3 remainder 1", "= 3, r 1", "= 3 (1 left)", "= 2 plus 1 left over"
-REMAINDER = re.compile(r"[\s,;(]*(?:rem(?:ainder)?\b|r\s?\d|leaving\b|(?:(?:with|and|plus)\s)?[^.]{0,20}\b(?:left|over|remain))", re.I)
-# counting in another base: "in base 2 we get 1 + 1 = 10"
-OTHER_BASE = re.compile(r"\bbase[\s-]?(?:\d|two\b|three\b|eight\b|sixteen\b)|\b(?:binary|octal|hex(?:adecimal)?|mod(?:ulo)?)\b", re.I)
+# what may follow the whole part of a division: "= 3 remainder 1", "= 3. One left over.", "= 3 whole, 1 extra"
+REMAINDER = re.compile(r"\b(?:rem(?:ainder|ain|ains|aining)?|r\s?\d+|left|leaving|leaves|over|whole|full|extra|rounded)\b", re.I)
+# counting in another base, said in the equation's own clause: "in base 2 we get 1 + 1 = 10", "1 + 1 = 10 (binary)"
+_BASE = r"(?:binary|octal|hex(?:adecimal)?|base[\s-]?(?:\d+|two|three|eight|sixteen)|mod(?:ulo)?\s?\d+)\b"
+BASE_BEFORE = re.compile(r"\bin\s+" + _BASE + r"[^.:;!?]*$|\bmod(?:ulo)?\s\d+,[^.:;!?]*$", re.I)
+BASE_AFTER = re.compile(r"[\s,(]*(?:in\s+)?" + _BASE, re.I)
 SCALES = ("thousand", "million", "billion", "trillion", "k", "m", "b", "bn", "mn")
 APPROX = re.compile(r"\u2248|~=|=~")
 CURRENCY = "$\u20ac\u00a3\u20b9\u00a5"
@@ -300,6 +302,15 @@ def right_value(seg):
     return None
 
 
+def whole_part(lv, rv):
+    """Whether an equation is a whole-number division answered with its true whole part, and the caption then speaks of
+    the rest: "10 / 3 = 3 remainder 1". A wrong whole part, or any other sum, is still compared."""
+    m = re.fullmatch(r"\D*?([0-9][0-9,]*)\D*[" + DIVIDE + r"]\D*([0-9][0-9,]*)\D*", lv[0])
+    if not m or lv[1].denominator == 1 or rv[1] != lv[1].numerator // lv[1].denominator:
+        return False
+    return REMAINDER.search(rv[4]) is not None
+
+
 def equations(cap):
     """Yield (left text, left value, right text, right value, approx) for every checkable "a op b = c"."""
     text = re.sub(r"={2,}", "=", APPROX.sub("\u2248", cap))
@@ -322,7 +333,8 @@ def equations(cap):
         rv = right_value(after)
         # "= 2.07 million", "= 9 of 10": the arithmetic cannot see the scale word or the "of"; and an answer in another
         # unit ("60 minutes + 60 minutes = 2 hours", or none at all, which algebra like "3m x 2 = 12" looks like)
-        if (not rv or UNITY.match(rv[4]) or (lv[1].denominator != 1 and REMAINDER.match(rv[4])) or OTHER_BASE.search(before) or rv[0].rstrip().endswith("%") or (lv[2] and lv[2] != rv[2])
+        if (not rv or UNITY.match(rv[4]) or whole_part(lv, rv)
+                or BASE_BEFORE.search(before) or BASE_AFTER.match(rv[4]) or rv[0].rstrip().endswith("%") or (lv[2] and lv[2] != rv[2])
                 or (not lv[2] and rv[2] and (rv[2] in SCALES or rv[2] in CURRENCY))):
             yield None
             continue
