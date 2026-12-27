@@ -20,6 +20,15 @@ bumps the major number.
 - New commands: `vstate.py pilot`, `approve pilot|speech` and `waive pilot|review-p1|review-p2`.
 - `stills.py --at chapter-starts` and `capture.mjs --stills chapter-starts` take a still where each chapter's voice starts.
 - `say` may hold "…" and the dot inside a name, as in Jean·Paul.
+- **Layout lint for the hand-drawn kit** (`capture.mjs --layout layout.json`): text cut off by the frame, lines through text,
+  a half frame empty for 8 s, and a punchline (`punch` in `script.json`) that is not the largest text. The visuals gate wants it.
+  Letters inside cards, tags and stamps count too. `tools/layout_film.py` runs it on the kit's own scenes in CI.
+- Hand-drawn kit: the code card's pointer no longer touches the line number, and the ring on a note clears its words.
+- **QA hears the finished film.** Every line is transcribed again from the final mix (`mix-speech`), a chapter card still up
+  over the voice fails (`chapter-card`), a chapter that starts on an empty frame fails, and the true peak limit is -1 dBTP.
+  Projects started earlier keep the old limits.
+- Captions check: reads the caption band when only a title was found there, joins a caption OCR broke into many pieces, and
+  no longer takes a title on the caption's row for the caption.
 - `tools/golden.py` checks in CI that the approved examples pass the script gate and that planted mistakes fail it.
 
 ## 1.0.0 (2026-12-27)

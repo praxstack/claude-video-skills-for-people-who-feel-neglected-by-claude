@@ -33,6 +33,8 @@ writes `review-p1.md` or `review-p2.md` beside the film and changes nothing.
 
 Open every still and the strip. For each, check:
 - C36: the picture shows the idea working before any term is on screen; terms appear only on parts already seen.
+- C22, C23, C25, C26: in the hand-drawn kit `layout.json` has measured these on every frame it can read; look at what
+  scenes draw with bare canvas calls, at any `window.LAYOUT_OK` reason, and at the whole list in the other kits.
 - C22: nothing fixed (title, labels) is cropped by the camera.
 - C23: no line crosses a label.
 - C25: no empty half frame; the camera starts framed on the subject. C9: the subject stays visible when the scale

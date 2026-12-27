@@ -50,6 +50,7 @@
 | `len_ok` | `"<why>"` lets one line keep a sentence outside 6 to 19 spoken words (a quote, a name read out on its own). |
 | `punct_ok` | `"<why>"` lets one caption end without a full stop or question mark, or keep a space before one. |
 | `math_ok`, `term_ok`, `fact_ok` | `"<why>"` for one line, for the research tools (`research-tools.md`). |
+| `punch` | The film's punchline as drawn on screen, on the line that says it (`"4 boxes, not 6 numbers"`). The hand-drawn kit's layout lint checks that it is drawn while the line is said and that no text is larger. |
 | `think` | Seconds of silence after the line so the viewer can try first. Use 2 to 3 s on every intuition question. |
 | `min` | Minimum slot length when the picture needs more time than the words (a long route animation). |
 | `lead`, `pad` | Per-line overrides of the silence before/after the voice (a line's own `lead` also wins over `chapter_lead`). |

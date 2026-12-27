@@ -1392,7 +1392,7 @@ def test_moving_text(tmp):
     blank = os.path.join(tmp, "blank.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=320x180:d=4", "-pix_fmt", "yuv420p", blank], check=True)
     ce = q.chapter_entry(blank, {"lines": [{"chapter": 0, "voiceAt": 0.5}, {"chapter": 1, "voiceAt": 2.0}]})
-    check(ce == [(1, 2.0, 0.0)], f"a chapter still blank a second after its first word is reported late ({ce})")
+    check(ce == [(1, 2.0, 0.0, 0.0)], f"a chapter still blank a second after its first word is reported late ({ce})")
 
 
 
@@ -3847,6 +3847,156 @@ def test_caption_band(tmp):
         check([r["ok"] for r in rows] == [True, False, True],
               f"with the band skipped on {name}, the title that stays put is a label, not the missing caption",
               json.dumps(rows)[:500])
+    # issue #19: a title on the caption's own row (one OCR line with it), the caption missed while the title was read, and
+    # a caption OCR broke into six pieces
+    def film_of(name, title, shown):
+        out = os.path.join(tmp, name)
+        parts = [f"drawtext=fontfile={font}:text='{title[0]}':x={title[1]}:y={title[2]}:fontsize=40:fontcolor=white"] + [
+            f"drawtext=fontfile={font}:text='{c}':x={x}:y=650:fontsize=40:fontcolor=white:enable='between(t,{3 * n},{3 * n + 3})'" for n, (c, x) in shown.items()]
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=9:r=30", "-vf", ",".join(parts),
+                        "-pix_fmt", "yuv420p", out], check=True)
+        return out
+    row = film_of("row.mp4", ("Binary search", 40, 650), {0: (capsT[0], 420), 2: (capsT[2], 420)})
+    rows = q.captions_on_screen(row, tmT, duration=9.0)
+    check([r["ok"] for r in rows] == [True, False, True], "a title on the caption's own row does not stand in for the missing caption", json.dumps(rows)[:500])
+
+    def reader(change):
+        class Reads:
+            def __init__(self, *a, **kw):
+                self.eng = real(*a, **kw)
+
+            def __call__(self, path, *a, **kw):
+                res, el = self.eng(path, *a, **kw)
+                with open(path, "rb") as fh:
+                    tall = int.from_bytes(fh.read(24)[20:24], "big") == 720
+                return (change(res, tall) or None) if res else res, el
+        return Reads
+    both = film_of("both.mp4", ("Step 3", 100, 590), {n: (c, 300) for n, c in enumerate(capsT)})
+    misses = lambda res, tall: [r for r in res if not tall or sum(p[1] for p in r[0]) / 4 < 635]  # noqa: E731
+
+    def pieces(res, tall):
+        out = []
+        for box, txt, conf in res:
+            ws, x0, x1 = txt.split(), min(p[0] for p in box), max(p[0] for p in box)
+            y0, y1, w = min(p[1] for p in box), max(p[1] for p in box), (x1 - x0) / max(1, len(txt.split()))
+            out += [([[x0 + i * w, y0], [x0 + (i + 0.9) * w, y0], [x0 + (i + 0.9) * w, y1], [x0 + i * w, y1]], t, conf) for i, t in enumerate(ws)]
+        return out
+    for change, name in ((misses, "a caption OCR misses beside a label it reads is read on the band"), (pieces, "a caption OCR breaks into a box per word is read whole")):
+        ro.RapidOCR = reader(change)
+        try:
+            rows = q.captions_on_screen(both, tmT, duration=9.0)
+        finally:
+            ro.RapidOCR = real
+        check(all(r["ok"] for r in rows), name, json.dumps(rows)[:500])
+
+
+def test_film_checks(tmp):
+    print("contract 3: peak, chapter entry, chapter card, speech in the final mix")
+    if not (have("numpy") and have(exe="ffmpeg")):
+        return skip("the film checks need numpy and ffmpeg")
+    import numpy as np
+    q, v = load("qa"), load("vstate")
+    check((q.peak_limit({"contract": 3}), q.peak_limit({}), q.peak_limit({"contract": 2})) == (-1.0, -0.5, -0.5), "the -1 dBTP limit holds films of contract 3 only")
+    check([q.entry_level([(1, 0.0, x, own)], {"contract": c}) for x, own, c in ((0.1, 0.001, 3), (0.4, 0.001, 3), (0.07, 0.0055, 3), (0.1, 0.001, 2))] == ["fail", "warn", "warn", "warn"],
+          "a chapter that starts on an empty frame fails under contract 3; one that arrives late, or opens on one large number, is a warning")
+    check(set(v.QA_CONTRACT_3) == {"chapter-entry", "chapter-card", "mix-speech"}, "the qa gate asks a contract 3 report for the three checks")
+    # the finished film's sound, cut at each line: a stand-in listener hears the words only where nothing louder covers them
+    proj = os.path.join(tmp, "mix")
+    os.makedirs(os.path.join(proj, "voice"))
+    says = {"a": "We halve the range each step.", "b": "Then compare the middle item."}
+    json.dump({"meta": {}, "lines": [{"id": i, "say": t} for i, t in says.items()]}, open(os.path.join(proj, "script.json"), "w"))
+    tm = {"lines": [{"id": "a", "voiceAt": 0.5, "voiceDur": 1.5}, {"id": "b", "voiceAt": 2.5, "voiceDur": 1.5}]}
+    film = os.path.join(proj, "f.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=320x180:d=5", "-f", "lavfi", "-i",
+                    "aevalsrc='0.1*sin(2*PI*300*t)+0.8*between(t,2.6,3.9)*sin(2*PI*2000*t)':s=48000:d=5", "-shortest", "-pix_fmt", "yuv420p", film], check=True)
+    sys.path.insert(0, S)
+    try:
+        import speechcheck as sc
+    finally:
+        sys.path.remove(S)
+    real = sc.transcribe_all
+    sc.transcribe_all = lambda cuts, model, lang=None: {i: (says[i] if np.abs(x).max() < 0.4 else "the") for i, x in cuts.items()}
+    try:
+        ok, detail, level = q.mix_speech(proj, film, tm, {})
+        check(not ok and level == "fail" and "1/2 lines" in detail and "b heard" in detail and "a heard" not in detail,
+              "a line an effect covers in the mix fails, the clear one does not", detail)
+        ok, detail, level = q.mix_speech(proj, film, dict(tm, lines=tm["lines"][:1]), {})
+        check(ok and "1/1" in detail, "a film whose lines are all understood passes", detail)
+        json.dump({"lines": [{"id": "a", "heard": says["a"] + " slowly"}]}, open(os.path.join(proj, sc.REPORT), "w"))
+        sc.transcribe_all = lambda cuts, model, lang=None: {i: says[i].replace("range ", "") for i in cuts}
+        ok, detail, _ = q.mix_speech(proj, film, dict(tm, lines=tm["lines"][:1]), {})
+        check(ok and "a (range)" in detail, "a word heard in the clip and lost in the mix is named to listen to", detail)
+
+        def none_here(*a, **k):
+            raise SystemExit("no model")
+        sc.transcribe_all = none_here
+        ok, detail, level = q.mix_speech(proj, film, tm, {})
+        check(not ok and level == "fail" and "could not run" in detail, "no speech recognition and no recorded reason fails")
+        ok, detail, level = q.mix_speech(proj, film, tm, {"limits": [{"kind": "speech", "what": "no model here"}]})
+        check(not ok and level == "warn", "with a speech limit recorded it is a warning to listen to the film")
+    finally:
+        sc.transcribe_all = real
+    font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf") if os.path.isfile(f)), None)
+    if not font or not have("rapidocr_onnxruntime") or not have("cv2"):
+        return skip("reading chapter cards needs RapidOCR, OpenCV and the DejaVu Sans font", optional=True)
+    big = lambda text, a, b, size=110, y="(h-th)/2": (f"drawtext=fontfile={font}:text='{text}':x=(w-tw)/2:y={y}:fontsize={size}:fontcolor=white:enable='between(t,{a},{b})'")  # noqa: E731
+    draw = ",".join([big("The answer", 0, 1.9), big("The midpoint", 4, 4.9), big("One question", 8, 12), big("Why it works", 12, 13.9, 30, "20"), big("Brute force", 16, 19.5), big("Heap = 12", 24, 26.5)])
+    cards = os.path.join(tmp, "cards.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2a3340:s=1280x720:d=32:r=30", "-vf", draw, "-pix_fmt", "yuv420p", cards], check=True)
+    names = ["The answer", "The midpoint", "One question", "Why it works", "Brute force", "Not shown", "Heap"]
+    ct = {"chapters": [{"n": i + 1, "name": n} for i, n in enumerate(names)],
+          "lines": [{"id": f"l{i}", "chapter": i + 1, "voiceAt": 4.0 * i + 1.0, "voiceDur": 2, "end": 4.0 * i + 3.9 + 4 * (i == 6)} for i in range(7)]}
+    got = [n for n, _ in q.lingering_cards(cards, ct)]
+    check(got == ["The answer", "Brute force"], "a card still up 0.5 s or 2.5 s into the voice is named; one that has gone, a title that stays, a corner label and other words that hold a short name are not", str(got))
+
+
+def test_layout_gate(tmp):
+    print("layout lint in the visuals gate")
+    proj = os.path.join(tmp, "p")
+    os.makedirs(os.path.join(proj, "source"))
+    kit = os.path.join(tmp, "kit")
+    shutil.copytree(S, kit)
+    v = load("vstate")
+    here = v.SCRIPTS
+    pathlib.Path(proj, "source", "scene.js").write_text("export const a = 1;\n")
+    json.dump({"lines": []}, open(os.path.join(proj, "timing.json"), "w"))
+    json.dump({"lines": [{"id": "a", "punch": "700"}]}, open(os.path.join(proj, "script.json"), "w"))
+    pr = v.Project(proj)
+    pr.s = {"slug": "t", "config": {}, "phase": "visuals", "attest": [], "contract": 3}
+
+    def read(**kw):
+        pr.s = dict(pr.s, **kw)
+        g = v.Gate("visuals")
+        v.layout_reading(pr, g)
+        return g
+    levels = lambda g: [st for st, _, _ in g.items]  # noqa: E731
+    try:
+        v.SCRIPTS = kit
+        check(read().items == [], "a kit without a layout lint is not asked for one")
+        shutil.copy(os.path.join(ROOT, "skills", "handdrawn-js-video", "scripts", "layout_lint.js"), kit)
+        check("FAIL" in levels(read()) and "FAIL" not in levels(read(contract=2)), "no layout.json: a contract 3 film fails, an older one is warned")
+        pr.s["contract"] = 3
+        out = os.path.join(proj, "layout.json")
+        json.dump({"frames": 9, "found": [{"rule": "cut-off", "text": "Total", "from": 1, "to": 2}]}, open(out, "w"))
+        g = read()
+        check(any(st == "FAIL" and 'cut-off: "Total" 1-2 s' in m for st, m, _ in g.items), "what the lint found is named in the gate", str(g.items))
+        json.dump({"frames": 9, "found": []}, open(out, "w"))
+        check(not {"FAIL", "WARN"} & set(levels(read())), "a clean layout.json passes")
+        json.dump({"lines": [{"id": "a"}]}, open(os.path.join(proj, "script.json"), "w"))
+        os.utime(out, (os.path.getmtime(out) - 9,) * 2)
+        check("FAIL" in levels(read()), "a script changed after the lint (its `punch`) wants the lint again")
+        os.utime(out)
+        check(levels(read()).count("WARN") == 1 and "FAIL" not in levels(read()) and "WARN" not in levels(read(pilot=True)), "no punchline named is a warning, and none in a pilot")
+        pr.s.pop("pilot")
+        for bad in ("[]", "{", '{"frames": 9, "found": [1]}', '{"frames": 0, "found": []}'):
+            pathlib.Path(out).write_text(bad)
+            check("FAIL" in levels(read()), f"a layout.json that holds {bad} counts as not run")
+        json.dump({"frames": 9, "found": []}, open(out, "w"))
+        t = os.path.getmtime(out) + 5
+        os.utime(os.path.join(proj, "source", "scene.js"), (t, t))
+        check("FAIL" in levels(read()), "a scene edited after the lint needs it again")
+    finally:
+        v.SCRIPTS = here
 
 
 def test_research_gates(tmp):
@@ -3974,7 +4124,7 @@ def test_script_form(tmp):
     check(level(form(short, "ja"), "spoken sentence") is None and level(form(short, "es-ES"), "spoken sentence") is None, "other languages are not counted in English words")
     check(level(form([{**short[0], "len_ok": "the punchline"}]), "spoken sentence") == "PASS", "len_ok with a reason excuses a line")
     for cap, lang, good in (("Copy the row first.", None, True), ("Copy the row first", None, False), ("Copy the row , then go.", None, False),
-                            ("What is it ?", None, False), ("Quel est le total ?", "fr", True), ("Il dit \u00ab c'est fini ! \u00bb", "fr", True), ("Le total , ici.", "fr", False), ("It gives a > b ? a : b.", None, True),
+                            ("What is it ?", None, False), ("Quel est le total ?", "fr", True), ("Il dit \u00ab c'est fini ! \u00bb", "fr", True), ("Er sagt: \u201eGeh jetzt.\u201c", "de", True), ("Le total , ici.", "fr", False), ("It gives a > b ? a : b.", None, True),
                             ("He said \u201cgo.\u201d", None, True), ("Use the .env file.", None, True), ("So we wait\u2026", None, True),
                             ("Here is the rule:", None, True), ("\u884c\u3092\u30b3\u30d4\u30fc", "ja", True), ("It costs 3 .", None, False), ("Start at .5 and add.", None, True)):
         want = "PASS" if good else "FAIL"
@@ -4007,7 +4157,7 @@ def test_delivery_record(tmp):
                        ("Verdict: pass or blocking\n", "FAIL"), ("_Verdict: pass_\n", "PASS"), ("1. Verdict: pass\n", "PASS"), ("P1 verdict: pass\n", "PASS"), ("Pass over the stills shows four problems.\n", "FAIL"), ("- Pass: C1, C2\nVerdict: undecided\n", "FAIL")):
         open(pr.p("review-p1.md"), "w").write(body)
         check(level(before(), "read the script") == want, f"review-p1.md {body[:30]!r}: {want}")
-    for body, want in (("Verdict: blocking\n\n1. C5\n", "FAIL"), ("Verdict: blocking: none\n", None), ("C1\npass\nVerdict: blocking: 1\n", "WARN"), ("Verdict: pass, blocking: 2\n", "WARN")):
+    for body, want in (("Verdict: blocking\n\n1. C5\n", "FAIL"), ("Verdict: blocking: none\n", None), ("Verdict: pass. Nothing blocking. 2 nits\n", None), ("C1\npass\nVerdict: blocking: 1\n", "WARN"), ("Verdict: pass, blocking: 2\n", "WARN")):
         open(pr.p("review-p1.md"), "w").write(body)
         check(level(before(), "read the script" if want == "FAIL" else "lists blocking findings") in (want,) + (("PASS",) if want is None else ()), f"review-p1.md {body[:30]!r}")
     open(pr.p("review-p1.md"), "w").write("blocking: 2\n")
@@ -4037,7 +4187,7 @@ def test_delivery_record(tmp):
         json.dump({"checks": [{"name": name, "ok": False, "level": "fail", "detail": "d", "waived": "intended"}]}, open(p.p("qa", "report.json"), "w"))
         return level(v.gate_qa(p), f"the waiver on {name}")
     for name, brief, want in (("loudness", "", "FAIL"), ("voice-sync", "Allow: flash", "FAIL"), ("flicker", "", "FAIL"), ("moving-text", "Allow: no captions", "FAIL"),
-                              ("flicker", "## Style\n- Allow: flash\n", "PASS"), ("black", "**Allow:** flash, black.\n", "PASS"), ("black", "allow: flash", "FAIL"),
+                              ("flicker", "## Style\n- Allow: flash\n", "PASS"), ("black", "**Allow:** flash, black.\n", "PASS"), ("black", "allow: flash", "FAIL"), ("flicker", "- `Allow: flash (at the punchline) and black`\n", "PASS"),
                               ("captions-on-screen", "## Output\nAllow: no captions", "PASS"),
                               ("flicker", "Calm. No flicker, no flashing.", "FAIL"), ("black", "Never cut to black.", "FAIL"), ("flicker", "Never allow: flash", "FAIL")):
         check(qa_gate(name, brief) == want, f"waiver on {name}, brief {brief[:35]!r}: {want}")
@@ -4149,6 +4299,27 @@ def test_pilot(tmp):
     check(vstate(proj, "pilot", "--lines", "p4,i1,q1", "--to", "p3").returncode == 0
           and [ln["id"] for ln in json.load(open(os.path.join(proj, "p3", "script.json")))["lines"]] == ["i1", "p4", "q1"], "chosen lines keep the film's order")
     check(vstate(pil, "pilot").returncode != 0, "a pilot of a pilot is refused")
+    fc = load("filmcost")
+    check(json.load(open(os.path.join(pil, "cost-log.json"))).get("pilot") is True and fc.find_logs([proj]) == [os.path.join(proj, "cost-log.json")],
+          "filmcost counts a film and its pilot as one film", str(fc.find_logs([proj])))
+    vstate(proj, "approve", "pilot", "Owner in chat, 3 May: keep it")
+    film = v.Project(proj)
+
+    def new_sound(change):
+        sc2 = json.loads(json.dumps(sc))
+        change(sc2)
+        json.dump(sc2, open(os.path.join(proj, "script.json"), "w"))
+        film.load()
+        g = v.Gate("visuals")
+        v.before_full_render(film, g)
+        return next((st, m) for st, m, _ in g.items if "every voice and sound" in m)
+    check(new_sound(lambda x: x["lines"].pop(1))[0] == "PASS", "a pilot's yes holds when a line is cut")
+    got = new_sound(lambda x: x["lines"][0].update(sfx=[{"kind": "whoosh", "at": 0}]))
+    check(got[0] == "FAIL" and "sound whoosh" in got[1], "a sound added after the yes has to be heard", str(got))
+    check(new_sound(lambda x: x["meta"].update(voice="am_new"))[0] == "FAIL", "and so has another voice")
+    json.dump(sc, open(os.path.join(proj, "script.json"), "w"))
+    check(v.risky_lines({"lines": [{"id": c, "cap": c} for c in ("The scan takes O(n) time.", "What is left is n-k.", "The x-axis (at the foot) is time.")]})
+          == ["The scan takes O(n) time.", "What is left is n-k."], "code words without a digit are for the owner's ear too")
     pr.s["phase"] = "qa"
     v.GATES["qa"] = lambda _: v.Gate("qa")
     v.revalidate = lambda _: None
@@ -4171,7 +4342,7 @@ def main():
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
                   test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_examples_teach, test_teaching_gates,
                   test_captions_on_screen, test_caption_band, test_round28, test_round29, test_round30, test_round31, test_round32,
-                  test_kai_paper, test_research_gates, test_script_form, test_delivery_record, test_pilot):
+                  test_kai_paper, test_film_checks, test_layout_gate, test_research_gates, test_script_form, test_delivery_record, test_pilot):
             if only and t.__name__ not in only:
                 continue
             d = os.path.join(tmp, t.__name__)

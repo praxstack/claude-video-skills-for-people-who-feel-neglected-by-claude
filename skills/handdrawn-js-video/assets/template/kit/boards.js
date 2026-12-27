@@ -54,7 +54,7 @@ function note(o) {
     for (const q of rings) {
       const row = rows.filter((x) => x.r === q.r).pop(); if (!row) continue;
       const x0 = row.x + measureText(row.text.slice(0, q.from), row.font, row.size), x1 = row.x + measureText(row.text.slice(0, q.to ?? row.text.length), row.font, row.size);
-      inkEllipse(ctx, (x0 + x1) / 2, first + q.r * rule - row.size * 0.3, (x1 - x0) / 2 + 14, row.size * 0.62, { color: q.color, w: 4.5, prog: P(t, q.at, 0.5), alpha: 1 - P(t, q.until, 0.25), seed: 'nr' + q.r + q.at, t, tip: true });
+      inkEllipse(ctx, (x0 + x1) / 2, first + q.r * rule - row.size * 0.3, (x1 - x0) * 0.55 + 14, row.size * 0.62, { color: q.color, w: 4.5, prog: P(t, q.at, 0.5), alpha: 1 - P(t, q.until, 0.25), seed: 'nr' + q.r + q.at, t, tip: true });
     }
     ctx.restore();
   });
@@ -117,9 +117,9 @@ function codeCard(o) {
       const sw = P(t, f.at, 0.35, Ease.out), y0 = padT + (f.a - 1) * lh - size * 0.95, y1 = padT + (f.b - 1) * lh + size * 0.38;
       ctx.save(); ctx.globalAlpha *= k; ctx.fillStyle = f.color; const r = mulberry32(f.a * 31 + f.b);
       ctx.beginPath(); ctx.moveTo(gutter - 6, y0 + r() * 4); ctx.lineTo(gutter - 6 + (w - gutter - 24) * sw, y0 + r() * 4); ctx.lineTo(gutter - 9 + (w - gutter - 24) * sw, y1 - r() * 4); ctx.lineTo(gutter - 4, y1); ctx.closePath(); ctx.fill(); ctx.restore();
-      // pointer in the gutter
+      // pointer in the gutter, stopping short of the line number
       const ay = (y0 + y1) / 2;
-      inkArrow(ctx, [[-30, ay - 2], [gutter - 30, ay]], { color: S.accent, w: 4, prog: P(t, f.at, 0.3), alpha: k, seed: 'ptr' + f.a, t, head: 12 });
+      inkArrow(ctx, o.numbers === false ? [[-30, ay - 2], [gutter - 30, ay]] : [[-52, ay - 2], [6, ay]], { color: S.accent, w: 4, prog: P(t, f.at, 0.3), alpha: k, seed: 'ptr' + f.a, t, head: 12 });
     }
     lines.forEach((ln, i) => {
       const k = shown[i]; if (k <= 0) return;

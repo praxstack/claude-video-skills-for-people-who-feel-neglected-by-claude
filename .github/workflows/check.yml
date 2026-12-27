@@ -43,5 +43,9 @@ jobs:
         run: python3 tools/test_research.py
       - name: Golden set (approved scripts pass the script gate, planted mistakes fail it)
         run: python3 tools/golden.py
+      - name: Layout lint of the hand-drawn kit (planted mistakes are found)
+        run: node tools/test_layout_lint.mjs
+      - name: Layout lint on the hand-drawn kit's own scenes
+        run: python3 tools/layout_film.py
       - name: Skills validate and package
         run: python3 tools/build_dist.py

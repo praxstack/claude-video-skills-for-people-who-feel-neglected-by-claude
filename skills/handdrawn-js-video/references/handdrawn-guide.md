@@ -345,6 +345,7 @@ Commands run from the project folder; capture.mjs serves `source/` over http and
 ```bash
 node $S/capture.mjs --page source/index.html --stills lines --timing timing.json --stills-dir stills
 node $S/capture.mjs --page source/index.html --stills 16.6,31,54.9 --stills-dir stills     # extra moments
+node $S/capture.mjs --page source/index.html --layout layout.json    # cut-off or crossed text, empty halves, the punchline
 node $S/capture.mjs --page source/index.html --bench 3                                     # fps + ETA
 mkdir -p build && nohup node $S/capture.mjs --page source/index.html --out build/silent.mp4 \
   --workers 4 --crf 21 --max-minutes 100 > build/render.log 2>&1 &
@@ -384,6 +385,12 @@ Page errors and `console.error` from the page are printed in the log.
   labels an `until`, or chapters pile up.
 - **A new board hides under the chapter label.** The corner label owns roughly x 96..640, y 96..184 of the
   screen; boards start at y 196 or lower and question cards at x 470 for that reason.
+- **`--layout` names a problem.** It draws the film four times a second and reads what the scenes hand to `drawText`,
+  `drawMono`, `inkLine` and `blit`. `cut-off`: a text over the frame's edge for 0.5 s (move it, or keep it off the camera).
+  `crossed`: a line through a text for 0.5 s (a level line along the whole text is a strike and passes). `empty-half`: half
+  the picture bare for 8 s while the other is used. `punchline`: the words a line names in `punch` are not drawn while it is
+  said, or another text is larger. Meant that way? `window.LAYOUT_OK = { "<the text>": "<why>" }` in scenes.js. Bare
+  `ctx.fillText` and `ctx.stroke` calls are not seen: check those by eye.
 - **`legibility.py` flags a text.** Open its marked copy in `stills/legibility/`. Too small: use the `S.size`
   token for that kind of text (short lower-case words need `label` size or more). Too faint: give it a text
   shade (any bright meaning colour passed to `drawText` gets one), letter it on a card or slip instead of the open
