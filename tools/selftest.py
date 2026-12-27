@@ -1434,9 +1434,11 @@ def test_sample_grid(tmp):
     # at each chapter's first spoken word (0.8 and 2.0), into a folder of their own
     r = subprocess.run([sys.executable, os.path.join(S, "stills.py"), "--project", proj, "--video", v, "--at", "chapter-starts", "--out", "starts"],
                        capture_output=True, text=True)
-    want = {"ch1-start-one": 0.8, "ch2-start-two": 2.0}
-    at = {n: shown_at for n in want for shown_at in [shown(os.path.join(proj, "starts", n + ".jpg"))] if os.path.exists(os.path.join(proj, "starts", n + ".jpg"))}
-    check(set(at) == set(want) and all(abs(at[n] - t) < 0.15 for n, t in want.items()), f"stills.py --at chapter-starts shows the frame where each chapter's voice starts ({at})", r.stderr)
+    # (the times it took, not the picture's grey: ffmpeg 8 stretches the grey range when it writes a jpg, ffmpeg 6 does not)
+    at = {ln.split()[1]: float(ln.split()[2]) for ln in r.stdout.splitlines() if ln.startswith("still ")}
+    check(at == {"ch1-start-one": 0.8, "ch2-start-two": 2.0} and all(os.path.getsize(os.path.join(proj, "starts", n + ".jpg")) for n in at),
+          f"stills.py --at chapter-starts shows the frame where each chapter's voice starts ({at})", r.stderr)
+
 
 def test_edge_swap(tmp):
     print("edge voice swap")
