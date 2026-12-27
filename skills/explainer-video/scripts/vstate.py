@@ -19,7 +19,8 @@ Commands (run from anywhere; --project defaults to the current directory):
   attest   <phase> "<what you looked at and what you found>" [--file path]
   note     "<decision or fact worth keeping>"
   limit    "<what is not possible here>" --tried "<attempt 1 and result>" --tried "<attempt 2 and result>"
-  set      key=value [key=value ...]   (config: silent, final, deliver, source, stills, min_minutes, max_minutes)
+  set      key=value [key=value ...]   (config: silent, final, deliver, source, stills, min_minutes, max_minutes,
+                             cost_per_min)
   notes-md                   print a NOTES.md skeleton filled from the state (engine, limits, versions)
   report                     print the delivery summary for the final message
 
@@ -39,6 +40,11 @@ import urllib.parse
 
 PHASES = ["brief", "script", "voice", "visuals", "render", "mix", "qa", "deliver"]
 STATE = ".video-state.json"
+# the film contract's version (references/film-contract.md). `init` stamps it on the project, and a check added in a
+# later version blocks only the films started under it: an older project gets it as a warning, so an update of these
+# scripts never sends a film that already passed back to an earlier phase
+CONTRACT = 3
+COST_LOG = "cost-log.json"
 NATURAL_ENGINES = {"kokoro", "edge-tts", "piper", "elevenlabs", "openai-tts", "azure-tts", "google-tts", "recorded"}
 ROBOTIC_ENGINES = {"espeak", "espeak-ng", "say", "sapi", "speechsynthesis", "pyttsx3", "festival", "flite"}
 # a caption is the written form of the sentence the voice says: this share of their words (spoken.words) must agree
@@ -202,7 +208,8 @@ _HINTS = {
              "Facts, Output). For code topics, compile and run the solution and paste the real outputs under Facts.",
     "script": "Write script.json (see references/script-format.md). `cap` is what is shown, `say` is what is spoken "
               "(the same sentence), `show` is what moves. "
-              "For DSA: five chapters, think pauses on every intuition question.",
+              "For DSA: five chapters, think pauses on every intuition question. The gate also runs the research tools "
+              "(references/research-tools.md): arithmetic on screen, no term before its naming chapter, cited numbers.",
     "voice": "python3 {S}/voice.py --project . --emit <timing file your source reads>  then  "
              "python3 {S}/speechcheck.py --project .   (Kokoro by default; never ship silent, never fall back to a "
              "robotic voice without a recorded limit; every line is listened to before the picture is built)",
@@ -298,6 +305,12 @@ class Gate:
             self.items.append(("WARN", msg, fix))
         return cond
 
+    def rule(self, enforced, cond, msg, fix=""):
+        """A check a contract version added: it blocks a film made under that version and warns on an older one."""
+        if enforced or cond:
+            return self.ok(cond, msg, fix)
+        return self.warn(cond, f"{msg} [a warning here: this project predates the check]", fix)
+
     @property
     def passed(self):
         return all(s != "FAIL" for s, _, _ in self.items)
@@ -343,9 +356,15 @@ class Project:
         self.s.setdefault("log", []).append(dict(at=now(), kind=kind, text=text, **extra))
 
 
+def enforced(pr, since=CONTRACT):
+    """Whether the project was started under contract version `since` or later."""
+    v = pr.s.get("contract")
+    return isinstance(v, int) and not isinstance(v, bool) and v >= since
+
+
 # ----------------------------------------------------------------------------- gates
-def md_sections(text):
-    """(heading, body) for each '#', '##' or '###' heading. A heading needs a space after its #s, and lines inside
+def md_sections(text, depth=3):
+    """(heading, body) for each '#', '##' or '###' heading (down to `depth` #s; a deeper one is body text). A heading needs a space after its #s, and lines inside
     a ``` or ~~~ fence are body text, so `#include <vector>` or a `# comment` in a code block is not a heading.
     As in CommonMark, a fence is indented at most 3 spaces, and only a bare run of the opening character at least as
     long as the opening fence closes it."""
@@ -358,7 +377,7 @@ def md_sections(text):
                 fence = run
             elif run[0] == fence[0] and len(run) >= len(fence) and not rest.strip():
                 fence = None
-        h = None if (fence or m) else re.match(r"#{1,3}[ \t]+(.+)$", line)
+        h = None if (fence or m) else re.match(r"#{1,%d}[ \t]+(.+)$" % depth, line)
         if h:
             if head is not None:
                 out.append((head, "\n".join(body)))
@@ -466,10 +485,150 @@ def estimate_seconds(sc):
     return est
 
 
-def excuse(ln, key):
-    """A line's written reason to skip one check ("cap_ok": "<why>"); true, 1 or a blank string is no reason."""
+def excuse(ln, key, strict=True):
+    """A line's written reason to skip one check ("cap_ok": "<why>"); true, 1, a blank string or one made of
+    invisible characters or a lone letter is no reason (before contract 3, any text was: strict=False)."""
     v = ln.get(key)
-    return v.strip() if isinstance(v, str) else ""
+    if not strict:
+        return v.strip() if isinstance(v, str) else ""
+    return v.strip() if isinstance(v, str) and len({c for c in v if c.isalnum()}) >= 2 else ""
+
+
+def brief_text(pr):
+    try:
+        with open(pr.p("brief.md"), encoding="utf-8-sig", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def brief_section(text, name):
+    """The section's text with its own sub-headings ("### Dates" under "## Facts")."""
+    return next((body for d in (2, 3) for h, body in md_sections(text, d) if h.strip().lower().startswith(name)), "")
+
+
+def research_checks(pr, g, sc):
+    """The research tools (references/research-tools.md) on the script, so they run before every voice, still and render:
+    `advance` and `status` run this gate again whenever a later phase is reached."""
+    sys.path.insert(0, SCRIPTS)
+    import factsheet  # noqa: E402  (these three ship next to this file; stdlib only)
+    import intuition_lint  # noqa: E402
+    import numcheck  # noqa: E402
+    on, brief = enforced(pr), brief_text(pr)
+    some = lambda xs, n=4: (f" ({'; '.join(xs[:n])}" + (f"; and {len(xs) - n} more" if len(xs) > n else "") + ")") if xs else ""  # noqa: E731
+
+    num = numcheck.run(sc)
+    g.rule(on, not num["wrong"], f"the arithmetic on screen is right ({num['checked']} equations checked)"
+           + some([f"{w['line']}: {w['left']} is {w['computes']}, the caption writes {w['written']}" for w in num["wrong"]]),
+           "correct the caption (and `say`). Only where it is wrong on purpose: \"math_ok\": \"<why>\" (numcheck.py)")
+
+    # a five-part coding film decodes the problem's own words first (C2), so quoted words of its picture are not taken
+    # for terms to hold back; a Terms section or meta.name_chapter says which are
+    meta = sc.get("meta") or {}
+    terms = intuition_lint.terms_from_brief(brief)
+    named = bool(intuition_lint.section(brief.lstrip("\ufeff"), "Terms")) or meta.get("name_chapter") is not None
+    try:
+        res = intuition_lint.lint(sc, terms)
+    except ValueError as e:
+        g.rule(on, False, f"the naming chapter can be found ({e})", "set meta.name_chapter to the chapter that names the terms")
+    else:
+        early = not res["fail"]
+        (g.rule if named or pr.s.get("format") != "dsa-5part" else lambda _, *a: g.warn(*a))(
+               on, early, f"no term is used before the chapter that names it ({len(terms)} terms, chapter {res['name_chapter']})"
+               + some([f"{f['line']}: '{f['term']}'" for f in res["fail"]]),
+               "show the idea working first and name it after (C36): reword the early lines, list the real terms under "
+               "'## Terms' in brief.md, or set meta.name_chapter. Only for a line that must: \"term_ok\": \"<why>\" (intuition_lint.py)")
+        g.warn(not res["warn"], "; ".join(res["warn"]), "see references/research-tools.md, intuition_lint")
+
+    sheet, broken = {}, []
+    if os.path.lexists(pr.p("factsheet.json")):
+        try:
+            with open(pr.p("factsheet.json"), encoding="utf-8-sig") as f:
+                sheet = json.load(f)
+            if not isinstance(sheet, dict):
+                raise ValueError("not a JSON object")
+        except (OSError, ValueError, RecursionError) as e:
+            sheet, broken = {}, [f"factsheet.json cannot be read: {e}"]
+    facts = brief_section(brief, "facts")
+    known, loose = [], []
+    caps = {factsheet.line_id(ln): ln.get("cap") for ln in sc.get("lines", []) if isinstance(ln, dict) and isinstance(ln.get("cap"), str)}
+    for lid, missing in factsheet.uncited(sc, sheet):
+        for n in missing:
+            (known if factsheet.states(facts, n, caps.get(lid)) else loose).append(f"{lid}: {n}")
+    broken = broken or factsheet.sheet_problems(sc, sheet, pr.root)
+    fix = ("cite it in factsheet.json (factsheet.py fetch, then check); a number the film computed belongs in the brief's "
+           "Facts; for the film's own example: \"fact_ok\": \"<why>\" (factsheet.py)")
+    g.rule(on, not loose, "every real-world number on screen is cited or in the brief's Facts" + some(loose), fix)
+    g.warn(not known, "numbers taken from the brief's Facts with no source" + some(known), fix)
+    g.rule(on, not broken, "the fact sheet's sources and quotes hold" + some(broken), "factsheet.py check script.json names each problem")
+
+
+def cost_log_sync(pr):
+    """Keep the figures vstate.py knows in cost-log.json: length, gate retries, full renders. Every other field is the
+    maker's (null until known, so nothing reads as a pass that nobody recorded). A file it cannot read is left alone."""
+    if not enforced(pr):
+        return
+    path = pr.p(COST_LOG)
+    d = {"film": pr.s["slug"], "contract": pr.s["contract"], "film_length_s": None, "full_renders": 0, "pilot_renders": None,
+         "reviewer_passes": None, "gate_retries": {}, "redos_before_full_render": {}, "redos_after_owner": None,
+         "findings": {"pass1": [], "pass2": []}, "session_cost_usd": None, "wall_clock_min": None}
+    old = None
+    if os.path.lexists(path):
+        try:
+            with open(path, encoding="utf-8-sig") as f:
+                old = json.load(f)
+        except (OSError, ValueError, RecursionError):
+            return
+        if not isinstance(old, dict) or os.path.islink(path):
+            return
+        d.update(old)
+    d["contract"] = pr.s["contract"]
+    try:
+        with open(pr.p("timing.json"), encoding="utf-8") as f:
+            d["film_length_s"] = round(float(json.load(f)["total"]), 2)
+    except (OSError, ValueError, KeyError, TypeError, OverflowError):
+        pass
+    tries = {}
+    for x in pr.s.get("log", []):
+        if x.get("kind") == "gate-failed":
+            tries[x["text"]] = tries.get(x["text"], 0) + 1
+    d["gate_retries"] = tries
+    seen, n = len(pr.s.get("renders", [])), d.get("full_renders")
+    d["full_renders"] = max(seen, n) if isinstance(n, (int, float)) and not isinstance(n, bool) else seen if n is None else n
+    if d != old:
+        text = json.dumps(d, indent=1, ensure_ascii=False)
+        try:
+            text.encode("utf-8")
+        except UnicodeEncodeError:   # half of an emoji in a note: written as its escape
+            text = json.dumps(d, indent=1)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text + "\n")
+        os.replace(tmp, path)
+
+
+def cost_reading(pr, g):
+    """filmcost.py's reading of the film so far, before the full render is paid for."""
+    sys.path.insert(0, SCRIPTS)
+    import filmcost  # noqa: E402  (ships next to this file; stdlib only)
+    path = pr.p(COST_LOG)
+    if not os.path.exists(path):
+        g.rule(enforced(pr), False, f"{COST_LOG} is there", "vstate.py advance writes it again; fill in what only you know")
+        return
+    try:
+        row = filmcost.film_row(path, filmcost.DEFAULT_PRICES)
+    except (OSError, ValueError, OverflowError, RecursionError) as e:
+        g.rule(enforced(pr), False, f"{COST_LOG} can be read ({e})", "fix the JSON, or delete it and run vstate.py advance")
+        return
+    cost, per = row["cost_usd"], row["per_min"]
+    g.ok(True, f"{COST_LOG} reads: " + ("no cost recorded yet (filmcost.py --set-cost)" if cost is None
+                                       else f"${cost:.2f} so far" + (f", ${per:.2f} per film-minute" if per is not None else "")))
+    try:
+        target = float(pr.cfg("cost_per_min") or 0.75)
+    except (TypeError, ValueError):
+        target = 0.75
+    g.warn(per is None or per <= target, f"the film already costs ${per or 0:.2f} per film-minute, over the ${target:.2f} target",
+           "stop and hand off if the budget is spent (film-runbook.md, step 0), or vstate.py set cost_per_min=<usd>")
 
 
 # (direction words stay: "moves from A to B" is not "moves from B to A", "flows into" is not "flows from")
@@ -477,7 +636,7 @@ SHOW_FILLER = {"a", "an", "the", "this", "that", "these", "those", "its", "their
                "of", "then", "and", "again"}
 
 
-def teaching_lines(g, lines, lang=None):
+def teaching_lines(g, lines, lang=None, on=True):
     """The script gate's checks of what a viewer reads, hears and sees on each line (course films, Oct 2026):
     the caption is the written form of what is said, nothing asks the viewer to click, and each line names the visible
     event its animation performs, never the same one twice in a row or all film long."""
@@ -489,7 +648,7 @@ def teaching_lines(g, lines, lang=None):
     off, flip = [], []
     for ln in lines:
         cap, say = text(ln, "cap"), text(ln, "say")
-        if not cap.strip() or not say.strip() or excuse(ln, "cap_ok"):
+        if not cap.strip() or not say.strip() or excuse(ln, "cap_ok", on):
             continue
         r = difflib.SequenceMatcher(a=words(cap), b=words(say), autojunk=False).ratio()
         if r < CAP_AGREE:
@@ -506,7 +665,7 @@ def teaching_lines(g, lines, lang=None):
          "make both say the same thing. Only where they rightly differ: \"cap_ok\": \"<why>\"")
     clicks = []
     for ln in lines:
-        if excuse(ln, "ui_ok"):
+        if excuse(ln, "ui_ok", on):
             continue
         for k in ("say", "cap"):
             hit = viewer_clicks(text(ln, k), lang)
@@ -639,7 +798,7 @@ def gate_script(pr):
          "write `say` as the voice should say it: digits and symbols as words ('7' as 'seven', '0.5' as 'zero point "
          "five', '+' as 'plus', 'O(n)' as 'O of n', 'n-k' as 'n minus k', '1s' as 'ones' or 'one second'); `cap` keeps "
          "the written form")
-    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)], film_lang)
+    teaching_lines(g, [ln for ln in lines if isinstance(ln, dict)], film_lang, enforced(pr))
     # effect cues are placed by music.py, after the render: a misspelt kind or a text offset would stop it there
     def secs(v):  # what music.py's float() takes, and a finite time
         try:
@@ -720,6 +879,7 @@ def gate_script(pr):
         g.ok(len(cx) >= 3, f"brute force + approaches state time/space as O(...) in captions ({len(cx)})")
         g.ok(any(re.search(r"dry run|dry-run", str(ln.get("cap", "")) + str(ln.get("say", "")), re.I)
                  for ln in by.get(5, [])), "code chapter includes a dry run")
+    research_checks(pr, g, {**sc, "lines": lines})
     # voice.py writes meta's frame into timing (1920x1080 at 30 when left out); render and QA check the project's
     c = pr.s.get("config", {})
     off = []
@@ -1044,6 +1204,8 @@ def artifact_identity(pr, name, path):
     rec = ids.get(name)
     if rec is None or rec.get("sha") != fsha:
         ids[name] = {"sha": fsha, "source_hash": cur, "at": now()}
+        if name == "silent" and fsha not in pr.s.setdefault("renders", []):   # full renders made, for cost-log.json
+            pr.s["renders"].append(fsha)
         pr.save()
         return True, "made from the current scene source (recorded)"
     if rec.get("source_hash") != cur:
@@ -1120,6 +1282,7 @@ def gate_visuals(pr):
     g.ok(a is None or a.get("source_hash") in (None, source_hash(pr)) and iso_to_ts(a.get("at", "")) >= source_newest(pr),
          "your review of the stills is for the current scene source",
          "a scene file changed after you attested: re-shoot the stills, run legibility.py and attest visuals again")
+    cost_reading(pr, g)
     return g
 
 
@@ -1290,11 +1453,12 @@ def cmd_init(pr, a):
         "version": 1, "tool": a.tool, "slug": a.slug, "format": a.format, "created": now(), "phase": "brief",
         "phases": {p: {"status": "todo"} for p in PHASES},
         "config": {"width": a.width, "height": a.height, "fps": a.fps},
-        "attest": [], "limits": [], "notes": [], "log": [],
+        "attest": [], "limits": [], "notes": [], "log": [], "contract": CONTRACT,
     }
     if a.format == "dsa-5part":
         pr.s["config"].update(min_minutes=2.0, max_minutes=8.0)
     pr.save()
+    cost_log_sync(pr)
     print(f"initialised {pr.path}\nphase: brief\nnext:  {HINTS['brief']}")
 
 
@@ -1359,6 +1523,14 @@ def cmd_check(pr, a):
 
 def cmd_advance(pr, a):
     pr.load()
+    cost_log_sync(pr)
+    try:
+        return advance(pr)
+    finally:
+        cost_log_sync(pr)
+
+
+def advance(pr):
     if revalidate(pr):
         print(f"next: {HINTS[pr.s['phase']]}")
         return 1

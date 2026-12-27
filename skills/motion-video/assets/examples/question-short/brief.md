@@ -15,6 +15,9 @@ A traveller's map of four cities and priced one-way arrows, with a ticket that a
 guesses the cheapest trip, sees the tempting 400 route fly and break the layover rule, then the 700 route fly.
 Only after the picture: "stop", "round", then Bellman-Ford by name.
 
+## Terms
+Bellman-Ford
+
 ## Format
 general, 9:16 (1080x1920), about 50 s. Chapters: Question, Think, Answer, Why. Captions burned in, karaoke.
 Everything sits above the bottom 430 px and left of the right 120 px (the platform draws its buttons there).

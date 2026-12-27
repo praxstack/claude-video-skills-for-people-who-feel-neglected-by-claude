@@ -9,8 +9,10 @@ dollar figure yet. Offline, stdlib only.
 Fields it reads from each cost-log.json (all optional; a film missing one is listed, not guessed):
   film, film_length_s, session_cost_usd (a number, or null while unknown),
   usage {input, output, cache_read, cache_write} tokens (used for the cost when session_cost_usd is null),
-  reviewer_passes, full_renders, pilot_renders, redos_before_full_render {name: count}, redos_after_prax,
-  wall_clock_min.
+  reviewer_passes, full_renders, pilot_renders, redos_before_full_render {name: count}, redos_after_owner (or
+  redos_after_prax, its older name), wall_clock_min.
+A reading that is there but wrong (a cost in quotes, half a render, a token count missing or below zero) leaves the
+film unpriced or unjudged; it is never replaced by a guess.
 
 A film is first-pass when it had exactly one full render and no redo after the owner watched it.
 Cost from tokens uses list prices per million tokens (--prices "4,20,0.2,8" = input, output, cache read, cache
@@ -20,9 +22,10 @@ Usage:
   python3 filmcost.py PATH [PATH ...] [--target-per-min 0.75] [--min-fpy 0.8] [--batch 10] [--json] [--md OUT.md]
   python3 filmcost.py --set-cost cost-log.json 12.34      record the dollar cost once the session's bill is known
 PATH is a cost-log.json or a folder searched recursively. Exit 1 when the batch is over budget, 2 when it is INCOMPLETE (too few films, or films with no cost or no
-first-pass reading), 0 only when it is WITHIN BUDGET.
+first-pass reading, or no log at all), 0 only when it is WITHIN BUDGET.
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -39,13 +42,19 @@ def die(msg):
 
 
 def find_logs(paths):
-    """Every cost-log.json named or found, each real file once (a folder plus a file inside it is one film)."""
+    """Every cost-log.json named or found, each once: a folder plus a file inside it is one film, and so is a copy of
+    the same log in another folder (ten copies are not a ten-film trial)."""
     out, seen = [], set()
     for p in _find_logs(paths):
-        real = os.path.realpath(p)
-        if real not in seen:
-            seen.add(real)
+        keys = {os.path.realpath(p)}
+        try:
+            with open(p, "rb") as f:
+                keys.add(hashlib.sha256(f.read()).hexdigest())
+        except OSError:
+            pass
+        if not keys & seen:
             out.append(p)
+        seen |= keys
     return out
 
 
@@ -69,14 +78,20 @@ def number(v):
     return float(v) if ok else None
 
 
+def count(v):
+    """number(), for a thing that comes in whole ones: half a render is not a reading."""
+    n = number(v)
+    return n if n is not None and n == int(n) else None
+
+
 def tokens_cost(usage, prices):
     if not isinstance(usage, dict):
         return None
     keys = ("input", "output", "cache_read", "cache_write")
     vals = [number(usage.get(k)) for k in keys]
-    if all(v is None for v in vals):
+    if any(v is None for v in vals):   # a missing or negative counter would price the film too low
         return None
-    return sum((v or 0) * p for v, p in zip(vals, prices)) / 1e6
+    return sum(v * p for v, p in zip(vals, prices)) / 1e6
 
 
 def film_row(path, prices):
@@ -86,14 +101,15 @@ def film_row(path, prices):
         raise ValueError("not a JSON object")
     length = number(d.get("film_length_s")) or None
     cost, how = number(d.get("session_cost_usd")), "billed"
-    if cost is None:
+    if cost is None and d.get("session_cost_usd") is None:   # (a malformed bill is not an unknown one)
         cost, how = tokens_cost(d.get("usage"), prices), "from tokens"
     if cost is None:
         how = None
     pre = d.get("redos_before_full_render")
     pre_n = sum(v for v in pre.values() if isinstance(v, (int, float))) if isinstance(pre, dict) else None
-    full = number(d.get("full_renders"))
-    after = number(d.get("redos_after_prax"))
+    full = count(d.get("full_renders"))
+    after = d.get("redos_after_owner")   # (null in a log vstate.py started: the older name may still hold it)
+    after = count(d.get("redos_after_prax") if after is None else after)
     first_pass = None if full is None or after is None else (full == 1 and after == 0)
     minutes = length / 60 if length else None
     return {"film": d.get("film") or os.path.basename(os.path.dirname(os.path.abspath(path))), "path": path,
@@ -129,7 +145,7 @@ def summarize(rows, target, min_fpy, batch):
     if unreadable:
         notes.append(f"unreadable cost log(s): {', '.join(unreadable)}")
     if len(judged) < len(rows) - len(unreadable):
-        notes.append(f"{len(rows) - len(unreadable) - len(judged)} film(s) lack full_renders or redos_after_prax, "
+        notes.append(f"{len(rows) - len(unreadable) - len(judged)} film(s) lack a whole full_renders or redos_after_owner, "
                      "so first-pass yield is unknown for them")
     if len(rows) < batch:
         notes.append(f"trial incomplete: {len(rows)} of {batch} films logged")
@@ -194,7 +210,7 @@ def set_cost(path, value):
     try:
         with open(path, encoding="utf-8-sig") as f:
             d = json.load(f)
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, RecursionError) as e:
         die(f"filmcost: cannot read {path}: {e}")
     if not isinstance(d, dict):
         die(f"filmcost: {path} is not a JSON object")
@@ -235,8 +251,8 @@ def main(argv=None):
         ap.error("--batch must be 1 or more")
     logs = find_logs(a.paths)
     if not logs:
-        print("filmcost: no cost-log.json found")
-        return 1
+        print("filmcost: no cost-log.json found, so nothing can be judged")
+        return 2
     rows = []
     for p in logs:
         try:
@@ -248,6 +264,8 @@ def main(argv=None):
                          "wall_clock_min": None, "first_pass": None})
     s = summarize(rows, a.target_per_min, a.min_fpy, a.batch)
     if a.md:
+        if os.path.islink(a.md):
+            die(f"filmcost: {a.md} is a link; refusing to write through it")
         with open(a.md, "w", encoding="utf-8") as f:
             f.write(as_md(rows, s))
     print(json.dumps({"films": rows, "summary": s}, indent=1) if a.json else as_text(rows, s))
