@@ -1431,6 +1431,14 @@ def test_sample_grid(tmp):
     # ch1 45% = 0.72, 0.08 s before its first line (0.8): after it, 1.2; ch2 45% = 2.68, near line c (not first): 2.4
     check(abs(got.get("ch1-one", 0) - 1.2) < 0.01 and abs(got.get("ch2-two", 0) - 2.4) < 0.01,
           f"a chapter still moves off a caption swap the right way ({got})")
+    # at each chapter's first spoken word (0.8 and 2.0), into a folder of their own
+    r = subprocess.run([sys.executable, os.path.join(S, "stills.py"), "--project", proj, "--video", v, "--at", "chapter-starts", "--out", "starts"],
+                       capture_output=True, text=True)
+    # (the times it took, not the picture's grey: ffmpeg 8 stretches the grey range when it writes a jpg, ffmpeg 6 does not)
+    at = {ln.split()[1]: float(ln.split()[2]) for ln in r.stdout.splitlines() if ln.startswith("still ")}
+    check(at == {"ch1-start-one": 0.8, "ch2-start-two": 2.0} and all(os.path.getsize(os.path.join(proj, "starts", n + ".jpg")) for n in at),
+          f"stills.py --at chapter-starts shows the frame where each chapter's voice starts ({at})", r.stderr)
+
 
 def test_edge_swap(tmp):
     print("edge voice swap")
@@ -1997,7 +2005,8 @@ def test_teaching_gates(tmp):
     flip = [line(0, "The route is valid.", "The route is not valid."), line(1, "y is greater than zero.", "y is less than zero."),
             line(2, "The route isn't valid.", "The route is not valid.")]
     g = script(flip)
-    check(failed(g, "keeps the voice's numbers") and "l0:" in str(g.items) and "l1:" in str(g.items) and "l2:" not in str(g.items),
+    said = str([m for st, m, _ in g.items if st == "FAIL"])
+    check(failed(g, "keeps the voice's numbers") and "l0:" in said and "l1:" in said and "l2:" not in said,
           "a caption that drops a 'not' or swaps greater for less fails; isn't for is not passes", str(g.items)[-400:])
     # `say` is plain spoken words (Prax, 18 Oct): a digit, a symbol or a hyphen that does not join two words fails,
     # naming the line and what to write; `cap` keeps the written form
@@ -2015,6 +2024,11 @@ def test_teaching_gates(tmp):
             # (a hyphen joining words of any script, one-letter French words too, and other languages' spaces and marks)
             "बार-बार देखो।", "C’est-à-dire, non.", "Y a-t-il une solution\u00a0?", "Der „Trick“ ist einfach.",
             "（注意）这里很简单。", "《红楼梦》很长。", "Plot it on the x-axis."]
+    # heard with Kokoro and Whisper, 27 Dec 2026: "\u2026" is a pause like "...", "\u00b7" in a name is a space, and x-axis, X-ray,
+    # T-shirt, U-turn and e-mail are read right
+    good += ["So we wait\u2026 and then the answer comes.", "\u5f85\u3063\u3066\u2026\u7b54\u3048\u3092\u898b\u307e\u3057\u3087\u3046\u3002", "\u8ba9\u00b7\u96c5\u514b\u662f\u4f5c\u5bb6\u3002", "Jean\u00b7Paul wrote it.",
+             "The x-axis shows time.", "The X-ray shows a bone.", "He folds the T-shirt.", "She sends an e-mail."]
+    check(all(v.not_plain(s_) for s_ in ("Order k\u00b7E time.", "It is a \u00b7 b.", "So 3\u00b74 is twelve.")), "a dot that is a times sign still fails")
     check(not any(v.not_plain(s_) for s_ in good), "plain words in any script pass, with their punctuation",
           str([(s_, v.not_plain(s_)) for s_ in good if v.not_plain(s_)]))
     check(not failed(script([line(n, "Items 2 to 7 cost 28.", s_) for n, s_ in enumerate(good[:3])]), "`say` is plain spoken words"),
@@ -3936,6 +3950,213 @@ def test_research_gates(tmp):
     check(json.load(open(pr.p("cost-log.json")))["full_renders"] == 2, "each different full render is counted once")
 
 
+def test_script_form(tmp):
+    """Sentence length (C11), caption punctuation (C19) and repeated motion (C21)."""
+    print("how lines are written")
+    v = load("vstate")
+    level = lambda g, needle: next((st for st, m, _ in g.items if needle in m), None)  # noqa: E731
+
+    def form(lines, lang=None, on=True):
+        g = v.Gate("script")
+        lines = [{"id": f"l{i}", "chapter": 0, "show": f"event {i}", "say": ln.get("cap", ""), **ln} for i, ln in enumerate(lines)]
+        v.line_form(g, lines, lang, on)
+        v.teaching_lines(g, lines, lang, on)
+        return g
+    nineteen = " ".join(["word"] * 19) + "."
+    for say, good in (("Watch the total climb one step now.", True), ("Just one.", False), ("Allowed.", False), (nineteen, True), ("One " + nineteen, False),
+                      ("Question. What is simpler to count than stops?", True), ("Question two. What is simpler to count than stops?", True),
+                      ("Four cities. Each flight goes from one city to another.", False), ("Question.", False),
+                      ("A stop is a city \u2014 one you land in.", True), ("Ask Dr. Rao what the total of the pair is.", True)):
+        want = "PASS" if good else "FAIL"
+        check(level(form([{"say": say, "cap": "x."}]), "spoken sentence is 6 to 19") == want, f"sentence length {want}: {say[:50]}")
+    short = [{"say": "Just one.", "cap": "Just one."}]
+    check(level(form(short, on=False), "spoken sentence") == "WARN", "an older project is warned about a short sentence, not blocked")
+    check(level(form(short, "ja"), "spoken sentence") is None and level(form(short, "es-ES"), "spoken sentence") is None, "other languages are not counted in English words")
+    check(level(form([{**short[0], "len_ok": "the punchline"}]), "spoken sentence") == "PASS", "len_ok with a reason excuses a line")
+    for cap, lang, good in (("Copy the row first.", None, True), ("Copy the row first", None, False), ("Copy the row , then go.", None, False),
+                            ("What is it ?", None, False), ("Quel est le total ?", "fr", True), ("Il dit \u00ab c'est fini ! \u00bb", "fr", True), ("Le total , ici.", "fr", False), ("It gives a > b ? a : b.", None, True),
+                            ("He said \u201cgo.\u201d", None, True), ("Use the .env file.", None, True), ("So we wait\u2026", None, True),
+                            ("Here is the rule:", None, True), ("\u884c\u3092\u30b3\u30d4\u30fc", "ja", True), ("It costs 3 .", None, False), ("Start at .5 and add.", None, True)):
+        want = "PASS" if good else "FAIL"
+        check(level(form([{"cap": cap}], lang), "caption punctuation") == want, f"caption punctuation {want}: {cap}")
+    moves = lambda *shows: [{"cap": "x.", "show": s, "chapter": c} for c, s in shows]  # noqa: E731
+    far = moves((0, "a cursor walks the cells"), (0, "a box opens"), (0, "The cursor walks cells"))
+    check(level(form(far), "comes back within a chapter") == "FAIL" and "l0/l2" in str(form(far).items), "a motion that comes back two lines later in its chapter fails, naming both lines")
+    check(level(form(far, on=False), "comes back within a chapter") == "WARN", "and only warns in an older project")
+    check(level(form(moves((0, "a cursor walks"), (0, "a box opens"), (1, "a cursor walks"))), "comes back within a chapter") == "PASS", "the same motion in another chapter passes")
+
+
+def test_delivery_record(tmp):
+    """The checks before the full render, the QA waivers and the record beside the film."""
+    print("reviews, pilot, waivers and the delivered record")
+    level = lambda g, needle: next((st for st, m, _ in g.items if needle in m), None)  # noqa: E731
+    v, pr = make_project(tmp, "steps")
+    pr.s["contract"] = 3
+    pr.s["phases"] = {p: {"status": "todo"} for p in v.PHASES}
+    pr.save()
+
+    def before(p=pr):
+        p.load()
+        g = v.Gate("visuals")
+        v.before_full_render(p, g)
+        return g
+    g = before()
+    check([level(g, n) for n in ("read the script", "read the stills", "heard a pilot")] == ["FAIL"] * 3, "a new film needs both reviews and a pilot before the full render", str(g.items))
+    for body, want in (("# Review\n\nLooks good.\n", "FAIL"), ("", "FAIL"), ("# Pass 2: stills\nAll fine.\n", "FAIL"), ("Verdict: pass\n", "PASS"), ("**Verdict: blocking: 2**\n", "PASS"), ("# P1\npass\n", "PASS"), ("blocking: 0\n", "PASS"), ("# Pass 1\nVerdict: blocking: 1\n", "PASS"),
+                       ("# P1\n\nVerdict: pass\n\n1. C11: h2 reads flat, not blocking.\n", "PASS"), ("Verdict: pass\r\n\r\n2 nits below.\r\n", "PASS"), ("Verdict: pass, with two nits\n", "PASS"),
+                       ("Verdict: pass or blocking\n", "FAIL"), ("_Verdict: pass_\n", "PASS"), ("1. Verdict: pass\n", "PASS"), ("P1 verdict: pass\n", "PASS"), ("Pass over the stills shows four problems.\n", "FAIL"), ("- Pass: C1, C2\nVerdict: undecided\n", "FAIL")):
+        open(pr.p("review-p1.md"), "w").write(body)
+        check(level(before(), "read the script") == want, f"review-p1.md {body[:30]!r}: {want}")
+    for body, want in (("Verdict: blocking\n\n1. C5\n", "FAIL"), ("Verdict: blocking: none\n", None), ("C1\npass\nVerdict: blocking: 1\n", "WARN"), ("Verdict: pass, blocking: 2\n", "WARN")):
+        open(pr.p("review-p1.md"), "w").write(body)
+        check(level(before(), "read the script" if want == "FAIL" else "lists blocking findings") in (want,) + (("PASS",) if want is None else ()), f"review-p1.md {body[:30]!r}")
+    open(pr.p("review-p1.md"), "w").write("blocking: 2\n")
+    check(level(before(), "lists blocking findings") == "WARN", "open blocking findings are named")
+    check(vstate(pr.root, "approve", "pilot", "ok").returncode != 0 and vstate(pr.root, "approve", "review-p1", "the reviewer said it was fine").returncode != 0,
+          "an approval needs the owner's words, and a review cannot be approved without its file")
+    vstate(pr.root, "approve", "pilot", "Owner in chat, 3 May: keep it")
+    vstate(pr.root, "waive", "review-p2", "a 20 second test film, stills read by the owner")
+    g = before()
+    check(g.passed and level(g, "review-p2 was waived") == "WARN", "the owner's yes and a waiver with its reason let it go on, the waiver as a warning", str(g.items))
+    r = vstate(pr.root, "report").stdout
+    check("pilot approved by the owner: Owner in chat" in r and "review-p2 waived: a 20 second" in r, "both are in the report", r)
+    _, old = make_project(tmp, "steps-old")
+    g = before(old)
+    check(g.passed and level(g, "heard a pilot") == "WARN", "an older project is only warned")
+
+    # waivers on hard checks (C37)
+    def qa_gate(name, brief="", contract=3, film=None):
+        n = len(os.listdir(tmp))
+        _, p = make_project(tmp, f"w{n}")
+        if contract:
+            p.s["contract"] = contract
+        os.makedirs(p.p("qa"))
+        open(p.p("brief.md"), "w").write(brief)
+        if film:
+            open(p.p("source", "film.json"), "w").write(film)
+        json.dump({"checks": [{"name": name, "ok": False, "level": "fail", "detail": "d", "waived": "intended"}]}, open(p.p("qa", "report.json"), "w"))
+        return level(v.gate_qa(p), f"the waiver on {name}")
+    for name, brief, want in (("loudness", "", "FAIL"), ("voice-sync", "Allow: flash", "FAIL"), ("flicker", "", "FAIL"), ("moving-text", "Allow: no captions", "FAIL"),
+                              ("flicker", "## Style\n- Allow: flash\n", "PASS"), ("black", "**Allow:** flash, black.\n", "PASS"), ("black", "allow: flash", "FAIL"),
+                              ("captions-on-screen", "## Output\nAllow: no captions", "PASS"),
+                              ("flicker", "Calm. No flicker, no flashing.", "FAIL"), ("black", "Never cut to black.", "FAIL"), ("flicker", "Never allow: flash", "FAIL")):
+        check(qa_gate(name, brief) == want, f"waiver on {name}, brief {brief[:35]!r}: {want}")
+    if have("numpy"):   # (qa.py cannot be read without it, and the maker's reason stands)
+        for brief in ("", "Never ship without captions.", "No captions covering the drawing."):
+            check(qa_gate("captions-on-screen", brief) == "FAIL", f"a waiver on the captions of an ordinary film is refused: {brief!r}")
+    for cap, want in (("\u0412\u0435\u043a\u0442\u043e\u0440 \u0445\u0440\u0430\u043d\u0438\u0442 \u0432\u0441\u0451.", True), ("\ud569\uc744 \uad6c\ud569\ub2c8\ub2e4.", True), ("Na\u00efve caf\u00e9.", False), ("\u5411\u91cf\u3002", False)):
+        letters = [ch for ch in cap if ch.isalpha()]
+        check((sum(map(v.ocr_letters, letters)) < len(letters) / 2) == want, f"captions the OCR model has no letters for: {cap!r}: {want}")
+    check(qa_gate("loudness", contract=None) == "WARN", "an older project's waiver only warns")
+    if have("numpy"):
+        check(qa_gate("captions-on-screen", film='{"style": {"captions": false}}') == "PASS", "a film drawn without captions may waive the caption check")
+
+    # what is delivered beside the film
+    pr = package_project(tmp, "record")
+    pr.s["contract"] = 3
+    pr.save()
+    for f, body in (("review-p1.md", "pass"), ("review-p2.md", "pass"), ("cost-log.json", '{"contract": 3}'), ("NOTES.md", "- Contract: 3\nvoice kokoro, limits none")):
+        open(pr.p(f), "w").write(body)
+    json.dump({"engine": "kokoro", "lines": [{"cap": "a < b & c", "voiceAt": 0.2, "voiceDur": 0.5, "end": 1.0}]}, open(pr.p("timing.json"), "w"))
+    os.utime(pr.p("timing.json"), (1, 1))
+    r = package(pr)
+    d = pr.p("deliver")
+    check(r.returncode == 0 and open(os.path.join(d, "captions.vtt")).read() == "WEBVTT\n\n00:00:00.200 --> 00:00:00.950\na &lt; b &amp; c\n\n",
+          "package.py writes captions.vtt with its markup escaped", r.stderr)
+
+    def deliver():
+        pr.load()
+        return v.gate_deliver(pr)
+    g = deliver()
+    rec = ("captions.vtt", "review-p1.md", "review-p2.md", "can be read", "names the contract", "records the film contract")
+    check([level(g, n) for n in rec] == ["PASS"] * 6, "the reviews, cost log, captions and contract version are beside the film", str(g.items))
+    check(level(g, "not filled in yet") == "WARN", "a cost log with open fields warns")
+    os.remove(pr.p("review-p2.md"))
+    open(pr.p("cost-log.json"), "w").write('{"contract": 2}')
+    open(pr.p("NOTES.md"), "w").write("- Contract: 2\nvoice kokoro, limits none")
+    package(pr)
+    g = deliver()
+    check([level(g, n) for n in rec] == ["PASS", "PASS", "FAIL", "PASS", "FAIL", "FAIL"], "a missing review (its old copy cleared) and another contract version are refused", str(g.items))
+    del pr.s["contract"]
+    pr.save()
+    g = deliver()
+    check(all(level(g, n) in ("PASS", "WARN") for n in rec), "an older project is not blocked by any of it", str(g.items))
+    os.remove(pr.p("review-p1.md"))
+    package(pr)
+    check(os.path.isfile(os.path.join(d, "review-p1.md")), "an older project's review or cost log that lies only beside the film is kept")
+    open(pr.p("review-p1.md"), "w").write("pass")
+
+    # a recorded speech limit: the owner listens to the lines nobody could check
+    pr.s["contract"] = 3
+    pr.s["limits"] = [{"kind": "speech", "what": "no whisper", "tried": ["a", "b"], "env": True}]
+    pr.save()
+    json.dump({"lines": [{"id": "a", "cap": "Plain words, said well."}, {"id": "b", "cap": "It costs 700."}, {"id": "c", "cap": "Call push_back now."}]}, open(pr.p("script.json"), "w"))
+    g = deliver()
+    check(level(g, "no transcript could check") == "FAIL" and "(b, c)" in str(g.items), "with a speech limit, the lines with numbers and code need the owner's ear", str(g.items))
+    vstate(pr.root, "approve", "speech", "Owner in chat: both lines read right")
+    check(level(deliver(), "no transcript could check") == "PASS", "the owner's yes settles it")
+    open(pr.p("voice", "narration.wav"), "w").write("another voice")
+    check(level(deliver(), "no transcript could check") == "FAIL", "and is void once the film is re-voiced")
+
+
+def test_pilot(tmp):
+    print("pilot project")
+    proj = os.path.join(tmp, "film")
+    os.makedirs(proj)
+    vstate(proj, "init", "--tool", "handdrawn", "--slug", "f", "--format", "dsa-5part")
+    for f in ("brief.md", "script.json"):
+        shutil.copy(os.path.join(ROOT, "examples", "mini", f), proj)
+    sc = json.load(open(os.path.join(proj, "script.json")))
+    sc["lines"][-1]["sfx"] = [{"kind": "chime", "at": "end"}]
+    json.dump(sc, open(os.path.join(proj, "script.json"), "w"))
+    r = vstate(proj, "pilot")
+    pil = os.path.join(proj, "pilot")
+    check(r.returncode == 0, "a pilot is cut from a film whose script passes", r.stdout + r.stderr)
+    ps = json.load(open(os.path.join(pil, "script.json")))
+    st = json.load(open(os.path.join(pil, ".video-state.json")))
+    ids = [ln["id"] for ln in ps["lines"]]
+    check(ids[:3] == ["i1", "p1", "p2"] and ids[-1] == "o1" and len(ids) < len(sc["lines"]), "it holds the opening and the one line with a sound the opening lacks", str(ids))
+    check([ln["chapter"] for ln in ps["lines"]] == sorted(ln["chapter"] for ln in ps["lines"]) and len(ps["meta"]["chapters"]) == len({ln["chapter"] for ln in ps["lines"]}),
+          "its chapters are the ones it uses, renumbered")
+    check(st["pilot"] and st["format"] == "general" and st["contract"] == 3 and st["slug"] == "f-pilot", "it is a general project of its own")
+    out = [vstate(pil, "advance") for _ in range(2)]
+    check(all(x.returncode == 0 for x in out), "its brief and script gates pass as they are", out[-1].stdout)
+    v = load("vstate")
+    pr = v.Project(pil)
+    pr.load()
+    g = v.Gate("visuals")
+    v.before_full_render(pr, g)
+    check(g.items == [], "a pilot needs no pilot and no reviews")
+    long = {**sc, "lines": [{**sc["lines"][0], "id": f"x{i}", "sfx": [{"kind": f"k{i}", "at": 0}]} for i in range(40)]}
+    got = v.pilot_lines(long, 20)
+    check(3 <= len(got) < 40 and v.estimate_seconds({**long, "lines": long["lines"][:len(got)], "meta": {**long["meta"], "chapters": []}}) <= v.PILOT_MAX,
+          "a film with a sound on every line still gets a pilot of 45 s at most", str(len(got)))
+    same = [dict(ln) for ln in ps["lines"]]
+    same[1]["show"] = same[0]["show"]
+    json.dump({**ps, "lines": same}, open(os.path.join(pil, "script.json"), "w"))
+    check(next(st for st, m, _ in v.gate_script(pr).items if "same motion" in m) == "PASS", "two pilot lines that were not neighbours in the film may show the same motion")
+    json.dump(ps, open(os.path.join(pil, "script.json"), "w"))
+    older = os.path.join(tmp, "older")
+    shutil.copytree(proj, older, ignore=shutil.ignore_patterns("pilot"))
+    state = os.path.join(older, ".video-state.json")
+    s = json.load(open(state))
+    del s["contract"]
+    json.dump(s, open(state, "w"))
+    r = vstate(older, "pilot")
+    check(r.returncode == 0 and "contract" not in json.load(open(os.path.join(older, "pilot", ".video-state.json"))), "an older project's pilot is held to the older rules", r.stderr)
+    check(vstate(proj, "pilot").returncode != 0 and "not empty" in vstate(proj, "pilot").stderr, "a pilot folder with files in it is left alone")
+    check(vstate(proj, "pilot", "--lines", "i1,nope,p1", "--to", "p2").returncode != 0, "an unknown line id is refused")
+    check(vstate(proj, "pilot", "--lines", "p4,i1,q1", "--to", "p3").returncode == 0
+          and [ln["id"] for ln in json.load(open(os.path.join(proj, "p3", "script.json")))["lines"]] == ["i1", "p4", "q1"], "chosen lines keep the film's order")
+    check(vstate(pil, "pilot").returncode != 0, "a pilot of a pilot is refused")
+    pr.s["phase"] = "qa"
+    v.GATES["qa"] = lambda _: v.Gate("qa")
+    v.revalidate = lambda _: None
+    with contextlib.redirect_stdout(io.StringIO()) as said:
+        v.advance(pr)
+    check(pr.s["phase"] == "complete" and "approve pilot" in said.getvalue(), "a pilot ends after QA and says where the owner's answer goes")
+
+
 def main():
     only = sys.argv[1:]   # names of tests to run (test_captions ...); none runs them all
     known = {n for n in globals() if n.startswith("test_")}
@@ -3950,7 +4171,7 @@ def main():
                   test_shared_sync, test_frontmatter, test_themes, test_timing_pace, test_moving_text, test_sample_grid,
                   test_edge_swap, test_data_refill, test_footage, test_spoken, test_speechcheck, test_examples_teach, test_teaching_gates,
                   test_captions_on_screen, test_caption_band, test_round28, test_round29, test_round30, test_round31, test_round32,
-                  test_kai_paper, test_research_gates):
+                  test_kai_paper, test_research_gates, test_script_form, test_delivery_record, test_pilot):
             if only and t.__name__ not in only:
                 continue
             d = os.path.join(tmp, t.__name__)

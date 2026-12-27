@@ -8,9 +8,9 @@
   "fps": 30, "width": 1920, "height": 1080
  },
  "lines": [
-  {"id": "a1", "chapter": 0, "scene": "compare", "cap": "Brute force, against Bellman-Ford.", "say": "Brute force, against Bellman Ford.", "show": "brute force and Bellman-Ford slide in side by side as two comparison columns"},
+  {"id": "a1", "chapter": 0, "scene": "compare", "cap": "Brute force goes up against Bellman-Ford.", "say": "Brute force goes up against Bellman Ford.", "show": "brute force and Bellman-Ford slide in side by side as two comparison columns"},
   {"id": "a2", "chapter": 0, "scene": "compare", "cap": "Bellman-Ford wins: k + 1 rounds.", "say": "Bellman Ford wins, with k plus one rounds.", "show": "the Bellman-Ford column is marked the winner and its 'k + 1 rounds' row lights up"},
-  {"id": "s1", "chapter": 0, "scene": "steps", "cap": "Three steps: read, relax, repeat.", "say": "Three steps. Read the old row, relax every flight, and repeat.", "show": "three step boxes, read, relax, repeat, light up one after another"},
+  {"id": "s1", "chapter": 0, "scene": "steps", "cap": "Each round has the same three steps. Read the old row, relax every flight, and repeat.", "say": "Each round has the same three steps. Read the old row, relax every flight, and repeat.", "show": "three step boxes, read, relax, repeat, light up one after another"},
   {"id": "b1", "chapter": 1, "scene": "week", "cap": "Questions solved per day, peaking on Friday.", "say": "Questions solved per day this week, peaking on Friday.", "show": "a line chart of the week draws left to right and peaks on Friday"},
   {"id": "b2", "chapter": 1, "scene": "week", "fact_ok": "sample data for the block gallery", "cap": "72% of the plan is done.", "say": "Seventy two percent of the plan is done.", "show": "a progress ring fills to 72% while its counter counts up"},
   {"id": "c1", "chapter": 2, "scene": "code", "cap": "Copy the row first, then relax every flight.", "say": "Copy the row first, then relax every flight.", "show": "the code card types in and highlights the copy line, then the relax loop"},

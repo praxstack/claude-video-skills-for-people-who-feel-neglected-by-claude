@@ -16,6 +16,8 @@
 //                    [--workers 4] [--segment 20] [--from 0 --to 60] [--max-minutes 100] [--webgl] [--prime 0.25]
 //   node capture.mjs --page source/index.html --stills 1.5,12,40 [--stills-dir stills]
 //   node capture.mjs --page source/index.html --stills chapters --timing timing.json      (one still per chapter)
+//   node capture.mjs --page source/index.html --stills chapter-starts --stills-dir build/chapter-starts   (the frame at
+//                    each chapter's first spoken word: the chapter card must be gone and the subject there)
 //   node capture.mjs --page source/index.html --stills lines --timing timing.json         (one still per line)
 //   node capture.mjs --page source/index.html --bench 3     (time 3 s of frames, print fps and the full-film ETA)
 //   node capture.mjs --page source/index.html --footage-map footage-map.json [--map-fps 4]
@@ -140,13 +142,15 @@ function timingTimes(kind) {
   // previous line rests, or, at the chapter's first line (before it is the chapter card), just after it
   const offSwap = (t) => { const l = tm.lines.find((x) => t > x.voiceAt - 0.3 && t < x.voiceAt + 0.3); return !l ? t : tm.lines.find((x) => x.chapter === l.chapter) === l ? l.voiceAt + 0.4 : l.voiceAt - 0.35; };
   if (kind === 'chapters') return tm.chapters.map((c) => [`ch${c.n}-${slug(c.name)}`, offSwap(c.start + 0.45 * (c.end - c.start))]);
+  const first = (n) => tm.lines.find((l) => l.chapter === n);
+  if (kind === 'chapter-starts') return tm.chapters.filter((c) => first(c.n)).map((c) => [`ch${c.n}-start-${slug(c.name)}`, first(c.n).voiceAt]);
   return tm.lines.map((l) => [`${String(l.start.toFixed(1)).padStart(6, '0')}-${l.id}`, l.voiceAt + 0.65 * l.voiceDur]);
 }
 
 // ------------------------------------------------------------------ stills / bench
 if (opt('stills')) {
   const s = opt('stills');
-  const list = (s === 'chapters' || s === 'lines') ? timingTimes(s) : s.split(',').map((x) => [`t${(+x).toFixed(2).padStart(7, '0')}`, +x]);
+  const list = ['chapters', 'chapter-starts', 'lines'].includes(s) ? timingTimes(s) : s.split(',').map((x) => [`t${(+x).toFixed(2).padStart(7, '0')}`, +x]);
   const dir = path.resolve(opt('stills-dir', 'stills')); fs.mkdirSync(dir, { recursive: true });
   const { browser, page, info } = await openPage();
   let last = 0;

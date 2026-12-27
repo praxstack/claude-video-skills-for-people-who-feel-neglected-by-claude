@@ -41,5 +41,7 @@ jobs:
         run: python3 tools/selftest.py
       - name: Research tools (numcheck, factsheet, intuition_lint, filmcost; offline)
         run: python3 tools/test_research.py
+      - name: Golden set (approved scripts pass the script gate, planted mistakes fail it)
+        run: python3 tools/golden.py
       - name: Skills validate and package
         run: python3 tools/build_dist.py

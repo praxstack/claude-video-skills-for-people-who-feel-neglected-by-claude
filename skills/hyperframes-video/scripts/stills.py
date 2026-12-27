@@ -6,8 +6,10 @@ render a fast draft, extract stills, look at them, fix, repeat. Page-based tools
 with `capture.mjs --stills`.
 
 Usage:
-  python3 stills.py --project . --video build/draft.mp4 [--at chapters|lines|busy|12.5,40,61] [--out stills]
+  python3 stills.py --project . --video build/draft.mp4 [--at chapters|chapter-starts|lines|busy|12.5,40,61] [--out stills]
     chapters  one frame 45% into every chapter (default)
+    chapter-starts  the frame at every chapter's first spoken word: the chapter card must be gone and the subject there.
+              Give it a folder of its own (--out build/chapter-starts): a caption fading in is not a review still
     lines     one frame 65% into every narration line (the full review set)
     busy      the 8 longest lines (where layouts are most crowded)
 Also writes <out>/sheet.png, a contact sheet of the extracted stills.
@@ -38,6 +40,11 @@ def main():
         off_swap = lambda t: next(((ln["voiceAt"] + 0.4 if next(x for x in tm["lines"] if x["chapter"] == ln["chapter"]) is ln
                                 else ln["voiceAt"] - 0.35) for ln in tm["lines"] if abs(t - ln["voiceAt"]) < 0.3), t)  # noqa: E731
         shots = [(f"ch{c['n']}-{slug(c['name'])}", off_swap(c["start"] + 0.45 * (c["end"] - c["start"]))) for c in tm["chapters"]]
+    elif a.at == "chapter-starts":
+        firsts = {}
+        for ln in tm["lines"]:
+            firsts.setdefault(ln["chapter"], ln)
+        shots = [(f"ch{c['n']}-start-{slug(c['name'])}", firsts[c["n"]]["voiceAt"]) for c in tm["chapters"] if c["n"] in firsts]
     elif a.at == "lines":
         shots = [(f"{ln['start']:07.1f}-{ln['id']}", ln["voiceAt"] + 0.65 * ln["voiceDur"]) for ln in tm["lines"]]
     elif a.at == "busy":
