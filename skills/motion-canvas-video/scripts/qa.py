@@ -4,7 +4,7 @@
 Hard checks (fail the qa gate):
   format      H.264, yuv420p, the planned resolution and frame rate, AAC audio at 48 kHz
   duration    matches the voice timing (scenes follow the voice; nothing cut off)
-  loudness    integrated -16 LUFS +/- 2, true peak <= -0.5 dBTP
+  loudness    integrated -16 LUFS +/- 2, true peak <= -1 dBTP (-0.5 in a project started before contract 3)
   voice-sync  every narration line is present in the final audio at its planned time (cross-correlation,
               so a missing, silent or drifting voice is caught)
   black       no stretch of pure black longer than 1 s inside the film
@@ -26,6 +26,11 @@ Hard checks (fail the qa gate):
               --kind captions limit for the environment (two --tried) makes it a warning
   inputs-unchanged  the final, timing.json and timeline.json end the run as they started it (a mix or re-voice
               finishing meanwhile would leave the report vouching for a file the checks never saw)
+  chapter-entry  (from contract 3) when a chapter's first line starts, the frame is not empty: a blank ground
+              that fills in a second later fails, under 60% of the detail to come is a warning. Chapters after the first
+  chapter-card  (from contract 3) a chapter card that covers the frame is gone 0.5 s after the first word
+  mix-speech  (from contract 3) every line can be understood in the final mix: the speech check of the clips, run again on
+              the finished film, so an effect or music that covers a word is caught. A warning with a speech limit
 Soft checks (warnings in the report):
   chapter-entry  when each chapter's first line starts, its subject is already on screen (the picture holds at
               least 60% of the detail it has a second later); otherwise the voice talks over an empty or arriving frame
@@ -207,7 +212,8 @@ def edge_density(path, t, w=480):
 
 
 def chapter_entry(video, tm):
-    """(chapter, voiceAt, detail at voiceAt / detail 1 s later) for the first line of every chapter after the first."""
+    """(chapter, voiceAt, detail at voiceAt / detail 1 s later, detail at voiceAt) for the first line of every chapter after
+    the first."""
     out, seen = [], set()
     for ln in tm["lines"]:
         if ln["chapter"] in seen:
@@ -219,8 +225,87 @@ def chapter_entry(video, tm):
         if a is None or b is None:
             continue
         # blank at the first word and still blank a second later is the missing subject this check is for
-        out.append((ln["chapter"], ln["voiceAt"], round(a / b, 2) if b else (1.0 if a else 0.0)))
+        out.append((ln["chapter"], ln["voiceAt"], round(a / b, 2) if b else (1.0 if a else 0.0), round(a, 4)))
     return out
+
+
+def peak_limit(st):
+    return -1.0 if int(st.get("contract") or 0) >= 3 else -0.5
+
+
+def entry_level(entries, st):
+    """An empty frame as a chapter's voice starts fails a film of contract 3: under a quarter of the detail to come, and next
+    to none of its own (one short title is 0.5% edge pixels, a blank paper ground 0 to 0.2%)."""
+    return "fail" if int(st.get("contract") or 0) >= 3 and any(ratio < 0.25 and own < 0.003 for _, _, ratio, own in entries) else "warn"
+
+
+def lingering_cards(video, tm):
+    """[(chapter name, time)] for each chapter card still up 0.5 s after its first line starts. A card is the chapter's name in
+    large letters (over 6% of the frame) in the middle of the frame before the voice, gone again 5 s in (or by the chapter's
+    end): a corner label or a title that stays is no card."""
+    import tempfile
+    L = _legibility()
+    L.need("rapidocr_onnxruntime", "rapidocr-onnxruntime==1.2.3")
+    from rapidocr_onnxruntime import RapidOCR
+    eng, out, seen = RapidOCR(), [], set()
+    names = {c["n"]: str(c.get("name", "")) for c in tm.get("chapters", [])}
+    flat = lambda s: re.sub(r"[\W_]+", "", str(s).lower())  # noqa: E731
+
+    def shows(t, name, tmp):
+        f = os.path.join(tmp, f"{t:.3f}.png")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0.0, t):.3f}", "-i", video, "-frames:v", "1", "-vf", "scale=960:-2", f], check=False)
+        if not os.path.isfile(f):
+            return False
+        with open(f, "rb") as fh:
+            h = int.from_bytes(fh.read(24)[20:24], "big")
+        boxes = [(min(p[1] for p in box), max(p[1] for p in box), min(p[0] for p in box), txt) for box, txt, _ in eng(f)[0] or []]
+        for y0, y1, _, _ in boxes:
+            if not (y1 - y0 > 0.06 * h and 0.25 * h < (y0 + y1) / 2 < 0.75 * h):
+                continue
+            # the name itself, or a line of it; not other words that hold it ("Heap = 12" in a chapter called "Heap"). OCR
+            # may read one row as several boxes
+            row = sorted((b for b in boxes if y0 < (b[0] + b[1]) / 2 < y1), key=lambda b: b[2])
+            a, b = flat("".join(r[3] for r in row)), flat(name)
+            a = a.lstrip("0123456789") or a
+            if a and b and (a in b and len(a) >= 0.4 * len(b) or b in a and len(b) >= 0.8 * len(a)):
+                return True
+        return False
+    with tempfile.TemporaryDirectory(prefix="qa-cards-") as tmp:
+        for ln in tm["lines"]:
+            if ln["chapter"] in seen:
+                continue
+            seen.add(ln["chapter"])
+            name, v = names.get(ln["chapter"], ""), ln["voiceAt"]
+            gone = min([v + 5.0] + [x["end"] - 0.3 for x in tm["lines"] if x["chapter"] == ln["chapter"]][-1:])
+            if name and shows(v + 0.5, name, tmp) and shows(v - 0.2, name, tmp) and not shows(gone, name, tmp):
+                out.append((name, v))
+    return out
+
+
+def mix_speech(root, video, tm, st):
+    """(ok, detail, level): the lines a listener cannot understand in the finished film though the clip alone was right."""
+    if any(L.get("kind") == "speech" and L.get("env", True) is not False for L in st.get("limits", [])):
+        return False, "not heard: no speech recognition here (limit recorded); listen to the finished film", "warn"
+    import speechcheck
+    try:
+        rows = speechcheck.hear_film(root, video, tm)
+    except (SystemExit, ImportError, OSError, RuntimeError, ValueError) as e:
+        return False, (f"could not run ({str(e)[:160]}): run it where speechcheck.py runs, or record why it cannot: "
+                       "vstate.py limit \"<what>\" --kind speech --tried \"...\" --tried \"...\""), "fail"
+    bad = [r for r in rows if not r["ok"]]
+    drop = [r for r in rows if r["ok"] and r["lost"]]
+    return not bad, (f"{len(rows) - len(bad)}/{len(rows)} lines are understood in the final mix"
+                     + ("; not: " + "; ".join(f"{r['id']} heard \"{r['heard'][:60]}\"" for r in bad[:4])
+                        + " (lower the music or move the effect off the word: mix.py, music.py)" if bad else "")
+                     + ("; listen to " + ", ".join(f"{r['id']} ({' '.join(r['lost'][:3])})" for r in drop[:4]) if drop else "")), "fail"
+
+
+def _legibility():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("legibility", os.path.join(os.path.dirname(os.path.abspath(__file__)), "legibility.py"))
+    L = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L)
+    return L
 
 
 def moving_text(video, duration, fmap=None):
@@ -367,10 +452,11 @@ def best_caption_read(cue, boxes, lang=None):
     return best_caption_run(cue, boxes, lang)[:3]
 
 
-def best_caption_run(cue, boxes, lang=None):
-    """best_caption_read's (share, missing, text), and where in `boxes` that run starts and how many lines it has."""
+def best_caption_run(cue, boxes, lang=None, most=4):
+    """best_caption_read's (share, missing, text), and where in `boxes` that run starts and how many lines it has; runs
+    of up to `most` boxes are tried."""
     best = (0.0, words_of(cue), "", 0, 0)
-    for n in (1, 2, 3, 4):
+    for n in range(1, max(4, most) + 1):
         for k in range(0, max(0, len(boxes) - n + 1)):
             text = " ".join(boxes[k:k + n])
             share, missing = caption_seen(cue, text, lang)
@@ -511,7 +597,8 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
         at a highlighted word) is; a title that stays put while the cue has its own caption line ("Binary search" above
         "Binary search halves the range") is not."""
         boxes = [x2 for x2, _ in seen_frames[j if key is None else key]]
-        _, _, _, at, n = best_caption_run(cues[j][2], boxes, lang)
+        # (a caption OCR broke into more than four pieces is still the cue's own: every length is tried here)
+        _, _, _, at, n = best_caption_run(cues[j][2], boxes, lang, len(boxes))
         return at <= i < at + n
 
     def label(t, k, x, y):
@@ -534,6 +621,15 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
             # cue's own caption is still fading out there
             for fk in [fk for fk in list(seen_frames) if fk == j or re.fullmatch(rf"{j}e?\+?b?", str(fk))]:
                 lines = seen_frames[fk]
+                # a title on the caption's own row is read as one line with it: what is left of that row without the other
+                # cue's words is the title
+                if str(fk).endswith("b"):
+                    own = words_of(cues[j][2])
+                    for x2, y2 in lines:
+                        rest = [w for w in words_of(x2) if w not in own]
+                        if y2 is not None and abs(y2 - y) <= tol and len(rest) < len(words_of(x2)) and rest and rest == [w for w in ws if w not in own] \
+                                and " ".join(ws) in " ".join(words_of(x2)):
+                            return True
                 if any(re.sub(r"\W+", " ", x2).strip().lower() == key and y2 is not None and abs(y2 - y) <= tol
                        and not needed(j, i, fk) for i, (x2, y2) in enumerate(lines)):
                     return True
@@ -569,11 +665,11 @@ def captions_on_screen(video, tm, qa_dir=None, width=1920, duration=None, fps=30
                 share, missing, seen, j, n = best_caption_run(text, boxes, lang)
                 return boxes, share, missing, seen, got[j:j + n]
             r = run_of(got)
-            # OCR found no text at all in the band of the whole frame: read the band cut out of the same frame. Only
-            # then: a band holding other text (a title that stays put) was read, and cut out it could split into
-            # pieces that no longer match the label they are
-            if band and not got:   # (the share is 0 then)
-                r = run_of(read_band(t, k, top))
+            # no caption in the band of the whole frame (no text at all, or only a title): read the band cut out of the
+            # same frame. label() knows a title from its own band reads, so one that stays put cannot pass this way
+            if band and not cue_ok(r[1]):
+                r2 = run_of(read_band(t, k, top))
+                r = r2 if r2[1] > r[1] else r
             return r
         rows, runs = [], []
         for k, (a, b, text) in enumerate(cues):
@@ -710,8 +806,10 @@ def main():
     tol = max(1.0, 0.01 * tm["total"])
     check("duration", abs(p["duration"] - tm["total"]) <= tol, f"{p['duration']:.2f}s vs timing {tm['total']:.2f}s")
     I, peak = loudness(video)
-    check("loudness", I is not None and -18 <= I <= -14 and (peak is None or peak <= -0.5),
-          f"integrated {I} LUFS, true peak {peak} dBTP (target -16 LUFS; peak must be <= -0.5, mix aims for -1.5)")
+    new = int(st.get("contract") or 0) >= 3   # a check added in contract 3 holds the films started under it
+    top = peak_limit(st)
+    check("loudness", I is not None and -18 <= I <= -14 and (peak is None or peak <= top),
+          f"integrated {I} LUFS, true peak {peak} dBTP (target -16 LUFS; peak must be <= {top:g}, mix aims for -1.5)")
     sync = voice_sync(video, os.path.join(root, "voice", "narration.wav"), tm)
     bad = [(i, lag, round(c, 2)) for i, lag, c in sync if lag is None or abs(lag) > 0.12 or c < 0.35]
     check("voice-sync", len(sync) == len(tm["lines"]) and not bad, f"{len(sync) - len(bad)}/{len(tm['lines'])} lines found at their time"
@@ -772,7 +870,15 @@ def main():
     ce = chapter_entry(video, tm)
     late = [c for c in ce if c[2] < 0.6]
     check("chapter-entry", not late, f"{len(ce) - len(late)}/{len(ce)} chapters have their subject on screen as the voice starts"
-          + (f"; arriving late (chapter, voice at, detail ratio): {late}" if late else ""), level="warn")
+          + (f"; arriving late (chapter, voice at, detail ratio): {late}" if late else ""),
+          level=entry_level(ce, st))
+    if new and not a.skip_captions:
+        held = lingering_cards(video, tm)
+        check("chapter-card", not held, "every chapter card is gone when its first line is under way" if not held else
+              "a chapter card still covers the picture 0.5 s into the voice: " + ", ".join(f"\"{n}\" at {t:.1f} s" for n, t in held))
+    if new and not a.skip_captions:
+        ok, detail, level = mix_speech(root, video, tm, st)
+        check("mix-speech", ok, detail, level=level)
     lo, hi = float(cfg.get("min_minutes", 0)), float(cfg.get("max_minutes", 99))
     check("length", lo * 60 <= p["duration"] <= hi * 60, f"{p['duration'] / 60:.2f} min (target {lo}-{hi})", level="warn")
 

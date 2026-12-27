@@ -306,7 +306,39 @@ def compare(expected, heard, lang=None):
     return (errs / max(1, len(a))), nums, diff
 
 
+def hear_film(root, video, tm):
+    """Each line cut out of the finished film's sound, heard and held to the same rule as its clip. `lost`: words heard in the
+    clip and not in the film (the likely place of an effect that covers one)."""
+    import subprocess
+    np = pydeps.need("numpy", PINS["numpy"])
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True, check=False).stdout
+    film = np.frombuffer(raw[: len(raw) // 4 * 4], dtype=np.float32)
+    with open(os.path.join(root, "script.json"), encoding="utf-8-sig") as f:
+        script = json.load(f)
+    lines = {ln["id"]: ln for ln in script["lines"]}
+    lang = film_lang(root, script)
+    try:
+        with open(os.path.join(root, REPORT), encoding="utf-8") as f:
+            clips = {r["id"]: r for r in json.load(f)["lines"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        clips = {}
+    model = next((r["model"] for r in clips.values() if r.get("model")), None) or ("base.en" if english(lang) else "small")
+    cut = {ln["id"]: film[int(max(0.0, ln["voiceAt"] - 0.1) * 16000): int((ln["voiceAt"] + ln["voiceDur"] + 0.15) * 16000)] for ln in tm["lines"]}
+    heard = transcribe_all(cut, model, lang)
+    rows = []
+    for i, said in heard.items():
+        ln = lines.get(i, {})
+        wer, nums, diff = compare(spoken(ln.get("say", ""), lang), said, lang)
+        words = lambda s: {w for w in re.findall(r"[^\W\d_]{3,}", spoken(str(s), lang).lower())}  # noqa: E731
+        lost = sorted((words(clips.get(i, {}).get("heard", "")) & words(spoken(ln.get("say", ""), lang))) - words(said))
+        excuse = isinstance(ln.get("speech_ok"), str) and ln["speech_ok"].strip()
+        rows.append({"id": i, "heard": said, "wer": round(wer, 3), "number_errors": nums, "lost": lost,
+                     "ok": bool(excuse) or (not nums and wer <= MAX_WER)})
+    return rows
+
+
 def transcribe_all(paths, model_name, lang=None):
+    """{key: what whisper heard}, for wav files or for sound already read (a 16 kHz mono array)."""
     np = pydeps.need("numpy", PINS["numpy"])
     sf = pydeps.need("soundfile", PINS["soundfile"])
     pydeps.need("faster_whisper", PINS["faster-whisper"])
@@ -314,7 +346,7 @@ def transcribe_all(paths, model_name, lang=None):
     model = WhisperModel(model_name, device="cpu", compute_type="int8")
     out = {}
     for key, p in paths.items():
-        x, sr = sf.read(p, dtype="float32")
+        x, sr = sf.read(p, dtype="float32") if isinstance(p, (str, os.PathLike)) else (p, 16000)
         if x.ndim > 1:
             x = x.mean(axis=1)
         if sr != 16000:  # whisper wants 16 kHz; linear resampling is plenty for recognition

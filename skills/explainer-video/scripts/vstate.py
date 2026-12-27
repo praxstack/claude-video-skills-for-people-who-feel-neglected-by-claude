@@ -294,6 +294,7 @@ def video_facts(path):
 
 QA_HARD_CHECKS = ("format", "duration", "loudness", "voice-sync", "black", "flicker", "moving-text",
                   "captions-on-screen")
+QA_CONTRACT_3 = ("chapter-entry", "chapter-card", "mix-speech")
 
 
 class Gate:
@@ -592,6 +593,8 @@ def cost_log_sync(pr):
             return
         d.update(old)
     d["contract"] = pr.s["contract"]
+    if pr.s.get("pilot"):
+        d["pilot"] = True   # filmcost.py does not count it as a film: its cost is part of the film's
     try:
         with open(pr.p("timing.json"), encoding="utf-8") as f:
             d["film_length_s"] = round(float(json.load(f)["total"]), 2)
@@ -763,7 +766,7 @@ def line_form(g, lines, lang=None, on=True):
         # a space before ? or ! is right in French and in code ("a > b ? a : b")
         if re.search(r"\s[,.](?=\s|$)" if code == "fr" or " : " in cap else r"\s[,.?!](?=\s|$)", cap):
             odd.append(f"{ln.get('id')}: a space before punctuation")
-        elif code not in ("ja", "zh") and not re.search(r"[.?!:\u2026\u0964\u061f](?:[\"'\u201d\u2019\u00bb)\]*]|\s\u00bb)*$", cap):
+        elif code not in ("ja", "zh") and not re.search(r"[.?!:\u2026\u0964\u061f](?:[\"'\u201d\u201c\u2019\u00bb\u00ab)\]*]|\s\u00bb)*$", cap):
             odd.append(f"{ln.get('id')}: no full stop or question mark at the end")
     g.rule(on, not odd, "caption punctuation is clean" + (f" ({'; '.join(odd[:4])})" if odd else ""),
            "write captions as sentences (C19). Only where the mark would be wrong: \"punct_ok\": \"<why>\"")
@@ -1290,7 +1293,7 @@ def approval(pr, step):
 
 # a reviewer's verdict (reviewer-checklist.md), on one line: "Verdict: pass" (more may follow after a comma or the like) or
 # "Verdict: blocking: 2". Only a file with no such line is read for a line that is just "pass" or "blocking: 2"
-VERDICTS = (re.compile(r"^(?:[^\n]{0,30}[^\w\n]|_*)verdict[^\w\n]+(?:pass(?=[\W_]*?$|[^\S\n]*[,.;:(*\u2013\u2014-])(?:[^\n]*?\bblocking[^\w\n]*(\d+))?|blocking[^\w\n]*(\d+|none)(?![^\W_]))", re.I | re.M),
+VERDICTS = (re.compile(r"^(?:[^\n]{0,30}[^\w\n]|_*)verdict[^\w\n]+(?:pass(?=[\W_]*?$|[^\S\n]*[,.;:(*\u2013\u2014-])(?:[^\n]*?\bblocking[ \t]*[:=][^\w\n]*(\d+))?|blocking[^\w\n]*(\d+|none)(?![^\W_]))", re.I | re.M),
             re.compile(r"^[^\w\n]*(?:pass|blocking[^\w\n]*(\d+|none))[^\w\n]*$", re.I | re.M))
 
 
@@ -1327,11 +1330,41 @@ def before_full_render(pr, g):
         g.rule(on, a is not None, "the owner heard a pilot and said keep",
                "vstate.py pilot makes one from this film's lines; send it, then vstate.py approve pilot \"<what they said, and "
                "where>\". Where the owner has said the course needs none: vstate.py waive pilot \"<their words>\"")
+        new = sorted(set(film_sounds(pr)) - set(a["heard"])) if a and "heard" in a else []
+        g.rule(on, not new, "the owner heard every voice and sound the film uses" + (f" (new since the yes: {', '.join(new)})" if new else ""),
+               "send a pilot or the clip with the new sound, then vstate.py approve pilot again")
 
 
 def latest_attest(pr, phase):
     a = [x for x in pr.s.get("attest", []) if x["phase"] == phase]
     return a[-1] if a else None
+
+
+def layout_reading(pr, g):
+    """The hand-drawn kit's layout lint (layout_lint.js ships with that skill only): C22, C23, C25, C26."""
+    if not os.path.isfile(os.path.join(SCRIPTS, "layout_lint.js")):
+        return
+    on, path, rep = enforced(pr), pr.p("layout.json"), None
+    try:
+        with open(path, encoding="utf-8") as f:
+            rep = json.load(f)
+        if not rep["frames"] > 0:
+            raise ValueError("no frames")
+        found = [f"{x['rule']}: \"{x['text']}\" {x['from']}-{x['to']} s" for x in rep["found"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        rep, found = None, []
+    fix = (f"node {SCRIPTS}/capture.mjs --page source/index.html --layout layout.json  then move or resize what it names "
+           "(references/handdrawn-guide.md)")
+    fresh = rep is not None and mtime(path) >= max(source_newest(pr), mtime(pr.p("timing.json")), mtime(pr.p("script.json")))   # (`punch`)
+    if g.rule(on, fresh, "the layout lint ran on the current scenes (layout.json)", fix):
+        g.rule(on, not found, "no text is cut off or crossed by a line, no half of the frame stays empty, and the punchline "
+               "is the largest text" + (f" ({'; '.join(found[:4])}" + (f"; and {len(found) - 4} more" if len(found) > 4 else "") + ")" if found else ""), fix)
+        try:
+            named = any(isinstance(ln, dict) and ln.get("punch") for ln in load_script(pr).get("lines", []))
+        except (OSError, ValueError, SystemExit):
+            named = True
+        g.warn(named or bool(pr.s.get("pilot")), "no line names the film's punchline",
+               "add \"punch\": \"<its words on screen>\" to that line in script.json, so its size is checked (C26)")
 
 
 def gate_visuals(pr):
@@ -1390,6 +1423,7 @@ def gate_visuals(pr):
               and rules.get("min_contrast_large", rules.get("min_contrast", 0)) >= 4.5 and rules.get("tolerance", 1) == 0)
     g.ok(leg is None or strict, "legibility.py ran with the written rules (26 px, 4.5:1 for every text, no tolerance)",
          "run legibility.py with its default rules; lower thresholds do not count")
+    layout_reading(pr, g)
     a = latest_attest(pr, "visuals")
     g.ok(a is not None and iso_to_ts(a["at"]) + 1 >= newest and len(a["text"]) >= 40,
          "you looked at the newest stills and wrote down what you checked (attest visuals)",
@@ -1504,8 +1538,8 @@ ALLOW = {"flicker": ("flash", "flicker"), "black": ("black",), "captions-on-scre
 
 
 def allowed(pr):
-    lines = re.findall(r"^[^\S\n]*(?:[-*][^\S\n]+)?\**allow\**[^\S\n]*:\**([^\n]*)", brief_text(pr), re.I | re.M)
-    return {" ".join(x.split()).strip(" .*").lower() for ln in lines for x in ln.split(",")}
+    lines = re.findall(r"^[^\S\n]*(?:[-*][^\S\n]+)?[`*]*allow\**[^\S\n]*:\**([^\n]*)", brief_text(pr), re.I | re.M)
+    return {" ".join(x.split()).strip(" .*`").lower() for ln in lines for x in re.split(r",|\band\b", re.sub(r"\([^)]*\)", "", ln))}
 
 
 def ocr_letters(ch):
@@ -1546,7 +1580,8 @@ def gate_qa(pr):
          "the video changed after QA: run qa.py again")
     names = {c["name"] for c in r.get("checks", [])}
     # review-images: the contact sheet and stills were written (qa.py checks it; a report from before that lacks it)
-    missing = [n for n in QA_HARD_CHECKS + ("review-images",) if n not in names]
+    # (a check added in contract 3 is owed by the films started under it)
+    missing = [n for n in QA_HARD_CHECKS + ("review-images",) + (QA_CONTRACT_3 if enforced(pr) else ()) if n not in names]
     g.ok(not missing, "the QA report holds every hard check" + (f" (missing: {', '.join(missing)})" if missing else ""),
          "run qa.py in full (no --skip-flicker); a report without a check cannot pass the gate")
     for c in r.get("checks", []):
@@ -1602,9 +1637,9 @@ def gate_deliver(pr):
 
 
 def risky_lines(sc):
-    """The lines a voice can misread: a digit, a symbol or code in the caption."""
+    """The lines a voice can misread: a digit, a symbol or code ("O(n)", "n-k") in the caption."""
     return [str(ln.get("id")) for ln in sc.get("lines", []) if isinstance(ln, dict)
-            and re.search(r"[^\W_]*[\d_][^\W_]*|[^\w\s.,'\u2019\"\u201c\u201d?!:;()\u2014\u2013\u2026-]", str(ln.get("cap") or ""))]
+            and re.search(r"[^\W_]*[\d_][^\W_]*|\w\(|\b[^\W\d_]-[^\W\d_]\b|[^\w\s.,'\u2019\"\u201c\u201d?!:;()\u2014\u2013\u2026-]", str(ln.get("cap") or ""))]
 
 
 def record(pr, g, d):
@@ -1790,6 +1825,17 @@ def cmd_attest(pr, a):
     print("recorded")
 
 
+def film_sounds(pr):
+    """The voices and sound effects the script asks for: what a pilot lets the owner hear (C16)."""
+    try:
+        sc = load_script(pr)
+        lines = [ln for ln in sc["lines"] if isinstance(ln, dict)]
+        voices = {str((sc.get("meta") or {}).get("voice") or "")} | {str(ln["voice"]) for ln in lines if ln.get("voice")}
+        return sorted({f"voice {v}" for v in voices if v} | {f"sound {c['kind']}" for ln in lines for c in ln.get("sfx") or [] if isinstance(c, dict) and c.get("kind")})
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+
+
 def cmd_approve(pr, a):
     pr.load()
     if len(a.text.strip()) < 12:
@@ -1800,6 +1846,8 @@ def cmd_approve(pr, a):
         if not os.path.isfile(nar):
             sys.exit("voice the film first: the approval is for the current narration")
         entry["narration"] = sha(nar)
+    if a.step == "pilot" and a.cmd == "approve":
+        entry["heard"] = film_sounds(pr)
     pr.s.setdefault("approvals", []).append(entry)
     pr.save()
     print("recorded; it will appear in the final report")

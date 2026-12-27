@@ -215,7 +215,7 @@ function strike(p1, p2, o = {}) {
   const at = o.at ?? 0, dur = o.dur ?? 0.25, until = o.until ?? Infinity;
   (o.space === 'screen' ? screen : world)(o.z ?? 66, (ctx, t) => {
     if (t < at || t > until + 0.3) return;
-    inkLine(ctx, [at2(p1, t), at2(p2, t)], { color: o.color || S.bad, w: o.w ?? 6, prog: P(t, at, dur, Ease.out), alpha: 1 - P(t, until, 0.25), seed: 'st' + at, t });
+    inkLine(ctx, [at2(p1, t), at2(p2, t)], { color: o.color || S.bad, w: o.w ?? 6, prog: P(t, at, dur, Ease.out), alpha: 1 - P(t, until, 0.25), seed: 'st' + at, t, strike: true });
   });
 }
 // a small paper chip that flies from one place to another on an arc (values travelling from text to picture)

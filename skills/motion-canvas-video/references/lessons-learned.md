@@ -64,13 +64,13 @@ caught before the full render, 22 of them before a single frame was drawn.
 |---|---|---|---|---|
 | L22 | Text under 26 px and under 4.5:1 contrast everywhere (64 to 108 failing texts per kit or film); the rule sat in `quality-bar.md` with no check. | reviewer (audit) | `legibility.py` with no tolerance. | gate `visuals` (legibility on stills) and `qa` (moving-text) |
 | L23 | Faint labels in the C film were found at the full render; two re-renders. | gate, but late | Run legibility on stills before the render. | gate `visuals` must pass before gate `render` |
-| L24 | Chapter cards stayed ~0.8 s over the content while it drew. | reviewer (frames) | Cards clear before the voice starts. | review C33; `qa` chapter-entry warns (not blocking) |
-| L25 | The subject was not on screen when the voice started talking about it. | reviewer | A chapter lead; the subject is placed before its line. | review C33; `qa` chapter-entry warns (not blocking) |
-| L26 | A camera lean-in cropped the title at 11 s. | design team | Fixed furniture (the title) rides outside the camera. | review C22; **gate: none yet** (layout lint) |
-| L27 | Tree connector lines cut through the labels "items 3-4" and "items 7-8". | design team | Labels sit inside or beside what they name. | review C23; **gate: none yet** (layout lint) |
+| L24 | Chapter cards stayed ~0.8 s over the content while it drew. | reviewer (frames) | Cards clear before the voice starts. | gate `qa` (chapter-card); review C33 |
+| L25 | The subject was not on screen when the voice started talking about it. | reviewer | A chapter lead; the subject is placed before its line. | gate `qa` (chapter-entry: an empty frame fails, a late one warns); review C33 |
+| L26 | A camera lean-in cropped the title at 11 s. | design team | Fixed furniture (the title) rides outside the camera. | gate `visuals` (layout lint `cut-off`, hand-drawn kit); review C22 |
+| L27 | Tree connector lines cut through the labels "items 3-4" and "items 7-8". | design team | Labels sit inside or beside what they name. | gate `visuals` (layout lint `crossed`, hand-drawn kit); review C23 |
 | L28 | The hand font's 7 had a crossbar and its 9 read as q. | design team | Every digit in JetBrains Mono Bold. | the kai-paper kit draws digits that way by construction |
-| L29 | The top half of the frame sat empty for 12 s while the subject lived low. | design team | The camera starts framed on the subject (scale 1.12) and pulls back as the structure grows. | review C25; **gate: none yet** |
-| L30 | The punchline "4 boxes, not 6 numbers" was small and faint. | design team | The punchline is the largest, darkest text in its frame, landing as it is said. | review C26; **gate: none yet** |
+| L29 | The top half of the frame sat empty for 12 s while the subject lived low. | design team | The camera starts framed on the subject (scale 1.12) and pulls back as the structure grows. | gate `visuals` (layout lint `empty-half`, hand-drawn kit); review C25 |
+| L30 | The punchline "4 boxes, not 6 numbers" was small and faint. | design team | The punchline is the largest, darkest text in its frame, landing as it is said. | gate `visuals` (layout lint `punchline`, hand-drawn kit: largest, drawn as it is said); review C26 (darkest) |
 | L31 | Two warm highlights competed, and chapter badges wore role colours. | design team, reviewer | One colour per role (orange question, green counted, gold answer); badges ink on paper. | review C27 |
 | L32 | All six flaws in L26 to L31 passed the pilot's 13 automatic checks. Green was read as good. | design team | A reviewer pass on stills with the contract's eye-only list, before the render. | runbook step 6; review pass 2 |
 | L33 | The persistent subject vanished when the picture changed scale. | reviewer | Keep it visible (a tag pointing to where it went). | review C9 |
@@ -84,7 +84,7 @@ caught before the full render, 22 of them before a single frame was drawn.
 | L36 | One motion looped all film: a red bracket re-drew itself every ~3 s, because the export re-drew every mark at each caption chunk. | owner | Each line's `show` names its own visible event. | gate `script` (show on every line, never twice in a row, none on over a third of the film); `qa` static warns |
 | L37 | The same motion came back later in the same chapter (not adjacent, so the gate passed it). | reviewer | No motion twice in a chapter. | gate `script` (no motion comes back in a chapter); review C21 |
 | L38 | Animation times were guessed and drifted from the voice. | owner | Voice first; the picture reads `timing.json`. | gate `visuals` (timing hash) |
-| L39 | The kit timed cues on the written words; once speech was spelled out ("8 + 9" said "eight plus nine"), cues landed late or never. | making session | The kit's `sayAt()` searches the spoken text. | kit; P2 (still per line); **gate: none yet** (`qa` voice-sync checks the narration, not the picture) |
+| L39 | The kit timed cues on the written words; once speech was spelled out ("8 + 9" said "eight plus nine"), cues landed late or never. | making session | The kit's `sayAt()` searches the spoken text. | kit (`sayAt()` stops the film when the phrase is not in the line); P2 (still per line) |
 | L40 | Undrawn lines showed arrowheads; z-order jumped; single-frame flickers. | review | Undrawn things are invisible; tweens never fight. | gate `qa` (flicker) |
 
 ## G. Voice and sound
@@ -95,8 +95,8 @@ caught before the full render, 22 of them before a single frame was drawn.
 | L42 | The browser's robotic speechSynthesis voiced the first version. | owner | Natural neural voices only (Kokoro, edge-tts, Piper). | gate `voice` (natural engine) |
 | L43 | Pen and chalk sounds were placed by estimate over the first 45% of each scene: "annoying and always out of sync". 19 films were remade voice-only. | owner (ear) | Effects only on real event times, recorded, and off until a sample is approved. | `music.py` puts each effect's hit on its event; runbook step 7 (pilot) |
 | L44 | Effects were synthesized beeps. | reviewer | Seven CC0 recordings, SHA-pinned (`tools/build_sfx.py`). | gate `script` (cues are ones `music.py` makes) |
-| L45 | The chapter whoosh covered the first 150 ms of a word ("Brute force" heard as "Route force"). | reviewer (speech-to-text) | The whoosh peaks on the cut and moves earlier if it would hit the first word. | `music.py`; owner pilot; **gate: none yet** (the speech check hears clips before the mix) |
-| L46 | AAC encoding pushed the true peak over the -1 dBTP limit (a 128k test reached +4.3). | gate | Measure the exported file; AAC 192k, true peak -1.5 dBTP. | `mix.py`; gate `qa` (loudness, and peak at most -0.5 dBTP on the final MP4); runbook step 8 (under -1) |
+| L45 | The chapter whoosh covered the first 150 ms of a word ("Brute force" heard as "Route force"). | reviewer (speech-to-text) | The whoosh peaks on the cut and moves earlier if it would hit the first word. | `music.py`; gate `qa` (mix-speech hears every line in the final mix); owner pilot |
+| L46 | AAC encoding pushed the true peak over the -1 dBTP limit (a 128k test reached +4.3). | gate | Measure the exported file; AAC 192k, true peak -1.5 dBTP. | `mix.py`; gate `qa` (loudness, and peak at most -1 dBTP on the final MP4) |
 
 ## H. Render, state and checkers
 

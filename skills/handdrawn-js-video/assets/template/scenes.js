@@ -211,8 +211,8 @@ function buildFilm() {
 
   // ---------------------------------------------------------------- recap: the winning route again
   const to = vAt('o1');
-  label('k stops → k + 1 rounds', [960, 225], { at: to, until: TIMING_.total + 1, font: 'brush', size: 84, color: S.ink, dur: 1.0, boil: 1 });
-  label('copy before you update', [960, 300], { at: sayAt('o1', 'Copy') - 0.6, until: TIMING_.total + 1, size: 50, color: S.accent, dur: 0.6 });
+  label('k stops → k + 1 rounds', [1005, 225], { at: to, until: TIMING_.total + 1, font: 'brush', size: 84, color: S.ink, dur: 1.0, boil: 1 });
+  label('copy before you update', [1005, 300], { at: sayAt('o1', 'Copy') - 0.6, until: TIMING_.total + 1, size: 50, color: S.accent, dur: 0.6 });
   const land2 = plane.fly([0, 1, 3], { at: lStart('o1') + 1.0, legDur: 0.75, pause: 0.25, trail: S.good, cost: true, hold: TIMING_.total + 1 });
   callout('700 ✓', gw(560, -300), { at: land2 + 0.05, until: TIMING_.total + 1, size: 66, colors: [S.good, S.goodSoft] });
 }

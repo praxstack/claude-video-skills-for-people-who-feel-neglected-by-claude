@@ -99,7 +99,7 @@ Pick one in the brief's Style section and give its tokens (colours, fonts, textu
 - Natural voice (references/voice-and-audio.md). Robotic voice fails the bar even if the picture is perfect.
 - Music around -17 dB under the voice, ducked to about 60% while the voice speaks, thinner during think pauses
   so the pause feels like space to think, swells at chapter starts. `music.py --mood calm|piano|pulse`.
-- Integrated loudness -16 LUFS, true peak around -1.5 dBTP and never above -0.5 (mix.py aims for this; qa.py checks it).
+- Integrated loudness -16 LUFS, true peak around -1.5 dBTP and never above -1 (mix.py aims for this; qa.py checks it).
 
 ## Anti-patterns seen in our own renders (and the fix)
 

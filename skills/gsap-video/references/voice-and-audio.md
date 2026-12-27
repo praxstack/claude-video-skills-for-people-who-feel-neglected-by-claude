@@ -169,7 +169,7 @@ muxes with the silent render:
   re-encodes when needed), `+faststart`.
 - Writes `audio/bed.m4a` for the voice swap.
 
-`qa.py` then measures the result: -18 to -14 LUFS, peak at most -0.5 dBFS, and every line's voice found within
+`qa.py` then measures the result: -18 to -14 LUFS, peak at most -1 dBTP, and every line's voice found within
 0.12 s of its planned time (cross-correlation against its clip).
 
 ## When something really is blocked

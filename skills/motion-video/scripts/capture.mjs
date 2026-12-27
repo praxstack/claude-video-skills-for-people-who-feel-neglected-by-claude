@@ -22,6 +22,7 @@
 //   node capture.mjs --page source/index.html --bench 3     (time 3 s of frames, print fps and the full-film ETA)
 //   node capture.mjs --page source/index.html --footage-map footage-map.json [--map-fps 4]
 //                    (a film with recorded footage: where it is on the frame over time, for qa.py's moving-text)
+//   node capture.mjs --page source/index.html --layout layout.json      (the hand-drawn kit's layout lint: layout_lint.js)
 //   --page 'source/index.html?q=final' passes the query through to the page (render=1 is appended)
 // Env: CHROMIUM=/path/to/chrome (auto-detected), GPU=1 (use the real GPU for WebGL on a laptop)
 import http from 'node:http';
@@ -145,6 +146,22 @@ function timingTimes(kind) {
   const first = (n) => tm.lines.find((l) => l.chapter === n);
   if (kind === 'chapter-starts') return tm.chapters.filter((c) => first(c.n)).map((c) => [`ch${c.n}-start-${slug(c.name)}`, first(c.n).voiceAt]);
   return tm.lines.map((l) => [`${String(l.start.toFixed(1)).padStart(6, '0')}-${l.id}`, l.voiceAt + 0.65 * l.voiceDur]);
+}
+
+// ------------------------------------------------------------------ layout lint (a kit that has a layout_lint.js)
+if (opt('layout')) {
+  const lint = opt('layout-lint', path.join(path.dirname(new URL(import.meta.url).pathname), 'layout_lint.js'));
+  if (!fs.existsSync(lint)) { console.error(`${lint} is missing: --layout is for the hand-drawn kit, whose skill ships it`); process.exit(2); }
+  const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, ''));
+  const punch = new Map((read(opt('script', 'script.json')).lines || []).map((l) => [l.id, l.punch]));
+  const lines = read(opt('timing', 'timing.json')).lines.map((l) => ({ id: l.id, voiceAt: l.voiceAt, end: l.end, punch: typeof punch.get(l.id) === 'string' ? punch.get(l.id) : '' }));
+  const { browser, page } = await openPage();
+  const t0 = Date.now(), rep = await page.evaluate(`${fs.readFileSync(lint, 'utf8').trim().replace(/;$/, '')}(${JSON.stringify({ step: 0.25, lines })})`);
+  await browser.close(); srv.close();
+  fs.writeFileSync(path.resolve(opt('layout')), JSON.stringify(rep, null, 1));
+  for (const f of rep.found) console.log(`  FAIL ${f.rule}: "${f.text}" ${f.from}-${f.to} s${f.why ? ` (${f.why})` : ''}`);
+  console.log(`${rep.frames} frames checked in ${((Date.now() - t0) / 1000).toFixed(0)} s: ${rep.found.length} problem(s); wrote ${opt('layout')}`);
+  process.exit(rep.found.length ? 1 : 0);
 }
 
 // ------------------------------------------------------------------ stills / bench

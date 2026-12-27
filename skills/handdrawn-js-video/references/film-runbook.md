@@ -59,7 +59,9 @@ check runs before anyone hears the film, never after.
 Build the scenes against `timing.json`. Render stills: one per line, one at each chapter's first voice start
 (`stills.py --at chapter-starts` or `capture.mjs --stills chapter-starts`, into a folder of its own such as
 `build/chapter-starts`), and a strip at 1 frame per second across the whole film (repeated or looping motion shows up
-there). Run `legibility.py`, clear all the visuals gate asks for but the reviews and the pilot, and open every still yourself (C29). Look for C22 to C28: cropped
+there). Run `legibility.py` and, in the hand-drawn kit, `capture.mjs --layout layout.json` (cut-off text, lines through
+labels, empty half frames, punchline size: every quarter second of the film, not only the stills), clear all the visuals
+gate asks for but the reviews and the pilot, and open every still yourself (C29). Look for C22 to C28: cropped
 furniture, lines through labels, empty half frames, punchline size, colour roles, digits.
 
 ## 6. Reviewer pass 2 (before the full render)
@@ -86,8 +88,7 @@ waits for the answer. Where the owner has said a course needs no more pilots: `v
 ## 8. Full render
 
 One full render. Pass the render, mix and qa gates (format, loudness, voice sync, captions on screen, moving text,
-chapter entry, which only warns). The gate allows a true peak up to -0.5 dBTP; read the loudness line and re-mix if
-the peak is not under -1 dBTP (C18). A QA failure here means an earlier step missed it: fix it, and add the missed
+chapter entry, chapter cards, and every line heard again in the final mix, C18 and C33). A QA failure here means an earlier step missed it: fix it, and add the missed
 check to the ledger if it is new. The gate refuses a `--waive` on a check that applies to the film (C37): if a check
 misreads a correct film, look at the frames, fix the check in a pipeline PR, and re-run QA. A waiver is only for a
 check that cannot apply (a film drawn without captions, captions in letters the OCR cannot read) or an effect the

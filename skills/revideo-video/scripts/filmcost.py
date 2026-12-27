@@ -49,8 +49,12 @@ def find_logs(paths):
         keys = {os.path.realpath(p)}
         try:
             with open(p, "rb") as f:
-                keys.add(hashlib.sha256(f.read()).hexdigest())
-        except OSError:
+                raw = f.read()
+            keys.add(hashlib.sha256(raw).hexdigest())
+            log = json.loads(raw)
+            if isinstance(log, dict) and log.get("pilot") is True:
+                continue   # a pilot is part of its film, not another one
+        except (OSError, ValueError, RecursionError):   # (an unreadable log is named where it is read)
             pass
         if not keys & seen:
             out.append(p)
