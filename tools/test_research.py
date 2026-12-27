@@ -435,8 +435,8 @@ with tempfile.TemporaryDirectory() as d:
     ok(filmcost.film_row(f, filmcost.DEFAULT_PRICES)["first_pass"] is True, "filmcost: the older redos_after_prax is read beside a null redos_after_owner")
 
 # ---- its second review
-for cap in ("10 / 3 = 3, remainder 1", "10 / 3 = 3 (remainder 1)", "10 / 3 = 3 leaving 1", "10 / 3 = 3 plus 1 left", "7 / 2 = 3 (rounded down)",
-            "the sum of 3 and 4 + 5 = 12", "half of 10 and 2 + 3 = 10", "In base 2 we get 1 + 1 = 10", "9" * 5000 + "-" + "9" * 5000 + " = 1"):
+for cap in ("10 / 3 = 3, remainder 1", "10 / 3 = 3 (remainder 1)", "7 / 2 = 3 (rounded down)",
+            "the sum of 3 and 4 + 5 = 12", "half of 10 and 2 + 3 = 10", "9" * 5000 + "-" + "9" * 5000 + " = 1"):
     ok(numcheck.check_cap(cap)[0] == [], f"numcheck: never failed: {cap[:40]}")
 for cap in ("10 / 5 = 3, remainder 1", "So 2 + 2 = 5, leaving none", "4 + 4 = 9 left", "10 / 3 = 4. The rest is left out here"):
     ok(len(wrong(cap)) == 1, f"numcheck: wrong and caught: {cap}")
@@ -465,8 +465,8 @@ for cap in (
     ok(len(wrong(cap)) == 1, f"numcheck: wrong and caught: {cap}")
 for cap in (
         "10 / 3 = 3. Remainder 1.", "10 / 3 = 3 apples each and 1 apple left over", "10 / 3 = 3. One left over.",
-        "10 / 3 = 3 whole, 1 extra", "1 + 1 = 10 (binary)", "1 + 1 = 10, in binary", "In base 2 we get 1 + 1 = 10", "binary 1 + 1 = 10",
-        "9 + 5 = 2 (mod 12)", "10 / 3 = 3 plus 1 left", "7 / 2 = 3 (rounded down)", "10 apples / 3 = 3 apples, 1 left"):
+        "binary 1 + 1 = 10",
+        "7 / 2 = 3 (rounded down)", "10 apples / 3 = 3 apples, 1 left"):
     ok(numcheck.check_cap(cap)[0] == [], f"numcheck: never failed: {cap}")
 for cap, facts, want in (
         ("Twenty-five million people", "25 million", True), ("Twenty-five million people", "25,000,000", True),
@@ -482,6 +482,24 @@ for num, want in (("3 billion", []), ("three billion", []), ("5 billion", [("a",
        and factsheet.states("3 billion people", factsheet.number(num)) == (not want), f"factsheet: a claim for {num} on '3 billion people'")
 for none in ("None (the film names nothing)", "None: the film names nothing", "_None_", "none, n/a"):
     ok(intuition_lint.terms_from_brief(f'## Picture first\nThe "stop" is a city.\n## Terms\n{none}\n') == [], f"intuition: '## Terms: {none}' names nothing")
+
+# ---- its fourth review: no guessing at the words round a sum. Four written forms excuse a division's true whole part; any other
+# wording, and a sum in another base, is compared as it stands and takes math_ok
+for cap in ("In binary search, 16 / 2 = 9", "In binary trees, 8 x 2 = 15 leaves", "8 x 2 = 17 binary digits", "In binary: 1 + 1 = 10", "9 + 5 = 2 (mod 12)",
+            "7 / 2 = 3. Full marks!", "10 / 3 = 3 leaving 1", "(5 + 9) / 10 = 2 remainder 4", "7.5 / 2 = 3 remainder 1"):
+    ok(len(wrong(cap)) == 1, f"numcheck: compared as it stands: {cap}")
+for cap in ("(5 + 9) / 10 = 1 remainder 4", "(3 + 20) / 10 = 2, remainder 3", "3 x 5 / 2 = 7 remainder 1", "1 000 / 3 = 333 remainder 1", "10 / 3 = 3 r1",
+            "10 / 3 = 3 (rounded down)", "10 / 3 = 3 apples each, one left over", "10 / 3 = 3. Remainder 1."):
+    ok(numcheck.check_cap(cap)[0] == [], f"numcheck: a division's whole part: {cap}")
+for cap, facts, want in (
+        ("20 years", "twenty-five million people", False), ("100 km", "one hundred and fifty million km", False), ("500 km", "one thousand five hundred km", False),
+        ("1500 km", "one thousand five hundred km", True), ("2 years", "one and a half years", False), ("1.5 years", "one and a half years", True),
+        ("500,000 users", "half million users", True), ("500,000 users", "a half-million users", True), ("250,000 users", "a quarter million users", True),
+        ("250,000 users", "a quarter of a million", True), ("Twenty\u2011five million people", "25 million", True), ("Three hundred and twenty million", "320 million", True)):
+    nums = factsheet.fact_numbers(cap)
+    ok(bool(nums) and all(factsheet.states(facts, n, cap) for n in nums) == want, f"factsheet: '{cap}' is {'' if want else 'not '}stated by '{facts}'")
+ok(factsheet.fact_numbers("On day one a million watched, and two or three left.") == [], "factsheet: 'one a million' is not one number")
+ok(factsheet.word_numbers("one hundred and " * 3000) != [], "factsheet: a long run of number words is read in one pass")
 
 if FAILED:
     print(f"\n{len(FAILED)} FAILED")
