@@ -97,7 +97,7 @@ npx skills add praxstack/claude-video-skills-for-people-who-feel-neglected-by-cl
 
 `--skill '*'` installs all eleven, `-g` puts them in `~/.claude/skills` and `-y` skips the prompts. To see what is
 in the repo first, run `npx skills add praxstack/claude-video-skills-for-people-who-feel-neglected-by-claude --list`.
-For one skill, name it: `--skill explainer-video --skill manim-video`. To pin a release, add `@v1.0.0` to the repo name.
+For one skill, name it: `--skill explainer-video --skill manim-video`. To pin a release, add `@v1.1.0` to the repo name.
 
 Or from a clone:
 

@@ -4,7 +4,10 @@ Releases of the video skills. Versions follow [semantic versioning](https://semv
 project made with an older release (the `.video-state.json` format, the `vstate.py` commands, a kit's scene API)
 bumps the major number.
 
-## Unreleased
+## 1.1.0 (2026-12-28)
+
+The checks run by themselves now. A film project started before this release still finishes as it did: it gets the new
+findings as warnings.
 
 - **The research tools run by themselves.** The script gate runs `numcheck`, `intuition_lint` and `factsheet`; the visuals
   gate reads `cost-log.json` with `filmcost` before the full render. They block projects started from this release on. In a
