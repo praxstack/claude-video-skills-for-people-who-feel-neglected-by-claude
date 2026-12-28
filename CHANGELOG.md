@@ -4,19 +4,25 @@ Releases of the video skills. Versions follow [semantic versioning](https://semv
 project made with an older release (the `.video-state.json` format, the `vstate.py` commands, a kit's scene API)
 bumps the major number.
 
-## Unreleased
+## 1.1.0 (2026-12-28)
+
+The checks run by themselves now. A film project started before this release still finishes as it did: the new
+checks only warn there, or do not run.
 
 - **The research tools run by themselves.** The script gate runs `numcheck`, `intuition_lint` and `factsheet`; the visuals
-  gate reads `cost-log.json` with `filmcost` before the full render. They block projects started from this release on. In a
-  project started earlier they are warnings, so updating does not send a finished phase back.
+  gate reads `cost-log.json` with `filmcost` before the full render. They block projects started from this release on (a film
+  over its cost target is only a warning). In a project started earlier they are warnings, so updating does not send a
+  finished phase back.
 - `vstate.py init` stamps the film contract's version (3) on the project and starts `cost-log.json`.
 - The research tools read units and currency, `1 000` and `1,00,000`, ranges and prose before an equation, and more term
   forms. They refuse blank reasons, quotes that are only a number, and cost logs with malformed readings.
 - `filmcost.py` exits 2, not 1, when it finds no log.
 - **More of the film contract is checked by the gates**, for projects started from this release on (a warning in older
-  ones). Script: sentences of 6 to 19 words, caption punctuation, no motion twice in a chapter. Before the full render:
-  both reviews with a verdict, and the owner's yes to a pilot. QA: a waiver is refused on a check that applies to the
-  film (a flash or a black stretch needs a line `Allow: flash` or `Allow: black` in the brief). Deliver: `captions.vtt`, both reviews, `cost-log.json` and the contract version.
+  ones). Script: sentences of 6 to 19 words (English only), caption punctuation, no motion twice in a chapter; `len_ok` or
+  `punct_ok` with a reason excuses a line. Before the full render: both reviews with a verdict, and the owner's yes to a pilot. QA: a waiver is refused on a check that applies to the
+  film (a flash or a black stretch needs a line `Allow: flash` or `Allow: black` in the brief). Deliver: `captions.vtt`,
+  both reviews, `cost-log.json` and the contract version, and, when no transcript could check the voice, the owner's yes
+  to the lines with numbers or code (`approve speech`).
 - New commands: `vstate.py pilot`, `approve pilot|speech` and `waive pilot|review-p1|review-p2`.
 - `stills.py --at chapter-starts` and `capture.mjs --stills chapter-starts` take a still where each chapter's voice starts.
 - `say` may hold "…" and the dot inside a name, as in Jean·Paul.
