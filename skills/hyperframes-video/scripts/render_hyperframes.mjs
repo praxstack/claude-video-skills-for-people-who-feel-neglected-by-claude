@@ -36,11 +36,16 @@ const WORKERS = opt('workers', '2');
 const QUALITY = opt('quality', opt('range') ? 'draft' : 'high');
 const SEG = +opt('segment', 20);
 const MAXMIN = +opt('max-minutes', 100);
-const HEADLESS = '/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell';
+// the cloud sandbox's headless shell, whatever its build number (newer and older Playwright builds name it differently)
+const headlessShell = (base = '/opt/pw-browsers') => {
+  const dirs = fs.existsSync(base) ? fs.readdirSync(base).filter((d) => d.startsWith('chromium_headless_shell-')).sort((a, b) => b.split('-').pop() - a.split('-').pop()) : [];
+  return dirs.flatMap((d) => ['chrome-headless-shell-linux64/chrome-headless-shell', 'chrome-linux/headless_shell'].map((e) => path.join(base, d, e)))
+    .find((p) => fs.existsSync(p));
+};
 
 const die = (msg, code = 1) => { console.error(msg); process.exit(code); };
 const env = { ...process.env, HYPERFRAMES_SKIP_SKILLS: '1', HYPERFRAMES_NO_TELEMETRY: '1' };
-if (!env.HYPERFRAMES_BROWSER_PATH && fs.existsSync(HEADLESS)) env.HYPERFRAMES_BROWSER_PATH = HEADLESS;
+if (!env.HYPERFRAMES_BROWSER_PATH && headlessShell()) env.HYPERFRAMES_BROWSER_PATH = headlessShell();
 
 // ------------------------------------------------------------------ setup checks
 if (!fs.existsSync(path.join(SRC, 'index.html'))) die(`no HyperFrames project at ${SRC} (copy the skill's assets/template there)`, 2);

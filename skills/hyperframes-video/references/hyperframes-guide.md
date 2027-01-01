@@ -35,7 +35,7 @@ Environment (the render script sets these when unset; set them yourself for raw 
 
 | Variable | Value here | Why |
 |---|---|---|
-| `HYPERFRAMES_BROWSER_PATH` | `/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell` | no browser download in the sandbox |
+| `HYPERFRAMES_BROWSER_PATH` | the newest headless shell under `/opt/pw-browsers/chromium_headless_shell-*/` | no browser download in the sandbox |
 | `HYPERFRAMES_SKIP_SKILLS` | `1` | stops the CLI offering to install its own agent skills |
 | `HYPERFRAMES_NO_TELEMETRY` | `1` | no network calls during renders |
 

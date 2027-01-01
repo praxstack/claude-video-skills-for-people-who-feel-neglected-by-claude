@@ -28,7 +28,7 @@ available, the session's disk allowance is spent: delete `node_modules`, `media/
 
 | Need | What worked |
 |---|---|
-| Browser for page/WebGL tools | `/opt/pw-browsers/chromium` (full Chromium); headless shell `/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell` (Remotion, HyperFrames want this one) |
+| Browser for page/WebGL tools | `/opt/pw-browsers/chromium` (full Chromium); headless shell under `/opt/pw-browsers/chromium_headless_shell-*/`, which Remotion and HyperFrames want; its build number and file name change with the cloud image |
 | Playwright | each template that renders with `capture.mjs` pins `playwright-core` 1.56.1 (installed by its `npm ci`); `capture.mjs` also finds a global install (`npm root -g`, here `/opt/node22/lib/node_modules/playwright`); never run `playwright install` here |
 | Puppeteer-based tools (Revideo) | `PUPPETEER_SKIP_DOWNLOAD=1` at install, `executablePath: '/opt/pw-browsers/chromium'`, `args: ['--no-sandbox']` |
 | Node | v22 (`/opt/node22`); Node 22 strips TypeScript types, so plain-data `.ts` files can be imported by node scripts |

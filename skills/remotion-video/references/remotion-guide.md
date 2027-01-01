@@ -39,8 +39,8 @@ python3 $S/voice.py --project . --emit source/src/timing.json                # t
 Browser:
 
 - `render_remotion.mjs` uses, in order: `--browser <path>`, then `$REMOTION_BROWSER_EXECUTABLE`, then the
-  newest `/opt/pw-browsers/chromium_headless_shell-*/chrome-linux/headless_shell`. Here that is
-  `/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell`.
+  newest headless shell under `/opt/pw-browsers/chromium_headless_shell-*/`. The build number and the file's name
+  change when the cloud image is updated, so don't write the full path down.
 - With none of these, Remotion downloads its own headless shell on first use. That is fine on a laptop and
   blocked in some sandboxes.
 - Never run `playwright install`.
@@ -49,7 +49,7 @@ The raw command the script wraps, for reference:
 
 ```bash
 cd source && npx remotion render build/bundle Film out.mp4 --frames=0-899 --concurrency=2 \
-  --browser-executable=/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell \
+  --browser-executable=<headless shell> \
   --codec=h264 --crf=18 --pixel-format=yuv420p --color-space=bt709 --muted --image-format=jpeg
 ```
 
