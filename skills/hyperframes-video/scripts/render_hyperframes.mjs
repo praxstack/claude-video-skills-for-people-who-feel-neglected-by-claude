@@ -38,7 +38,7 @@ const SEG = +opt('segment', 20);
 const MAXMIN = +opt('max-minutes', 100);
 // the cloud sandbox's headless shell, whatever its build number (newer and older Playwright builds name it differently)
 const headlessShell = (base = '/opt/pw-browsers') => {
-  const dirs = fs.existsSync(base) ? fs.readdirSync(base).filter((d) => d.startsWith('chromium_headless_shell-')).sort().reverse() : [];
+  const dirs = fs.existsSync(base) ? fs.readdirSync(base).filter((d) => d.startsWith('chromium_headless_shell-')).sort((a, b) => b.split('-').pop() - a.split('-').pop()) : [];
   return dirs.flatMap((d) => ['chrome-headless-shell-linux64/chrome-headless-shell', 'chrome-linux/headless_shell'].map((e) => path.join(base, d, e)))
     .find((p) => fs.existsSync(p));
 };

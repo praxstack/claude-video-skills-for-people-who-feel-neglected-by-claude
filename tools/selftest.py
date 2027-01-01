@@ -1189,7 +1189,7 @@ def test_segment_manifest(tmp):
               "shared/scripts/capture.mjs"):
         check("manifestOk(man" in open(os.path.join(ROOT, f)).read(), f"{f.split('/')[-1]} checks the manifest before resuming")
     pinned = [str(f.relative_to(ROOT)) for f in pathlib.Path(ROOT, "skills").glob("*/scripts/*.mjs")
-              if re.search(r"/chromium(_headless_shell)?-\d+", f.read_text())]
+              if re.search(r"chromium(_headless_shell)?-\d+", f.read_text())]
     check(not pinned, "no render script names one build of the cloud image's browser (the number changes under it)", pinned)
     page = os.path.join(tmp, "page")
     os.makedirs(os.path.join(page, "node_modules"))
