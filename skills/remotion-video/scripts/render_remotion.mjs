@@ -96,8 +96,10 @@ const findBrowser = () => {
   if (fs.existsSync(base)) {
     const shells = fs.readdirSync(base).filter((d) => d.startsWith('chromium_headless_shell-')).sort().reverse();
     for (const d of shells) {
-      const p = path.join(base, d, 'chrome-linux', 'headless_shell');
-      if (fs.existsSync(p)) return p;
+      for (const exe of ['chrome-headless-shell-linux64/chrome-headless-shell', 'chrome-linux/headless_shell']) { // newer and older Playwright builds
+        const p = path.join(base, d, exe);
+        if (fs.existsSync(p)) return p;
+      }
     }
   }
   return null; // Remotion downloads its own

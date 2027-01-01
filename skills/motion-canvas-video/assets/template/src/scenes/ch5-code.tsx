@@ -55,7 +55,7 @@ export function* codeAndDryRun(f: Film) {
   w.hud.add(rounds.node);
   const r = g.route([0, 1, 3], C.good, 'none');
   yield all(cp.focus(CODE.loop), rounds.show(), t.mark(2, 3, C.good), r.fly(0.8));
-  yield* waitUntilCue('o1', 'Copy before', -0.15);
+  yield* waitUntilCue('o1', 'Copy', -0.15);
   // the burst sits in the empty top-right corner of the code panel (right of the short lines 0-5), over no text
   yield all(cp.focus(CODE.copy), burst(w.top, 'COPY FIRST!', {at: [70, -205], size: 82, hold: 1.2, rotation: -6}));
 }
